@@ -1005,8 +1005,8 @@ planeado acá hasta confirmarlo.
 >   (sombra de 48 px con fundido de opacidad → capa propia sobre la card en 3D). En táctil se prende sin fundido
 >   (`[data-hover-glow]` en `globals.css`), así se dibuja con la card. **Confirmado por el usuario en su iPhone 14 Pro.**
 >
-> **Feed v3, posts con fragmento y Explorar › Stickers (2026-11-28, pedido del usuario con maqueta aprobada; en la rama
->   `claude/adoring-edison-j7pzhk`, NO en `main` hasta su OK):** base `supabase/migrations/20261128040000_feed_v3_fragments.sql`
+> **Feed v3, posts con fragmento y Explorar › Stickers (2026-11-28, pedido del usuario con maqueta aprobada; en `main`
+>   con su OK, `d25995c`):** base `supabase/migrations/20261128040000_feed_v3_fragments.sql`
 >   (APLICADA).
 >   - **Feed v3:** entre lo de tus favoritos se intercalan posts de gente que no tenés en favoritos (`feed_discover`):
 >     **Nuevo** = vuelta de prueba (todo post de < 48 h que vieron < 20 personas, aunque no tenga likes) y **En subida** =
