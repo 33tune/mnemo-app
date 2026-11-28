@@ -1,5 +1,5 @@
 /**
- * Recursos (2026-11-28) — PURE. "Compartí fragmentos de tu alma": the pictures a
+ * Recursos (2026-11-28) — PURE. "Comparte fragmentos de tu alma": the pictures a
  * card shows (its stickers and the room's public images / GIFs; never the
  * profile photo nor the card's background) are its RESOURCES. Nothing is copied:
  * a resource is identified by its owner + key ("st:<sticker id>" / "im:<image
@@ -16,7 +16,9 @@ export interface ResourceStats {
   key: string; caption: string | null; noDownload: boolean; hidden: boolean; removed: boolean;
   likes: number; reposts: number; comments: number; downloads: number; liked: boolean; reposted: boolean;
 }
-export interface RepostItem { id: string; ownerId: string; ownerHandle: string; key: string; src: string; at: string; owner?: PostAuthor }
+export interface RepostItem { id: string; ownerId: string; ownerHandle: string; key: string; src: string; at: string; owner?: PostAuthor;
+  /** The owner deleted it (2026-11-28): shown as "Imagen borrada". */
+  gone?: boolean }
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const KEY = /^(st|im):[A-Za-z0-9_-]{1,64}$/;
@@ -72,13 +74,13 @@ export function downloadName(src: string, handle: string, key: string): string {
 /** Error code from the resource RPCs → what the person reads. */
 export function resourceError(msg: string | undefined): string {
   if (!msg) return "No se pudo.";
-  if (msg.includes("verify_required")) return "Verificá tu cuenta.";
-  if (msg.includes("too_fast")) return "Más despacio: probá en un ratito.";
+  if (msg.includes("verify_required")) return "Verifica tu cuenta.";
+  if (msg.includes("too_fast")) return "Más despacio: prueba en un ratito.";
   if (msg.includes("own_resource")) return "Ya está en tu card.";
   if (msg.includes("unavailable") || msg.includes("bad_src")) return "Ya no está disponible.";
   if (msg.includes("comments_off")) return "Los comentarios están cerrados.";
-  if (msg.includes("blocked")) return "No podés comentar acá.";
-  if (msg.includes("not_signed_in")) return "Iniciá sesión.";
+  if (msg.includes("blocked")) return "No puedes comentar acá.";
+  if (msg.includes("not_signed_in")) return "Inicia sesión.";
   if (msg.includes("bad_length")) return "Demasiado largo.";
   return "No se pudo.";
 }

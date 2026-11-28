@@ -47,7 +47,7 @@ export function AttachPicker({ viewer, onPick, onClose }: { viewer: string; onPi
     return () => window.removeEventListener("keydown", esc, true);
   }, [onClose]);
   const list = data ? data[tab] : null;
-  const empty = { card: "Todavía no tenés stickers en tu card.", room: "Todavía no tenés imágenes en tu sala.", reposts: "Todavía no reposteaste nada." }[tab];
+  const empty = { card: "Todavía no tienes stickers en tu card.", room: "Todavía no tienes imágenes en tu sala.", reposts: "Todavía no reposteaste nada." }[tab];
   if (typeof document === "undefined") return null;
   return createPortal(
     <div data-mnemo-ui="" onMouseDown={e => e.stopPropagation()} onPointerDown={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}
@@ -103,6 +103,7 @@ export function AttachChip({ a, onRemove, ink }: { a: AttachChoice; onRemove: ()
 /** The fragment inside a post: big, transparent background, no frame. */
 export function AttachView({ a, authorId, onOpen, ink }: { a: PostAttach; authorId: string; onOpen?: () => void; ink: string }) {
   const sticker = a.kind === "sticker";
+  if (a.gone) return <Gone ink={ink} />;
   const from = a.ownerId !== authorId && a.ownerHandle ? `de @${a.ownerHandle}` : null;
   return (
     <div style={{ marginTop: 8 }}>
@@ -114,6 +115,19 @@ export function AttachView({ a, authorId, onOpen, ink }: { a: PostAttach; author
             : { display: "block", width: "100%", maxHeight: 420, objectFit: "cover", borderRadius: 14 }} />
       </button>
       {from && <div data-no-i18n="" style={{ marginTop: 4, fontSize: 11.5, fontWeight: 650, color: ink, opacity: 0.6 }}>{from}</div>}
+    </div>
+  );
+}
+
+/** A fragment whose owner deleted it (2026-11-28, pedido del usuario). */
+export function Gone({ ink, height = 120, style }: { ink: string; height?: number; style?: React.CSSProperties }) {
+  return (
+    <div role="img" aria-label="Imagen borrada" style={{ marginTop: 8, height, borderRadius: 14, display: "grid", placeItems: "center", gap: 6,
+      background: "rgba(127,127,127,.14)", color: ink, opacity: 0.7, font: "600 13px var(--gf-font, system-ui)", ...style }}>
+      <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="3" width="18" height="18" rx="4" /><path d="M3 15l5-5 4 4 3-3 6 6" /><path d="M4 4l16 16" /></svg>
+        Imagen borrada
+      </span>
     </div>
   );
 }

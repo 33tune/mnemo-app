@@ -27,7 +27,7 @@ const STATUS_TEXT: Record<Status, string> = {
   checking: "Buscando…",
   ok: "¡Está libre!",
   taken: "Ese nombre ya tiene dueño",
-  invalid: "Usá 3 a 20 letras, números, - o _",
+  invalid: "Usa 3 a 20 letras, números, - o _",
 };
 
 export default function SetupScreen({ userId, suggestedName, phone }: { userId: string; suggestedName: string; phone: boolean }) {
@@ -70,9 +70,9 @@ export default function SetupScreen({ userId, suggestedName, phone }: { userId: 
       .select("id");
     if (err || !rows?.length) {
       setSaving(false);
-      if (err?.code === "23505") { setStatus("taken"); setError("Alguien lo reclamó recién. Probá con otro."); }
-      else if (!err) { setError("No encontramos tu cuenta. Recargá la página y probá de nuevo."); }
-      else setError("No pudimos guardarlo. Probá de nuevo.");
+      if (err?.code === "23505") { setStatus("taken"); setError("Alguien lo reclamó recién. Prueba con otro."); }
+      else if (!err) { setError("No encontramos tu cuenta. Recarga la página y prueba de nuevo."); }
+      else setError("No pudimos guardarlo. Prueba de nuevo.");
       return;
     }
     track("setup_done");
@@ -99,10 +99,10 @@ export default function SetupScreen({ userId, suggestedName, phone }: { userId: 
         <main className="lg-glass" style={{ position: "relative", width: "min(480px,100%)", padding: "34px 28px 30px", borderRadius: 30, display: "flex", flexDirection: "column", gap: 14 }}>
           <span style={{ alignSelf: "flex-start", height: 28, padding: "0 12px", display: "inline-flex", alignItems: "center", borderRadius: 999, background: "var(--ml-ink)", color: "var(--ml-bg)", font: "600 11px var(--font-mono)", letterSpacing: ".08em" }}>ÚLTIMO PASO</span>
           <h1 style={{ margin: 0, fontFamily: "var(--ml-display)", fontWeight: 800, fontSize: "clamp(28px,7vw,40px)", lineHeight: 0.95, letterSpacing: "-0.045em", textTransform: "uppercase" }}>
-            Elegí tu nombre
+            Elige tu nombre
           </h1>
           <p style={{ margin: 0, font: "500 15px/1.5 var(--font-sans)", color: "var(--ml-ink-2)" }}>
-            Es tu link: lo vas a poner en tu bio. Lo podés elegir una sola vez, pensalo bien.
+            Es tu link: lo vas a poner en tu bio. Lo puedes elegir una sola vez, pensalo bien.
           </p>
           <form onSubmit={claim} style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 6 }}>
             <label style={{ display: "flex", alignItems: "center", height: 58, padding: "0 18px", borderRadius: 999, background: "rgba(255,255,255,.07)", boxShadow: `0 0 0 1.5px ${ring}`, transition: "box-shadow .25s" }}>

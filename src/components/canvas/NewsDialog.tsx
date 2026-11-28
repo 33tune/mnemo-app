@@ -1,10 +1,10 @@
 "use client";
 /**
- * Novedades (2026-11-28, segunda tanda — pedido del usuario: "avisá bien y con
+ * Novedades (2026-11-28, segunda tanda — pedido del usuario: "avisa bien y con
  * imágenes"): posts con imágenes (fragmentos), el Feed con más gente (Nuevo /
  * En subida) y Explorar › Stickers. Three steps, each with a real capture of the
  * app (public/news/fragmentos/). Shown once per browser (NEWS_KEY) to everyone
- * who opens the editor. (Before: 2026-11-28 "Compartí fragmentos de tu alma";
+ * who opens the editor. (Before: 2026-11-28 "Comparte fragmentos de tu alma";
  * 2026-11-26 Explorar & favoritos; 2026-11-06 Favoritos / Notas.)
  */
 import React, { useEffect, useRef, useState } from "react";
@@ -16,17 +16,17 @@ const STEPS: { img: string; tag: string; title: string; text: string }[] = [
   {
     img: "/news/fragmentos/1.webp", tag: "POSTS CON IMÁGENES",
     title: "Ahora tus posts llevan imágenes",
-    text: "Tocá el botón de imagen al escribir y elegí un sticker de tu card, una imagen de tu sala o algo que reposteaste. Sale grande en tu muro y en el Feed.",
+    text: "Toca el botón de imagen al escribir y elige un sticker de tu card, una imagen de tu sala o algo que reposteaste. Sale grande en tu muro y en el Feed.",
   },
   {
     img: "/news/fragmentos/2.webp", tag: "FEED",
     title: "Tu Feed, más vivo",
-    text: "Además de tus favoritos, vas a ver posts nuevos de gente que todavía no conocés y los que están en subida. Todo lo que publiques tiene su oportunidad de llegar a más personas.",
+    text: "Además de tus favoritos, vas a ver posts nuevos de gente que todavía no conoces y los que están en subida. Todo lo que publiques tiene su oportunidad de llegar a más personas.",
   },
   {
     img: "/news/fragmentos/3.webp", tag: "EXPLORAR",
     title: "Stickers en Explorar",
-    text: "Una pestaña nueva con los stickers de toda la comunidad: para vos, nuevos, más reposteados y más vistos. Tocá uno para verlo y reposteálo en tu card (mantené apretado para hacerlo al instante).",
+    text: "Una pestaña nueva con los stickers de toda la comunidad: para ti, nuevos, más reposteados y más vistos. Toca uno para verlo y repostéalo en tu card (mantén apretado para hacerlo al instante).",
   },
 ];
 

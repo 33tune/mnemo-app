@@ -87,7 +87,7 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
   const [changed, setChanged] = useState<Set<string>>(new Set());
   const query = cleanSearchQuery(q);
   const reqId = useRef(0);
-  // Para vos: one random seed per visit (a new mix each time Explorar opens).
+  // Para ti: one random seed per visit (a new mix each time Explorar opens).
   const seed = useRef(mem?.seed || Math.random().toString(36).slice(2, 12));
   const scrollRef = useRef<HTMLDivElement>(null);
   const memRef = useRef({ section, tab, items, more });
@@ -275,7 +275,7 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
                     {favs.map(s => <FavAvatar key={s.userId} s={s} changed={changed.has(s.userId)} onOpen={x => { track("explore_card", { tab: "fav" }); markSeen(x); leaving(); }} />)}
                   </HRow>
                 ) : (
-                  <p style={{ margin: "0 4px", color: "var(--gf-ink2)", font: `400 14px ${font}` }}>Tocá el corazón de una card y aparece acá.</p>
+                  <p style={{ margin: "0 4px", color: "var(--gf-ink2)", font: `400 14px ${font}` }}>Toca el corazón de una card y aparece acá.</p>
                 )}
               </>
             )}
@@ -295,7 +295,7 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
             ) : items.length === 0 && failed ? (
               <button type="button" className="gf-btn gf-btn--pill" onClick={() => { setItems(null); load(tab, 0); }} style={{ width: "100%" }}>No se pudieron cargar. Reintentar</button>
             ) : items.length === 0 ? (
-              <p style={{ color: "var(--gf-ink2)", margin: "4px" }}>{tab === "vivo" ? "Nadie en vivo ahora. Volvé en un rato." : "Todavía no hay cards acá."}</p>
+              <p style={{ color: "var(--gf-ink2)", margin: "4px" }}>{tab === "vivo" ? "Nadie en vivo ahora. Vuelve en un rato." : "Todavía no hay cards acá."}</p>
             ) : (
               <div style={{ display: "grid", gridTemplateColumns: dock ? "repeat(3, 1fr)" : "1fr 1fr", gap: 10 }}>
                 {items.map((it, i) => <ExploreThumb key={it.userId} item={it} canFavorite={!!viewer} onFavorite={toggleFavorite} onOpen={() => { track("explore_card", { tab, pos: i }); leaving(); }} />)}

@@ -44,7 +44,7 @@ interface SwitchRowProps {
   value:     boolean;
   onChange:  (v: boolean) => void;
   icon?:     IconName;
-  /** Tooltip / description (e.g. "Solo se ve mientras editás"). */
+  /** Tooltip / description (e.g. "Solo se ve mientras editas"). */
   hint?:     string;
   /** id of a visible note that describes the switch (aria-describedby). */
   hintId?:   string;

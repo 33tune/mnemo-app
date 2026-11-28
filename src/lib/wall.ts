@@ -35,7 +35,9 @@ export interface WallPost {
   /** Feed v3 (2026-11-28): a fragment (sticker / room image) the post shows big. Only a reference. */
   attach?: PostAttach;
 }
-export interface PostAttach { ownerId: string; key: string; src: string; ownerHandle?: string; kind: "sticker" | "image" }
+export interface PostAttach { ownerId: string; key: string; src: string; ownerHandle?: string; kind: "sticker" | "image";
+  /** The owner deleted it: the post shows "Imagen borrada". */
+  gone?: boolean }
 /** Where a post sits in its wall's order (a repost: when it was reposted). */
 export const postSortAt = (p: WallPost): string => p.repost?.at ?? p.createdAt;
 export interface ActivityItem {
@@ -120,11 +122,11 @@ export function postLength(s: string): number { return Array.from(s.trim()).leng
 /** Error code from post_wall → what the person reads (short). */
 export function wallError(msg: string | undefined): string {
   if (!msg) return "No se pudo enviar.";
-  if (msg.includes("verify_required")) return "Verificá tu cuenta para escribir.";
-  if (msg.includes("too_fast")) return "Más despacio: probá en un ratito.";
+  if (msg.includes("verify_required")) return "Verifica tu cuenta para escribir.";
+  if (msg.includes("too_fast")) return "Más despacio: prueba en un ratito.";
   if (msg.includes("comments_off")) return "Este muro está cerrado.";
-  if (msg.includes("blocked")) return "No podés escribir en este muro.";
-  if (msg.includes("not_signed_in")) return "Iniciá sesión para escribir.";
+  if (msg.includes("blocked")) return "No puedes escribir en este muro.";
+  if (msg.includes("not_signed_in")) return "Inicia sesión para escribir.";
   if (msg.includes("bad_length")) return `Hasta ${POST_MAX} caracteres.`;
   return "No se pudo enviar.";
 }

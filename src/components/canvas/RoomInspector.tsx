@@ -171,11 +171,11 @@ export default function RoomInspector(p: RoomInspectorProps) {
 
         {!p.phone && <MenuSection label="Lienzo" icon="frame" summary={[p.grid ? "Cuadrícula" : "Sin cuadrícula", p.snap && "ajuste"].filter(Boolean).join(" · ")}>
           <SwitchRow label="Mostrar cuadrícula" icon="frame" value={p.grid} onChange={v => p.onGrid(v)} hintId="mnemo-room-grid-note" />
-          <MenuNote id="mnemo-room-grid-note">Solo se ve mientras editás; nunca en tu perfil.</MenuNote>
+          <MenuNote id="mnemo-room-grid-note">Solo se ve mientras editas; nunca en tu perfil.</MenuNote>
           {/* Editor v3 Phase I (review I-V/I-R): Mayús counts WHILE dragging —
               pressed before the click it still toggles the selection. */}
           <SwitchRow label="Ajustar a la cuadrícula" icon="move" value={p.snap} onChange={v => p.onSnap(v)} hintId="mnemo-room-snap-note" />
-          <MenuNote id="mnemo-room-snap-note">Mientras arrastrás, mantené Mayús para hacerlo libre. La tarjeta queda centrada.</MenuNote>
+          <MenuNote id="mnemo-room-snap-note">Mientras arrastras, mantén Mayús para hacerlo libre. La tarjeta queda centrada.</MenuNote>
           {p.snap && !p.grid && <MenuNote tone="warn">La cuadrícula está oculta</MenuNote>}
         </MenuSection>}
 

@@ -58,7 +58,7 @@ export default function TextInspector(p: TextInspectorProps) {
         <MenuSection label="Contenido" pinned>
           {/* DS: the in-place edit lives in the field's tooltip. */}
           <div title="Doble click en la sala para editarlo ahí">
-          <TextArea value={t.content} onChange={v => set({ content: v })} rows={3} placeholder="Escribí el texto"
+          <TextArea value={t.content} onChange={v => set({ content: v })} rows={3} placeholder="Escribe el texto"
             fontFamily={getFontStyle(t.font)} style={{ fontSize: 19, textTransform: t.uppercase ? "uppercase" : "none" }} />
           </div>
         </MenuSection>

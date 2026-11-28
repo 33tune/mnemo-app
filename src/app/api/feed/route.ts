@@ -17,15 +17,15 @@ export async function GET(req: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ items: [] }, { status: 401 });
-  const { data } = await supabase.rpc("my_feed_v3", { p_before: before && !Number.isNaN(Date.parse(before)) ? before : null, p_limit: PAGE + 1 });
-  const rows = ((data ?? []) as { kind: FeedItem["kind"]; actor: string; at: string; post_id: string | null; owner_id: string | null; rkey: string | null; src: string | null; target: string | null }[]);
+  const { data } = await supabase.rpc("my_feed_v4", { p_before: before && !Number.isNaN(Date.parse(before)) ? before : null, p_limit: PAGE + 1 });
+  const rows = ((data ?? []) as { kind: FeedItem["kind"]; actor: string; at: string; post_id: string | null; owner_id: string | null; rkey: string | null; src: string | null; ok?: boolean | null }[]);
   const page = rows.slice(0, PAGE);
   const postIds = [...new Set(page.map(r => r.post_id).filter((x): x is string => !!x))];
   const [{ data: postRows }, who] = await Promise.all([
     postIds.length
       ? supabase.from("comments").select("id, profile_user_id, author_user_id, parent_id, body, style, created_at, pinned").in("id", postIds)
       : Promise.resolve({ data: [] }),
-    wallAuthors(supabase, page.flatMap(r => [r.actor, r.owner_id ?? "", r.target ?? ""])),
+    wallAuthors(supabase, page.flatMap(r => [r.actor, r.owner_id ?? ""])),
   ]);
   const posts = new Map((await hydratePosts(supabase, (postRows ?? []) as PostRow[], true)).map(p => [p.id, p]));
   const author = (id: string | null) => (id ? who.get(id) ?? unknownAuthor(id) : undefined);
@@ -36,7 +36,7 @@ export async function GET(req: Request) {
       const post = r.post_id ? posts.get(r.post_id) : undefined;
       if (post) items.push({ ...base, post });
     } else if ((r.kind === "repost_resource" || r.kind === "new_resource") && r.owner_id && r.rkey && r.src) {
-      items.push({ ...base, resource: { ownerId: r.owner_id, ownerHandle: who.get(r.owner_id)?.handle ?? "", key: r.rkey, src: r.src, owner: who.get(r.owner_id) } });
+      items.push({ ...base, resource: { ownerId: r.owner_id, ownerHandle: who.get(r.owner_id)?.handle ?? "", key: r.rkey, src: r.src, owner: who.get(r.owner_id), ...(r.ok === false ? { gone: true } : {}) } });
     }
   }
   // Feed v3 (2026-11-28): with the first page, posts from people I don't keep in

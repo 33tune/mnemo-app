@@ -190,7 +190,7 @@ export default function MusicInspector(p: MusicInspectorProps) {
             onChange={v => updateCard(card.id, { textSize: v })}
             fmt={v => `${Math.round((v / MUSIC_TEXT_SIZE_DEFAULT) * 100)}%`} displayScale={100 / MUSIC_TEXT_SIZE_DEFAULT}
             state={card.textSize !== undefined ? "modified" : undefined} onReset={() => updateCard(card.id, { textSize: undefined })} />
-          {textSize > MUSIC_TEXT_SIZE_DEFAULT && <MenuNote tone="warn">Agrandá el bloque si no entra</MenuNote>}
+          {textSize > MUSIC_TEXT_SIZE_DEFAULT && <MenuNote tone="warn">Agranda el bloque si no entra</MenuNote>}
         </MenuSection>
 
         {/* Effective values (Music's own legacy defaults: radius 10, glow

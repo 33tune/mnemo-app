@@ -422,7 +422,7 @@ export function CardEffectsSection({ borderFooter, ...props }: Props & { borderF
               <SliderRow label="Velocidad" icon="play" min={0.3} max={3} step={0.1} value={glow?.animation?.speed ?? 1}
                 onChange={v => patchGlowAnimation({ speed: v })} fmt={x} />
             )}
-            {pulseOn && !anyGlow && <MenuNote tone="warn">Prendé Brillo para ver el pulso</MenuNote>}
+            {pulseOn && !anyGlow && <MenuNote tone="warn">Enciende Brillo para ver el pulso</MenuNote>}
           </EffectRow>
 
           <EffectRow id="aura" label="Aura" icon="sun" preview="c-aura" on={!!aura?.enabled}

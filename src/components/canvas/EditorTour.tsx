@@ -1,12 +1,12 @@
 "use client";
 /**
  * First-visit tour of the editor (2026-10-27, replaces the old 4-slide
- * "THIS IS YOUR SPACE" overlay and the "Tocá algo para editarlo" hint).
+ * "THIS IS YOUR SPACE" overlay and the "Toca algo para editarlo" hint).
  * The screen dims except the thing to touch, and each step moves on when the
  * user does it (CanvasBoard decides the step from the editor's real state):
- *   card    → "Tocá tu tarjeta…"             (until the card is selected)
- *   part    → "Tocá cualquier ELEMENTO…"     (until its inspector opens)
- *   add     → "Con A o + agregás…"           (Siguiente, or opening Agregar)
+ *   card    → "Toca tu tarjeta…"             (until the card is selected)
+ *   part    → "Toca cualquier ELEMENTO…"     (until its inspector opens)
+ *   add     → "Con A o + agregas…"           (Siguiente, or opening Agregar)
  *   publish → "Cuando termines, Publicar…"   (Listo)
  * The dim never blocks a click (pointer-events: none); only the bubble takes
  * clicks. "Saltar" ends it. Shown once per browser (localStorage).
@@ -18,9 +18,9 @@ export const TOUR_KEY = "mnemo_tour_v2";
 export const TOUR_STEPS: TourStep[] = ["card", "part", "add", "publish"];
 
 const COPY: Record<TourStep, { title: string; body?: string; button?: string }> = {
-  card: { title: "Tocá tu tarjeta para empezar a editarla" },
-  part: { title: "Tocá cualquier ELEMENTO dentro de la TARJETA para abrir su menú de edición", body: "Tu foto, tu nombre, los links… cada cosa tiene su menú." },
-  add: { title: "Con la A o el + agregás imágenes y textos a tu sala", body: "Podés arrastrarlos, girarlos y acomodarlos donde quieras.", button: "Siguiente" },
+  card: { title: "Toca tu tarjeta para empezar a editarla" },
+  part: { title: "Toca cualquier ELEMENTO dentro de la TARJETA para abrir su menú de edición", body: "Tu foto, tu nombre, los links… cada cosa tiene su menú." },
+  add: { title: "Con la A o el + agregas imágenes y textos a tu sala", body: "Puedes arrastrarlos, girarlos y acomodarlos donde quieras.", button: "Siguiente" },
   publish: { title: "Todo se guarda solo", body: "Cada cambio aparece en tu link al instante.", button: "Listo" },
 };
 

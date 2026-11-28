@@ -47,7 +47,7 @@ export async function GET(req: Request) {
     catch { return NextResponse.json({ items: [], more: false, error: "explore_failed" }, { status: 503 }); }
   }
 
-  // Para vos: a new mix each time Explorar opens (one seed per visit, kept
+  // Para ti: a new mix each time Explorar opens (one seed per visit, kept
   // while paging); without one, a new mix every hour.
   const seedRaw = url.searchParams.get("seed") ?? "";
   const seed = /^[a-z0-9]{1,24}$/i.test(seedRaw) ? seedRaw : new Date().toISOString().slice(0, 13);
@@ -62,7 +62,7 @@ export async function GET(req: Request) {
     const { data: rows } = await supabase.rpc("live_now", { p_limit: 300 });
     for (const r of (rows ?? []) as { user_id: string; last_seen: string }[]) live.set(r.user_id, Date.parse(r.last_seen));
   }
-  // The viewer's favorites are not suggested again in Para vos (they are in Tus favoritos).
+  // The viewer's favorites are not suggested again in Para ti (they are in Tus favoritos).
   const ranked = rankExplore(list, { tab, now: Date.now(), seed: `${seed}:${user?.id ?? "anon"}`, excludeUserId: user?.id ?? null, excludeIds: mine, live }) as Candidate[];
   const newCut = Date.now() - 7 * 86400000;
   type Item = { userId: string; handle: string; name: string; thumb: string; isNew: boolean; favorite: boolean; live: boolean; unverified?: boolean };

@@ -195,7 +195,7 @@ function roleFxTiles(fx: ReturnType<ReturnType<typeof useTypographyActions>["rol
         <SliderRow label="Velocidad" icon="play" min={0.3} max={3} step={0.1} value={fx.glow?.animation?.speed ?? 1}
           onChange={v => fx.patchPulse({ speed: v })} fmt={times} />
       )}
-      {pulseOn && !glowOn && <MenuNote tone="warn">Prendé Brillo para ver el pulso</MenuNote>}
+      {pulseOn && !glowOn && <MenuNote tone="warn">Enciende Brillo para ver el pulso</MenuNote>}
     </EffectRow>,
     <EffectRow key="stroke" id="stroke" label="Contorno" icon="frame" preview="t-stroke" on={!!fx.stroke} onToggle={v => fx.toggle("stroke", v)}
       state={fx.stroke ? px(fx.stroke.width ?? 1) : undefined}>

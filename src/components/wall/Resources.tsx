@@ -1,6 +1,6 @@
 "use client";
 /**
- * Recursos (2026-11-28) — "Compartí fragmentos de tu alma". The back of a card
+ * Recursos (2026-11-28) — "Comparte fragmentos de tu alma". The back of a card
  * gets a Recursos tab: on top, the card's own resources (its stickers and the
  * room's images / GIFs) in a row that scrolls sideways; below, what the card
  * reposted from other cards, in a grid, each "vía @x". Tapping one opens the
@@ -73,7 +73,7 @@ export function ResourcesTab({ ownerId, ownerHandle, owner, resources, ink, acce
           </div>
           {r.loaded && mine.length === 0 ? (
             <p style={{ margin: "0 14px 6px", color: dim, font: `500 12.5px ${UI_FONT}`, lineHeight: 1.4 }}>
-              {own ? "Compartí fragmentos de tu alma: los stickers de tu card y las imágenes de tu sala aparecen acá." : "Todavía no hay recursos."}
+              {own ? "Comparte fragmentos de tu alma: los stickers de tu card y las imágenes de tu sala aparecen acá." : "Todavía no hay recursos."}
             </p>
           ) : (
             // Sideways with a finger, the wheel, dragging with the mouse or the arrows (HRow).
@@ -108,10 +108,12 @@ export function ResourcesTab({ ownerId, ownerHandle, owner, resources, ink, acce
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6, padding: "0 14px" }}>
           {r.reposts.map(it => (
             <button key={it.id} type="button" aria-label={`Recurso vía @${it.ownerHandle}`}
-              onClick={() => openOne({ ownerId: it.ownerId, ownerHandle: it.ownerHandle, owner: it.owner, key: it.key, src: it.src })}
+              onClick={() => { if (!it.gone) openOne({ ownerId: it.ownerId, ownerHandle: it.ownerHandle, owner: it.owner, key: it.key, src: it.src }); }} disabled={it.gone}
               style={{ position: "relative", aspectRatio: "1", padding: 0, borderRadius: 12, overflow: "hidden", cursor: "pointer",
                 border: `1px solid ${hexAlpha(ink, 0.12)}`, background: `repeating-conic-gradient(${hexAlpha(ink, 0.07)} 0 25%, transparent 0 50%) 0 0 / 14px 14px` }}>
-              <img src={thumbOf(it.src, 200)} alt="" loading="lazy" draggable={false} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+              {it.gone
+                ? <span style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", padding: 6, textAlign: "center", background: hexAlpha(ink, 0.1), color: hexAlpha(ink, 0.55), font: `600 10.5px ${UI_FONT}` }}>Imagen borrada</span>
+                : <img src={thumbOf(it.src, 200)} alt="" loading="lazy" draggable={false} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}
               <span data-no-i18n="" style={{ position: "absolute", left: 4, right: 4, bottom: 4, padding: "2px 6px", borderRadius: 999, background: "rgba(0,0,0,.6)", color: "#fff",
                 font: `600 10px ${UI_FONT}`, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", textAlign: "left" }}>vía @{it.ownerHandle || "?"}</span>
             </button>
@@ -299,7 +301,7 @@ export function ResourceViewer({ target, accent, newTab, initial, onChange, onCl
               <form onSubmit={async e => { e.preventDefault(); const v = caption.trim().slice(0, CAPTION_MAX); setEditing(false); set({ caption: v || null }); if (!(await setResourceMeta(target.key, { caption: v || null }))) flash("No se pudo guardar."); }}
                 style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 10 }}>
                 <textarea value={caption} onChange={e => setCaption(e.target.value.slice(0, CAPTION_MAX))} rows={3} autoFocus aria-label="Descripción"
-                  placeholder="Contá algo de esta imagen" className="gf-field" style={{ resize: "none", borderRadius: 12, padding: 10 }} />
+                  placeholder="Cuenta algo de esta imagen" className="gf-field" style={{ resize: "none", borderRadius: 12, padding: 10 }} />
                 <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
                   <span style={{ flex: 1, color: "var(--gf-ink3)", fontSize: 11.5 }}>{caption.length}/{CAPTION_MAX}</span>
                   <button type="button" onClick={() => setEditing(false)} style={{ ...btn(), flex: "none" }}>Cancelar</button>
@@ -358,7 +360,7 @@ export function ResourceViewer({ target, accent, newTab, initial, onChange, onCl
             {/* Comments */}
             <div aria-label="Comentarios" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {c.loaded && c.list.length === 0 && !own && s.noDownload && (
-                <p style={{ margin: 0, color: "var(--gf-ink3)", fontSize: 13 }}>¿La querés? Pedíselo en un comentario.</p>
+                <p style={{ margin: 0, color: "var(--gf-ink3)", fontSize: 13 }}>¿La quieres? Pedíselo en un comentario.</p>
               )}
               {c.list.map(cm => (
                 <div key={cm.id} style={{ display: "flex", gap: 8 }}>
@@ -383,10 +385,10 @@ export function ResourceViewer({ target, accent, newTab, initial, onChange, onCl
           {/* Write */}
           <form onSubmit={send} style={{ display: "flex", gap: 8, alignItems: "center", padding: "10px 12px calc(12px + env(safe-area-inset-bottom, 0px))", borderTop: ".5px solid var(--gf-hair)" }}>
             {viewer === null ? (
-              <a href={loginHref} style={{ ...btn(true), textDecoration: "none" }}>Iniciá sesión para comentar</a>
+              <a href={loginHref} style={{ ...btn(true), textDecoration: "none" }}>Inicia sesión para comentar</a>
             ) : (
               <>
-                <input value={text} onChange={e => setText(e.target.value.slice(0, RESOURCE_COMMENT_MAX))} placeholder="Escribí un comentario" aria-label="Escribí un comentario"
+                <input value={text} onChange={e => setText(e.target.value.slice(0, RESOURCE_COMMENT_MAX))} placeholder="Escribe un comentario" aria-label="Escribe un comentario"
                   className="gf-field" style={{ flex: 1, minWidth: 0, height: 38, padding: "0 14px" }} />
                 <button type="submit" disabled={!text.trim()} style={{ ...btn(true), flex: "none", height: 34, padding: "0 14px", opacity: text.trim() ? 1 : 0.55 }}>Enviar</button>
               </>

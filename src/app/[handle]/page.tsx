@@ -30,7 +30,7 @@ export async function generateMetadata(
   // (opengraph-image.tsx, a Next file convention).
   const name = (data.display_name as string | null)?.trim();
   const title = name && name !== data.handle ? `${name} (@${data.handle}) · myLand` : `@${data.handle} · myLand`;
-  const description = `Mirá la tarjeta de @${data.handle} en myLand: myland.lol/${data.handle}`;
+  const description = `Mira la tarjeta de @${data.handle} en myLand: myland.lol/${data.handle}`;
   return {
     title,
     description,

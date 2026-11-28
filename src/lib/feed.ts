@@ -8,7 +8,9 @@
  */
 import type { PostAuthor, WallPost } from "@/lib/wall";
 
-export interface FeedResource { ownerId: string; ownerHandle: string; key: string; src: string; owner?: PostAuthor }
+export interface FeedResource { ownerId: string; ownerHandle: string; key: string; src: string; owner?: PostAuthor;
+  /** The owner deleted it: "Imagen borrada". */
+  gone?: boolean }
 export interface FeedItem {
   /** new_resource (2026-11-28): a favorite added a sticker / image to their card. */
   kind: "post" | "repost_post" | "repost_resource" | "new_resource";
@@ -90,4 +92,24 @@ export function withSuggested(entries: FeedEntry[], sugg: SuggestedPost[], every
     for (const s of pool.slice(1, 4)) out.push({ type: "suggested", key: `s:${s.post.id}`, s });
   }
   return out;
+}
+
+const entryTime = (e: FeedEntry): number =>
+  Date.parse(e.type === "item" ? e.item.at : e.type === "group" ? e.at : e.s.post.createdAt) || 0;
+
+/**
+ * Feed v4 (2026-11-28, pedido del usuario: "lo más nuevo se pushea"): the whole
+ * Feed in date order — my favorites, my own things and the discovery posts mixed
+ * by when they were posted (not in fixed slots). How many discovery posts come
+ * in still depends on the favorites (discoveryEvery).
+ */
+export function mergeByDate(entries: FeedEntry[], sugg: SuggestedPost[], every: number): FeedEntry[] {
+  const shown = new Set(entries.flatMap(e => (e.type === "item" && e.item.post ? [e.item.post.id] : [])));
+  const pool = alternateKinds(sugg.filter(s => !shown.has(s.post.id)));
+  const n = entries.length ? Math.min(pool.length, Math.max(1, Math.ceil(entries.length / every))) : pool.length;
+  const extra: FeedEntry[] = pool.slice(0, n).map(s => ({ type: "suggested", key: `s:${s.post.id}`, s }));
+  const oldest = entries.length ? entryTime(entries[entries.length - 1]) : -Infinity;
+  // Only what falls inside the page already loaded (older ones would jump ahead of later pages).
+  const fit = extra.filter(e => entryTime(e) >= oldest || entries.length < 8);
+  return [...entries, ...fit].map((e, i) => ({ e, i, t: entryTime(e) })).sort((a, b) => b.t - a.t || a.i - b.i).map(x => x.e);
 }

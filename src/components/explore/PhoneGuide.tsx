@@ -107,7 +107,7 @@ export function DesktopTipSheet({ onClose }: { onClose: () => void }) {
       </div>
       <div style={{ font: `800 21px/1.25 ${font}` }}>Tu sala completa, en la versión de escritorio</div>
       <p style={{ margin: "10px 0 16px", color: "rgba(246,243,248,.7)", lineHeight: 1.5 }}>
-        Imágenes, GIFs, textos y capas alrededor de tu card. Entrá a <b style={{ color: INK }}>myland.lol</b> desde tu PC o Mac con la misma cuenta: lo que hiciste acá ya está ahí.
+        Imágenes, GIFs, textos y capas alrededor de tu card. Entra a <b style={{ color: INK }}>myland.lol</b> desde tu PC o Mac con la misma cuenta: lo que hiciste acá ya está ahí.
       </p>
       <button type="button" style={btn(true)} onClick={onClose}>Entendido</button>
     </Sheet>

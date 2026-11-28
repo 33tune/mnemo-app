@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { groupFeed, withSuggested, discoveryEvery, alternateKinds, type FeedItem, type SuggestedPost } from "./feed";
+import { groupFeed, withSuggested, discoveryEvery, alternateKinds, mergeByDate, type FeedItem, type SuggestedPost } from "./feed";
 import type { PostAuthor, WallPost } from "./wall";
 
 const who = (id: string): PostAuthor => ({ id, handle: id, name: id, photo: null, pfpRadius: "50%", bg: "#000", nameColor: "#fff" });
@@ -36,4 +36,11 @@ test("discovery is denser with few favorites and alternates rising / fresh", () 
   assert.equal(discoveryEvery(0), 1); assert.equal(discoveryEvery(4), 2); assert.equal(discoveryEvery(20), 3);
   const s = (id: string, kind: "fresh" | "rising"): SuggestedPost => ({ post: { id } as WallPost, likedByFavs: 0, kind });
   assert.deepEqual(alternateKinds([s("f1", "fresh"), s("f2", "fresh"), s("r1", "rising")]).map(x => x.post.id), ["r1", "f1", "f2"]);
+});
+
+test("discovery posts join the Feed by date, the newest first", () => {
+  const items = [post("p0", "kiro", 0), post("p1", "kiro", 60), post("p2", "kiro", 120), post("p3", "kiro", 180)];
+  const s = (id: string, min: number): SuggestedPost => ({ post: { id, createdAt: at(min) } as WallPost, likedByFavs: 0, kind: "fresh" });
+  const out = mergeByDate(groupFeed(items), [s("x1", 30), s("x2", 500)], 2);
+  assert.deepEqual(out.map(e => (e.type === "suggested" ? e.s.post.id : e.type === "item" ? e.item.post!.id : "")), ["p0", "x1", "p1", "p2", "p3", "x2"]);
 });

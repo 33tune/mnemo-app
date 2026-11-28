@@ -80,7 +80,7 @@ export default function ProfileLinkButtonsMenu({ card, baseColor, fits, onChange
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <MenuSection label="Botones" pinned>
         {buttons.length > 0 && fits === false && (
-          <MenuNote tone="warn">La tarjeta llegó a su tamaño máximo y no entra todo: sacá contenido o achicá textos y botones.</MenuNote>
+          <MenuNote tone="warn">La tarjeta llegó a su tamaño máximo y no entra todo: saca contenido o achica textos y botones.</MenuNote>
         )}
         {buttons.length > 0 && (
           <ButtonList buttons={buttons} editingId={editingId} draft={draft} setDraft={setDraft}
@@ -188,7 +188,7 @@ function ButtonList({ buttons, editingId, draft, setDraft, onEdit, onConfirm, on
             style={{ transform: dragging ? `translateY(${drag!.dy}px)` : shift ? `translateY(${shift}px)` : undefined,
               transition: dragging ? "none" : "transform 160ms ease", position: "relative", zIndex: dragging ? 1 : undefined }}>
             <button ref={el => { gripRefs.current[i] = el; }} type="button" className="mn-linkrow__grip"
-              aria-label={`Mover ${b.label}, ${i + 1} de ${buttons.length}`} title="Arrastrá o usá ↑ ↓ para ordenar"
+              aria-label={`Mover ${b.label}, ${i + 1} de ${buttons.length}`} title="Arrastra o usa ↑ ↓ para ordenar"
               onMouseDown={e => e.stopPropagation()}
               onKeyDown={e => {
                 const to = e.key === "ArrowUp" ? i - 1 : e.key === "ArrowDown" ? i + 1 : -1;

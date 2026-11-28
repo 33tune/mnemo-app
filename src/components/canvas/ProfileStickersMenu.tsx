@@ -149,14 +149,14 @@ export default function ProfileStickersMenu({ card, onChange }: Props) {
         </div>
         <MenuNote icon={editing ? "move" : "eye"}>
           {editing
-            ? "Arrastrá en la tarjeta para mover, las esquinas para el tamaño y el círculo para rotar. Mayús suma a la selección."
-            : "Son decorativos: nunca tapan un botón ni un link. Tocá Editar para moverlos."}
+            ? "Arrastra en la tarjeta para mover, las esquinas para el tamaño y el círculo para rotar. Mayús suma a la selección."
+            : "Son decorativos: nunca tapan un botón ni un link. Toca Editar para moverlos."}
         </MenuNote>
       </MenuSection>
 
       {stickers.length > 0 && (
         <MenuSection label="Capas" icon="layers" pinned summary="Arriba = delante">
-          <MenuNote icon="bring-front">Delante queda sobre el fondo de la tarjeta. Para que tape también la foto, los textos y los botones (un marco), activá “encima de todo”.</MenuNote>
+          <MenuNote icon="bring-front">Delante queda sobre el fondo de la tarjeta. Para que tape también la foto, los textos y los botones (un marco), activa “encima de todo”.</MenuNote>
           <div className="mn-layers" role="group" aria-label="Stickers y tarjeta, de adelante hacia atrás">
             <div role="list" className="mn-layers__list">
               {rows.map((id, i) => {
@@ -186,7 +186,7 @@ export default function ProfileStickersMenu({ card, onChange }: Props) {
                   <div key={id} role="listitem" ref={el => { if (el) rowEls.current.set(id, el); else rowEls.current.delete(id); }}
                     className="mn-layer" data-selected={isSel || undefined} data-dragging={drag?.id === id || undefined}
                     data-drop={dropLine || undefined}>
-                    <span className="mn-layer__grip" aria-hidden title="Arrastrá para reordenar"
+                    <span className="mn-layer__grip" aria-hidden title="Arrastra para reordenar"
                       onPointerDown={e => gripDown(e, id)} onPointerMove={gripMove} onPointerUp={gripUp}
                       style={{ touchAction: "none", cursor: "grab" }}>
                       <Icon name="move" size={14} />

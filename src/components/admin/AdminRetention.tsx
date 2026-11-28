@@ -193,7 +193,7 @@ export function RetentionView({ d, onReload }: { d: J; onReload: () => void }) {
         <Box title="Explorar, muros y compartir (7 días)">
           <div style={{ display: "grid", gap: 5, fontSize: 13.5 }}>
             <div>Abrieron Explorar: <b>{fmtN(so.explore_open)}</b> veces · {fmtN(so.explore_people)} personas</div>
-            <div>Abrieron una card desde Explorar: <b>{fmtN(so.explore_card)}</b>{so.explore_tabs && Object.keys(so.explore_tabs).length > 0 && <span style={{ color: C.dim }}> ({Object.entries(so.explore_tabs).map(([t, n]) => `${t === "para" ? "Para vos" : t === "fav" ? "favoritos" : t}: ${n}`).join(" · ")})</span>}</div>
+            <div>Abrieron una card desde Explorar: <b>{fmtN(so.explore_card)}</b>{so.explore_tabs && Object.keys(so.explore_tabs).length > 0 && <span style={{ color: C.dim }}> ({Object.entries(so.explore_tabs).map(([t, n]) => `${t === "para" ? "Para ti" : t === "fav" ? "favoritos" : t}: ${n}`).join(" · ")})</span>}</div>
             <div>Dieron vuelta su card: <b>{fmtN(so.wall_flip_own)}</b> · una ajena: <b>{fmtN(so.wall_flip_other)}</b></div>
             <div>Posts en su muro: <b>{fmtN(so.wall_post_own)}</b> · en muros ajenos: <b>{fmtN(so.wall_post_other)}</b> · me gusta: {fmtN(so.wall_like)}</div>
             <div>Favoritos: <b>{fmtN(so.favorite_add)}</b> · compartir: {fmtN(so.share)} · búsquedas: {fmtN(so.search)}</div>

@@ -50,7 +50,7 @@ export function MobileClaimed({ handle }: { handle: string }) {
         myland.lol/<span style={{ color: "var(--ml-accent)" }}>{handle}</span>
       </p>
       <p style={{ margin: 0, font: "500 15px/1.5 var(--font-sans)", color: "var(--ml-ink-2)" }}>
-        Ahora armá tu card desde acá: foto, letra, colores, efectos y links. La sala completa (imágenes y textos sueltos) se arma desde una compu.
+        Ahora arma tu card desde acá: foto, letra, colores, efectos y links. La sala completa (imágenes y textos sueltos) se arma desde una compu.
       </p>
       <a href="/dashboard" style={{ ...primary, marginTop: 6 }}>Armar mi card</a>
       <a href={`/${handle}`} style={secondary}>Ver mi perfil</a>

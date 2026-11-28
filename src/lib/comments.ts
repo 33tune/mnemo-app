@@ -62,9 +62,9 @@ export function timeAgo(iso: string, now = Date.now()): string {
 /** Error code from post_comment → what the person reads. */
 export function commentError(msg: string | undefined): string {
   if (!msg) return "No se pudo enviar.";
-  if (msg.includes("too_fast")) return "Más despacio: probá en un ratito.";
+  if (msg.includes("too_fast")) return "Más despacio: prueba en un ratito.";
   if (msg.includes("comments_off")) return "Los comentarios están apagados.";
-  if (msg.includes("not_signed_in")) return "Iniciá sesión para comentar.";
+  if (msg.includes("not_signed_in")) return "Inicia sesión para comentar.";
   if (msg.includes("bad_length")) return `Hasta ${COMMENT_MAX} caracteres.`;
   return "No se pudo enviar.";
 }

@@ -95,7 +95,7 @@ export default function ProfileContactLinksMenu({ card, baseColor, fitsInCard, o
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <MenuSection label="Links" pinned>
         {links.length > 0 && fitsInCard === false && (
-          <MenuNote tone="warn">La tarjeta llegó a su tamaño máximo y no entra todo: sacá contenido o achicá textos y botones.</MenuNote>
+          <MenuNote tone="warn">La tarjeta llegó a su tamaño máximo y no entra todo: saca contenido o achica textos y botones.</MenuNote>
         )}
         {links.map(link => {
           const coin = walletCoin(link.url, link.coin);
@@ -165,9 +165,9 @@ export default function ProfileContactLinksMenu({ card, baseColor, fitsInCard, o
               size={44} className={draftReady ? "mn-iconbtn--accent" : "mn-iconbtn--filled"} />
           </div>
         )}
-        {bad && <MenuNote tone="warn">Esa dirección de billetera no parece válida: revisá que esté completa y sin errores.</MenuNote>}
+        {bad && <MenuNote tone="warn">Esa dirección de billetera no parece válida: revisa que esté completa y sin errores.</MenuNote>}
         {links.length > 0 && <span className="mn-linkrow__count">{links.length}/{CONTACT_LINKS_MAX}</span>}
-        <MenuNote>Pegá la dirección de tu billetera (Bitcoin, Ethereum, Solana, USDT, Litecoin, Dogecoin, Monero, BNB o Tron): en la card el ícono solo copia la dirección.</MenuNote>
+        <MenuNote>Pega la dirección de tu billetera (Bitcoin, Ethereum, Solana, USDT, Litecoin, Dogecoin, Monero, BNB o Tron): en la card el ícono solo copia la dirección.</MenuNote>
       </MenuSection>
 
       <MenuSection label="Íconos" icon="maximize"

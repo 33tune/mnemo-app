@@ -18,7 +18,7 @@ interface ProfileMetadataMenuProps {
 
 export type MetadataPart = "descriptor" | "location" | "bio" | "about" | "views" | "locationBlock" | "viewsBlock" | "aboutBlock";
 
-// CONTENT: qué querés mostrar. Tamaño/fuente/color de estos campos viven en
+// CONTENT: qué quieres mostrar. Tamaño/fuente/color de estos campos viven en
 // TEXT, no acá — ver [[ProfileTypographyMenu]]. El estilo (background/color/
 // radio) de los bloques Location y Views vive acá, junto a su contenido —
 // mismo principio que Contact Links/Music (Stage FASE 2).
@@ -51,13 +51,13 @@ export default function ProfileMetadataMenu({ card, onChange, only }: ProfileMet
 
       {only === "bio" && <MenuSection label="Contenido" pinned>
         <TextArea value={bio ?? ""} onChange={v => meta.setText("bio", v)}
-          placeholder="Contá algo de vos" maxLength={120} rows={3} fontFamily={getFontStyle(card.bioFont ?? mono)} />
+          placeholder="Cuenta algo de ti" maxLength={120} rows={3} fontFamily={getFontStyle(card.bioFont ?? mono)} />
       </MenuSection>}
 
       {/* "Sobre mí" (2026-10-21): plain text, line breaks kept. */}
       {only === "about" && <MenuSection label="Contenido" pinned>
         <TextArea value={card.aboutText ?? ""} onChange={v => meta.setText("aboutText", v)}
-          placeholder="Contá quién sos, qué hacés, lo que quieras" maxLength={ABOUT_MAX} rows={5} fontFamily={getFontStyle(card.aboutFont ?? mono)} />
+          placeholder="Cuenta quién eres, qué haces, lo que quieras" maxLength={ABOUT_MAX} rows={5} fontFamily={getFontStyle(card.aboutFont ?? mono)} />
       </MenuSection>}
       {only === "aboutBlock" && <BlockStyleFields card={card} blockKey="about" onChange={onChange} scope="Sobre mí" />}
 

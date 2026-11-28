@@ -7,7 +7,7 @@
 export const MAX_CANVAS_IMAGES = 10;
 
 export const IMAGE_LIMIT_MESSAGE =
-  `Tu sala puede tener hasta ${MAX_CANVAS_IMAGES} imágenes. Borrá alguna para agregar otra.`;
+  `Tu sala puede tener hasta ${MAX_CANVAS_IMAGES} imágenes. Borra alguna para agregar otra.`;
 
 /** How many of `incoming` new images fit next to the `current` ones. */
 export function imageSlots(current: number, incoming: number, max = MAX_CANVAS_IMAGES): number {

@@ -44,7 +44,7 @@ test("low-effort and unfinished cards never show; the viewer's own neither", () 
   assert.deepEqual(out, ["good"]);
 });
 
-test("Para vos changes with the seed (not always the same order)", () => {
+test("Para ti changes with the seed (not always the same order)", () => {
   const rich2 = { ...base, status: "a", bio: "b", effects: { holo: { enabled: true }, bg: { color: "#000" } } } as unknown as ProfileCardData;
   const list = Array.from({ length: 12 }, (_, i) => cand(`u${i}`, rich2, { signals: sig({ editMinutes: 40, edits: 150 }) }));
   const a = rankExplore(list, { tab: "para", now: Date.parse("2026-11-26"), seed: "2026-11-26:x" }).map(c => c.userId).join();
@@ -84,7 +84,7 @@ test("helpers", () => {
   assert.equal(isExploreTab("holo"), true); assert.equal(isExploreTab("x"), false);
 });
 
-test("Para vos leaves out the viewer's favorites and favors better-made cards without fixing the order", () => {
+test("Para ti leaves out the viewer's favorites and favors better-made cards without fixing the order", () => {
   const now = Date.parse("2026-11-26");
   const plain = { ...base, status: "a", bio: "b", effects: { holo: { enabled: true }, bg: { color: "#000" } } } as unknown as ProfileCardData;
   const great = { ...plain, aboutText: "x", location: "y", stickers: [{}, {}, {}, {}], nameFont: "Syne", handleFont: "Syne",

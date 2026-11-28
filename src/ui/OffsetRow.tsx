@@ -34,7 +34,7 @@ export function OffsetRow({ label = "Desplazamiento", x, y, min, max, step = 1, 
   return (
     <div role="group" aria-labelledby={groupId} style={{ display: "flex", gap: 12, alignItems: "center" }}>
       <span id={groupId} className="mn-sr-only">{label}</span>
-      <div ref={pad} className="mn-pad" aria-hidden="true" title="Arrastrá para mover la sombra · doble click centra"
+      <div ref={pad} className="mn-pad" aria-hidden="true" title="Arrastra para mover la sombra · doble click centra"
         onMouseDown={e => e.stopPropagation()}
         onPointerDown={e => { e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId); setDragging(true); const [nx, ny] = fromPoint(e); onChange(nx, ny); }}
         onPointerMove={e => { if (dragging) { const [nx, ny] = fromPoint(e); onChange(nx, ny); } }}

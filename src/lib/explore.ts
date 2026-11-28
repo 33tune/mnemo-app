@@ -7,7 +7,7 @@
  * card) plus how long they spent editing and how many changes they made. The
  * low-effort ones (a photo and nothing else) never show.
  *
- * Tabs: "para" (Para vos, 2026-11-27: "siempre salen los mismos") is a
+ * Tabs: "para" (Para ti, 2026-11-27: "siempre salen los mismos") is a
  * weighted RANDOM draw, new each time Explorar opens (the seed comes from the
  * viewer's visit): better-made cards, recently edited ones and new ones are
  * likelier to come first, but any good card can; the viewer's own favorites
@@ -20,7 +20,7 @@ import type { CanvasState, ProfileCardData } from "@/types";
 
 export type ExploreTab = "para" | "nuevas" | "visitadas" | "vivo" | "holo";
 export const EXPLORE_TABS: { id: ExploreTab; label: string }[] = [
-  { id: "para", label: "Para vos" },
+  { id: "para", label: "Para ti" },
   { id: "nuevas", label: "Nuevas" },
   { id: "visitadas", label: "Más visitadas" },
   { id: "vivo", label: "En vivo" },
@@ -144,13 +144,13 @@ export interface RankOptions {
   /** Changes the shuffle: the day plus who is looking (each person sees a different mix). */
   seed: string;
   excludeUserId?: string | null;
-  /** Para vos: cards the viewer already has in favorites (left out). */
+  /** Para ti: cards the viewer already has in favorites (left out). */
   excludeIds?: ReadonlySet<string>;
   /** En vivo: who is on myLand now (user id → last moment, ms). */
   live?: ReadonlyMap<string, number>;
 }
 
-/** Para vos: how likely a card is to come up first (1 … ~10). Care counts most;
+/** Para ti: how likely a card is to come up first (1 … ~10). Care counts most;
  * a card edited in the last days, a new card and some activity add a bit. */
 export function paraWeight(c: ExploreCandidate, now: number): number {
   const care = careScore(c);

@@ -1036,6 +1036,24 @@ planeado acá hasta confirmarlo.
 >   - **Ojo:** `supabase-js` no manda un `.rpc()` hasta que alguien lo espera: siempre `.then(...)`, nunca `void rpc(...)`.
 >   - Pendiente: borrar la tabla auxiliar `_reel_blank` (la creó la grabación del reel; el conector pide confirmación).
 >
+> **Feed v4, "Imagen borrada", admin de imágenes y "tú" (2026-11-28, pedido del usuario; en `main`):** base
+>   `supabase/migrations/20261128050000_feed_v4.sql` (APLICADA).
+>   - **Feed:** tus propios posts / reposts también salen en tu Feed (`my_feed_v4` suma `auth.uid()` a los favoritos);
+>     los de descubrimiento ya no llevan cartel y se mezclan POR FECHA con lo demás (`mergeByDate`; cuántos entran sigue
+>     dependiendo de tus favoritos). `feed_discover` v4: solo posts de < 48 h; el peso se reduce a la mitad cada 6 h;
+>     "en subida" solo con ≥ 2 interacciones de otros y ≥ 5 vistas.
+>   - **Imagen borrada:** un repost / post con fragmento cuya imagen el dueño sacó se ve como "Imagen borrada"
+>     (`ok` en `my_feed_v4` / `reposts_of_v2`, `gone` en `PostAttach` / `FeedResource` / `RepostItem`, `Gone` en
+>     `Fragments.tsx`). Nada se copia: un repost es solo una fila con la referencia.
+>   - **Admin › Comunidad:** alcance del Feed (`admin_feed_reach`), imágenes más reposteadas (24 h / 7 / 30 días,
+>     `admin_top_resources`), últimos reposts de imágenes con quién → de quién (`admin_resource_reposts`) y posts con imagen
+>     (`admin_attach_posts`).
+>   - **"tú" en vez de "vos"** en toda la app (pedido del usuario): imperativos y presente ("Toca", "Prueba", "puedes",
+>     "Para ti"…), también las claves de `src/lib/i18n/en.ts` para que el inglés siga encontrando cada texto. "acá" y
+>     "Dale" quedaron. Los mails (edge function `send-email`) NO se tocaron.
+>   - **Arreglo:** en el celular las imágenes de la sala no se dibujaban (las copias livianas `/api/thumb?…` no empiezan
+>     con "http" y el filtro las descartaba; desde el arreglo de @valo). Afectaba a todos los perfiles.
+>
 > **Idioma español / inglés (2026-11-27, pedido del usuario; en `main`):** `src/lib/i18n/lang.ts` (`getLang` / `setLang`,
 >   clave `myland-lang` — la misma que ya usaba la landing; primera visita = idioma del navegador: español → es, otro → en)
 >   y `src/components/i18n/Translator.tsx` (montado en `layout.tsx`): con inglés, cambia los textos y las etiquetas

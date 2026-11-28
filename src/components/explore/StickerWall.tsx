@@ -60,7 +60,7 @@ export default function StickerWall({ dock }: { dock: boolean }) {
 
   const say = (m: string) => { setToast(m); window.setTimeout(() => setToast(t => (t === m ? null : t)), 1800); };
   const quickRepost = async (it: StickerItem) => {
-    if (!viewer) { say("Iniciá sesión para repostear"); return; }
+    if (!viewer) { say("Inicia sesión para repostear"); return; }
     if (viewer === it.ownerId) { say("Ya está en tu card"); return; }
     const r = await toggleResourceRepost(it.ownerId, it.key, it.src);
     if (typeof r === "string") { say(r); return; }

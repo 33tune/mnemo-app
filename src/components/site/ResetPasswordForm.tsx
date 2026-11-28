@@ -1,6 +1,6 @@
 "use client";
 /**
- * "Elegí una contraseña nueva" — the end of "¿Te la olvidaste?". Not a screen
+ * "Elige una contraseña nueva" — the end of "¿Te la olvidaste?". Not a screen
  * of the Claude Design file: it reuses the Auth v4 look (its title, field,
  * button and theme variables), on the same .ml-site styles.
  */
@@ -36,7 +36,7 @@ export default function ResetPasswordForm({ email }: { email: string }) {
     const { error: err } = await createClient().auth.updateUser({ password: pass });
     if (err) {
       setLoading(false);
-      setError(err.message.toLowerCase().includes("different") ? "Elegí una contraseña distinta de la anterior." : "No pudimos cambiarla. Probá de nuevo.");
+      setError(err.message.toLowerCase().includes("different") ? "Elige una contraseña distinta de la anterior." : "No pudimos cambiarla. Prueba de nuevo.");
       return;
     }
     setDone(true);
@@ -59,7 +59,7 @@ export default function ResetPasswordForm({ email }: { email: string }) {
         </a>
         <form onSubmit={submit} className="lg-glass" style={{ width: "min(440px,100%)", boxSizing: "border-box", padding: "36px 34px", borderRadius: 30, display: "flex", flexDirection: "column", gap: 14 }}>
           <h1 style={{ margin: 0, fontFamily: "var(--ml-display)", fontWeight: 800, fontSize: "clamp(28px,3vw,36px)", lineHeight: 0.95, letterSpacing: "-0.045em", textTransform: "uppercase" }}>
-            {done ? "Listo" : "Elegí una contraseña nueva"}
+            {done ? "Listo" : "Elige una contraseña nueva"}
           </h1>
           <p style={{ margin: 0, font: "500 15px/1.45 var(--font-sans)", color: "var(--ml-ink-2)" }}>
             {done ? "Tu contraseña cambió. Entrando a tu sala…" : `Para ${email || "tu cuenta"}.`}

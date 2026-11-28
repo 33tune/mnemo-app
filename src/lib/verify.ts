@@ -54,9 +54,9 @@ export async function sendVerifyCode(email: string): Promise<string | null> {
     const { error } = await createClient().auth.signInWithOtp({ email, options: { shouldCreateUser: false, captchaToken } });
     if (!error) return null;
     const m = error.message.toLowerCase();
-    if (m.includes("rate") || m.includes("seconds") || m.includes("security")) return "Esperá un minuto y pedí otro código.";
-    return "No pudimos mandar el código. Probá de nuevo en un rato.";
-  } catch { return "No pudimos conectarnos. Revisá tu internet."; }
+    if (m.includes("rate") || m.includes("seconds") || m.includes("security")) return "Espera un minuto y pide otro código.";
+    return "No pudimos mandar el código. Prueba de nuevo en un rato.";
+  } catch { return "No pudimos conectarnos. Revisa tu internet."; }
 }
 
 /** Checks the code; on success the account is verified. */
@@ -65,13 +65,13 @@ export async function confirmVerifyCode(email: string, code: string): Promise<st
     const sb = createClient();
     let { error } = await sb.auth.verifyOtp({ email, token: code, type: "email" });
     if (error) ({ error } = await sb.auth.verifyOtp({ email, token: code, type: "magiclink" }));
-    if (error) return "Ese código no es o ya venció. Pedí uno nuevo.";
+    if (error) return "Ese código no es o ya venció. Pide uno nuevo.";
     const { data } = await sb.rpc("mark_verified");
-    if (data !== true) return "No pudimos verificarte. Probá de nuevo.";
+    if (data !== true) return "No pudimos verificarte. Prueba de nuevo.";
     cache = { ...(cache ?? { email, userId: null }), verified: true };
     window.dispatchEvent(new Event(VERIFY_EVENT));
     return null;
-  } catch { return "No pudimos conectarnos. Revisá tu internet."; }
+  } catch { return "No pudimos conectarnos. Revisa tu internet."; }
 }
 
 /** The pill can be put away for this visit. */

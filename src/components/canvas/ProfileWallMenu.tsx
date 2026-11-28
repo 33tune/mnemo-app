@@ -122,7 +122,7 @@ export function WallTextSection(p: SectionProps) {
   const look = resolveWallLook(p.card);
   return (
     <div style={stack}>
-      <FontField label="Fuente del muro" value={look.font} fonts={CANVAS_FONTS} sample={`@${p.card.handle || "vos"}`}
+      <FontField label="Fuente del muro" value={look.font} fonts={CANVAS_FONTS} sample={`@${p.card.handle || "tu"}`}
         modified={!!raw?.font} onReset={() => setStyle({ font: undefined })} onChange={v => setStyle({ font: v })} />
       <ColorRow label="Texto" value={look.color} onChange={v => setStyle({ color: v })}
         state={raw?.color ? "modified" : undefined} onReset={() => setStyle({ color: undefined })} />
@@ -155,7 +155,7 @@ export function WallButtonSection(p: SectionProps) {
   };
   return (
     <div style={stack}>
-      <MenuNote>Arrastralo sobre la card para cambiarlo de lugar; se acomoda solo para no tapar nada.</MenuNote>
+      <MenuNote>Arrástralo sobre la card para cambiarlo de lugar; se acomoda solo para no tapar nada.</MenuNote>
       {!b.image && (
         <ChoiceTiles label="Ícono" columns={4} value={b.icon} onChange={id => setButton({ icon: id === "feed" ? undefined : id as WallButtonIcon })}
           options={WALL_ICONS.map(id => ({ id, label: ICON_LABEL[id], draw: ICON_DRAW[id] }))} />

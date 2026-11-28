@@ -38,12 +38,13 @@ export async function GET(req: Request) {
   const [{ data: settings }, { data: stats }, { data: reps }] = await Promise.all([
     later ? Promise.resolve({ data: null }) : supabase.rpc("resource_settings", { p_owner: owner }),
     later || !keys.length ? Promise.resolve({ data: [] }) : supabase.rpc("resource_stats", { p_owner: owner, p_keys: keys }),
-    only ? Promise.resolve({ data: [] }) : supabase.rpc("reposts_of", { p_user: owner, p_before: later ? before : null, p_limit: PAGE + 1 }),
+    only ? Promise.resolve({ data: [] }) : supabase.rpc("reposts_of_v2", { p_user: owner, p_before: later ? before : null, p_limit: PAGE + 1 }),
   ]);
-  const rows = ((reps ?? []) as { id: string; owner_id: string; rkey: string; src: string; created_at: string }[]);
+  const rows = ((reps ?? []) as { id: string; owner_id: string; rkey: string; src: string; created_at: string; ok?: boolean }[]);
   const who = await wallAuthors(supabase, rows.map(r => r.owner_id));
   const reposts: RepostItem[] = rows.slice(0, PAGE).map(r => ({
     id: r.id, ownerId: r.owner_id, ownerHandle: who.get(r.owner_id)?.handle ?? "", key: r.rkey, src: r.src, at: r.created_at, owner: who.get(r.owner_id),
+    ...(r.ok === false ? { gone: true } : {}),
   }));
   const s = (Array.isArray(settings) ? settings[0] : settings) as { hidden?: boolean; locked?: boolean } | null;
   return NextResponse.json({

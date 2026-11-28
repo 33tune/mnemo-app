@@ -38,7 +38,7 @@ interface ProfileIdentityMenuProps {
 
 export type IdentityPart = "photo" | "name" | "handle" | "identityBlock";
 
-// CONTENT: quién sos. Foto, nombre y handle (de cuenta, solo lectura) —
+// CONTENT: quién eres. Foto, nombre y handle (de cuenta, solo lectura) —
 // tamaño/color/tipografía globales viven en TEXT (ver [[ProfileTypographyMenu]]).
 // Ver [[ProfileMetadataMenu]] para descriptor/ubicación/bio/views.
 // Tamaño/forma del PFP viven acá (no en TEXT) porque son propiedades de la

@@ -20,7 +20,7 @@ type Result = { error?: string; kind?: "exists" | "creds" | "network" | ""; sent
 function within<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
   return Promise.race([p, new Promise<T>(resolve => setTimeout(() => resolve(fallback), ms))]);
 }
-const SLOW: Result = { error: "No pudimos conectarnos. Revisá tu internet y probá de nuevo.", kind: "network" };
+const SLOW: Result = { error: "No pudimos conectarnos. Revisa tu internet y prueba de nuevo.", kind: "network" };
 
 /** Is myland.lol/<h> free? (profiles.handle, reserved routes, temp_ handles) */
 export async function checkHandle(h: string): Promise<HandleStatus> {
@@ -54,14 +54,14 @@ function friendly(message: string): Result {
   const m = message.toLowerCase();
   if (m.includes("already registered") || m.includes("already exists")) return { error: "Ese email ya tiene una cuenta.", kind: "exists" };
   if (m.includes("invalid login credentials")) return { error: "Email o contraseña incorrectos.", kind: "creds" };
-  if (m.includes("email not confirmed")) return { error: "Confirmá tu email: te mandamos un link para activar tu cuenta.", kind: "" };
+  if (m.includes("email not confirmed")) return { error: "Confirma tu email: te mandamos un link para activar tu cuenta.", kind: "" };
   // Too many sign-ups in the hour across all of myLand (the mail limit), not
   // this person's fault: Google needs no email at all.
-  if (m.includes("email rate limit")) return { error: "Hay muchísima gente registrándose ahora. Entrá con Google (un toque) o probá de nuevo en unos minutos.", kind: "" };
-  if (m.includes("captcha")) return { error: "No pudimos confirmar que no sos un robot. Probá de nuevo.", kind: "" };
-  if (m.includes("for security purposes") || m.includes("rate limit")) return { error: "Demasiados intentos. Esperá un minuto y probá de nuevo.", kind: "" };
-  if (m.includes("password")) return { error: "La contraseña no es válida: usá al menos 8 caracteres.", kind: "" };
-  if (m.includes("fetch") || m.includes("network")) return { error: "No pudimos conectarnos. Revisá tu internet y probá de nuevo.", kind: "network" };
+  if (m.includes("email rate limit")) return { error: "Hay muchísima gente registrándose ahora. Entra con Google (un toque) o prueba de nuevo en unos minutos.", kind: "" };
+  if (m.includes("captcha")) return { error: "No pudimos confirmar que no eres un robot. Prueba de nuevo.", kind: "" };
+  if (m.includes("for security purposes") || m.includes("rate limit")) return { error: "Demasiados intentos. Espera un minuto y prueba de nuevo.", kind: "" };
+  if (m.includes("password")) return { error: "La contraseña no es válida: usa al menos 8 caracteres.", kind: "" };
+  if (m.includes("fetch") || m.includes("network")) return { error: "No pudimos conectarnos. Revisa tu internet y prueba de nuevo.", kind: "network" };
   return { error: message, kind: "" };
 }
 
@@ -87,7 +87,7 @@ const actions = {
       const { error: profErr } = await supabase.from("profiles").insert({
         user_id: data.user.id, handle, display_name: handle, onboarding_completed: true,
       });
-      if (profErr && profErr.code === "23505") return { error: "Ese nombre se acaba de ocupar. Probá con otro.", kind: "" };
+      if (profErr && profErr.code === "23505") return { error: "Ese nombre se acaba de ocupar. Prueba con otro.", kind: "" };
       if (profErr) return { error: "No pudimos crear tu sala: " + profErr.message, kind: "network" };
     }
     return { next: "/dashboard" };

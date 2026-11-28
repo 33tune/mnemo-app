@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { safeTextHtml, storedTextToPlain, escapeHtml } from "./safeText";
 
 test("plain text is unchanged (escaped only where needed)", () => {
-  assert.equal(safeTextHtml("hola, pasá"), "hola, pasá");
+  assert.equal(safeTextHtml("hola, pasa"), "hola, pasa");
   assert.equal(safeTextHtml("línea 1\nlínea 2"), "línea 1\nlínea 2");
   assert.equal(safeTextHtml("te quiero <3 & más"), "te quiero &lt;3 &amp; más");
 });

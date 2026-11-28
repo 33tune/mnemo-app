@@ -17,9 +17,9 @@ const MSG: Record<Status, string> = {
   checking: "Buscando…",
   short: "Mínimo 3 caracteres",
   invalid: "Solo letras, números, _ y -",
-  empty: "Escribí el nombre que querés",
-  ok: "¡Disponible! Es tuyo si lo reclamás",
-  taken: "Ese ya es de alguien. Probá otro",
+  empty: "Escribe el nombre que quieres",
+  ok: "¡Disponible! Es tuyo si lo reclamas",
+  taken: "Ese ya es de alguien. Prueba otro",
 };
 
 function Claim({ checkHandle, onClaim, id }: { checkHandle: (h: string) => Promise<HandleStatus>; onClaim: (h: string) => void; id: string }) {
@@ -75,7 +75,7 @@ export default function CrearPage({ checkHandle, navigate }: { checkHandle: (h: 
 
       <section className="cr-hero">
         <h1>Tu perfil,<br /><em>100 % a tu gusto.</em></h1>
-        <p className="cr-sub">Las redes te dan el mismo perfil que a todos. En myLand armás tu card y tu sala como quieras, y compartís todo con un solo link.</p>
+        <p className="cr-sub">Las redes te dan el mismo perfil que a todos. En myLand armas tu card y tu sala como quieras, y compartes todo con un solo link.</p>
         <div ref={heroRef}><Claim id="cr-h1" checkHandle={checkHandle} onClaim={onClaim} /></div>
       </section>
 
@@ -87,16 +87,16 @@ export default function CrearPage({ checkHandle, navigate }: { checkHandle: (h: 
       </section>
 
       <section className="cr-sec">
-        <h2>Cambiás <em>todo</em></h2>
+        <h2>Cambias <em>todo</em></h2>
         <ul className="cr-chips">{CHANGES.map((c, i) => <li key={c} style={{ animationDelay: `${i * 60}ms` }}>{c}</li>)}</ul>
       </section>
 
       <section className="cr-sec">
         <h2>En 3 pasos</h2>
         <ol className="cr-steps">
-          <li><b>1</b><span><strong>Reclamá tu nombre</strong> antes que otro: myland.lol/tunombre es único.</span></li>
-          <li><b>2</b><span><strong>Armá tu card</strong> con tu foto, tus redes y tu estilo, desde el celular o la compu.</span></li>
-          <li><b>3</b><span><strong>Poné tu link</strong> en tu bio de TikTok, Instagram o donde quieras.</span></li>
+          <li><b>1</b><span><strong>Reclama tu nombre</strong> antes que otro: myland.lol/tunombre es único.</span></li>
+          <li><b>2</b><span><strong>Arma tu card</strong> con tu foto, tus redes y tu estilo, desde el celular o la compu.</span></li>
+          <li><b>3</b><span><strong>Pon tu link</strong> en tu bio de TikTok, Instagram o donde quieras.</span></li>
         </ol>
       </section>
 

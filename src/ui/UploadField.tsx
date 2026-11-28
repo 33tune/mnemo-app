@@ -13,7 +13,7 @@ interface UploadFieldProps {
   name?:     string;
   /** Second line under the name ("Foto de perfil", "MP3", "GIF"). */
   caption?:  string;
-  /** Empty-state call to action ("Subir foto", "Subí tu logo"). */
+  /** Empty-state call to action ("Subir foto", "Sube tu logo"). */
   label:     string;
   accept:    string;
   onFile?:   (file: File) => void;

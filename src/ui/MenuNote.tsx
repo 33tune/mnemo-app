@@ -7,7 +7,7 @@ interface MenuNoteProps {
   /** Phase 2 r2: lets a control reference the note (aria-describedby). */
   id?: string;
   /** Liquid glass: "warn" = the DS accent dot (something needs attention,
-   * e.g. "Prendé Brillo para ver el pulso"); "hint" (default) = a short line
+   * e.g. "Enciende Brillo para ver el pulso"); "hint" (default) = a short line
    * with an optional glyph. */
   tone?: "hint" | "warn";
   icon?: IconName;

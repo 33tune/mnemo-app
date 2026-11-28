@@ -102,7 +102,7 @@ test("CanvasBoard: a local preference, editor-only (never space_mobile / touch);
 
 test("review I: Mayús counts while dragging (note), the canvas help follows the mode, parallax is dropped while grid / snap are on", () => {
   const room = read("src/components/canvas/RoomInspector.tsx");
-  assert.ok(room.includes("Mientras arrastrás, mantené Mayús para hacerlo libre."));
+  assert.ok(room.includes("Mientras arrastras, mantén Mayús para hacerlo libre."));
   assert.ok(room.includes('hintId="mnemo-room-snap-note"') && room.includes('<MenuNote id="mnemo-room-snap-note">'), "the note describes the switch");
   assert.ok(read("src/ui/Toggle.tsx").includes("<FieldDescProvider value={hintId}>"), "SwitchRow wires hintId to the switch");
   assert.ok(room.includes("{p.snap && !p.grid &&"), "a hint when snapping with the grid hidden");

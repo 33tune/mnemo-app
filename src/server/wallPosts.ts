@@ -29,9 +29,8 @@ export async function hydratePosts(supabase: Awaited<ReturnType<typeof createCli
       const good = new Set(((ok ?? []) as { i: number; ok: boolean }[]).filter(x => x.ok).map(x => x.i - 1));
       const owners = await wallAuthors(supabase, list.map(r => r.attach!.o!));
       list.forEach((r, i) => {
-        if (!good.has(i)) return;
         const a = r.attach!;
-        att.set(r.id, { ownerId: a.o!, key: a.k!, src: a.s!, ownerHandle: owners.get(a.o!)?.handle, kind: a.k!.startsWith("st:") ? "sticker" : "image" });
+        att.set(r.id, { ownerId: a.o!, key: a.k!, src: a.s!, ownerHandle: owners.get(a.o!)?.handle, kind: a.k!.startsWith("st:") ? "sticker" : "image", ...(good.has(i) ? {} : { gone: true }) });
       });
     }
   }

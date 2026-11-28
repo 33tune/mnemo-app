@@ -28,7 +28,7 @@ test("postLength counts characters, not UTF-16 units", () => {
 test("wallError maps codes", () => {
   assert.match(wallError("too_fast"), /despacio/);
   assert.match(wallError("comments_off"), /cerrado/);
-  assert.match(wallError("blocked"), /No podés/);
+  assert.match(wallError("blocked"), /No puedes/);
   assert.match(wallError("bad_length"), new RegExp(String(POST_MAX)));
 });
 

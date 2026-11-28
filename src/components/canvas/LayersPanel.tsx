@@ -132,7 +132,7 @@ export default function LayersPanel(p: LayersPanelProps) {
     >
       <div className="mn-swap" style={{ display: "flex", flexDirection: "column", gap: 14, paddingTop: 2 }}>
         {rows.length === 0 ? (
-          <MenuNote>La sala está vacía: sumá algo desde Agregar.</MenuNote>
+          <MenuNote>La sala está vacía: suma algo desde Agregar.</MenuNote>
         ) : (
           // Consecutive rows of one layer = one list named by its visible
           // heading (headings are not list items).
@@ -153,7 +153,7 @@ export default function LayersPanel(p: LayersPanelProps) {
                       <div key={row.id} role="listitem" ref={el => { if (el) rowRefs.current.set(row.id, el); else rowRefs.current.delete(row.id); }}
                         className="mn-layer" data-selected={isSel || undefined} data-dragging={drag?.id === row.id || undefined}
                         data-drop={dropHere ? (dropAfter ? "after" : "before") : undefined}>
-                        <span className="mn-layer__grip" aria-hidden="true" title="Arrastrá para reordenar"
+                        <span className="mn-layer__grip" aria-hidden="true" title="Arrastra para reordenar"
                           onPointerDown={e => onGripDown(e, row)} onPointerMove={onGripMove} onPointerUp={onGripUp}
                           onPointerCancel={() => setDrag(null)}>
                           <Icon name="grip" size={14} />
@@ -185,7 +185,7 @@ export default function LayersPanel(p: LayersPanelProps) {
         )}
 
         {!single ? (
-          <MenuNote>{selected.length > 1 ? "Elegí un solo objeto para cambiar su capa u orden." : "Tocá un objeto para ordenarlo · Mayús suma a la selección"}</MenuNote>
+          <MenuNote>{selected.length > 1 ? "Elige un solo objeto para cambiar su capa u orden." : "Toca un objeto para ordenarlo · Mayús suma a la selección"}</MenuNote>
         ) : (
           <section className="mn-layers__sel" aria-label={`Seleccionado: ${single.name}`}>
             <div className="mn-layers__picked">

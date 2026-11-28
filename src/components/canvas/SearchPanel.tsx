@@ -58,8 +58,8 @@ export default function SearchPanel(p: SearchPanelProps) {
     >
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <TextInput label="Buscar cards" placeholder="Nombre o @usuario" value={q} maxLength={40} onChange={setQ} />
-        {!query && <MenuNote>Escribí un nombre o un @usuario para encontrar su card.</MenuNote>}
-        {failed && <MenuNote tone="warn">No pudimos buscar. Probá de nuevo.</MenuNote>}
+        {!query && <MenuNote>Escribe un nombre o un @usuario para encontrar su card.</MenuNote>}
+        {failed && <MenuNote tone="warn">No pudimos buscar. Prueba de nuevo.</MenuNote>}
         {query && hits && hits.length === 0 && !failed && <MenuNote>No hay cards con “{q.trim()}”.</MenuNote>}
         {hits && hits.length > 0 && (
           <ul role="list" aria-label="Resultados" style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 6 }}>

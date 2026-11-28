@@ -146,7 +146,7 @@ export function PostView(p: PostViewProps) {
         {post.attach && <AttachView a={post.attach} authorId={post.author.id} ink={ink} onOpen={p.onOpenAttach ? () => p.onOpenAttach!(post.attach!) : undefined} />}
         <div style={{ display: "flex", alignItems: "center", gap: 2, marginTop: 3, marginLeft: -6, color: dim, fontSize: 12, fontWeight: 600 }}>
           <button type="button" onClick={p.viewer ? p.onLike : undefined} aria-pressed={post.liked} disabled={!p.viewer}
-            aria-label={`${post.liked ? "Quitar me gusta" : "Me gusta"} (${post.likes})`} title={p.viewer ? undefined : "Iniciá sesión"}
+            aria-label={`${post.liked ? "Quitar me gusta" : "Me gusta"} (${post.likes})`} title={p.viewer ? undefined : "Inicia sesión"}
             style={{ ...roundBtn, width: "auto", height: 28, padding: "0 6px", gap: 4, display: "flex", color: post.liked ? p.accent : dim, cursor: p.viewer ? "pointer" : "default" }}>
             <HeartIcon size={15} filled={post.liked} />{post.likes > 0 && <span>{formatViewCount(post.likes)}</span>}
           </button>
@@ -463,13 +463,13 @@ export function WallBody({ w, ink, accent, wallBg, ownerHandle, newTab, loginHre
       <div style={{ borderTop: `1px solid ${hexAlpha(ink, 0.12)}`, padding: "10px 12px calc(12px + env(safe-area-inset-bottom, 0px))" }}>
         {w.viewer === null ? (
           <a href={loginHref} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "11px", borderRadius: 999, background: accent, color: "#fff", fontWeight: 650, textDecoration: "none" }}>
-            <WallIcon size={16} /> Iniciá sesión para escribir
+            <WallIcon size={16} /> Inicia sesión para escribir
           </a>
         ) : w.viewer && !w.canWrite ? (
           <p aria-label="Muro cerrado" style={{ margin: 4, display: "flex", justifyContent: "center", color: dim }}><BlockIcon size={18} /></p>
         ) : w.viewer ? (
           <Composer ink={ink} accent={accent} wallBg={wallBg} attachFor={w.isOwner ? w.viewer : null}
-            placeholder={replyTo ? `Responder a @${replyTo.author.handle}` : w.isOwner ? "¿Qué estás pensando?" : `Escribile a @${ownerHandle ?? ""}`}
+            placeholder={replyTo ? `Responder a @${replyTo.author.handle}` : w.isOwner ? "¿Qué estás pensando?" : `Escríbele a @${ownerHandle ?? ""}`}
             replyTo={replyTo?.author ?? null} onCancelReply={() => setReplyTo(null)}
             onSend={async (body, style, attach) => {
               const e = await w.post(body, style, replyTo?.id ?? null, attach ?? null);

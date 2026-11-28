@@ -41,8 +41,8 @@ const ACTION_LABEL: Record<string, string> = { ban: "Baneó", unban: "Desbaneó"
 
 const ERR: Record<string, string> = {
   handle_taken: "Ese nombre ya lo tiene otra cuenta.", invalid_handle: "Nombre inválido: 3 a 20, minúsculas, números, _ o -.",
-  cannot_ban_self: "No te podés banear a vos.", cannot_delete_self: "No te podés eliminar a vos.", cannot_delete_admin: "No se puede eliminar a un admin.",
-  no_profile: "Esa cuenta no tiene perfil.", not_admin: "No sos admin.",
+  cannot_ban_self: "No te puedes banear a ti mismo.", cannot_delete_self: "No te puedes eliminar a ti mismo.", cannot_delete_admin: "No se puede eliminar a un admin.",
+  no_profile: "Esa cuenta no tiene perfil.", not_admin: "No eres admin.",
 };
 const errText = (m: string) => Object.entries(ERR).find(([k]) => m.includes(k))?.[1] ?? m;
 
@@ -361,12 +361,12 @@ function UserCard({ u, open, onToggle, act }: {
               onGo={async () => { if (await act("admin_rename", { p_user: u.user_id, p_handle: val }, `${name} ahora es @${val}.`)) setMode(""); }} />
           )}
           {mode === "ban" && (
-            <Confirm label="Motivo (opcional, solo lo ves vos). Su perfil deja de existir y no puede entrar." value={val} onChange={setVal}
+            <Confirm label="Motivo (opcional, solo lo ves tú). Su perfil deja de existir y no puede entrar." value={val} onChange={setVal}
               action="Banear" color={C.amber} onCancel={() => setMode("")}
               onGo={async () => { if (await act("admin_ban", { p_user: u.user_id, p_reason: val }, `${name} baneado.`)) setMode(""); }} />
           )}
           {mode === "delete" && (
-            <Confirm label={`Esto borra la cuenta, su card, notas y favoritos para siempre. Escribí ${u.handle ?? "ELIMINAR"} para confirmar.`}
+            <Confirm label={`Esto borra la cuenta, su card, notas y favoritos para siempre. Escribe ${u.handle ?? "ELIMINAR"} para confirmar.`}
               value={val} onChange={setVal} action="Eliminar para siempre" color={C.red} disabled={val !== (u.handle ?? "ELIMINAR")}
               onCancel={() => setMode("")}
               onGo={async () => { if (await act("admin_delete_user", { p_user: u.user_id }, `${name} eliminado.`)) setMode(""); }} />

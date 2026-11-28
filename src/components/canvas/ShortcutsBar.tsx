@@ -115,7 +115,7 @@ function SearchPopover({ onClose, center }: { onClose: () => void; center: strin
         style={{ width: "100%", boxSizing: "border-box", height: 40, borderRadius: 12, border: "1px solid rgba(255,255,255,.14)", background: "rgba(255,255,255,.06)",
           color: "inherit", padding: "0 12px", font: "inherit", outline: "none" }} />
       {query && hits && hits.length === 0 && <p style={{ margin: "10px 4px 2px", opacity: 0.65 }}>No hay cards con “{q.trim()}”.</p>}
-      {!query && <p style={{ margin: "10px 4px 2px", opacity: 0.65, fontSize: 13 }}>Escribí un nombre o un @usuario.</p>}
+      {!query && <p style={{ margin: "10px 4px 2px", opacity: 0.65, fontSize: 13 }}>Escribe un nombre o un @usuario.</p>}
       {hits && hits.length > 0 && (
         <ul role="list" style={{ listStyle: "none", margin: "8px 0 0", padding: 0, display: "flex", flexDirection: "column", gap: 4 }}>
           {hits.map(h => (
@@ -246,7 +246,7 @@ export default function ShortcutsBar({ left = 0, right = 0, bottom = 12, current
               <button type="button" onClick={() => sc.setFlags(s.userId, { hidden: !s.hidden })} aria-pressed={!s.hidden} style={pill(!s.hidden)}>{s.hidden ? "Oculto" : "Visible"}</button>
             </div>
           ))}
-          <p style={{ margin: "8px 4px 2px", fontSize: 12, opacity: 0.6 }}>El orden es por cuánto entrás a cada perfil. Los fijados van primero.</p>
+          <p style={{ margin: "8px 4px 2px", fontSize: 12, opacity: 0.6 }}>El orden es por cuánto entras a cada perfil. Los fijados van primero.</p>
         </div>
       )}
     </>

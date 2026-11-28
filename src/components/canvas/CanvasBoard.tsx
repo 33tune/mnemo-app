@@ -1799,7 +1799,7 @@ export default function CanvasBoard({
 
     // resize — single selection only
     e.preventDefault();
-    if (ids.size !== 1) { announceRef.current?.("Para cambiar el tamaño seleccioná un solo elemento"); return true; }
+    if (ids.size !== 1) { announceRef.current?.("Para cambiar el tamaño selecciona un solo elemento"); return true; }
     const el = els.find(x => ids.has(x.id));
     if (!el) return true;
     // Phase I: with snapping on, Ctrl/⌘+arrow moves the right / bottom edge to
@@ -4117,7 +4117,7 @@ export default function CanvasBoard({
           and tapping outside the card goes back to the whole card. */}
       {phoneEdit && phoneTip && !phonePreview && !isLoading && steps.every(st => st.done) && (
         <div data-mnemo-ui="" role="status" className="mn-phonetip" style={{ bottom: phoneSheetH + 10 }}>
-          <span>Tocá una parte de tu card para editarla, o arrastrala para moverla. Todo se guarda solo.</span>
+          <span>Toca una parte de tu card para editarla, o arrastrala para moverla. Todo se guarda solo.</span>
           <button type="button" className="mn-phonetip__ok" onClick={() => closePhoneTip("skip")}>Entendido</button>
         </div>
       )}
@@ -4168,7 +4168,7 @@ export default function CanvasBoard({
       {/* Liquid glass (L5, DS .lg-hint): with nothing selected, a pill at
           the bottom says how to start. Visual only (the canvas already has
           its keyboard help in aria-describedby); never in a public render. */}
-      {/* Verificación opcional (2026-11-27): the old "Tocá algo para editarlo"
+      {/* Verificación opcional (2026-11-27): the old "Toca algo para editarlo"
           hint pill was removed (user decision); in its place, for accounts
           that are not verified, the invitation to verify. */}
       {railShown && !tourStep && !isActive && (

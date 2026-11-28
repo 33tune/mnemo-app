@@ -70,7 +70,7 @@ export default function ShareCardDialog({ onClose, getCard, card, handle, bg, re
         const file = new File([blob], `myland-${handle || "card"}.png`, { type: "image/png" });
         if (alive) setReady({ still, file });
       } catch {
-        if (alive) setError("No pudimos armar la imagen de tu card. Probá de nuevo.");
+        if (alive) setError("No pudimos armar la imagen de tu card. Prueba de nuevo.");
       }
     }, 120);
     return () => { alive = false; clearTimeout(t); };
@@ -110,13 +110,13 @@ export default function ShareCardDialog({ onClose, getCard, card, handle, bg, re
     if (phone && nav.share && nav.canShare?.({ files: [ready.file] })) {
       setBusy(true);
       nav.share({ files: [ready.file] })
-        .then(() => setNote("Listo. Para el link: en la historia agregá el sticker Enlace y pegá tu link (Copiar link)."))
+        .then(() => setNote("Listo. Para el link: en la historia agrega el sticker Enlace y pega tu link (Copiar link)."))
         .catch(e => { if ((e as Error).name !== "AbortError") { download(ready.file, ready.file.name); setNote("Imagen descargada."); } })
         .finally(() => setBusy(false));
       return;
     }
     download(ready.file, ready.file.name);
-    setNote(phone ? "Imagen descargada." : "Imagen descargada. Pasala al celular y subila como historia.");
+    setNote(phone ? "Imagen descargada." : "Imagen descargada. Pásala al celular y súbela como historia.");
   }
   async function copyLink() {
     track("share_copy_link");
@@ -163,7 +163,7 @@ export default function ShareCardDialog({ onClose, getCard, card, handle, bg, re
           )}
         </div>
         <p style={{ margin: 0, color: "rgba(255,255,255,0.7)", fontSize: 14, textAlign: "center" }}>
-          {phone ? "\u201CGuardar imagen\u201D la deja en tu galería; también podés elegir Instagram." : "Bajala y subila como historia desde tu celular."}
+          {phone ? "\u201CGuardar imagen\u201D la deja en tu galería; también puedes elegir Instagram." : "Bájala y súbela como historia desde tu celular."}
         </p>
         <div style={{ display: "flex", gap: 10 }}>
           <button ref={firstBtn} type="button" style={btn(true)} aria-disabled={!ready || busy || undefined} onClick={doSave}>

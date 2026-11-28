@@ -66,7 +66,7 @@ test("Tu sala: the room settings moved out of the + menu with IDENTICAL operatio
   ]) assert.ok(ROOM.includes(op), `Tu sala sends ${op}`);
   assert.ok(ROOM.includes('export const ROOM_DEFAULT_BG = "#0a0a0c";'));
   assert.ok(BOARD.includes("enqueue: (op: RoomOp) => enqueueOp(op as CanvasOp),"), "through the same enqueueOp (history, persistence)");
-  // Liquid glass: the "Tocá algo para editarlo" hint lives on the canvas (L5).
+  // Liquid glass: the "Toca algo para editarlo" hint lives on the canvas (L5).
   for (const s of ["Mostrar cuadrícula", "Tema del editor", "Apariencia del editor"]) assert.ok(ROOM.includes(s));
   assert.ok(ROOM.includes("useEditorTheme()"), "Apariencia: Light / Dark / OG");
 });
@@ -184,7 +184,7 @@ test("Liquid glass L5: floating rail capsule, dock 16px from the top, Agregar me
   // The card always exists (created blank on load), so Agregar never offers it.
   assert.ok(!BOARD.includes('label:"Card de presentación"'), "no 'Card de presentación' in Agregar");
   assert.ok(BOARD.includes('enqueueOp({ type: "add_profile", profile: p }, { record: false })'), "the blank card is not an undo step");
-  // The "Tocá algo para editarlo" hint was removed (2026-11-27, user decision); the verify pill takes its place.
-  assert.ok(!BOARD.includes("Tocá algo para editarlo"), "no empty-canvas hint");
+  // The "Toca algo para editarlo" hint was removed (2026-11-27, user decision); the verify pill takes its place.
+  assert.ok(!BOARD.includes("Toca algo para editarlo"), "no empty-canvas hint");
   assert.ok(BOARD.includes("<VerifyPill style={{ left: railW + (viewportW - railW) / 2"), "the verify invitation where the hint was");
 });

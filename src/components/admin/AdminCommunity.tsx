@@ -6,7 +6,7 @@
  */
 import React, { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { C, Box, Stat, Loading, grid, fmtN } from "./adminUi";
+import { C, Box, Stat, Loading, grid, fmtN, chip, ago } from "./adminUi";
 
 type Stats = {
   reposts_resource_24h: number; reposts_resource_7d: number; reposts_post_24h: number; reposts_post_7d: number; reposters_7d: number; reposts_total: number;
@@ -80,6 +80,84 @@ export default function AdminCommunity() {
           ))}
         </Box>
       </div>
+      <Pictures />
     </div>
+  );
+}
+
+// ── Imágenes (2026-11-28, pedido del usuario: "ver lo que repostean en imágenes"):
+// the latest picture reposts (who → whose), the most reposted of the week, the
+// posts with a fragment and the Feed's reach.
+type Rep = { at: string; who: string | null; owner: string | null; owner_id: string; rkey: string; src: string; ok: boolean };
+type Top = { owner: string | null; owner_id: string; rkey: string; src: string; reposts: number; likes: number; views: number };
+type Att = { at: string; who: string | null; body: string; owner: string | null; src: string | null };
+type Reach = { posts_7d: number; reached: number; trial_done: number; avg_views: number; median_views: number; views_7d: number; viewers_7d: number };
+const thumb = (src: string) => `/api/thumb?anim=1&w=240&u=${encodeURIComponent(src)}`;
+function Pic({ src, ok }: { src: string | null; ok: boolean }) {
+  return ok && src
+    ? <img src={thumb(src)} alt="" loading="lazy" style={{ width: "100%", aspectRatio: "1", objectFit: "contain", borderRadius: 8, background: "#1b1b1f", display: "block" }} />
+    : <div style={{ width: "100%", aspectRatio: "1", borderRadius: 8, background: "#1b1b1f", display: "grid", placeItems: "center", color: C.dim, fontSize: 11 }}>Imagen borrada</div>;
+}
+function Pictures() {
+  const [reps, setReps] = useState<Rep[] | null>(null);
+  const [top, setTop] = useState<Top[] | null>(null);
+  const [att, setAtt] = useState<Att[] | null>(null);
+  const [reach, setReach] = useState<Reach | null>(null);
+  const [days, setDays] = useState(7);
+  useEffect(() => {
+    const sb = createClient();
+    sb.rpc("admin_resource_reposts", { p_limit: 60 }).then(({ data }) => setReps((data ?? []) as Rep[]));
+    sb.rpc("admin_attach_posts", { p_limit: 40 }).then(({ data }) => setAtt((data ?? []) as Att[]));
+    sb.rpc("admin_feed_reach").then(({ data }) => setReach(data as Reach));
+  }, []);
+  useEffect(() => { createClient().rpc("admin_top_resources", { p_days: days, p_limit: 24 }).then(({ data }) => setTop((data ?? []) as Top[])); }, [days]);
+  return (
+    <>
+      {reach && (
+        <div style={grid(170)}>
+          <Stat label="Posts (7 días)" value={reach.posts_7d} hint={`${fmtN(reach.reached)} los vio alguien en el Feed`} />
+          <Stat label="Vistas por post" value={reach.avg_views ?? 0} hint={`mediana ${fmtN(reach.median_views ?? 0)} · ${fmtN(reach.trial_done)} pasaron la vuelta de prueba (20)`} />
+          <Stat label="Vistas en el Feed" value={reach.views_7d} hint={`7 días · ${fmtN(reach.viewers_7d)} personas`} />
+        </div>
+      )}
+      <Box title="Imágenes más reposteadas" right={
+        <span style={{ display: "flex", gap: 6 }}>{[1, 7, 30].map(d => <button key={d} type="button" onClick={() => setDays(d)} style={chip(days === d)}>{d === 1 ? "24 h" : `${d} días`}</button>)}</span>}>
+        {top && top.length === 0 && <span style={{ color: C.dim }}>Todavía nada.</span>}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(110px, 1fr))", gap: 12 }}>
+          {(top ?? []).map((r, i) => (
+            <a key={i} href={r.owner ? `/${r.owner}` : undefined} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: C.dim, textDecoration: "none" }}>
+              <Pic src={r.src} ok />
+              <div style={{ color: C.text, marginTop: 4 }}>@{r.owner ?? "?"}</div>
+              <div>{fmtN(r.reposts)} reposts · {fmtN(r.likes)} me gusta · {fmtN(r.views)} vistas</div>
+            </a>
+          ))}
+        </div>
+      </Box>
+      <Box title="Últimos reposts de imágenes">
+        {reps && reps.length === 0 && <span style={{ color: C.dim }}>Todavía nada.</span>}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(110px, 1fr))", gap: 12 }}>
+          {(reps ?? []).map((r, i) => (
+            <div key={i} style={{ fontSize: 12, color: C.dim }}>
+              <Pic src={r.src} ok={r.ok} />
+              <div style={{ color: C.text, marginTop: 4 }}>@{r.who ?? "?"}</div>
+              <div>de @{r.owner ?? "?"} · {ago(r.at)}</div>
+            </div>
+          ))}
+        </div>
+      </Box>
+      <Box title="Posts con imagen">
+        {att && att.length === 0 && <span style={{ color: C.dim }}>Todavía nada.</span>}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 12 }}>
+          {(att ?? []).map((r, i) => (
+            <div key={i} style={{ fontSize: 12, color: C.dim }}>
+              <Pic src={r.src} ok={!!r.src} />
+              <div style={{ color: C.text, marginTop: 4 }}>@{r.who ?? "?"}{r.owner && r.owner !== r.who ? ` · de @${r.owner}` : ""}</div>
+              {r.body && <div style={{ color: C.text, opacity: 0.8 }}>{r.body.slice(0, 80)}</div>}
+              <div>{ago(r.at)}</div>
+            </div>
+          ))}
+        </div>
+      </Box>
+    </>
   );
 }

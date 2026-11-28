@@ -98,9 +98,9 @@ export function BugReport({ open, onOpenChange }: { open: boolean; onOpenChange:
               <p style={{ margin: 0, font: `700 15px/1.3 ${FONT}`, color: "#F6F3F8" }}>¿Qué pasó?</p>
               <p style={{ margin: 0, font: `500 12.5px/1.4 ${FONT}`, color: "rgba(238,232,244,.6)" }}>Contanos qué hiciste y qué salió mal. Nos llega directo.</p>
               <textarea ref={areaRef} value={text} onChange={e => setText(e.target.value.slice(0, 2000))} rows={4}
-                placeholder="Ej: subí una imagen y no apareció…" aria-label="Qué pasó"
+                placeholder="Ej: sube una imagen y no apareció…" aria-label="Qué pasó"
                 style={{ resize: "none", borderRadius: 12, border: "none", outline: "none", padding: "10px 12px", background: "rgba(255,255,255,.07)", color: "#F6F3F8", font: `500 13.5px/1.45 ${FONT}`, boxShadow: "inset 0 0 0 1px rgba(255,255,255,.08)" }} />
-              {status === "error" ? <p role="status" style={{ margin: 0, font: `600 12.5px ${FONT}`, color: "#FF8A84" }}>No se pudo enviar. Probá de nuevo.</p> : null}
+              {status === "error" ? <p role="status" style={{ margin: 0, font: `600 12.5px ${FONT}`, color: "#FF8A84" }}>No se pudo enviar. Prueba de nuevo.</p> : null}
               <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
                 <button type="button" onClick={() => onOpenChange(false)} style={{ height: 36, padding: "0 14px", border: "none", borderRadius: 999, background: "rgba(255,255,255,.08)", color: "#F6F3F8", font: `600 13px ${FONT}`, cursor: "pointer" }}>Cancelar</button>
                 <button type="button" onClick={send} disabled={text.trim().length < 3 || status === "sending"}

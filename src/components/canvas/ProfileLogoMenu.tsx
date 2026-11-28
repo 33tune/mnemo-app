@@ -32,12 +32,12 @@ export default function ProfileLogoMenu({ logo, onChange }: Props) {
   const depth = (v: number) => (v < 0 ? `${v} · detrás` : v > 0 ? `+${v}` : "0");
 
   // Liquid glass (design menu-schema.js "logo"): Imagen (pinned upload),
-  // Tamaño y giro, Profundidad — the last two wait for a logo ("Subí un
+  // Tamaño y giro, Profundidad — the last two wait for a logo ("Sube un
   // logo primero"). Same writes as before.
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <MenuSection label="Imagen" pinned>
-        <UploadField kind="logo" value={logo?.url ?? null} label="Subí tu logo" caption="Logo"
+        <UploadField kind="logo" value={logo?.url ?? null} label="Sube tu logo" caption="Logo"
           accept="image/png,image/svg+xml,image/webp,image/*" onFile={handleFile} onRemove={() => logoCtl.remove()} />
       </MenuSection>
       {logo ? (
@@ -54,16 +54,16 @@ export default function ProfileLogoMenu({ logo, onChange }: Props) {
           <MenuSection label="Profundidad" icon="layers" summary={depth(logo.zIndex ?? 0)}>
             <SliderRow label="Profundidad" icon="layers" min={-5} max={10} step={1} value={logo.zIndex ?? 0} fmt={depth}
               onChange={v => logoCtl.patch({ zIndex: v })} />
-            <MenuNote icon="move">Arrastralo sobre la tarjeta para moverlo</MenuNote>
+            <MenuNote icon="move">Arrástralo sobre la tarjeta para moverlo</MenuNote>
           </MenuSection>
         </>
       ) : (
         <>
-          <MenuSection label="Tamaño y giro" icon="maximize" summary="Subí un logo primero" defaultOpen={false}>
-            <MenuNote>Subí un logo para ajustarlo</MenuNote>
+          <MenuSection label="Tamaño y giro" icon="maximize" summary="Sube un logo primero" defaultOpen={false}>
+            <MenuNote>Sube un logo para ajustarlo</MenuNote>
           </MenuSection>
-          <MenuSection label="Profundidad" icon="layers" summary="Subí un logo primero" defaultOpen={false}>
-            <MenuNote>Subí un logo para ajustarlo</MenuNote>
+          <MenuSection label="Profundidad" icon="layers" summary="Sube un logo primero" defaultOpen={false}>
+            <MenuNote>Sube un logo para ajustarlo</MenuNote>
           </MenuSection>
         </>
       )}

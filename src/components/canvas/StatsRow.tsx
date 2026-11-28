@@ -39,8 +39,8 @@ export function CommentIcon({ size = "1em" }: { size?: string | number }) {
   );
 }
 
-/** "Iniciá sesión para dar favorito", for a few seconds at the bottom. */
-export function useLoginPrompt(text = "Iniciá sesión para dar favorito") {
+/** "Inicia sesión para dar favorito", for a few seconds at the bottom. */
+export function useLoginPrompt(text = "Inicia sesión para dar favorito") {
   const [open, setOpen] = useState(false);
   const show = () => { setOpen(true); window.setTimeout(() => setOpen(false), 3800); };
   const node = open && typeof document !== "undefined" ? createPortal(

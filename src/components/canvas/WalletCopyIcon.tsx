@@ -40,7 +40,7 @@ export default function WalletCopyIcon({
         ref={ref}
         type="button"
         aria-label={`Copiar dirección de ${label}`}
-        title={`${label} · tocá para copiar`}
+        title={`${label} · toca para copiar`}
         data-wallet-copy=""
         onClick={async e => {
           e.stopPropagation();

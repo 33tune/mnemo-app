@@ -202,7 +202,7 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
     const tap = (id: FxId) => { if (!fxOn[id]) setFx(id, true); else openDetail(id); };
     body = (
       <>
-        <Hint>Tocá para sumar · tocá de nuevo para ajustar</Hint>
+        <Hint>Toca para sumar · toca de nuevo para ajustar</Hint>
         <Row>
           <Opt label="Holo" on={fxOn.holo} onClick={() => tap("holo")}><Swatch bg="linear-gradient(135deg,#ff4fd8,#62d4ff 50%,#fff36b)" /></Opt>
           <Opt label="Reflejo" on={fxOn.glare} onClick={() => tap("glare")}><Swatch bg="linear-gradient(135deg,#777,#fff 45%,#888)" /></Opt>
@@ -289,7 +289,7 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
     body = (
       <div className="mn-studio__info">
         <Glyph d={<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" />} />
-        <div><b>Arrastrá cada parte con el dedo</b><span>Foto, nombre, redes y botones se acomodan solos para no taparse. Deshacer vuelve atrás.</span></div>
+        <div><b>Arrastra cada parte con el dedo</b><span>Foto, nombre, redes y botones se acomodan solos para no taparse. Deshacer vuelve atrás.</span></div>
       </div>
     );
   }
@@ -352,7 +352,7 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
             <Chip on={sel.every(s => !s.front)} onClick={() => patchSel({ front: false, over: false })}>Detrás</Chip>
             <Chip on={sel.every(s => s.front && s.over)} onClick={() => patchSel({ front: true, over: true })}>Encima de todo</Chip>
             <Chip onClick={() => { setStickers(list.filter(s => !edit.selected.has(s.id))); stickerEditing.select([]); }}>Borrar</Chip>
-          </> : <span className="mn-studio__hint">{list.length ? "Tocá un sticker en la card para moverlo, agrandarlo o girarlo" : "Elegí uno o subí el tuyo"}</span>}
+          </> : <span className="mn-studio__hint">{list.length ? "Toca un sticker en la card para moverlo, agrandarlo o girarlo" : "Elige uno o sube el tuyo"}</span>}
         </div>
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={async e => {
           const f = e.target.files?.[0]; e.target.value = "";

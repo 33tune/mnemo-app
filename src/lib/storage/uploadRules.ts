@@ -28,14 +28,14 @@ export function uploadKind(file: { name: string; type: string }): UploadKind | n
 /** Why `file` can't be uploaded (in the user's words), or null when it can. */
 export function checkUpload(file: { name: string; type: string; size: number }): string | null {
   const kind = uploadKind(file);
-  if (!kind) return "Ese tipo de archivo no se puede subir. Usá una imagen, un MP3 o una fuente.";
+  if (!kind) return "Ese tipo de archivo no se puede subir. Usa una imagen, un MP3 o una fuente.";
   if (kind === "image" && contentTypeFor(file) === "image/gif" && file.size > GIF_LIMIT_MB * 1024 * 1024) {
-    return `El GIF pesa más de ${GIF_LIMIT_MB} MB. Probá con uno más liviano o más corto.`;
+    return `El GIF pesa más de ${GIF_LIMIT_MB} MB. Prueba con uno más liviano o más corto.`;
   }
   const max = UPLOAD_LIMITS[kind];
   if (file.size > max * 1024 * 1024) {
     const what = kind === "image" ? "La imagen" : kind === "audio" ? "El audio" : "La fuente";
-    return `${what} pesa más de ${max} MB. Probá con un archivo más liviano.`;
+    return `${what} pesa más de ${max} MB. Prueba con un archivo más liviano.`;
   }
   return null;
 }
