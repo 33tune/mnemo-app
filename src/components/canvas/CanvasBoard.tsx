@@ -1,5 +1,6 @@
 "use client";
 import { stampOps } from "@/lib/opStamp";
+import { THUMB_PATH } from "@/lib/thumbImages";
 import { useState, useRef, useMemo, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -1374,7 +1375,10 @@ export default function CanvasBoard({
     : phoneEdit ? (viewFit?.ready ? phoneScreenRect(viewFit.vw, viewFit.vh, viewFit) : { x: 0, y: 0, w: 0, h: 0 })
     : null;
   const phoneAreaKey = phoneArea ? `${Math.round(phoneArea.x)},${Math.round(phoneArea.y)},${Math.round(phoneArea.w)},${Math.round(phoneArea.h)}` : "";
-  const visImages    = useMemo(() => (inSpace ? images.filter(i => i.isPublic) : images).filter(img => img.src && (img.src.startsWith("http") || img.src.startsWith("blob:")))
+  const visImages    = useMemo(() => (inSpace ? images.filter(i => i.isPublic) : images).filter(img => img.src && (img.src.startsWith("http") || img.src.startsWith("blob:")
+    // Phones get light copies of our pictures (thumbImages.ts › phonePictures, "/api/thumb?…"):
+    // they were dropped here (2026-11-28, faexiu's room was gone on phones).
+    || img.src.startsWith(THUMB_PATH + "?")))
     .filter(img => !phoneArea || onPhoneScreen(img, phoneArea)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [inSpace, images, phoneAreaKey]);
