@@ -17,7 +17,7 @@ export async function GET(req: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ items: [] }, { status: 401 });
-  const { data } = await supabase.rpc("my_feed_v4", { p_before: before && !Number.isNaN(Date.parse(before)) ? before : null, p_limit: PAGE + 1 });
+  const { data } = await supabase.rpc("my_feed_v5", { p_before: before && !Number.isNaN(Date.parse(before)) ? before : null, p_limit: PAGE + 1 });
   const rows = ((data ?? []) as { kind: FeedItem["kind"]; actor: string; at: string; post_id: string | null; owner_id: string | null; rkey: string | null; src: string | null; ok?: boolean | null }[]);
   const own = rows.slice(0, PAGE);
   // 2026-11-28 (pedido del usuario): reposts of the community (people I don't keep in favorites), first page

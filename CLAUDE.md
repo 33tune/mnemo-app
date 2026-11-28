@@ -1064,6 +1064,13 @@ planeado acá hasta confirmarlo.
 >   APLICADA) suma en la primera página del Feed reposts de las últimas 48 h de gente que no tienes en favoritos (sorteo nuevo
 >   por visita, lo nuevo pesa más, hasta 8 personas, todos sus reposts de 30 min juntos); `/api/feed` los mezcla por fecha.
 >
+> **Feed: lo mismo no sale siempre (2026-11-28, pedido del usuario):** `feed_views` + `feed_mark_views`
+>   (`supabase/migrations/20261128090000_feed_view_cap.sql`, APLICADA): cada cosa del Feed cuenta una vista por visita al
+>   Feed (≥ 50 % en pantalla 0,7 s; claves `p:` / `rp:` / `rr:` / `nr:`, `viewKeys` en `src/lib/feed.ts` con test). Lo de tus
+>   favoritos deja de salir a las 4 vistas, lo de los demás (descubrimiento, reposts de la comunidad, @nico) a las 3; lo tuyo
+>   nunca. `my_feed_v5` (reemplaza a v4 en `/api/feed`), `feed_discover` y `feed_discover_reposts` lo respetan (antes un post
+>   de descubrimiento visto una vez no volvía en 3 días). Feed vacío con favoritos = "Ya viste todo por ahora". Vistas: 30 días.
+>
 > **Visibilidad máxima de @nico en el Feed (2026-11-28, pedido del usuario):** `supabase/migrations/20261128060000_admin_reach.sql`
 >   (APLICADA): la tabla `feed_boost` (solo `nico`) hace que sus posts y sus reposts (de posts y de imágenes) salgan en el Feed
 >   de TODOS durante 3 días, sin marca, y sumen al número de novedades; solo lo hecho después de las 23:10 UTC del 28/11

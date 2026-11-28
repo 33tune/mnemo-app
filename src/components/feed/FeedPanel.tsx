@@ -13,7 +13,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { groupFeed, mergeByDate, discoveryEvery, type FeedItem, type FeedResource, type SuggestedPost } from "@/lib/feed";
+import { groupFeed, mergeByDate, discoveryEvery, viewKeys, type FeedItem, type FeedResource, type SuggestedPost } from "@/lib/feed";
 import { cleanPostStyle, wallError, type PostStyle, type WallPost } from "@/lib/wall";
 import { timeAgo } from "@/lib/comments";
 import { PostView, RepostGlyph, Composer } from "@/components/wall/WallParts";
@@ -181,8 +181,10 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
     const io = new IntersectionObserver(list => {
       for (const e of list) {
         const id = (e.target as HTMLElement).dataset.seenId;
-        if (!id || seenSent.current.has(id)) continue;
-        if (e.isIntersecting) timers.set(e.target, window.setTimeout(() => { seenQueue.current.add(id); }, 700));
+        // Feed view cap: one entry = one or more keys (a block of pictures counts each); once per visit.
+        const keys = id ? id.split(" ").filter(k => k && !seenSent.current.has(k)) : [];
+        if (!keys.length) continue;
+        if (e.isIntersecting) timers.set(e.target, window.setTimeout(() => { keys.forEach(k => seenQueue.current.add(k)); }, 700));
         else { window.clearTimeout(timers.get(e.target)); timers.delete(e.target); }
       }
     }, { root, threshold: 0.5 });
@@ -192,7 +194,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
       seenQueue.current.clear();
       if (!ids.length) return;
       ids.forEach(id => seenSent.current.add(id));
-      createClient().rpc("feed_mark_seen", { p_ids: ids.slice(0, 60) }).then(() => {}, () => {});
+      createClient().rpc("feed_mark_views", { p_keys: ids.slice(0, 80) }).then(() => {}, () => {});
     };
     const iv = window.setInterval(flush, 4000);
     return () => { io.disconnect(); timers.forEach(t => window.clearTimeout(t)); window.clearInterval(iv); flush(); };
@@ -257,14 +259,14 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
             {items && entries.length === 0 && !failed && (
               <div style={{ display: "grid", placeItems: "center", gap: 10, padding: "48px 12px", color: "var(--gf-ink2)", textAlign: "center" }}>
                 <HeartIcon size={28} />
-                <span>Dale corazón a las cards que te gustan: lo que publiquen y reposteen aparece acá.</span>
+                <span>{favs > 0 ? "Ya viste todo por ahora. Vuelve más tarde." : "Dale corazón a las cards que te gustan: lo que publiquen y reposteen aparece acá."}</span>
               </div>
             )}
             {entries.map(e => {
               if (e.type === "suggested") {
                 // Feed v4: discovery posts look like any other (no "Nuevo" / "En subida" label).
                 return (
-                  <div key={e.key} data-seen-id={e.s.post.id} style={{ marginBottom: 12 }}>
+                  <div key={e.key} data-seen-id={viewKeys(e).join(" ")} style={{ marginBottom: 12 }}>
                     <div className="gf-group" style={{ padding: "2px 14px 4px" }}>{renderPost(e.s.post, e.key)}</div>
                   </div>
                 );
@@ -275,7 +277,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
                 const n = e.resources.length;
                 const shown = all ? e.resources : e.resources.slice(0, 4);
                 return (
-                  <div key={e.key} className="gf-group" style={{ padding: "10px 14px 14px", marginBottom: 12 }}>
+                  <div key={e.key} data-seen-id={viewKeys(e).join(" ")} className="gf-group" style={{ padding: "10px 14px 14px", marginBottom: 12 }}>
                     <Meta>{e.verb === "added" ? <SparkGlyph /> : <RepostGlyph />}<span data-no-i18n="" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.verb === "added"
                       ? (n === 1 ? `${by} agregó ${e.resources[0].key.startsWith("st:") ? "un sticker" : "una imagen"} a su card` : `${by} agregó ${n} cosas a su card`)
                       : (n === 1 ? `${by} reposteó un recurso de @${e.resources[0].ownerHandle || "?"}` : `${by} reposteó ${n} cosas`)}</span>
@@ -308,7 +310,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
               if (!it.post) return null;
               const by = it.actor.handle ? `@${it.actor.handle}` : "alguien";
               return (
-                <div key={e.key} data-seen-id={it.kind === "post" ? it.post.id : undefined} className="gf-group" style={{ padding: "2px 14px 4px", marginBottom: 12 }}>
+                <div key={e.key} data-seen-id={viewKeys(e).join(" ") || undefined} className="gf-group" style={{ padding: "2px 14px 4px", marginBottom: 12 }}>
                   {it.kind === "repost_post" && <Meta><RepostGlyph /><span data-no-i18n="">{by} reposteó</span></Meta>}
                   {renderPost(it.post, e.key)}
                 </div>

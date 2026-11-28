@@ -60,6 +60,21 @@ export function groupFeed(items: FeedItem[], windowMs = GROUP_WINDOW_MS): FeedEn
 }
 
 /**
+ * Feed view cap (2026-11-28): the keys one entry counts a view for (feed_mark_views). The database stops showing
+ * a thing to a person after 3 views (4 for their favorites). Must match my_feed_v5 / feed_discover*.
+ */
+export function viewKeys(e: FeedEntry): string[] {
+  if (e.type === "suggested") return [`p:${e.s.post.id}`];
+  if (e.type === "group") {
+    return e.resources.map(r => (e.verb === "added" ? `nr:${r.ownerId}:${r.key}` : `rr:${e.actor.id}:${r.ownerId}:${r.key}`));
+  }
+  const it = e.item;
+  if (it.kind === "post" && it.post) return [`p:${it.post.id}`];
+  if (it.kind === "repost_post" && it.post) return [`rp:${it.actor.id}:${it.post.id}`];
+  return [];
+}
+
+/**
  * Feed v3: how often discovery shows up between my favorites' things — with many
  * favorites ~1 every 3 (6 of mine : 1 rising + 1 fresh), with few or none, half.
  */

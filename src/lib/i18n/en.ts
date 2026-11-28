@@ -396,6 +396,7 @@ export const EN: Record<string, string> = {
   "Ninguna": "None",
   "Cards": "Cards",
   "Sección de Explorar": "Explore section",
+  "Ya viste todo por ahora. Vuelve más tarde.": "You're all caught up. Come back later.",
   "Dale corazón a las cards que te gustan: lo que publiquen y reposteen aparece acá.": "Heart the cards you like: what they post and repost shows up here.",
   "Inicia sesión para ver lo que publican tus favoritos.": "Log in to see what your favorites post.",
   "Quitar repost": "Remove repost",

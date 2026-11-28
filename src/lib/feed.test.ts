@@ -44,3 +44,12 @@ test("discovery posts join the Feed by date, the newest first", () => {
   const out = mergeByDate(groupFeed(items), [s("x1", 30), s("x2", 500)], 2);
   assert.deepEqual(out.map(e => (e.type === "suggested" ? e.s.post.id : e.type === "item" ? e.item.post!.id : "")), ["p0", "x1", "p1", "p2", "p3", "x2"]);
 });
+
+import { viewKeys as vk } from "./feed";
+test("viewKeys: keys match the database format (feed view cap)", () => {
+  const actor = { id: "a1", handle: "x" } as never;
+  assert.deepEqual(vk({ type: "suggested", key: "s", s: { post: { id: "p1" } as never, likedByFavs: 0 } }), ["p:p1"]);
+  assert.deepEqual(vk({ type: "item", key: "i", item: { kind: "repost_post", at: "", actor, post: { id: "p2" } as never } }), ["rp:a1:p2"]);
+  assert.deepEqual(vk({ type: "group", key: "g", actor, at: "", verb: "repost", resources: [{ ownerId: "o", ownerHandle: "", key: "st:k", src: "" }] }), ["rr:a1:o:st:k"]);
+  assert.deepEqual(vk({ type: "group", key: "g", actor, at: "", verb: "added", resources: [{ ownerId: "o", ownerHandle: "", key: "im:k", src: "" }] }), ["nr:o:im:k"]);
+});
