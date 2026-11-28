@@ -500,15 +500,16 @@ function VerifySummary() {
 
 /** Muros (2026-11-27): everything people post, newest first; delete from here. */
 type WallRow = { id: string; created_at: string; body: string; parent_id: string | null; pinned: boolean; author_id: string; author_handle: string | null;
-  author_verified: boolean; owner_id: string; owner_handle: string | null; likes: number; reports: number; replies: number };
+  author_verified: boolean; owner_id: string; owner_handle: string | null; likes: number; reports: number; replies: number;
+  attach: { o: string; k: string; s: string } | null; attach_owner: string | null; attach_ok: boolean | null };
 function Walls() {
   const [q, setQ] = useState("");
-  const [filter, setFilter] = useState<"all" | "others" | "reported" | "unverified">("all");
+  const [filter, setFilter] = useState<"all" | "images" | "others" | "reported" | "unverified">("all");
   const [rows, setRows] = useState<WallRow[] | null>(null);
   const [more, setMore] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const load = useCallback(async (before?: string) => {
-    const { data, error } = await createClient().rpc("admin_wall", { p_q: q.trim(), p_filter: filter, p_limit: 60, p_before: before ?? null });
+    const { data, error } = await createClient().rpc("admin_wall_v2", { p_q: q.trim(), p_filter: filter, p_limit: 60, p_before: before ?? null });
     if (error) { setErr(error.message); return; }
     const list = (data ?? []) as WallRow[];
     setRows(r => (before ? [...(r ?? []), ...list] : list));
@@ -527,7 +528,7 @@ function Walls() {
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar texto o @usuario" style={{ ...input, flex: "1 1 280px" }} />
       </div>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-        {([["all", "Todo"], ["others", "En muros ajenos"], ["unverified", "De cuentas sin verificar"], ["reported", "Reportados"]] as const).map(([k, l]) => (
+        {([["all", "Todo"], ["images", "Con imagen"], ["others", "En muros ajenos"], ["unverified", "De cuentas sin verificar"], ["reported", "Reportados"]] as const).map(([k, l]) => (
           <button key={k} onClick={() => setFilter(k)} style={chip(filter === k)}>{l}</button>
         ))}
       </div>
@@ -545,15 +546,37 @@ function Walls() {
             </span>
             {r.parent_id && <span style={badge(C.dim)}>RESPUESTA</span>}
             {r.pinned && <span style={badge(C.text)}>FIJADO</span>}
+            {r.attach && <span style={badge(C.text)}>{r.attach.k.startsWith("st:") ? "STICKER" : "IMAGEN"}</span>}
             {r.reports > 0 && <span style={badge(C.red)}>{r.reports} REPORTE{r.reports > 1 ? "S" : ""}</span>}
             <span style={{ marginLeft: "auto" }}>{fmtN(r.likes)} likes · {fmtN(r.replies)} respuestas</span>
           </div>
-          <div style={{ marginTop: 8, whiteSpace: "pre-wrap", overflowWrap: "anywhere", lineHeight: 1.45 }}>{r.body}</div>
+          {r.body && <div style={{ marginTop: 8, whiteSpace: "pre-wrap", overflowWrap: "anywhere", lineHeight: 1.45 }}>{r.body}</div>}
+          {r.attach && <WallAttach r={r} />}
           <button type="button" onClick={() => del(r)}
             style={{ marginTop: 8, padding: "5px 12px", borderRadius: 8, border: `1px solid ${C.red}`, background: "transparent", color: C.red, cursor: "pointer" }}>Borrar post</button>
         </Box>
       ))}
       {more && rows && <button onClick={() => load(rows[rows.length - 1].created_at)} style={btn()}>Ver más</button>}
+    </div>
+  );
+}
+
+/** The picture attached to a post (a sticker / room image of someone's card), opens the original. */
+function WallAttach({ r }: { r: WallRow }) {
+  const a = r.attach!;
+  const ours = /\/storage\/v1\/object\/public\//.test(a.s);
+  const src = ours ? `/api/thumb?anim=1&w=480&u=${encodeURIComponent(a.s)}` : a.s;
+  const fromOther = a.o !== r.author_id;
+  return (
+    <div style={{ marginTop: 8, display: "flex", gap: 12, alignItems: "flex-end", flexWrap: "wrap" }}>
+      <a href={a.s} target="_blank" rel="noreferrer" style={{ display: "block", borderRadius: 10, overflow: "hidden", background: "rgba(127,127,127,.12)", opacity: r.attach_ok === false ? 0.45 : 1 }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src} alt="" loading="lazy" style={{ display: "block", maxWidth: 240, maxHeight: 240, objectFit: "contain" }} />
+      </a>
+      <span style={{ color: C.dim, fontSize: 12 }}>
+        {fromOther ? <>de {r.attach_owner ? <a href={`/${r.attach_owner}`} target="_blank" rel="noreferrer" style={{ color: C.text }}>@{r.attach_owner}</a> : "?"} (reposteado)</> : "de su card"}
+        {r.attach_ok === false && <span style={badge(C.amber)}>YA NO SE VE (BORRADA)</span>}
+      </span>
     </div>
   );
 }

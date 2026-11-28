@@ -1054,6 +1054,11 @@ planeado acá hasta confirmarlo.
 >   - **Arreglo:** en el celular las imágenes de la sala no se dibujaban (las copias livianas `/api/thumb?…` no empiezan
 >     con "http" y el filtro las descartaba; desde el arreglo de @valo). Afectaba a todos los perfiles.
 >
+> **Admin › Muros con imágenes (2026-11-28, pedido del usuario):** `admin_wall_v2`
+>   (`supabase/migrations/20261128070000_admin_wall_attach.sql`, APLICADA) suma la imagen adjunta de cada post (`attach`, de quién es,
+>   si todavía se ve) y el filtro "Con imagen"; la pestaña Muros muestra la imagen (abre el original), "de su card" o "de @x
+>   (reposteado)" y "YA NO SE VE (BORRADA)". `admin_wall` sigue existiendo sin uso.
+>
 > **Visibilidad máxima de @nico en el Feed (2026-11-28, pedido del usuario):** `supabase/migrations/20261128060000_admin_reach.sql`
 >   (APLICADA): la tabla `feed_boost` (solo `nico`) hace que sus posts y sus reposts (de posts y de imágenes) salgan en el Feed
 >   de TODOS durante 3 días, sin marca, y sumen al número de novedades; solo lo hecho después de las 23:10 UTC del 28/11
