@@ -64,13 +64,36 @@ export async function GET(req: Request) {
   }
   // The viewer's favorites are not suggested again in Para vos (they are in Tus favoritos).
   const ranked = rankExplore(list, { tab, now: Date.now(), seed: `${seed}:${user?.id ?? "anon"}`, excludeUserId: user?.id ?? null, excludeIds: mine, live }) as Candidate[];
-  const page = ranked.slice(offset, offset + limit);
   const newCut = Date.now() - 7 * 86400000;
+  type Item = { userId: string; handle: string; name: string; thumb: string; isNew: boolean; favorite: boolean; live: boolean; unverified?: boolean };
+  const all: Item[] = ranked.map(c => ({
+    userId: c.userId, handle: c.handle, name: c.name, thumb: c.thumb,
+    isNew: Date.parse(c.createdAt) > newCut, favorite: mine.has(c.userId), live: live.has(c.userId),
+  }));
+  // En vivo = EVERYONE connected (2026-11-28, pedido del usuario): after the cards
+  // of Explorar, the rest — verified first, then the unverified (marked) — most
+  // recent first. Without an Explorar picture, the card's share preview.
+  if (tab === "vivo") {
+    const shown = new Set(all.map(i => i.userId));
+    const rest = [...live.entries()].filter(([id]) => !shown.has(id) && id !== user?.id).sort((a, b) => b[1] - a[1]).map(([id]) => id);
+    if (rest.length) {
+      const [{ data: profs }, { data: ver }] = await Promise.all([
+        supabase.from("profiles").select("user_id, handle, created_at").in("user_id", rest),
+        supabase.from("verified_users").select("user_id").in("user_id", rest),
+      ]);
+      const pm = new Map(((profs ?? []) as { user_id: string; handle: string; created_at: string }[]).map(p => [p.user_id, p]));
+      const vs = new Set(((ver ?? []) as { user_id: string }[]).map(v => v.user_id));
+      const extra = rest.filter(id => pm.has(id)).map(id => {
+        const p = pm.get(id)!;
+        return { userId: id, handle: p.handle, name: p.handle, thumb: `/${p.handle}/opengraph-image`, isNew: Date.parse(p.created_at) > newCut,
+          favorite: mine.has(id), live: true, ...(vs.has(id) ? {} : { unverified: true }) } as Item;
+      });
+      all.push(...extra.filter(i => !i.unverified), ...extra.filter(i => i.unverified));
+    }
+  }
+  const page = all.slice(offset, offset + limit);
   return NextResponse.json({
-    items: page.map(c => ({
-      userId: c.userId, handle: c.handle, name: c.name, thumb: c.thumb,
-      isNew: Date.parse(c.createdAt) > newCut, favorite: mine.has(c.userId), live: live.has(c.userId),
-    })),
-    more: offset + limit < ranked.length,
+    items: page,
+    more: offset + limit < all.length,
   }, { headers: { "Cache-Control": tab === "vivo" ? "private, no-store" : "private, max-age=30" } });
 }

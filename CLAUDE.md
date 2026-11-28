@@ -1026,6 +1026,9 @@ planeado acá hasta confirmarlo.
 >   - **Explorar › Stickers** (`StickerWall.tsx`, `GET /api/stickers`, `sticker_list`): Cards | Stickers; Para vos / Nuevos
 >     / Más reposteados / Más vistos (`resource_viewed`, una vista por persona y visita al abrir el visor). Solo cuentas
 >     verificadas. Mantener apretado = repostear. Los GIF se mueven.
+>   - **En vivo = todos los conectados** (pedido del usuario): después de las cards de Explorar, el resto (verificadas
+>     primero, después las sin verificar con el cartel "Sin verificar"); sin foto de Explorar usan la vista previa de su
+>     card (`/<handle>/opengraph-image`). `GET /api/explore?tab=vivo`.
 >   - **Novedades** (`NewsDialog.tsx`, `mnemo_news_2026_11_28b`): 3 pasos con capturas reales (`public/news/fragmentos/`).
 >   - **Arreglos:** orden de los cambios guardados en tanda (`src/lib/opStamp.ts`; reporte de @zaid: una imagen mandada
 >     atrás volvía adelante) y la música de la sala que se borraba al entrar al editor (@mximo777: el guardado de ajustes

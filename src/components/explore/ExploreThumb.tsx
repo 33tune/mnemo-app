@@ -10,7 +10,9 @@
 import React from "react";
 import { HeartIcon } from "@/components/canvas/StatsRow";
 
-export interface ExploreItem { userId: string; handle: string; name: string; isNew: boolean; favorite: boolean; thumb: string; live?: boolean }
+export interface ExploreItem { userId: string; handle: string; name: string; isNew: boolean; favorite: boolean; thumb: string; live?: boolean;
+  /** En vivo: an account that has not verified its email yet (shown last, marked). */
+  unverified?: boolean }
 
 /** Picture size (explore thumbnail, 4:5). */
 export const EXPLORE_THUMB_W = 480;
@@ -35,6 +37,9 @@ export default function ExploreThumb({ item, onFavorite, canFavorite, onOpen }: 
         <span style={tag}><span aria-hidden className="gf-gem" style={{ width: 7, height: 7 }} />EN VIVO</span>
       ) : item.isNew && (
         <span style={{ ...tag, color: "#fff" }}>Nueva</span>
+      )}
+      {item.unverified && (
+        <span style={{ ...tag, left: "auto", right: 8, color: "#fff", background: "rgba(20,22,26,.6)", letterSpacing: ".02em" }}>Sin verificar</span>
       )}
       {/* No backdrop blur per cell (dozens on screen while scrolling): a near-opaque frost. */}
       <span style={{ position: "absolute", left: 8, right: 8, bottom: 8, height: 32, borderRadius: 9, background: "rgba(240,242,244,.88)",
