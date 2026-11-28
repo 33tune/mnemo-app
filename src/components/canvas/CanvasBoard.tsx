@@ -1216,13 +1216,19 @@ export default function CanvasBoard({
 
   // ── Global space settings auto-save — persists cursor/music/font to space canvas.data ──
   // Runs in edit mode only; debounced 800ms to batch rapid changes.
+  // Bug (2026-11-28, @mximo777: "pongo la música, salgo y se borra"): this ran
+  // on mount with the still-empty values, and when the space took more than
+  // 800 ms to load it wrote "no music / font / cursor" over the saved ones.
+  // It now waits until the space has loaded (the loaded values equal the row,
+  // so that run writes nothing).
   useEffect(() => {
-    if (!canEdit) return;
+    if (!canEdit || !hasLoadedRef.current) return;
     const cursor = spaceCursor;
     const music  = spaceMusic;
     const font   = spaceFont;
     if (globalSaveTimerRef.current) clearTimeout(globalSaveTimerRef.current);
     globalSaveTimerRef.current = setTimeout(async () => {
+      if (!hasLoadedRef.current) return;
       try {
         const supabase = createClient();
         const { data: { user } } = await supabase.auth.getUser();
@@ -2654,6 +2660,21 @@ export default function CanvasBoard({
     } finally { t.busy = false; }
   }
 
+  // Feed v3 (2026-11-28): after a publish, the card names its stickers / room
+  // images; the ones the database did not know yet show in the favorites' Feed
+  // ("@x agregó un sticker") and in Explorar › Stickers. Only when the list changed.
+  const notedRef = useRef("");
+  function noteNewResources(state: CanvasState) {
+    try {
+      const card = (state.profiles ?? [])[0] as { stickers?: import("@/types").CardSticker[] } | undefined;
+      const list = resourcesOf(card?.stickers, state.images).map(r => ({ k: r.key, s: r.src }));
+      const sig = list.map(r => r.k).join(",");
+      if (!list.length || sig === notedRef.current) return;
+      notedRef.current = sig;
+      createClient().rpc("note_resources", { p_items: list.slice(0, 40) }).then(() => {}, () => {});
+    } catch { /* non-blocking */ }
+  }
+
   async function publishSpace() {
     if (!canvasIdRef.current || publishingRef.current || !dirtyRef.current) return;
     publishingRef.current = true; dirtyRef.current = false;
@@ -2681,6 +2702,7 @@ export default function CanvasBoard({
       if (!error) {
         publishedRef.current = state;
         scheduleExploreThumb(state);
+        noteNewResources(state);
         if (!firstPublishTrackedRef.current) { firstPublishTrackedRef.current = true; track("publish", phoneEdit ? { phone: true, auto: true } : { auto: true }); }
         if (dirtyRef.current) setPublishState("pending");
         else {

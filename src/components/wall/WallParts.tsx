@@ -14,11 +14,13 @@ import { formatViewCount } from "@/lib/profileCardLayout";
 import { CANVAS_FONTS } from "@/lib/fontList";
 import {
   POST_MAX, POST_COLORS, POST_BGS, POST_SIZES, POST_FX, postFontFamily, postLength, resolvePostStyle, sameStyle, cleanPostStyle, bubbleNeedsEdge,
-  type PostAuthor, type PostStyle, type WallPost, type PostFx,
+  type PostAuthor, type PostStyle, type WallPost, type PostFx, type PostAttach,
 } from "@/lib/wall";
 import { usePostStyle, postKey, type WallState } from "@/hooks/useWall";
 import { PostText, FX_LABEL, useCss as usePostCss } from "./PostText";
 import { PostThread } from "./PostThread";
+import { AttachPicker, AttachChip, AttachView, type AttachChoice } from "@/components/feed/Fragments";
+import { ResourceViewer } from "./Resources";
 
 export const UI_FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 
@@ -82,6 +84,8 @@ export interface PostViewProps {
   repostedBy?: string;
   /** Color for "on" states other than the heart (reposted, pinned). Defaults to accent. */
   onColor?: string;
+  /** Feed v3: open the post's fragment in the resource viewer. */
+  onOpenAttach?: (a: PostAttach) => void;
 }
 
 export function PostView(p: PostViewProps) {
@@ -126,7 +130,7 @@ export function PostView(p: PostViewProps) {
           <span style={{ color: dim, flex: "none" }}>{timeAgo(post.createdAt)}</span>
           {post.pinned && <span aria-label="Fijado" title="Fijado" style={{ color: on, display: "flex" }}><PinIcon size={13} /></span>}
         </div>
-        <div
+        {post.body.trim() ? <div
           // Double tap = like (phones).
           onPointerUp={e => {
             if (e.pointerType !== "touch" || !p.viewer) return;
@@ -138,7 +142,8 @@ export function PostView(p: PostViewProps) {
             lineHeight: 1.35, whiteSpace: "pre-wrap", overflowWrap: "anywhere",
             boxShadow: bubbleNeedsEdge(st.bg, p.wallBg) ? `inset 0 0 0 1px ${hexAlpha(st.color, 0.35)}` : undefined }}>
           <PostText text={post.body} fx={st.fx} color={st.color} />
-        </div>
+        </div> : null}
+        {post.attach && <AttachView a={post.attach} authorId={post.author.id} ink={ink} onOpen={p.onOpenAttach ? () => p.onOpenAttach!(post.attach!) : undefined} />}
         <div style={{ display: "flex", alignItems: "center", gap: 2, marginTop: 3, marginLeft: -6, color: dim, fontSize: 12, fontWeight: 600 }}>
           <button type="button" onClick={p.viewer ? p.onLike : undefined} aria-pressed={post.liked} disabled={!p.viewer}
             aria-label={`${post.liked ? "Quitar me gusta" : "Me gusta"} (${post.likes})`} title={p.viewer ? undefined : "Iniciá sesión"}
@@ -268,11 +273,13 @@ function FxGrid({ value, onPick, color }: { value?: PostFx; onPick: (f?: PostFx)
 }
 
 // ── Composer (write with a style) ────────────────────────────────────────────
-export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelReply, autoFocus, wallBg, lima }: {
+export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelReply, autoFocus, wallBg, lima, attachFor }: {
   ink: string; accent: string; wallBg: string;
   /** Grafito panels (Feed): the send button in lime gel. */
   lima?: boolean;
-  onSend: (body: string, style: PostStyle) => Promise<string | null>;
+  /** Feed v3: whose fragments can be attached (the viewer, writing on their own wall). */
+  attachFor?: string | null;
+  onSend: (body: string, style: PostStyle, attach?: AttachChoice | null) => Promise<string | null>;
   placeholder: string;
   replyTo?: PostAuthor | null;
   onCancelReply?: () => void;
@@ -285,6 +292,8 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
   const [pop, setPop] = useState<null | { kind: "font" | "color" | "bg" | "fx"; el: HTMLElement }>(null);
   const [sending, setSending] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [attach, setAttach] = useState<AttachChoice | null>(null);
+  const [picking, setPicking] = useState(false);
   const box = useRef<HTMLFormElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const st = resolvePostStyle(ps.style);
@@ -296,12 +305,12 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
 
   const send = async () => {
     const body = text.trim();
-    if (!body || sending || len > POST_MAX) return;
+    if ((!body && !attach) || sending || len > POST_MAX) return;
     setSending(true); setErr(null);
-    const e = await onSend(body, ps.style);
+    const e = await onSend(body, ps.style, attach);
     setSending(false);
     if (e) { setErr(e); return; }
-    setText(""); setOpen(false); setPop(null);
+    setText(""); setOpen(false); setPop(null); setAttach(null);
     ps.remember(ps.style);
   };
 
@@ -319,7 +328,15 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
           <button type="button" onClick={onCancelReply} aria-label="No responder" style={{ ...roundBtn, width: 22, height: 22 }}><CloseIcon size={12} /></button>
         </div>
       )}
+      {attach && <AttachChip a={attach} ink={ink} onRemove={() => setAttach(null)} />}
       <div style={{ display: "flex", alignItems: "flex-end", gap: 8 }}>
+        {attachFor && !replyTo && (
+          <button type="button" onClick={() => setPicking(true)} aria-label="Adjuntar un fragmento" title="Adjuntar un fragmento"
+            className={lima ? "gf-btn gf-btn--round" : undefined}
+            style={lima ? { width: 42, height: 42, flex: "none" } : { ...roundBtn, width: 42, height: 42, flex: "none", color: ink, background: hexAlpha(ink, 0.08) }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="3" width="18" height="18" rx="5" /><path d="M3 15l5-5 4 4 3-3 6 6" /><circle cx="15.5" cy="8.5" r="1.5" /></svg>
+          </button>
+        )}
         <div style={{ flex: 1, position: "relative", minWidth: 0 }}>
           <textarea ref={input} value={text} rows={1} placeholder={placeholder} aria-label={placeholder} className="mnw-ta"
             onFocus={() => setOpen(true)}
@@ -335,9 +352,9 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
             </span>
           )}
         </div>
-        <button type="submit" disabled={!text.trim() || sending || len > POST_MAX} aria-label="Enviar" className={lima ? "gf-btn gf-btn--lima" : undefined}
-          style={lima ? { width: 42, height: 42, padding: 0, flex: "none", borderRadius: 21, opacity: !text.trim() || sending || len > POST_MAX ? 0.5 : 1 }
-            : { ...roundBtn, width: 42, height: 42, flex: "none", background: accent, color: "#fff", opacity: !text.trim() || sending || len > POST_MAX ? 0.4 : 1 }}>
+        <button type="submit" disabled={(!text.trim() && !attach) || sending || len > POST_MAX} aria-label="Enviar" className={lima ? "gf-btn gf-btn--lima" : undefined}
+          style={lima ? { width: 42, height: 42, padding: 0, flex: "none", borderRadius: 21, opacity: (!text.trim() && !attach) || sending || len > POST_MAX ? 0.5 : 1 }
+            : { ...roundBtn, width: 42, height: 42, flex: "none", background: accent, color: "#fff", opacity: (!text.trim() && !attach) || sending || len > POST_MAX ? 0.4 : 1 }}>
           <SendIcon />
         </button>
       </div>
@@ -379,6 +396,7 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
       {pop?.kind === "bg" && <Pop anchor={pop.el} onClose={() => setPop(null)}><Swatches label="Color del globo" colors={POST_BGS} value={st.bg} onPick={c => set({ bg: c })} /></Pop>}
       {pop?.kind === "fx" && <Pop anchor={pop.el} onClose={() => setPop(null)} width={250}><FxGrid value={st.fx} color={st.color} onPick={f => { ps.setStyle(cleanPostStyle({ ...ps.style, fx: f })); setPop(null); }} /></Pop>}
       {err && <p role="status" style={{ margin: "0 6px", fontSize: 12, color: accent }}>{err}</p>}
+      {picking && attachFor && <AttachPicker viewer={attachFor} onClose={() => setPicking(false)} onPick={a => { setAttach(a); setPicking(false); input.current?.focus({ preventScroll: true }); }} />}
     </form>
   );
 }
@@ -389,6 +407,7 @@ export function WallBody({ w, ink, accent, wallBg, ownerHandle, newTab, loginHre
 }) {
   const [thread, setThread] = useState<string | null>(null);
   const [replyTo, setReplyTo] = useState<WallPost | null>(null);
+  const [frag, setFrag] = useState<PostAttach | null>(null);
   const dim = hexAlpha(ink, 0.58);
   const toggleThread = (post: WallPost) => {
     const opening = thread !== post.id;
@@ -418,7 +437,8 @@ export function WallBody({ w, ink, accent, wallBg, ownerHandle, newTab, loginHre
               threadOpen={thread === postKey(post)}
               onThread={post.repost ? () => setThread(t => (t === postKey(post) ? null : postKey(post))) : () => toggleThread(post)}
               onDelete={() => w.remove(post.id)} onReport={() => w.report(post.id)} onBlock={() => w.block(post.author.id)}
-              onPin={post.repost ? undefined : () => w.pin(post.id, !post.pinned)} />
+              onPin={post.repost ? undefined : () => w.pin(post.id, !post.pinned)}
+              onOpenAttach={setFrag} />
             {/* A repost answers on the post's own wall, right here (PostThread). */}
             {post.repost && thread === postKey(post) && (
               <PostThread post={post} viewer={w.viewer} ink={ink} accent={accent} wallBg={wallBg} newTab={newTab} />
@@ -448,16 +468,17 @@ export function WallBody({ w, ink, accent, wallBg, ownerHandle, newTab, loginHre
         ) : w.viewer && !w.canWrite ? (
           <p aria-label="Muro cerrado" style={{ margin: 4, display: "flex", justifyContent: "center", color: dim }}><BlockIcon size={18} /></p>
         ) : w.viewer ? (
-          <Composer ink={ink} accent={accent} wallBg={wallBg}
+          <Composer ink={ink} accent={accent} wallBg={wallBg} attachFor={w.isOwner ? w.viewer : null}
             placeholder={replyTo ? `Responder a @${replyTo.author.handle}` : w.isOwner ? "¿Qué estás pensando?" : `Escribile a @${ownerHandle ?? ""}`}
             replyTo={replyTo?.author ?? null} onCancelReply={() => setReplyTo(null)}
-            onSend={async (body, style) => {
-              const e = await w.post(body, style, replyTo?.id ?? null);
+            onSend={async (body, style, attach) => {
+              const e = await w.post(body, style, replyTo?.id ?? null, attach ?? null);
               if (!e && replyTo) { setThread(replyTo.id); setReplyTo(null); }
               return e;
             }} />
         ) : null}
       </div>
+      {frag && <ResourceViewer target={{ ownerId: frag.ownerId, ownerHandle: frag.ownerHandle ?? "", key: frag.key, src: frag.src }} accent={accent} newTab={newTab} onClose={() => setFrag(null)} />}
     </>
   );
 }

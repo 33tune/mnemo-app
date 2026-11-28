@@ -54,7 +54,7 @@ export interface WallState {
   replies: Record<string, WallPost[] | undefined>;
   loadMore: () => void;
   loadReplies: (id: string) => void;
-  post: (body: string, style: PostStyle, parent?: string | null) => Promise<string | null>;
+  post: (body: string, style: PostStyle, parent?: string | null, attach?: { ownerId: string; key: string; src: string } | null) => Promise<string | null>;
   like: (id: string) => void;
   remove: (id: string) => void;
   report: (id: string) => Promise<boolean>;
@@ -133,12 +133,14 @@ export function useWall(owner: string | undefined, open: boolean): WallState {
     });
   }, [posts, fetchPage]);
 
-  const post = useCallback(async (body: string, style: PostStyle, parent?: string | null): Promise<string | null> => {
+  const post = useCallback(async (body: string, style: PostStyle, parent?: string | null, attach?: { ownerId: string; key: string; src: string } | null): Promise<string | null> => {
     if (!owner) return wallError(undefined);
     const st = cleanPostStyle(style);
-    const { error } = await createClient().rpc("post_wall", { p_owner: owner, p_body: body, p_parent: parent ?? null, p_style: Object.keys(st).length ? st : null });
+    const { error } = attach && !parent
+      ? await createClient().rpc("post_wall_v2", { p_owner: owner, p_body: body, p_parent: null, p_style: Object.keys(st).length ? st : null, p_attach: { o: attach.ownerId, k: attach.key, s: attach.src } })
+      : await createClient().rpc("post_wall", { p_owner: owner, p_body: body, p_parent: parent ?? null, p_style: Object.keys(st).length ? st : null });
     if (error) { if (isVerifyError(error)) requestVerify(); return wallError(error.message); }
-    track("wall_post", { owner, reply: !!parent, fx: st.fx ?? null });
+    track("wall_post", { owner, reply: !!parent, fx: st.fx ?? null, attach: !!attach });
     if (parent) {
       loadReplies(parent);
       setPosts(prev => patchPost(prev, parent, p => ({ ...p, replies: p.replies + 1 })));

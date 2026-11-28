@@ -1,6 +1,6 @@
 import type { createClient } from "@/lib/supabase/server";
 import { wallAuthors, unknownAuthor } from "@/server/wallAuthors";
-import type { WallPost, PostStyle } from "@/lib/wall";
+import type { WallPost, PostStyle, PostAttach } from "@/lib/wall";
 
 export type PostRow = { id: string; profile_user_id: string; author_user_id: string; parent_id: string | null; body: string; style: PostStyle | null; created_at: string; pinned?: boolean;
   /** Recursos (2026-11-28): the row is on a wall because its owner reposted it. */
@@ -17,6 +17,24 @@ export async function hydratePosts(supabase: Awaited<ReturnType<typeof createCli
     supabase.rpc("post_stats", { ids: [...new Set(ids)] }),
     tops.length ? supabase.rpc("post_repost_stats", { ids: tops }) : Promise.resolve({ data: [] }),
   ]);
+  // Fragments (2026-11-28): read here for every caller (walls, reposts, feed),
+  // and shown only while the owner still has them on the card.
+  const att = new Map<string, PostAttach>();
+  if (tops.length) {
+    const { data: ar } = await supabase.from("comments").select("id, attach").in("id", tops).not("attach", "is", null);
+    const list = ((ar ?? []) as { id: string; attach: { o?: string; k?: string; s?: string } | null }[])
+      .filter(r => r.attach && typeof r.attach.o === "string" && typeof r.attach.k === "string" && typeof r.attach.s === "string");
+    if (list.length) {
+      const { data: ok } = await supabase.rpc("attach_ok", { p_owners: list.map(r => r.attach!.o), p_keys: list.map(r => r.attach!.k), p_srcs: list.map(r => r.attach!.s) });
+      const good = new Set(((ok ?? []) as { i: number; ok: boolean }[]).filter(x => x.ok).map(x => x.i - 1));
+      const owners = await wallAuthors(supabase, list.map(r => r.attach!.o!));
+      list.forEach((r, i) => {
+        if (!good.has(i)) return;
+        const a = r.attach!;
+        att.set(r.id, { ownerId: a.o!, key: a.k!, src: a.s!, ownerHandle: owners.get(a.o!)?.handle, kind: a.k!.startsWith("st:") ? "sticker" : "image" });
+      });
+    }
+  }
   const st = new Map(((stats as { id: string; likes: number; replies: number; liked: boolean }[]) ?? []).map(s => [s.id, s]));
   const rs = new Map(((rstats as { id: string; reposts: number; reposted: boolean }[]) ?? []).map(s => [s.id, s]));
   return rows.map(r => {
@@ -28,6 +46,7 @@ export async function hydratePosts(supabase: Awaited<ReturnType<typeof createCli
       likes: Number(s?.likes ?? 0), replies: Number(s?.replies ?? 0), liked: !!s?.liked,
       ...(r.parent_id ? {} : { reposts: Number(rs.get(r.id)?.reposts ?? 0), reposted: !!rs.get(r.id)?.reposted }),
       ...(r.repost_id && r.repost_at ? { repost: { id: r.repost_id, at: r.repost_at } } : {}),
+      ...(att.has(r.id) ? { attach: att.get(r.id) } : {}),
     };
   });
 }

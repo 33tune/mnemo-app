@@ -32,7 +32,10 @@ export interface WallPost {
   reposted?: boolean;
   /** Shown on a wall because the wall's owner reposted it (not written there). */
   repost?: { id: string; at: string };
+  /** Feed v3 (2026-11-28): a fragment (sticker / room image) the post shows big. Only a reference. */
+  attach?: PostAttach;
 }
+export interface PostAttach { ownerId: string; key: string; src: string; ownerHandle?: string; kind: "sticker" | "image" }
 /** Where a post sits in its wall's order (a repost: when it was reposted). */
 export const postSortAt = (p: WallPost): string => p.repost?.at ?? p.createdAt;
 export interface ActivityItem {

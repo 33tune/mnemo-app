@@ -23,6 +23,7 @@ import { CAPTION_MAX, RESOURCE_COMMENT_MAX, visibleResources, type Resource, typ
 import type { PostAuthor } from "@/lib/wall";
 import { useViewerId } from "@/lib/viewer";
 import { track } from "@/lib/track";
+import { createClient } from "@/lib/supabase/client";
 import {
   useResources, useResourceStats, useResourceComments, emptyStats,
   toggleResourceRepost, toggleResourceLike, postResourceComment, deleteResourceComment, reportResource,
@@ -161,6 +162,13 @@ export function ResourceViewer({ target, accent, newTab, initial, onChange, onCl
 }) {
   const viewer = useViewerId();
   const { s, setS } = useResourceStats(target.ownerId, target.key, initial);
+  // Explorar › Stickers "Más vistos": one view per person per visit (not the owner).
+  useEffect(() => {
+    if (viewer === undefined || viewer === target.ownerId) return;
+    const k = `ml_rv:${target.ownerId}:${target.key}`;
+    try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch { /* private mode */ }
+    createClient().rpc("resource_viewed", { p_owner: target.ownerId, p_rkey: target.key }).then(() => {}, () => {});
+  }, [viewer, target.ownerId, target.key]);
   const c = useResourceComments(target.ownerId, target.key);
   const own = !!viewer && viewer === target.ownerId;
   const [msg, setMsg] = useState<string | null>(null);

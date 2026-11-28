@@ -10,17 +10,22 @@ import type { PostAuthor, WallPost } from "@/lib/wall";
 
 export interface FeedResource { ownerId: string; ownerHandle: string; key: string; src: string; owner?: PostAuthor }
 export interface FeedItem {
-  kind: "post" | "repost_post" | "repost_resource";
+  /** new_resource (2026-11-28): a favorite added a sticker / image to their card. */
+  kind: "post" | "repost_post" | "repost_resource" | "new_resource";
   at: string;
   actor: PostAuthor;
   post?: WallPost;
   resource?: FeedResource;
 }
-export interface SuggestedPost { post: WallPost; likedByFavs: number }
+export interface SuggestedPost {
+  post: WallPost; likedByFavs: number;
+  /** Feed v3: "fresh" = its first round (any new post), "rising" = doing well for the people who saw it. */
+  kind?: "fresh" | "rising";
+}
 
 export type FeedEntry =
   | { type: "item"; key: string; item: FeedItem }
-  | { type: "group"; key: string; actor: PostAuthor; at: string; resources: FeedResource[] }
+  | { type: "group"; key: string; actor: PostAuthor; at: string; resources: FeedResource[]; verb: "repost" | "added" }
   | { type: "suggested"; key: string; s: SuggestedPost };
 
 /** Reposts of pictures by the same person less than this apart join one block. */
@@ -34,19 +39,37 @@ export function groupFeed(items: FeedItem[], windowMs = GROUP_WINDOW_MS): FeedEn
   // Open block per person: where it is in `out` and the time of its oldest picture.
   const open = new Map<string, { idx: number; oldest: number }>();
   for (const it of items) {
-    if (it.kind === "repost_resource" && it.resource) {
+    if ((it.kind === "repost_resource" || it.kind === "new_resource") && it.resource) {
       const t = Date.parse(it.at);
-      const g = open.get(it.actor.id);
+      const verb = it.kind === "new_resource" ? "added" : "repost";
+      const gk = `${verb}:${it.actor.id}`;
+      const g = open.get(gk);
       if (g && g.oldest - t <= windowMs) {
         const e = out[g.idx];
         if (e.type === "group") { e.resources.push(it.resource); g.oldest = t; continue; }
       }
-      open.set(it.actor.id, { idx: out.length, oldest: t });
-      out.push({ type: "group", key: `g:${itemKey(it)}`, actor: it.actor, at: it.at, resources: [it.resource] });
+      open.set(gk, { idx: out.length, oldest: t });
+      out.push({ type: "group", key: `g:${itemKey(it)}`, actor: it.actor, at: it.at, resources: [it.resource], verb });
       continue;
     }
     out.push({ type: "item", key: itemKey(it), item: it });
   }
+  return out;
+}
+
+/**
+ * Feed v3: how often discovery shows up between my favorites' things — with many
+ * favorites ~1 every 3 (6 of mine : 1 rising + 1 fresh), with few or none, half.
+ */
+export function discoveryEvery(favorites: number): number {
+  return favorites >= 8 ? 3 : favorites >= 3 ? 2 : 1;
+}
+
+/** Rising and fresh take turns (each list keeps its own order). */
+export function alternateKinds(sugg: SuggestedPost[]): SuggestedPost[] {
+  const up = sugg.filter(s => s.kind === "rising"), other = sugg.filter(s => s.kind !== "rising");
+  const out: SuggestedPost[] = [];
+  for (let i = 0; i < Math.max(up.length, other.length); i++) { if (up[i]) out.push(up[i]); if (other[i]) out.push(other[i]); }
   return out;
 }
 

@@ -1005,6 +1005,34 @@ planeado acá hasta confirmarlo.
 >   (sombra de 48 px con fundido de opacidad → capa propia sobre la card en 3D). En táctil se prende sin fundido
 >   (`[data-hover-glow]` en `globals.css`), así se dibuja con la card. **Confirmado por el usuario en su iPhone 14 Pro.**
 >
+> **Feed v3, posts con fragmento y Explorar › Stickers (2026-11-28, pedido del usuario con maqueta aprobada; en la rama
+>   `claude/adoring-edison-j7pzhk`, NO en `main` hasta su OK):** base `supabase/migrations/20261128040000_feed_v3_fragments.sql`
+>   (APLICADA).
+>   - **Feed v3:** entre lo de tus favoritos se intercalan posts de gente que no tenés en favoritos (`feed_discover`):
+>     **Nuevo** = vuelta de prueba (todo post de < 48 h que vieron < 20 personas, aunque no tenga likes) y **En subida** =
+>     interacción por vista (likes + 2·respuestas + 3·reposts + 4·likes de tus favoritos, sobre las vistas; la mitad cada
+>     24 h). Sorteo nuevo en cada visita (`seed`), uno por persona, nunca lo visto en 3 días. Mezcla según tus favoritos
+>     (`discoveryEvery`: ≥ 8 → 1 cada 3; 3–7 → 1 cada 2; menos → mitad) alternando En subida / Nuevo (`alternateKinds`).
+>     Vistos: `feed_seen` (lo que estuvo ≥ 50 % en pantalla 0,7 s, `feed_mark_seen` en tandas; cron `feed-seen-gc`, 7 días).
+>     Admin: `admin_feed_reach()` (sin UI todavía).
+>   - **Posts con fragmento:** botón de imagen en el escritor del Feed y de tu muro → hoja "Adjuntar un fragmento"
+>     (`src/components/feed/Fragments.tsx`: Mi card · Mi sala · Reposteados). `comments.attach` = `{o, k, s}` (solo la
+>     referencia; `post_wall_v2` valida que sea tuyo o reposteado y siga en la card); el texto puede ir vacío. Se ve grande,
+>     fondo transparente, sin borde ni cuadritos (decisión del usuario); tocarlo abre el visor. Si el dueño lo saca o lo
+>     oculta, deja de verse (`attach_ok`).
+>   - **"@x agregó un sticker":** `resource_events` (todo lo publicado antes quedó como `backfill`, nunca se anuncia);
+>     después de publicar, el editor llama `note_resources` con sus stickers / imágenes; los nuevos salen en el Feed de
+>     quien lo tiene en favoritos (`my_feed_v3`, tipo `new_resource`, agrupado como los reposts).
+>   - **Explorar › Stickers** (`StickerWall.tsx`, `GET /api/stickers`, `sticker_list`): Cards | Stickers; Para vos / Nuevos
+>     / Más reposteados / Más vistos (`resource_viewed`, una vista por persona y visita al abrir el visor). Solo cuentas
+>     verificadas. Mantener apretado = repostear. Los GIF se mueven.
+>   - **Novedades** (`NewsDialog.tsx`, `mnemo_news_2026_11_28b`): 3 pasos con capturas reales (`public/news/fragmentos/`).
+>   - **Arreglos:** orden de los cambios guardados en tanda (`src/lib/opStamp.ts`; reporte de @zaid: una imagen mandada
+>     atrás volvía adelante) y la música de la sala que se borraba al entrar al editor (@mximo777: el guardado de ajustes
+>     corría antes de cargar la sala).
+>   - **Ojo:** `supabase-js` no manda un `.rpc()` hasta que alguien lo espera: siempre `.then(...)`, nunca `void rpc(...)`.
+>   - Pendiente: borrar la tabla auxiliar `_reel_blank` (la creó la grabación del reel; el conector pide confirmación).
+>
 > **Idioma español / inglés (2026-11-27, pedido del usuario; en `main`):** `src/lib/i18n/lang.ts` (`getLang` / `setLang`,
 >   clave `myland-lang` — la misma que ya usaba la landing; primera visita = idioma del navegador: español → es, otro → en)
 >   y `src/components/i18n/Translator.tsx` (montado en `layout.tsx`): con inglés, cambia los textos y las etiquetas

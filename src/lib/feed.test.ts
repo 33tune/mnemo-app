@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { groupFeed, withSuggested, type FeedItem, type SuggestedPost } from "./feed";
+import { groupFeed, withSuggested, discoveryEvery, alternateKinds, type FeedItem, type SuggestedPost } from "./feed";
 import type { PostAuthor, WallPost } from "./wall";
 
 const who = (id: string): PostAuthor => ({ id, handle: id, name: id, photo: null, pfpRadius: "50%", bg: "#000", nameColor: "#fff" });
@@ -24,4 +24,16 @@ test("sprinkles suggestions every 6 entries, never one already in the feed", () 
   assert.equal(out[6].type, "suggested");
   assert.equal(withSuggested(groupFeed(items.slice(0, 3)), [s("x1")])[2].type, "suggested");
   assert.deepEqual(withSuggested([], [s("x1"), s("x2")]).map(e => e.key), ["s:x1", "s:x2"]);
+});
+
+test("new stickers of a person group apart from their reposts", () => {
+  const nr = (actor: string, min: number, key: string): FeedItem => ({ ...rr(actor, min, key), kind: "new_resource" });
+  const e = groupFeed([nr("luna", 0, "a"), rr("luna", 1, "b"), nr("luna", 2, "c")]);
+  assert.deepEqual(e.map(x => (x.type === "group" ? `${x.verb}:${x.resources.length}` : x.type)), ["added:2", "repost:1"]);
+});
+
+test("discovery is denser with few favorites and alternates rising / fresh", () => {
+  assert.equal(discoveryEvery(0), 1); assert.equal(discoveryEvery(4), 2); assert.equal(discoveryEvery(20), 3);
+  const s = (id: string, kind: "fresh" | "rising"): SuggestedPost => ({ post: { id } as WallPost, likedByFavs: 0, kind });
+  assert.deepEqual(alternateKinds([s("f1", "fresh"), s("f2", "fresh"), s("r1", "rising")]).map(x => x.post.id), ["r1", "f1", "f2"]);
 });

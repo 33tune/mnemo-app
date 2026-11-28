@@ -17,7 +17,7 @@ export type TrackEvent =
   | "search" | "profile_view" | "bug_report" | "crash"
   | "arrive" | "explore_open" | "explore_tab" | "explore_card" | "wall_flip" | "wall_post" | "wall_like"
   | "repost" | "resource_open" | "resource_download" | "resource_like" | "resource_comment" | "feed_open"
-  | "feed_post" | "feed_refresh" | "feed_reply" | "live_open";
+  | "feed_post" | "feed_refresh" | "feed_reply" | "live_open" | "sticker_tab" | "sticker_repost";
 
 function send(name: string, props?: Record<string, unknown>) {
   try {

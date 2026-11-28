@@ -13,11 +13,12 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { groupFeed, withSuggested, type FeedItem, type FeedResource, type SuggestedPost } from "@/lib/feed";
+import { groupFeed, withSuggested, discoveryEvery, alternateKinds, type FeedItem, type FeedResource, type SuggestedPost } from "@/lib/feed";
 import { cleanPostStyle, wallError, type PostStyle, type WallPost } from "@/lib/wall";
 import { timeAgo } from "@/lib/comments";
 import { PostView, RepostGlyph, Composer } from "@/components/wall/WallParts";
 import { PostThread } from "@/components/wall/PostThread";
+import { fragSrc } from "./Fragments";
 import { ResourceViewer, thumbOf, type ResourceTarget } from "@/components/wall/Resources";
 import { HeartIcon } from "@/components/canvas/StatsRow";
 import { togglePostLike, togglePostRepost } from "@/hooks/useWall";
@@ -44,6 +45,9 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   const ON = gfT === "dark" ? "#C6F432" : "#4b6a00";
   const [items, setItems] = useState<FeedItem[] | null>(null);
   const [sugg, setSugg] = useState<SuggestedPost[]>([]);
+  const [favs, setFavs] = useState(0);
+  // Feed v3: a new draw of discovery posts on every visit / refresh.
+  const seedRef = useRef(Math.random());
   const [cursor, setCursor] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -58,11 +62,11 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   const load = useCallback(async (before: string | null) => {
     setBusy(true); setFailed(false);
     try {
-      const r = await fetch(`/api/feed${before ? `?before=${encodeURIComponent(before)}` : ""}`, { cache: "no-store" });
+      const r = await fetch(`/api/feed${before ? `?before=${encodeURIComponent(before)}` : `?seed=${seedRef.current}`}`, { cache: "no-store" });
       if (!r.ok) throw new Error(String(r.status));
-      const j = await r.json() as { items: FeedItem[]; suggested?: SuggestedPost[]; more: boolean; cursor: string | null };
+      const j = await r.json() as { items: FeedItem[]; suggested?: SuggestedPost[]; favs?: number; more: boolean; cursor: string | null };
       setItems(prev => (before ? [...(prev ?? []), ...j.items] : j.items));
-      if (!before) setSugg(j.suggested ?? []);
+      if (!before) { setSugg(j.suggested ?? []); setFavs(j.favs ?? 0); }
       setMore(!!j.more); setCursor(j.cursor);
     } catch { setFailed(true); setItems(prev => prev ?? []); }
     finally { setBusy(false); }
@@ -71,6 +75,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
     if (refreshing) return;
     setRefreshing(true);
     if (how !== "post") track("feed_refresh", { how });
+    seedRef.current = Math.random();
     await load(null);
     markFeedSeen();
     setRefreshing(false);
@@ -149,22 +154,54 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
     patchPost(p.id, flip);
     togglePostRepost(p.id).then(r => { if (!r) patchPost(p.id, flip); else patchPost(p.id, x => ({ ...x, reposted: r.reposted, reposts: r.n })); });
   };
-  const postMine = async (body: string, style: PostStyle): Promise<string | null> => {
+  const postMine = async (body: string, style: PostStyle, attach?: { ownerId: string; key: string; src: string } | null): Promise<string | null> => {
     if (!viewer) return "Iniciá sesión para escribir.";
     const s = cleanPostStyle(style);
-    const { error } = await createClient().rpc("post_wall", { p_owner: viewer, p_body: body, p_parent: null, p_style: Object.keys(s).length ? s : null });
+    const st = Object.keys(s).length ? s : null;
+    const { error } = attach
+      ? await createClient().rpc("post_wall_v2", { p_owner: viewer, p_body: body, p_parent: null, p_style: st, p_attach: { o: attach.ownerId, k: attach.key, s: attach.src } })
+      : await createClient().rpc("post_wall", { p_owner: viewer, p_body: body, p_parent: null, p_style: st });
     if (error) { if (isVerifyError(error)) requestVerify(); return wallError(error.message); }
-    track("feed_post");
+    track("feed_post", { attach: !!attach });
     void refresh("post");
     return null;
   };
   const openRes = (r: FeedResource) => { setOpen({ ownerId: r.ownerId, ownerHandle: r.ownerHandle, owner: r.owner, key: r.key, src: r.src }); track("resource_open", { from: "feed" }); };
 
-  const entries = useMemo(() => withSuggested(groupFeed(items ?? []), sugg), [items, sugg]);
+  const entries = useMemo(() => withSuggested(groupFeed(items ?? []), alternateKinds(sugg), discoveryEvery(favs)), [items, sugg, favs]);
+
+  // Feed v3: which posts were really on screen (for their reach and so discovery
+  // never repeats them) — half visible for a moment, sent in small batches.
+  const seenSent = useRef(new Set<string>());
+  const seenQueue = useRef(new Set<string>());
+  useEffect(() => {
+    const root = scrollRef.current;
+    if (!root || !viewer) return;
+    const timers = new Map<Element, number>();
+    const io = new IntersectionObserver(list => {
+      for (const e of list) {
+        const id = (e.target as HTMLElement).dataset.seenId;
+        if (!id || seenSent.current.has(id)) continue;
+        if (e.isIntersecting) timers.set(e.target, window.setTimeout(() => { seenQueue.current.add(id); }, 700));
+        else { window.clearTimeout(timers.get(e.target)); timers.delete(e.target); }
+      }
+    }, { root, threshold: 0.5 });
+    root.querySelectorAll("[data-seen-id]").forEach(el => io.observe(el));
+    const flush = () => {
+      const ids = [...seenQueue.current].filter(id => !seenSent.current.has(id));
+      seenQueue.current.clear();
+      if (!ids.length) return;
+      ids.forEach(id => seenSent.current.add(id));
+      createClient().rpc("feed_mark_seen", { p_ids: ids.slice(0, 60) }).then(() => {}, () => {});
+    };
+    const iv = window.setInterval(flush, 4000);
+    return () => { io.disconnect(); timers.forEach(t => window.clearTimeout(t)); window.clearInterval(iv); flush(); };
+  }, [entries, viewer]);
 
   const renderPost = (p: WallPost, key: string) => (
     <>
       <PostView post={p} ink={INK} accent={ACC} onColor={ON} wallBg={BG} viewer={viewer} newTab={newTab}
+        onOpenAttach={a => { setOpen({ ownerId: a.ownerId, ownerHandle: a.ownerHandle ?? "", key: a.key, src: a.src }); track("resource_open", { from: "feed_post" }); }}
         onLike={() => like(p)}
         onRepost={viewer && p.wallOwner !== viewer ? () => repost(p) : undefined}
         threadOpen={thread === key} onThread={() => setThread(t => (t === key ? null : key))} />
@@ -213,7 +250,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
           <>
             {viewer && (
               <div className="gf-group" style={{ padding: 10, marginBottom: 12 }}>
-                <Composer ink={INK} accent={ACC} wallBg={BG} lima placeholder="¿Qué estás pensando?" onSend={postMine} />
+                <Composer ink={INK} accent={ACC} wallBg={BG} lima attachFor={viewer} placeholder="¿Qué estás pensando?" onSend={postMine} />
               </div>
             )}
             {items === null && <div style={{ display: "grid", gap: 10 }}>{[0, 1, 2].map(i => <div key={i} className="gf-skel" style={{ height: 96, borderRadius: 12 }} />)}</div>}
@@ -226,11 +263,14 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
             {entries.map(e => {
               if (e.type === "suggested") {
                 const fav = e.s.likedByFavs;
+                const up = e.s.kind === "rising";
                 return (
-                  <div key={e.key} style={{ marginBottom: 12 }}>
+                  <div key={e.key} data-seen-id={e.s.post.id} style={{ marginBottom: 12 }}>
                     <div className="gf-foot" style={{ padding: "4px 12px 6px" }}>
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" /></svg>
-                      <span>Sugerido · {fav > 0 ? (fav === 1 ? "le gustó a 1 de tus favoritos" : `le gustó a ${fav} de tus favoritos`) : "popular en myLand"}</span>
+                      {up
+                        ? <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 17l6-6 4 4 8-8M15 7h6v6" /></svg>
+                        : <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" /></svg>}
+                      <span>{up ? "En subida" : "Nuevo"}{fav > 0 ? ` · ${fav === 1 ? "le gustó a 1 de tus favoritos" : `le gustó a ${fav} de tus favoritos`}` : ""}</span>
                     </div>
                     <div className="gf-group" style={{ padding: "2px 14px 4px" }}>{renderPost(e.s.post, e.key)}</div>
                   </div>
@@ -243,22 +283,24 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
                 const shown = all ? e.resources : e.resources.slice(0, 4);
                 return (
                   <div key={e.key} className="gf-group" style={{ padding: "10px 14px 14px", marginBottom: 12 }}>
-                    <Meta><RepostGlyph /><span data-no-i18n="" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{n === 1 ? `${by} reposteó un recurso de @${e.resources[0].ownerHandle || "?"}` : `${by} reposteó ${n} cosas`}</span>
+                    <Meta>{e.verb === "added" ? <SparkGlyph /> : <RepostGlyph />}<span data-no-i18n="" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.verb === "added"
+                      ? (n === 1 ? `${by} agregó ${e.resources[0].key.startsWith("st:") ? "un sticker" : "una imagen"} a su card` : `${by} agregó ${n} cosas a su card`)
+                      : (n === 1 ? `${by} reposteó un recurso de @${e.resources[0].ownerHandle || "?"}` : `${by} reposteó ${n} cosas`)}</span>
                       <span style={{ marginLeft: "auto", flex: "none", color: "var(--gf-ink3)", fontWeight: 400 }}>{timeAgo(e.at)}</span></Meta>
                     {n === 1 ? (
-                      <button type="button" className="gf-check" aria-label={`Abrir recurso de @${e.resources[0].ownerHandle}`} onClick={() => openRes(e.resources[0])}
-                        style={{ ...thumbBtn, display: "block", width: "100%", marginTop: 10, borderRadius: 12 }}>
-                        <img src={thumbOf(e.resources[0].src, 480)} alt="" loading="lazy" draggable={false} style={{ display: "block", width: "100%", maxHeight: 340, objectFit: "contain" }} />
+                      <button type="button" aria-label={`Abrir recurso de @${e.resources[0].ownerHandle}`} onClick={() => openRes(e.resources[0])}
+                        style={{ ...thumbBtn, display: "block", width: "100%", marginTop: 10, borderRadius: 12, background: "transparent" }}>
+                        <img src={fragSrc(e.resources[0].src, 560)} alt="" loading="lazy" draggable={false} style={{ display: "block", width: "100%", maxHeight: 340, objectFit: "contain" }} />
                       </button>
                     ) : (
                       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6, marginTop: 10 }}>
                         {shown.map((r, i) => {
                           const rest = !all && i === 3 && n > 4 ? n - 3 : 0;
                           return (
-                            <button key={`${r.ownerId}:${r.key}:${i}`} type="button" className="gf-check" aria-label={rest ? `Ver las ${n}` : `Abrir recurso de @${r.ownerHandle}`}
+                            <button key={`${r.ownerId}:${r.key}:${i}`} type="button" aria-label={rest ? `Ver las ${n}` : `Abrir recurso de @${r.ownerHandle}`}
                               onClick={() => (rest ? setExpanded(s => new Set(s).add(e.key)) : openRes(r))}
-                              style={{ ...thumbBtn, aspectRatio: "1" }}>
-                              <img src={thumbOf(r.src, 200)} alt="" loading="lazy" draggable={false} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }} />
+                              style={{ ...thumbBtn, aspectRatio: "1", background: "transparent" }}>
+                              <img src={fragSrc(r.src, 220)} alt="" loading="lazy" draggable={false} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }} />
                               {rest > 0 && <span style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: "var(--gf-more)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)", font: `600 18px ${font}`, color: INK }}>+{rest}</span>}
                             </button>
                           );
@@ -272,7 +314,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
               if (!it.post) return null;
               const by = it.actor.handle ? `@${it.actor.handle}` : "alguien";
               return (
-                <div key={e.key} className="gf-group" style={{ padding: "2px 14px 4px", marginBottom: 12 }}>
+                <div key={e.key} data-seen-id={it.kind === "post" ? it.post.id : undefined} className="gf-group" style={{ padding: "2px 14px 4px", marginBottom: 12 }}>
                   {it.kind === "repost_post" && <Meta><RepostGlyph /><span data-no-i18n="">{by} reposteó</span></Meta>}
                   {renderPost(it.post, e.key)}
                 </div>
@@ -287,6 +329,10 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
       {open && <ResourceViewer target={open} accent={ACC} newTab={newTab} onClose={() => setOpen(null)} />}
     </section>
   );
+}
+
+function SparkGlyph() {
+  return <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden style={{ flex: "none" }}><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" /></svg>;
 }
 
 function Meta({ children }: { children: React.ReactNode }) {

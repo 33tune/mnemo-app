@@ -10,11 +10,14 @@ const PAGE = 30;
 // favorites — what they wrote on their own walls and what they reposted (posts
 // and resources). Who favorites whom is not shown (2026-11-28).
 export async function GET(req: Request) {
-  const before = new URL(req.url).searchParams.get("before");
+  const sp = new URL(req.url).searchParams;
+  const before = sp.get("before");
+  const seedN = Number(sp.get("seed"));
+  const seed = Number.isFinite(seedN) && seedN >= 0 && seedN < 1 ? seedN : null;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ items: [] }, { status: 401 });
-  const { data } = await supabase.rpc("my_feed_v2", { p_before: before && !Number.isNaN(Date.parse(before)) ? before : null, p_limit: PAGE + 1 });
+  const { data } = await supabase.rpc("my_feed_v3", { p_before: before && !Number.isNaN(Date.parse(before)) ? before : null, p_limit: PAGE + 1 });
   const rows = ((data ?? []) as { kind: FeedItem["kind"]; actor: string; at: string; post_id: string | null; owner_id: string | null; rkey: string | null; src: string | null; target: string | null }[]);
   const page = rows.slice(0, PAGE);
   const postIds = [...new Set(page.map(r => r.post_id).filter((x): x is string => !!x))];
@@ -32,21 +35,27 @@ export async function GET(req: Request) {
     if (r.kind === "post" || r.kind === "repost_post") {
       const post = r.post_id ? posts.get(r.post_id) : undefined;
       if (post) items.push({ ...base, post });
-    } else if (r.kind === "repost_resource" && r.owner_id && r.rkey && r.src) {
+    } else if ((r.kind === "repost_resource" || r.kind === "new_resource") && r.owner_id && r.rkey && r.src) {
       items.push({ ...base, resource: { ownerId: r.owner_id, ownerHandle: who.get(r.owner_id)?.handle ?? "", key: r.rkey, src: r.src, owner: who.get(r.owner_id) } });
     }
   }
-  // Sugeridos (2026-11-28): with the first page, a few posts from people I don't
-  // keep in favorites (feed_suggested), sprinkled by the app (lib/feed.ts).
+  // Feed v3 (2026-11-28): with the first page, posts from people I don't keep in
+  // favorites — "fresh" (their first round) and "rising" — picked by
+  // feed_discover with a new draw every visit (seed), sprinkled by lib/feed.ts.
   let suggested: SuggestedPost[] = [];
+  let favs = 0;
   if (!before) {
-    const { data: sg } = await supabase.rpc("feed_suggested", { p_limit: 8 });
-    const sgRows = (sg ?? []) as { id: string; liked_by_favs: number }[];
+    const [{ data: sg }, { count }] = await Promise.all([
+      supabase.rpc("feed_discover", { p_seed: seed, p_limit: 10 }),
+      supabase.from("favorites").select("target_user_id", { count: "exact", head: true }).eq("user_id", user.id),
+    ]);
+    favs = count ?? 0;
+    const sgRows = (sg ?? []) as { id: string; liked_by_favs: number; kind: "fresh" | "rising" }[];
     if (sgRows.length) {
       const { data: sp } = await supabase.from("comments").select("id, profile_user_id, author_user_id, parent_id, body, style, created_at, pinned").in("id", sgRows.map(r => r.id));
       const hyd = new Map((await hydratePosts(supabase, (sp ?? []) as PostRow[], true)).map(p => [p.id, p]));
-      suggested = sgRows.flatMap(r => { const post = hyd.get(r.id); return post ? [{ post, likedByFavs: Number(r.liked_by_favs) }] : []; });
+      suggested = sgRows.flatMap(r => { const post = hyd.get(r.id); return post ? [{ post, likedByFavs: Number(r.liked_by_favs), kind: r.kind }] : []; });
     }
   }
-  return NextResponse.json({ items, suggested, more: rows.length > PAGE, cursor: page[page.length - 1]?.at ?? null }, { headers: { "Cache-Control": "private, no-store" } });
+  return NextResponse.json({ items, suggested, favs, more: rows.length > PAGE, cursor: page[page.length - 1]?.at ?? null }, { headers: { "Cache-Control": "private, no-store" } });
 }
