@@ -13,7 +13,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { groupFeed, mergeByDate, discoveryEvery, viewKeys, type FeedItem, type FeedResource, type SuggestedPost } from "@/lib/feed";
+import { groupFeed, mergeByDate, discoveryEvery, viewKeys, collapseFeed, repostersLine, type FeedItem, type FeedResource, type SuggestedPost } from "@/lib/feed";
 import { cleanPostStyle, wallError, type PostStyle, type WallPost } from "@/lib/wall";
 import { timeAgo } from "@/lib/comments";
 import { PostView, RepostGlyph, Composer } from "@/components/wall/WallParts";
@@ -168,7 +168,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   };
   const openRes = (r: FeedResource) => { setOpen({ ownerId: r.ownerId, ownerHandle: r.ownerHandle, owner: r.owner, key: r.key, src: r.src }); track("resource_open", { from: "feed" }); };
 
-  const entries = useMemo(() => mergeByDate(groupFeed(items ?? []), sugg, discoveryEvery(favs)), [items, sugg, favs]);
+  const entries = useMemo(() => collapseFeed(mergeByDate(groupFeed(items ?? []), sugg, discoveryEvery(favs))), [items, sugg, favs]);
 
   // Feed v3: which posts were really on screen (for their reach and so discovery
   // never repeats them) — half visible for a moment, sent in small batches.
@@ -267,7 +267,10 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
                 // Feed v4: discovery posts look like any other (no "Nuevo" / "En subida" label).
                 return (
                   <div key={e.key} data-seen-id={viewKeys(e).join(" ")} style={{ marginBottom: 12 }}>
-                    <div className="gf-group" style={{ padding: "2px 14px 4px" }}>{renderPost(e.s.post, e.key)}</div>
+                    <div className="gf-group" style={{ padding: "2px 14px 4px" }}>
+                      {!!e.reposters?.length && <Meta><RepostGlyph /><span data-no-i18n="" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{repostersLine(e.reposters)}</span></Meta>}
+                      {renderPost(e.s.post, e.key)}
+                    </div>
                   </div>
                 );
               }
@@ -280,7 +283,9 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
                   <div key={e.key} data-seen-id={viewKeys(e).join(" ")} className="gf-group" style={{ padding: "10px 14px 14px", marginBottom: 12 }}>
                     <Meta>{e.verb === "added" ? <SparkGlyph /> : <RepostGlyph />}<span data-no-i18n="" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.verb === "added"
                       ? (n === 1 ? `${by} agregó ${e.resources[0].key.startsWith("st:") ? "un sticker" : "una imagen"} a su card` : `${by} agregó ${n} cosas a su card`)
-                      : (n === 1 ? `${by} reposteó un recurso de @${e.resources[0].ownerHandle || "?"}` : `${by} reposteó ${n} cosas`)}</span>
+                      : (n === 1
+                        ? (e.also?.length ? `${by} y ${e.also.length === 1 ? (e.also[0].handle ? `@${e.also[0].handle}` : "alguien") : `${e.also.length} más`} repostearon un recurso de @${e.resources[0].ownerHandle || "?"}` : `${by} reposteó un recurso de @${e.resources[0].ownerHandle || "?"}`)
+                        : `${by} reposteó ${n} cosas`)}</span>
                       <span style={{ marginLeft: "auto", flex: "none", color: "var(--gf-ink3)", fontWeight: 400 }}>{timeAgo(e.at)}</span></Meta>
                     {n === 1 ? (
                       e.resources[0].gone ? <Gone ink={INK} height={160} /> :
@@ -311,7 +316,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
               const by = it.actor.handle ? `@${it.actor.handle}` : "alguien";
               return (
                 <div key={e.key} data-seen-id={viewKeys(e).join(" ") || undefined} className="gf-group" style={{ padding: "2px 14px 4px", marginBottom: 12 }}>
-                  {it.kind === "repost_post" && <Meta><RepostGlyph /><span data-no-i18n="">{by} reposteó</span></Meta>}
+                  {(e.reposters?.length || it.kind === "repost_post") && <Meta><RepostGlyph /><span data-no-i18n="" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.reposters?.length ? repostersLine(e.reposters) : `${by} reposteó`}</span></Meta>}
                   {renderPost(it.post, e.key)}
                 </div>
               );

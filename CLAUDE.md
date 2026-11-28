@@ -1071,6 +1071,11 @@ planeado acá hasta confirmarlo.
 >   nunca. `my_feed_v5` (reemplaza a v4 en `/api/feed`), `feed_discover` y `feed_discover_reposts` lo respetan (antes un post
 >   de descubrimiento visto una vez no volvía en 3 días). Feed vacío con favoritos = "Ya viste todo por ahora". Vistas: 30 días.
 >
+> **Feed sin repetidos (2026-11-28, pedido del usuario: "sale que gente reposteó mi post muchas veces"):** `collapseFeed`
+>   (`src/lib/feed.ts`, con test): un post ocupa UN lugar (su aparición más nueva) y junta a todos los que lo repostearon
+>   ("@a, @b y 3 más repostearon", `repostersLine`); el post original, otros reposts y su sugerencia se sacan. Una imagen
+>   reposteada por varios sale una vez ("@a y 2 más repostearon"). Las vistas cuentan para todos los juntados.
+>
 > **Visibilidad máxima de @nico en el Feed (2026-11-28, pedido del usuario):** `supabase/migrations/20261128060000_admin_reach.sql`
 >   (APLICADA): la tabla `feed_boost` (solo `nico`) hace que sus posts y sus reposts (de posts y de imágenes) salgan en el Feed
 >   de TODOS durante 3 días, sin marca, y sumen al número de novedades; solo lo hecho después de las 23:10 UTC del 28/11

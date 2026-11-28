@@ -26,9 +26,11 @@ export interface SuggestedPost {
 }
 
 export type FeedEntry =
-  | { type: "item"; key: string; item: FeedItem }
-  | { type: "group"; key: string; actor: PostAuthor; at: string; resources: FeedResource[]; verb: "repost" | "added" }
-  | { type: "suggested"; key: string; s: SuggestedPost };
+  /** reposters (collapseFeed): everyone who reposted this post, newest first — one entry instead of one per person. */
+  | { type: "item"; key: string; item: FeedItem; reposters?: PostAuthor[] }
+  /** also (collapseFeed): other people who reposted the same single picture. */
+  | { type: "group"; key: string; actor: PostAuthor; at: string; resources: FeedResource[]; verb: "repost" | "added"; also?: PostAuthor[] }
+  | { type: "suggested"; key: string; s: SuggestedPost; reposters?: PostAuthor[] };
 
 /** Reposts of pictures by the same person less than this apart join one block. */
 export const GROUP_WINDOW_MS = 30 * 60_000;
@@ -60,17 +62,76 @@ export function groupFeed(items: FeedItem[], windowMs = GROUP_WINDOW_MS): FeedEn
 }
 
 /**
+ * One post = one place in the Feed (2026-11-28, pedido del usuario: "me sale que gente reposteó mi post muchas veces,
+ * satura el feed"). The newest appearance of a post keeps its place and gathers everyone who reposted it
+ * ("@a y 4 más repostearon"); the post itself, other reposts of it and a suggestion of it are dropped. The same with a
+ * picture: shown once, the other people who reposted it go to `also`; a block left empty disappears.
+ */
+export function collapseFeed(entries: FeedEntry[]): FeedEntry[] {
+  const out: FeedEntry[] = [];
+  const byPost = new Map<string, number>();
+  const byRes = new Map<string, number>();
+  const postOf = (e: FeedEntry) => (e.type === "suggested" ? e.s.post.id : e.type === "item" ? e.item.post?.id : undefined);
+  const addReposter = (list: PostAuthor[] | undefined, a: PostAuthor) => (list?.some(x => x.id === a.id) ? list : [...(list ?? []), a]);
+  for (const e of entries) {
+    const pid = postOf(e);
+    if (pid) {
+      const at = byPost.get(pid);
+      const reposter = e.type === "item" && e.item.kind === "repost_post" ? e.item.actor : null;
+      if (at === undefined) {
+        byPost.set(pid, out.length);
+        out.push(reposter && e.type === "item" ? { ...e, reposters: [reposter] } : e);
+      } else if (reposter) {
+        const first = out[at];
+        if (first.type === "item" || first.type === "suggested") out[at] = { ...first, reposters: addReposter(first.reposters, reposter) };
+      }
+      continue;
+    }
+    if (e.type === "group") {
+      const keep: FeedResource[] = [];
+      for (const r of e.resources) {
+        const rk = `${r.ownerId}:${r.key}`;
+        const at = byRes.get(rk);
+        if (at === undefined) { keep.push(r); continue; }
+        const first = out[at];
+        if (first.type === "group" && e.verb === "repost" && first.actor.id !== e.actor.id) out[at] = { ...first, also: addReposter(first.also, e.actor) };
+      }
+      if (!keep.length) continue;
+      const idx = out.length;
+      keep.forEach(r => byRes.set(`${r.ownerId}:${r.key}`, idx));
+      out.push(keep.length === e.resources.length ? e : { ...e, resources: keep });
+      continue;
+    }
+    out.push(e);
+  }
+  return out;
+}
+
+/** "@a reposteó" · "@a y @b repostearon" · "@a, @b y 3 más repostearon". */
+export function repostersLine(list: PostAuthor[]): string {
+  const h = (a: PostAuthor) => (a.handle ? `@${a.handle}` : "alguien");
+  if (list.length === 1) return `${h(list[0])} reposteó`;
+  if (list.length === 2) return `${h(list[0])} y ${h(list[1])} repostearon`;
+  return `${h(list[0])}, ${h(list[1])} y ${list.length - 2} más repostearon`;
+}
+
+/**
  * Feed view cap (2026-11-28): the keys one entry counts a view for (feed_mark_views). The database stops showing
  * a thing to a person after 3 views (4 for their favorites). Must match my_feed_v5 / feed_discover*.
  */
 export function viewKeys(e: FeedEntry): string[] {
-  if (e.type === "suggested") return [`p:${e.s.post.id}`];
+  const reps = (pid: string, list?: PostAuthor[]) => (list ?? []).map(a => `rp:${a.id}:${pid}`);
+  if (e.type === "suggested") return [`p:${e.s.post.id}`, ...reps(e.s.post.id, e.reposters)];
   if (e.type === "group") {
-    return e.resources.map(r => (e.verb === "added" ? `nr:${r.ownerId}:${r.key}` : `rr:${e.actor.id}:${r.ownerId}:${r.key}`));
+    const own = e.resources.map(r => (e.verb === "added" ? `nr:${r.ownerId}:${r.key}` : `rr:${e.actor.id}:${r.ownerId}:${r.key}`));
+    const also = e.resources.length === 1 ? (e.also ?? []).map(a => `rr:${a.id}:${e.resources[0].ownerId}:${e.resources[0].key}`) : [];
+    return [...own, ...also];
   }
   const it = e.item;
-  if (it.kind === "post" && it.post) return [`p:${it.post.id}`];
-  if (it.kind === "repost_post" && it.post) return [`rp:${it.actor.id}:${it.post.id}`];
+  if (!it.post) return [];
+  if (e.reposters?.length) return [`p:${it.post.id}`, ...reps(it.post.id, e.reposters)];
+  if (it.kind === "post") return [`p:${it.post.id}`];
+  if (it.kind === "repost_post") return [`rp:${it.actor.id}:${it.post.id}`];
   return [];
 }
 

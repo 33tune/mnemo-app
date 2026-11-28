@@ -53,3 +53,18 @@ test("viewKeys: keys match the database format (feed view cap)", () => {
   assert.deepEqual(vk({ type: "group", key: "g", actor, at: "", verb: "repost", resources: [{ ownerId: "o", ownerHandle: "", key: "st:k", src: "" }] }), ["rr:a1:o:st:k"]);
   assert.deepEqual(vk({ type: "group", key: "g", actor, at: "", verb: "added", resources: [{ ownerId: "o", ownerHandle: "", key: "im:k", src: "" }] }), ["nr:o:im:k"]);
 });
+
+import { collapseFeed, repostersLine } from "./feed";
+test("collapseFeed: a post reposted by many people takes one place", () => {
+  const a = (id: string) => ({ id, handle: id }) as never;
+  const post = { id: "P" } as never;
+  const it = (kind: "post" | "repost_post", who: string, at: string) => ({ type: "item" as const, key: kind + who, item: { kind, at, actor: a(who), post } });
+  const out = collapseFeed([it("repost_post", "b", "3"), it("repost_post", "c", "2"), it("post", "me", "1"), it("repost_post", "b", "0")]);
+  assert.equal(out.length, 1);
+  assert.deepEqual((out[0] as { reposters: { id: string }[] }).reposters.map(x => x.id), ["b", "c"]);
+  assert.equal(repostersLine([a("b"), a("c"), a("d"), a("e")]), "@b, @c y 2 más repostearon");
+  const g = (who: string) => ({ type: "group" as const, key: "g" + who, actor: a(who), at: "1", verb: "repost" as const, resources: [{ ownerId: "o", ownerHandle: "o", key: "st:1", src: "" }] });
+  const out2 = collapseFeed([g("x"), g("y")]);
+  assert.equal(out2.length, 1);
+  assert.deepEqual((out2[0] as { also: { id: string }[] }).also.map(x => x.id), ["y"]);
+});
