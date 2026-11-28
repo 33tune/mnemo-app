@@ -1054,6 +1054,11 @@ planeado acá hasta confirmarlo.
 >   - **Arreglo:** en el celular las imágenes de la sala no se dibujaban (las copias livianas `/api/thumb?…` no empiezan
 >     con "http" y el filtro las descartaba; desde el arreglo de @valo). Afectaba a todos los perfiles.
 >
+> **Visibilidad máxima de @nico en el Feed (2026-11-28, pedido del usuario):** `supabase/migrations/20261128060000_admin_reach.sql`
+>   (APLICADA): la tabla `feed_boost` (solo `nico`) hace que sus posts y sus reposts (de posts y de imágenes) salgan en el Feed
+>   de TODOS durante 3 días, sin marca, y sumen al número de novedades; solo lo hecho después de las 23:10 UTC del 28/11
+>   (`admin_reach_ok`). Para sumar a alguien: una fila en `feed_boost`.
+>
 > **Idioma español / inglés (2026-11-27, pedido del usuario; en `main`):** `src/lib/i18n/lang.ts` (`getLang` / `setLang`,
 >   clave `myland-lang` — la misma que ya usaba la landing; primera visita = idioma del navegador: español → es, otro → en)
 >   y `src/components/i18n/Translator.tsx` (montado en `layout.tsx`): con inglés, cambia los textos y las etiquetas
