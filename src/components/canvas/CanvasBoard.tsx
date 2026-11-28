@@ -1,4 +1,5 @@
 "use client";
+import { stampOps } from "@/lib/opStamp";
 import { useState, useRef, useMemo, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -2546,10 +2547,12 @@ export default function CanvasBoard({
         return;
       }
       const supabase = createClient();
-      const rows = batch.map(({ op, canvas_type }) => ({
+      const stamps = stampOps(batch.length);
+      const rows = batch.map(({ op, canvas_type }, i) => ({
         user_id: userId,
         canvas_type,
         op,
+        created_at: stamps[i],
       }));
       const { error } = await supabase.from("canvas_ops").insert(rows);
       if (error) {
@@ -3040,7 +3043,7 @@ export default function CanvasBoard({
       const sent = navigator.sendBeacon(
         "/api/flush-ops",
         new Blob(
-          [JSON.stringify(opsQueueRef.current.map(({ op, canvas_type }) => ({ canvas_type, op })))],
+          [JSON.stringify((() => { const st = stampOps(opsQueueRef.current.length); return opsQueueRef.current.map(({ op, canvas_type }, i) => ({ canvas_type, op, created_at: st[i] })); })())],
           { type: "application/json" }
         )
       );
