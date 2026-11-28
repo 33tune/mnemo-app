@@ -19,7 +19,18 @@ export async function GET(req: Request) {
   if (!user) return NextResponse.json({ items: [] }, { status: 401 });
   const { data } = await supabase.rpc("my_feed_v4", { p_before: before && !Number.isNaN(Date.parse(before)) ? before : null, p_limit: PAGE + 1 });
   const rows = ((data ?? []) as { kind: FeedItem["kind"]; actor: string; at: string; post_id: string | null; owner_id: string | null; rkey: string | null; src: string | null; ok?: boolean | null }[]);
-  const page = rows.slice(0, PAGE);
+  const own = rows.slice(0, PAGE);
+  // 2026-11-28 (pedido del usuario): reposts of the community (people I don't keep in favorites), first page
+  // only, new draw every visit; they land by date among the rest.
+  let extra: typeof rows = [];
+  if (!before) {
+    const { data: dr } = await supabase.rpc("feed_discover_reposts", { p_seed: seed, p_limit: 8 });
+    const seen = new Set(own.map(r => `${r.kind}:${r.actor}:${r.post_id ?? r.rkey}`));
+    // With more pages to come, only what falls inside this page's time span (the next pages stay in order).
+    const floor = rows.length > PAGE && own.length ? Date.parse(own[own.length - 1].at) : -Infinity;
+    extra = ((dr ?? []) as typeof rows).filter(r => !seen.has(`${r.kind}:${r.actor}:${r.post_id ?? r.rkey}`) && Date.parse(r.at) >= floor);
+  }
+  const page = [...own, ...extra].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   const postIds = [...new Set(page.map(r => r.post_id).filter((x): x is string => !!x))];
   const [{ data: postRows }, who] = await Promise.all([
     postIds.length
@@ -57,5 +68,5 @@ export async function GET(req: Request) {
       suggested = sgRows.flatMap(r => { const post = hyd.get(r.id); return post ? [{ post, likedByFavs: Number(r.liked_by_favs), kind: r.kind }] : []; });
     }
   }
-  return NextResponse.json({ items, suggested, favs, more: rows.length > PAGE, cursor: page[page.length - 1]?.at ?? null }, { headers: { "Cache-Control": "private, no-store" } });
+  return NextResponse.json({ items, suggested, favs, more: rows.length > PAGE, cursor: own[own.length - 1]?.at ?? null }, { headers: { "Cache-Control": "private, no-store" } });
 }

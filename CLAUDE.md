@@ -1059,6 +1059,11 @@ planeado acá hasta confirmarlo.
 >   si todavía se ve) y el filtro "Con imagen"; la pestaña Muros muestra la imagen (abre el original), "de su card" o "de @x
 >   (reposteado)" y "YA NO SE VE (BORRADA)". `admin_wall` sigue existiendo sin uso.
 >
+> **Feed con reposts de la comunidad (2026-11-28, pedido del usuario):** antes un repost (de imagen o de post) solo le
+>   llegaba a quien tenía al que reposteó en favoritos. `feed_discover_reposts` (`supabase/migrations/20261128080000_feed_discover_reposts.sql`,
+>   APLICADA) suma en la primera página del Feed reposts de las últimas 48 h de gente que no tienes en favoritos (sorteo nuevo
+>   por visita, lo nuevo pesa más, hasta 8 personas, todos sus reposts de 30 min juntos); `/api/feed` los mezcla por fecha.
+>
 > **Visibilidad máxima de @nico en el Feed (2026-11-28, pedido del usuario):** `supabase/migrations/20261128060000_admin_reach.sql`
 >   (APLICADA): la tabla `feed_boost` (solo `nico`) hace que sus posts y sus reposts (de posts y de imágenes) salgan en el Feed
 >   de TODOS durante 3 días, sin marca, y sumen al número de novedades; solo lo hecho después de las 23:10 UTC del 28/11
