@@ -6,6 +6,7 @@
  * font picker with search, text color, bubble color, size, animation, recent
  * looks — previews, not words) and the wall body (list + composer).
  */
+import { isOfficial } from "@/lib/official";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { HeartIcon, CommentIcon } from "@/components/canvas/StatsRow";
@@ -127,6 +128,10 @@ export function PostView(p: PostViewProps) {
         <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, fontSize: 12.5, marginBottom: 4 }}>
           <a href={href} target={p.newTab ? "_blank" : undefined} rel="noreferrer"
             style={{ color: ink, fontWeight: 650, textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{who}</a>
+          {isOfficial(post.author.handle) && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src="/logo.webp" alt="myLand" title="myLand" width={15} height={15} draggable={false} style={{ flex: "none", display: "block", borderRadius: 4 }} />
+          )}
           <span style={{ color: dim, flex: "none" }}>{timeAgo(post.createdAt)}</span>
           {post.pinned && <span aria-label="Fijado" title="Fijado" style={{ color: on, display: "flex" }}><PinIcon size={13} /></span>}
         </div>

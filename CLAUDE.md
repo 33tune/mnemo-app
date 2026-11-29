@@ -1111,6 +1111,12 @@ planeado acá hasta confirmarlo.
 >   visible). Los PNG siguen en `public/` (volver atrás = cambiar las rutas). `next.config.ts`: `/landing`, `/news`, `/editor` y
 >   `/logo.webp` con caché de una semana en el navegador. Medido en local: `/` 142 KB de imágenes, `/login` 73 KB, `/crear` 325 KB.
 >
+> **Fijado en el Feed, links y logo oficial (2026-11-29, pedido del usuario):** `feed_pins` (`post_id`, `until`;
+>   `supabase/migrations/20261129020000_feed_pins.sql`, APLICADA) pone un post ARRIBA del Feed de todos hasta `until` (el de
+>   Patreon de @nico, 3 días; también quedó fijado en su muro). `/api/feed` lo manda en `pinned` y `FeedPanel` lo muestra
+>   primero con "Fijado" (y lo saca del resto). Los links http(s) de los posts se pueden tocar (`PostText` › `Linked`, pestaña
+>   nueva, `nofollow`). Las cuentas de `src/lib/official.ts` (`nico`) llevan el logo de myLand al lado del nombre en los posts.
+>
 > **Visibilidad máxima de @nico en el Feed (2026-11-28, pedido del usuario):** `supabase/migrations/20261128060000_admin_reach.sql`
 >   (APLICADA): la tabla `feed_boost` (solo `nico`) hace que sus posts y sus reposts (de posts y de imágenes) salgan en el Feed
 >   de TODOS durante 3 días, sin marca, y sumen al número de novedades; solo lo hecho después de las 23:10 UTC del 28/11

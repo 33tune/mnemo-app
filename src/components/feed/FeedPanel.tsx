@@ -45,6 +45,8 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   const ON = gfT === "dark" ? "#C6F432" : "#4b6a00";
   const [items, setItems] = useState<FeedItem[] | null>(null);
   const [sugg, setSugg] = useState<SuggestedPost[]>([]);
+  // Fijados (2026-11-29): on top of everyone's Feed for a few days (feed_pins).
+  const [pinned, setPinned] = useState<WallPost[]>([]);
   const [favs, setFavs] = useState(0);
   // Feed v3: a new draw of discovery posts on every visit / refresh.
   const seedRef = useRef(Math.random());
@@ -64,9 +66,9 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
     try {
       const r = await fetch(`/api/feed${before ? `?before=${encodeURIComponent(before)}` : `?seed=${seedRef.current}`}`, { cache: "no-store" });
       if (!r.ok) throw new Error(String(r.status));
-      const j = await r.json() as { items: FeedItem[]; suggested?: SuggestedPost[]; favs?: number; more: boolean; cursor: string | null };
+      const j = await r.json() as { items: FeedItem[]; suggested?: SuggestedPost[]; favs?: number; pinned?: WallPost[]; more: boolean; cursor: string | null };
       setItems(prev => (before ? [...(prev ?? []), ...j.items] : j.items));
-      if (!before) { setSugg(j.suggested ?? []); setFavs(j.favs ?? 0); }
+      if (!before) { setSugg(j.suggested ?? []); setFavs(j.favs ?? 0); setPinned(j.pinned ?? []); }
       setMore(!!j.more); setCursor(j.cursor);
     } catch { setFailed(true); setItems(prev => prev ?? []); }
     finally { setBusy(false); }
@@ -143,6 +145,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   const patchPost = (id: string, f: (p: WallPost) => WallPost) => {
     setItems(list => list?.map(it => (it.post?.id === id ? { ...it, post: f(it.post) } : it)) ?? list);
     setSugg(list => list.map(s => (s.post.id === id ? { ...s, post: f(s.post) } : s)));
+    setPinned(list => list.map(x => (x.id === id ? f(x) : x)));
   };
   const like = (p: WallPost) => {
     const flip = (x: WallPost) => ({ ...x, liked: !x.liked, likes: Math.max(0, x.likes + (x.liked ? -1 : 1)) });
@@ -168,7 +171,11 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   };
   const openRes = (r: FeedResource) => { setOpen({ ownerId: r.ownerId, ownerHandle: r.ownerHandle, owner: r.owner, key: r.key, src: r.src }); track("resource_open", { from: "feed" }); };
 
-  const entries = useMemo(() => collapseFeed(mergeByDate(groupFeed(items ?? []), sugg, discoveryEvery(favs))), [items, sugg, favs]);
+  const entries = useMemo(() => {
+    const pin = new Set(pinned.map(p => p.id));
+    return collapseFeed(mergeByDate(groupFeed(items ?? []), sugg, discoveryEvery(favs)))
+      .filter(e => !(e.type === "item" && e.item.post && pin.has(e.item.post.id)) && !(e.type === "suggested" && pin.has(e.s.post.id)));
+  }, [items, sugg, favs, pinned]);
 
   // Feed v3: which posts were really on screen (for their reach and so discovery
   // never repeats them) — half visible for a moment, sent in small batches.
@@ -262,6 +269,12 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
                 <span>{favs > 0 ? "Ya viste todo por ahora. Vuelve más tarde." : "Dale corazón a las cards que te gustan: lo que publiquen y reposteen aparece acá."}</span>
               </div>
             )}
+            {!!items && pinned.map(p => (
+              <div key={`pin:${p.id}`} className="gf-group" style={{ padding: "2px 14px 4px", marginBottom: 12 }}>
+                <Meta><PinGlyph /><span>Fijado</span></Meta>
+                {renderPost(p, `pin:${p.id}`)}
+              </div>
+            ))}
             {entries.map(e => {
               if (e.type === "suggested") {
                 // Feed v4: discovery posts look like any other (no "Nuevo" / "En subida" label).
@@ -330,6 +343,10 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
       {open && <ResourceViewer target={open} accent={ACC} newTab={newTab} onClose={() => setOpen(null)} />}
     </section>
   );
+}
+
+function PinGlyph() {
+  return <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden style={{ flex: "none" }}><path d="M14 3l7 7-3 1-4 4 1 5-2 1-4-5-5 5-1-1 5-5-5-4 1-2 5 1 4-4z" /></svg>;
 }
 
 function SparkGlyph() {

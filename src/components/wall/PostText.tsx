@@ -28,9 +28,19 @@ export function useCss() {
   document.head.appendChild(s);
 }
 
+/** Links in a post open in a new tab (http / https only; nofollow). */
+const URL_RE = /(https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]])/g;
+function Linked({ text }: { text: string }) {
+  const parts = text.split(URL_RE);
+  return <>{parts.map((s, i) => (i % 2
+    ? <a key={i} href={s} target="_blank" rel="noopener noreferrer nofollow ugc" onClick={e => e.stopPropagation()} onPointerUp={e => e.stopPropagation()}
+        style={{ color: "inherit", textDecoration: "underline", textUnderlineOffset: 2, overflowWrap: "anywhere" }}>{s.replace(/^https?:\/\/(www\.)?/, "")}</a>
+    : <React.Fragment key={i}>{s}</React.Fragment>))}</>;
+}
+
 export function PostText({ text, fx, color }: { text: string; fx?: PostFx; color: string }) {
   useCss();
-  if (!fx) return <span data-no-i18n="">{text}</span>;
+  if (!fx) return <span data-no-i18n=""><Linked text={text} /></span>;
   const base = { "--c": color } as React.CSSProperties;
   if (fx === "bounce" || fx === "wave" || fx === "shake") {
     const letters = Array.from(text);
@@ -46,8 +56,8 @@ export function PostText({ text, fx, color }: { text: string; fx?: PostFx; color
       </span>
     );
   }
-  if (fx === "glow") return <span data-mnw-fx="" style={{ ...base, animation: "mnw-glow 2.2s ease-in-out infinite" }}>{text}</span>;
-  if (fx === "rainbow") return <span data-mnw-fx="" style={{ ...base, display: "inline", animation: "mnw-rainbow 4s linear infinite" }}>{text}</span>;
+  if (fx === "glow") return <span data-mnw-fx="" style={{ ...base, animation: "mnw-glow 2.2s ease-in-out infinite" }}><Linked text={text} /></span>;
+  if (fx === "rainbow") return <span data-mnw-fx="" style={{ ...base, display: "inline", animation: "mnw-rainbow 4s linear infinite" }}><Linked text={text} /></span>;
   // shimmer: a light band sweeps over the text, in its own color.
   return (
     <span data-mnw-fx="" style={{ ...base, backgroundImage: `linear-gradient(100deg, ${color} 40%, #ffffff 50%, ${color} 60%)`,

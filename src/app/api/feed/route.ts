@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { hydratePosts, type PostRow } from "@/server/wallPosts";
 import { wallAuthors, unknownAuthor } from "@/server/wallAuthors";
 import type { FeedItem, SuggestedPost } from "@/lib/feed";
+import type { WallPost } from "@/lib/wall";
 
 const PAGE = 30;
 
@@ -68,5 +69,15 @@ export async function GET(req: Request) {
       suggested = sgRows.flatMap(r => { const post = hyd.get(r.id); return post ? [{ post, likedByFavs: Number(r.liked_by_favs), kind: r.kind }] : []; });
     }
   }
-  return NextResponse.json({ items, suggested, favs, more: rows.length > PAGE, cursor: own[own.length - 1]?.at ?? null }, { headers: { "Cache-Control": "private, no-store" } });
+  // Fijados (2026-11-29): posts on top of everyone's Feed for a few days (feed_pins), first page only.
+  let pinned: WallPost[] = [];
+  if (!before) {
+    const { data: pins } = await supabase.from("feed_pins").select("post_id").gt("until", new Date().toISOString());
+    const ids = ((pins ?? []) as { post_id: string }[]).map(r => r.post_id);
+    if (ids.length) {
+      const { data: pr } = await supabase.from("comments").select("id, profile_user_id, author_user_id, parent_id, body, style, created_at, pinned").in("id", ids);
+      pinned = await hydratePosts(supabase, (pr ?? []) as PostRow[], true);
+    }
+  }
+  return NextResponse.json({ items, suggested, favs, pinned, more: rows.length > PAGE, cursor: own[own.length - 1]?.at ?? null }, { headers: { "Cache-Control": "private, no-store" } });
 }
