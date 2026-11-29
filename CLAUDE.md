@@ -1105,6 +1105,15 @@ planeado acá hasta confirmarlo.
 >   archivos y el moderador no las revisa (al borrar una original borra sus copias). **Volver atrás:** `NEXT_PUBLIC_THUMBS_DIRECT=0`
 >   en Vercel → todo vuelve a `/api/thumb` (que no se borró; los originales no se tocan).
 >
+> **Miniaturas: 3 copias como máximo (2026-11-29, pedido del usuario: "no me gusta que se hagan tantas copias")** —
+>   REEMPLAZA del bloque de arriba las 8 copias y el respaldo a `/api/thumb`: cada imagen guarda solo `a400` (animada,
+>   chica), `a960` (animada, mediana) y `s240` (quieta, Fragmentos), y SOLO las que quedan más livianas que la original
+>   (`/api/media/thumbs` no guarda las que no achican). Copia que falta = la app usa la ORIGINAL de Supabase
+>   (`animThumbUrl` con `thumbs_ready`, que devuelve qué copias existen; `ThumbFallback` pasa a la original), nunca Vercel.
+>   Base: `supabase/migrations/20261129040000_thumbs_three.sql` (APLICADA): `thumbs_ready` nuevo, `thumbs_prune_list`, y el
+>   admin cuenta solo originales (`admin_space`, `admin_users_v2`). Se borraron ~84.000 copias sobrantes (función temporal
+>   `thumbs-prune`, ya responde 410): quedan 47.577 copias (~2,6 por imagen) y 1,2 GB, antes ~4,7 GB; originales intactas.
+>
 > **Landing / login livianos (2026-11-29):** las cards de la portada (`public/landing/hero/*.png`), las salas
 >   (`landing/salas/*.png`), el logo (`landing/logo.png` 1024 px y `/logo.png`) y el avatar pasaron a WebP calidad 90 del mismo
 >   tamaño (logo 384 / 136 px y avatar 320 px: 2–3× lo que se muestra): 13,1 MB → 0,9 MB, PSNR 37–45 dB (sin diferencia
