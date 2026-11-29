@@ -5,11 +5,18 @@
  * straight from Supabase: Vercel stops computing and delivering pictures. Names never change (UUID + size + "v1"), so
  * they are cached for a year; a new recipe would be "v2". If a copy is not there yet, /api/thumb answers as before
  * (ThumbFallback for <img>, thumbs_ready for the phone profile). NEXT_PUBLIC_THUMBS_DIRECT=0 goes back to /api/thumb.
+ *
+ * 2026-11-29 (pedido del usuario: "no me gusta que se hagan tantas copias"): only THREE copies are kept — a400 (small,
+ * animated), a960 (medium, animated) and s240 (still) — and only when lighter than the original; a missing copy means
+ * "use the original" (it is already as light), never /api/thumb.
  */
 export const THUMB_V = "v1";
 export const VARIANT_SIZES = [160, 240, 400, 640, 960, 1280] as const;
-/** Still copies only where they are used (Fragments: 96 → 160, 200 → 240). */
-export const STILL_SIZES = [160, 240] as const;
+/** Still copies only where they are used (Fragments: 96 / 200 px → 240). */
+export const STILL_SIZES = [240] as const;
+/** The animated copies that are kept. */
+export const ANIM_KEEP = [400, 960] as const;
+export const animSize = (px: number) => (px <= 400 ? 400 : 960);
 export const VARIANT_RE = /\.v1([as])(160|240|400|640|960|1280)\.webp$/;
 export const BUCKET_PATH = "/storage/v1/object/public/canvas-assets/";
 
@@ -21,14 +28,12 @@ export const pickSize = (px: number, sizes: readonly number[] = VARIANT_SIZES) =
 export const variantName = (name: string, w: number, anim: boolean) => `${name}.${THUMB_V}${anim ? "a" : "s"}${w}.webp`;
 export const isVariantName = (name: string) => VARIANT_RE.test(name);
 
-/** Every copy one picture gets — the smallest animated one LAST (its presence means all are there). */
+/** The copies one picture can get (each one only if lighter than the original). */
 export function variantsToMake(name: string): { name: string; w: number; anim: boolean }[] {
-  const out = [
-    ...[...VARIANT_SIZES].reverse().filter(w => w !== 160).map(w => ({ name: variantName(name, w, true), w, anim: true })),
+  return [
+    ...ANIM_KEEP.map(w => ({ name: variantName(name, w, true), w, anim: true })),
     ...STILL_SIZES.map(w => ({ name: variantName(name, w, false), w, anim: false })),
   ];
-  out.push({ name: variantName(name, 160, true), w: 160, anim: true });
-  return out;
 }
 
 /** The bucket path of a public URL of ours ("uid/uuid.webp"), or null. */

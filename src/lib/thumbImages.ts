@@ -7,7 +7,7 @@
  * WebP become their first frame.
  */
 import { STORAGE_MARKER } from "@/lib/storage/extractAssetPaths";
-import { DIRECT_THUMBS, STILL_SIZES, bucketName, pickSize, variantOriginal, variantUrl } from "@/lib/thumbVariants";
+import { DIRECT_THUMBS, animSize, bucketName, variantName, variantOriginal, variantUrl } from "@/lib/thumbVariants";
 
 const SB = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 
@@ -23,10 +23,9 @@ export function isOwnStorageUrl(u: string, supabaseUrl: string): boolean {
 }
 
 export function thumbUrl(u: string, w: number): string {
-  // 2026-11-29: the stored still copy when there is one of that size (ThumbFallback covers a missing one).
-  const s = pickSize(w);
-  if (DIRECT_THUMBS && (STILL_SIZES as readonly number[]).includes(s)) {
-    const v = variantUrl(u, s, false, SB);
+  // 2026-11-29: the stored still copy (ThumbFallback shows the original when it is not there).
+  if (DIRECT_THUMBS) {
+    const v = variantUrl(u, 240, false, SB);
     if (v) return v;
   }
   return `${THUMB_PATH}?w=${w}&u=${encodeURIComponent(u)}`;
@@ -77,14 +76,20 @@ const PHONE_W = 430;           // the widest phone, CSS px
 const PHONE_DPR = 2;           // sharp enough for decorations; 3 would cost 2.25×
 const ANIM_SIZES = [160, 240, 400, 640, 960, 1280];
 
-/** `ready`: the pictures known to have their stored copies (the phone profile asks the database, because CSS
- * backgrounds cannot fall back); without it the stored copy is used and ThumbFallback covers a missing one. */
+/** `ready`: the stored copies that exist (the phone profile asks the database, because CSS backgrounds cannot fall
+ * back) — a missing one means the original is already as light, so the original is used. Without `ready` the copy is
+ * asked for and ThumbFallback shows the original if it is not there. */
 export function animThumbUrl(u: string, px: number, ready?: Set<string>): string {
-  const w = ANIM_SIZES.find(s => s >= px) ?? ANIM_SIZES[ANIM_SIZES.length - 1];
-  if (DIRECT_THUMBS && (!ready || ready.has(bucketName(u, SB) ?? ""))) {
+  if (DIRECT_THUMBS) {
+    const w = animSize(px);
     const v = variantUrl(u, w, true, SB);
-    if (v) return v;
+    if (v) {
+      if (!ready) return v;
+      const name = bucketName(u, SB) ?? "";
+      return ready.has(variantName(name, w, true)) ? v : u;
+    }
   }
+  const w = ANIM_SIZES.find(s => s >= px) ?? ANIM_SIZES[ANIM_SIZES.length - 1];
   return `${THUMB_PATH}?anim=1&w=${w}&u=${encodeURIComponent(u)}`;
 }
 

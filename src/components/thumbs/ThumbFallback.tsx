@@ -1,11 +1,10 @@
 "use client";
 /**
- * Miniaturas guardadas en Supabase (2026-11-29): if a stored copy is not there yet (a picture the backfill has not
- * reached, or whose copies failed), any <img> that asked for it switches to /api/thumb, which makes the same
- * picture as before. One listener for the whole page (error events do not bubble: capture).
+ * Miniaturas guardadas en Supabase (2026-11-29): if a stored copy is not there (not lighter than the original, or not
+ * made yet), any <img> that asked for it shows the original from Supabase instead (Vercel stays out). One listener for the whole page (error events do not bubble: capture).
  */
 import { useEffect } from "react";
-import { variantFallback } from "@/lib/thumbVariants";
+import { variantOriginal } from "@/lib/thumbVariants";
 
 const SB = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 
@@ -14,8 +13,9 @@ export default function ThumbFallback() {
     const onError = (e: Event) => {
       const img = e.target as HTMLImageElement | null;
       if (!img || img.tagName !== "IMG" || img.dataset.thumbFell) return;
-      const fb = variantFallback(img.currentSrc || img.src, SB);
-      if (!fb) return;
+      const src = img.currentSrc || img.src;
+      const fb = variantOriginal(src, SB);
+      if (!fb || fb === src) return;
       img.dataset.thumbFell = "1";
       img.src = fb;
     };

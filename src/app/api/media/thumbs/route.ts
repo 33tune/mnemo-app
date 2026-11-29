@@ -28,6 +28,8 @@ export async function POST(req: Request) {
     let made = 0;
     for (const v of variantsToMake(path)) {
       const out = await renderThumb(input, v.w, v.anim);
+      // Only copies lighter than the original are kept (otherwise the app uses the original).
+      if (out.length >= input.length) continue;
       const { error: upErr } = await supabase.storage.from(BUCKET).upload(v.name, out, {
         upsert: false, contentType: "image/webp", cacheControl: "31536000",
       });

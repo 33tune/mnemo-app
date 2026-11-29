@@ -9,9 +9,7 @@ test("variant names and URLs", () => {
   assert.equal(variantName("u1/x.png", 400, true), "u1/x.png.v1a400.webp");
   assert.ok(isVariantName("u1/x.png.v1s240.webp") && !isVariantName("u1/x.png"));
   const all = variantsToMake("u1/x.png");
-  assert.equal(all.length, 8);
-  assert.equal(all[all.length - 1].name, "u1/x.png.v1a160.webp");   // the marker copy goes last
-  assert.equal(new Set(all.map(v => v.name)).size, 8);
+  assert.deepEqual(all.map(v => v.name), ["u1/x.png.v1a400.webp", "u1/x.png.v1a960.webp", "u1/x.png.v1s240.webp"]);
   assert.equal(bucketName(ORIG, SB), "u1/1111-aaaa.webp");
   const v = variantUrl(ORIG, 640, true, SB)!;
   assert.equal(v, `${SB}/storage/v1/object/public/canvas-assets/u1/1111-aaaa.webp.v1a640.webp`);
