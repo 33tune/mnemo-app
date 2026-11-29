@@ -1076,6 +1076,22 @@ planeado acá hasta confirmarlo.
 >   ("@a, @b y 3 más repostearon", `repostersLine`); el post original, otros reposts y su sugerencia se sacan. Una imagen
 >   reposteada por varios sale una vez ("@a y 2 más repostearon"). Las vistas cuentan para todos los juntados.
 >
+> **Moderador de imágenes (2026-11-29, pedido del usuario; en `main`):** OpenAI `omni-moderation-latest` (gratis; clave
+>   `OPENAI_API_KEY` en los secrets de las Edge Functions, la cargó el usuario). Las imágenes se suben al instante como
+>   siempre; `pg_cron` `moderate-images` (cada 30 s) → edge function `supabase/functions/moderate-images` (secreto
+>   `moderation_secret` de Vault) toma hasta 24 imágenes nuevas del bucket (las más nuevas primero), le manda a OpenAI el
+>   archivo directo de Supabase (GIF: el primer cuadro por `/api/thumb`) y la base aplica las reglas del usuario
+>   (`moderation_record`, `supabase/migrations/20261129000000_image_moderation.sql`, APLICADA): **dudosa** = se ve borrosa en
+>   todos lados + Admin › Reportes (Está bien / Borrar); **desnudo** = se borra, la 2.ª vez + aviso, la 3.ª baneo; **muy
+>   gore** = se borra + aviso una vez, la siguiente baneo; **extremo** = baneo en el acto (con mail al dueño de myLand).
+>   Cortes en `verdict.ts` (con test): dudosa ≥ 40 % sexual / 50 % violencia gráfica / 60 % autolesión; desnudo ≥ 85 %; gore
+>   ≥ 85 %; extremo = violencia gráfica ≥ 98 %, sexual + violencia, o autolesión gráfica. Las cuentas de `admins` nunca se
+>   banean solas; lo subido antes del moderador se revisa una vez pero no suma avisos ni baneos (`backfill`). Lo borroso /
+>   borrado se aplica en el navegador por el nombre del archivo (`ModerationShield` + `moderationCss.ts`, lista pública
+>   `/api/moderation/hidden`); el aviso, `ModerationNotice` ("Entendido"). Al actuar se saca la foto de Explorar del dueño.
+>   **No detecta menores en imágenes** (esa categoría de OpenAI es solo texto). Al arrancar había 12.378 imágenes (2 GB):
+>   ~4 h para revisarlas todas.
+>
 > **Visibilidad máxima de @nico en el Feed (2026-11-28, pedido del usuario):** `supabase/migrations/20261128060000_admin_reach.sql`
 >   (APLICADA): la tabla `feed_boost` (solo `nico`) hace que sus posts y sus reposts (de posts y de imágenes) salgan en el Feed
 >   de TODOS durante 3 días, sin marca, y sumen al número de novedades; solo lo hecho después de las 23:10 UTC del 28/11

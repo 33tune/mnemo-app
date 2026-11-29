@@ -31,10 +31,11 @@ Deno.serve(async (req) => {
   const one = async (it: { name: string; mimetype: string | null }) => {
     if (limited) return;
     const direct = pub(it.name);
-    // A still, small copy (first frame of a GIF / animated WebP) — cheaper and what OpenAI reads best.
-    let scores = await moderate(key, `${SITE}/api/thumb?w=640&u=${encodeURIComponent(direct)}`);
+    // The file straight from Supabase (no Vercel transfer); only if OpenAI can't read it (an animated GIF / WebP)
+    // a still copy of its first frame from /api/thumb.
+    let scores = it.mimetype === "image/gif" ? null : await moderate(key, direct);
     if (scores === "limited") { limited = true; return; }
-    if (!scores && it.mimetype !== "image/gif") scores = await moderate(key, direct);
+    if (!scores) scores = await moderate(key, `${SITE}/api/thumb?w=640&u=${encodeURIComponent(direct)}`);
     if (scores === "limited") { limited = true; return; }
     const verdict = scores ? verdictOf(scores) : "error";
     const { data: act } = await sb.rpc("moderation_record", { p_secret: secret, p_name: it.name, p_verdict: verdict, p_scores: scores || null });
