@@ -7,6 +7,7 @@ import { publicStateOf } from "@/lib/publishedState";
 import { dropOutsideRoom } from "@/lib/roomBounds";
 import { isMobileUserAgent } from "@/lib/deviceGate";
 import { phonePictures } from "@/lib/thumbImages";
+import { collectStoragePaths } from "@/lib/storage/extractAssetPaths";
 import type { CanvasState } from "@/types";
 import type { Metadata } from "next";
 
@@ -98,13 +99,22 @@ export default async function PublicPage({
   const state = { ...room, musicCards: [] };
   // Phones: the same renderer as desktop, the card alone (mobileFit.ts).
   const fit = isMobileUA ? fitRoomToCard(state) : null;
+  // 2026-11-29: which of its pictures already have their stored copies (served straight from Supabase).
+  let ready = new Set<string>();
+  if (fit) {
+    const names = [...collectStoragePaths(fit.state)].filter(n => n.startsWith("canvas-assets/")).map(n => n.slice("canvas-assets/".length));
+    if (names.length) {
+      const { data: rd } = await supabase.rpc("thumbs_ready", { p_names: names.slice(0, 400) });
+      ready = new Set(((rd ?? []) as string[]));
+    }
+  }
 
   return (
     <CanvasBoard
       canEdit={false}
       viewerLoggedIn={!isMobileUA && !!viewer && viewer.id !== profile.user_id}
       userHandle={profile.handle}
-      initialState={fit ? phonePictures(fit.state, process.env.NEXT_PUBLIC_SUPABASE_URL || "") : state}
+      initialState={fit ? phonePictures(fit.state, process.env.NEXT_PUBLIC_SUPABASE_URL || "", ready) : state}
       ownerUserId={profile.user_id}
       mobileFit={fit ?? undefined}
     />

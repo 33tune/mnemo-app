@@ -45,8 +45,9 @@ async function _doUpload(file: File): Promise<UploadResult> {
       // GIFs: re-encoded on the server (animated WebP, much lighter).
       if (contentTypeFor(file) === "image/gif" && storagePath.includes("/")) {
         const optimized = await optimizeGif(storagePath);
-        if (optimized) return optimized;
+        if (optimized) { makeThumbs(optimized.storagePath); return optimized; }
       }
+      if (/^image\//.test(contentTypeFor(file)) && !/svg/.test(contentTypeFor(file))) makeThumbs(storagePath);
       const { data } = supabase.storage.from("canvas-assets").getPublicUrl(storagePath);
       return { publicUrl: data.publicUrl, storagePath };
     }
@@ -63,6 +64,16 @@ async function _doUpload(file: File): Promise<UploadResult> {
     else window.alert("Llegaste al máximo de 100 archivos. Saca imágenes o GIFs que no uses: el espacio se libera al día siguiente.");
   }
   throw lastError;
+}
+
+/** Miniaturas guardadas en Supabase (2026-11-29): the copies of a just-uploaded picture, made on the server in the
+ * background (never delays the upload; if it fails, /api/thumb answers for that picture as before). */
+function makeThumbs(storagePath: string) {
+  if (!storagePath.includes("/")) return;
+  fetch("/api/media/thumbs", {
+    method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true,
+    body: JSON.stringify({ path: storagePath }),
+  }).catch(() => {});
 }
 
 /** The uploaded GIF as an optimized animated WebP (/api/media/optimize), or

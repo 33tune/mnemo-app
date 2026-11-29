@@ -6,6 +6,9 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { removesFile, verdictOf, type Scores } from "./verdict.ts";
 
 const SITE = "https://www.myland.lol";
+// Its stored thumbnails (migration 20261129010000, src/lib/thumbVariants.ts) go with a deleted picture.
+const variantsOf = (n: string) => [
+  ...[160, 240, 400, 640, 960, 1280].map(w => `${n}.v1a${w}.webp`), ...[160, 240].map(w => `${n}.v1s${w}.webp`)];
 const BUCKET = "canvas-assets";
 
 Deno.serve(async (req) => {
@@ -18,7 +21,7 @@ Deno.serve(async (req) => {
   // What the admin decided to delete in Reportes.
   const { data: toDel, error: delErr } = await sb.rpc("moderation_to_delete", { p_secret: secret });
   if (delErr) return new Response("forbidden", { status: 403 });
-  if (toDel?.length) await sb.storage.from(BUCKET).remove(toDel as string[]);
+  if (toDel?.length) await sb.storage.from(BUCKET).remove((toDel as string[]).flatMap(n => [n, ...variantsOf(n)]));
   if (!key) return Response.json({ error: "no OPENAI_API_KEY" }, { status: 500 });
 
   const { data, error } = await sb.rpc("moderation_take", { p_secret: secret, p_limit: 24 });
@@ -35,12 +38,14 @@ Deno.serve(async (req) => {
     // a still copy of its first frame from /api/thumb.
     let scores = it.mimetype === "image/gif" ? null : await moderate(key, direct);
     if (scores === "limited") { limited = true; return; }
+    if (!scores) scores = await moderate(key, pub(`${it.name}.v1s240.webp`));
+    if (scores === "limited") { limited = true; return; }
     if (!scores) scores = await moderate(key, `${SITE}/api/thumb?w=640&u=${encodeURIComponent(direct)}`);
     if (scores === "limited") { limited = true; return; }
     const verdict = scores ? verdictOf(scores) : "error";
     const { data: act } = await sb.rpc("moderation_record", { p_secret: secret, p_name: it.name, p_verdict: verdict, p_scores: scores || null });
     const action = String(act ?? "none");
-    if (removesFile(action)) await sb.storage.from(BUCKET).remove([it.name]);
+    if (removesFile(action)) await sb.storage.from(BUCKET).remove([it.name, ...variantsOf(it.name)]);
     out[action] = (out[action] ?? 0) + 1;
   };
   for (let i = 0; i < todo.length; i += 4) await Promise.all(todo.slice(i, i + 4).map(one));

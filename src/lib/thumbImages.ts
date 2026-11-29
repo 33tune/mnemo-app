@@ -7,6 +7,9 @@
  * WebP become their first frame.
  */
 import { STORAGE_MARKER } from "@/lib/storage/extractAssetPaths";
+import { DIRECT_THUMBS, STILL_SIZES, bucketName, pickSize, variantOriginal, variantUrl } from "@/lib/thumbVariants";
+
+const SB = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 
 export const THUMB_PATH = "/api/thumb";
 
@@ -20,6 +23,12 @@ export function isOwnStorageUrl(u: string, supabaseUrl: string): boolean {
 }
 
 export function thumbUrl(u: string, w: number): string {
+  // 2026-11-29: the stored still copy when there is one of that size (ThumbFallback covers a missing one).
+  const s = pickSize(w);
+  if (DIRECT_THUMBS && (STILL_SIZES as readonly number[]).includes(s)) {
+    const v = variantUrl(u, s, false, SB);
+    if (v) return v;
+  }
   return `${THUMB_PATH}?w=${w}&u=${encodeURIComponent(u)}`;
 }
 
@@ -68,14 +77,20 @@ const PHONE_W = 430;           // the widest phone, CSS px
 const PHONE_DPR = 2;           // sharp enough for decorations; 3 would cost 2.25×
 const ANIM_SIZES = [160, 240, 400, 640, 960, 1280];
 
-export function animThumbUrl(u: string, px: number): string {
+/** `ready`: the pictures known to have their stored copies (the phone profile asks the database, because CSS
+ * backgrounds cannot fall back); without it the stored copy is used and ThumbFallback covers a missing one. */
+export function animThumbUrl(u: string, px: number, ready?: Set<string>): string {
   const w = ANIM_SIZES.find(s => s >= px) ?? ANIM_SIZES[ANIM_SIZES.length - 1];
+  if (DIRECT_THUMBS && (!ready || ready.has(bucketName(u, SB) ?? ""))) {
+    const v = variantUrl(u, w, true, SB);
+    if (v) return v;
+  }
   return `${THUMB_PATH}?anim=1&w=${w}&u=${encodeURIComponent(u)}`;
 }
 
 /** A thumb URL back to the file it was made from (anything else unchanged). */
 export function originalSrc(src: string): string {
-  if (!src.startsWith(THUMB_PATH + "?")) return src;
+  if (!src.startsWith(THUMB_PATH + "?")) return variantOriginal(src, SB);
   try { return new URL(src, "https://x.invalid").searchParams.get("u") || src; } catch { return src; }
 }
 
@@ -85,14 +100,14 @@ type Pics = {
   wallpaper?: string;
 };
 
-export function phonePictures<T extends Pics>(state: T, supabaseUrl: string): T {
+export function phonePictures<T extends Pics>(state: T, supabaseUrl: string, ready: Set<string> = new Set()): T {
   const card = (state.profiles ?? [])[0] as Record<string, unknown> | undefined;
   const cw = Number(card?.w) || 360;
   const ch = Number(card?.h) || 480;
   // Same zoom rule as the phone view (mobileFit.ts: margin 16, at most 1.6×).
   const k = Math.min(1.6, (PHONE_W - 32) / cw) * PHONE_DPR;
   const pic = (u: unknown, cssPx: number) =>
-    typeof u === "string" && isOwnStorageUrl(u, supabaseUrl) ? animThumbUrl(u, Math.ceil(cssPx * k)) : u;
+    typeof u === "string" && isOwnStorageUrl(u, supabaseUrl) ? animThumbUrl(u, Math.ceil(cssPx * k), ready) : u;
   const big = Math.max(cw, ch, 380, 600);
 
   const profiles = (state.profiles ?? []).map(p => {

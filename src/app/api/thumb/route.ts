@@ -1,4 +1,4 @@
-import sharp from "sharp";
+import { renderThumb } from "@/server/thumbRender";
 import { isOwnStorageUrl } from "@/lib/thumbImages";
 
 // Explorar (2026-11-26): a small, still copy of a picture of our storage
@@ -23,9 +23,7 @@ export async function GET(req: Request) {
     if (!res.ok) return anim ? Response.redirect(u, 302) : new Response("not found", { status: 404, headers: { "Cache-Control": "public, max-age=300" } });
     const buf = Buffer.from(await res.arrayBuffer());
     if (buf.length > 25 * 1024 * 1024) return anim ? Response.redirect(u, 302) : new Response("too big", { status: 413 });
-    const out = await sharp(buf, { animated: anim, limitInputPixels: 200_000_000 })
-      .rotate().resize(w, w, { fit: "inside", withoutEnlargement: true })
-      .webp({ quality: anim ? 70 : 74, alphaQuality: 80, effort: anim ? 3 : 4 }).toBuffer();
+    const out = await renderThumb(buf, w, anim);
     return new Response(new Uint8Array(out), {
       headers: { "Content-Type": "image/webp", "Cache-Control": "public, max-age=31536000, s-maxage=31536000, immutable" },
     });

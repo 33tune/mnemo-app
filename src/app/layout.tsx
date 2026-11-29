@@ -12,6 +12,7 @@ import { AppErrorBoundary } from "@/components/error/AppErrorBoundary";
 import PresencePing from "@/components/PresencePing";
 import { VerifyGate } from "@/components/verify/Verify";
 import ModerationShield from "@/components/moderation/ModerationShield";
+import ThumbFallback from "@/components/thumbs/ThumbFallback";
 import ModerationNotice from "@/components/moderation/ModerationNotice";
 
 export const metadata: Metadata = {
@@ -61,6 +62,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <PresencePing />
         <VerifyGate />
         <ModerationShield />
+        <ThumbFallback />
         <ModerationNotice />
         <Translator />
       </body>

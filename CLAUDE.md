@@ -1092,6 +1092,19 @@ planeado acá hasta confirmarlo.
 >   **No detecta menores en imágenes** (esa categoría de OpenAI es solo texto). Al arrancar había 12.378 imágenes (2 GB):
 >   ~4 h para revisarlas todas.
 >
+> **Miniaturas guardadas en Supabase (2026-11-29, pedido del usuario: Vercel transfería 37 GB y cobraba):** al lado de
+>   cada imagen del bucket, en la misma carpeta, sus copias `<nombre>.v1a<ancho>.webp` (animadas, 160–1280) y
+>   `.v1s160/240.webp` (quietas). Se hacen con LA receta de `/api/thumb` (`src/server/thumbRender.ts`; verificado: idénticas
+>   byte a byte, también GIF / WebP animados con todos sus cuadros) al subir (`/api/media/thumbs`, en segundo plano, la
+>   `a160` al final = marca de "listas") y para las existentes con un backfill (función temporal `thumbs-backfill` de
+>   firmas de subida; progreso: `select thumbs_progress()`; las que fallan quedan en `thumb_backfill_skip`). La app las pide
+>   DIRECTO a Supabase (`src/lib/thumbVariants.ts`, `thumbImages.ts`): el perfil del celular pregunta cuáles existen
+>   (`thumbs_ready`, por los fondos CSS) y cualquier `<img>` cuya copia falte vuelve sola a `/api/thumb` (`ThumbFallback`).
+>   Caché de 1 año (nombres con versión `v1`; una receta nueva = `v2`). Base: `supabase/migrations/20261129010000_thumb_variants.sql`
+>   (APLICADA): la limpieza diaria borra una copia solo si su original ya no existe, las copias no cuentan para el tope de
+>   archivos y el moderador no las revisa (al borrar una original borra sus copias). **Volver atrás:** `NEXT_PUBLIC_THUMBS_DIRECT=0`
+>   en Vercel → todo vuelve a `/api/thumb` (que no se borró; los originales no se tocan).
+>
 > **Visibilidad máxima de @nico en el Feed (2026-11-28, pedido del usuario):** `supabase/migrations/20261128060000_admin_reach.sql`
 >   (APLICADA): la tabla `feed_boost` (solo `nico`) hace que sus posts y sus reposts (de posts y de imágenes) salgan en el Feed
 >   de TODOS durante 3 días, sin marca, y sumen al número de novedades; solo lo hecho después de las 23:10 UTC del 28/11

@@ -1,0 +1,42 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { renderThumb } from "@/server/thumbRender";
+import { variantsToMake } from "@/lib/thumbVariants";
+
+// Miniaturas guardadas en Supabase (2026-11-29): right after an upload, the copies of the caller's own picture are
+// made ONCE (same recipe as /api/thumb) and stored next to it; from then on everyone gets them straight from
+// Supabase. The original is never touched. Any failure is harmless: /api/thumb keeps answering for that picture.
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
+const BUCKET = "canvas-assets";
+const PATH_RE = /^([0-9a-f-]{36})\/[0-9a-f-]{36}(-gif)?\.(jpe?g|png|webp|gif|avif)$/i;
+
+export async function POST(req: Request) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { path } = (await req.json().catch(() => ({}))) as { path?: string };
+  const m = typeof path === "string" ? PATH_RE.exec(path) : null;
+  if (!path || !m || m[1] !== user.id) return NextResponse.json({ error: "Bad path" }, { status: 400 });
+
+  try {
+    const { data: blob, error } = await supabase.storage.from(BUCKET).download(path);
+    if (error || !blob) return NextResponse.json({ made: 0 });
+    const input = Buffer.from(await blob.arrayBuffer());
+    if (input.length > 25 * 1024 * 1024) return NextResponse.json({ made: 0 });
+    let made = 0;
+    for (const v of variantsToMake(path)) {
+      const out = await renderThumb(input, v.w, v.anim);
+      const { error: upErr } = await supabase.storage.from(BUCKET).upload(v.name, out, {
+        upsert: false, contentType: "image/webp", cacheControl: "31536000",
+      });
+      if (upErr && !/exists|duplicate/i.test(upErr.message)) return NextResponse.json({ made, error: upErr.message });
+      made++;
+    }
+    return NextResponse.json({ made });
+  } catch (e) {
+    console.error("[media-thumbs]", e);
+    return NextResponse.json({ made: 0 });
+  }
+}
