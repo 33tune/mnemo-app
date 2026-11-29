@@ -59,6 +59,18 @@ export async function sendVerifyCode(email: string): Promise<string | null> {
   } catch { return "No pudimos conectarnos. Revisa tu internet."; }
 }
 
+/** TEMPORAL (2026-11-29): the mail quotas ran out, so "Verificar" verifies at once without a code (self_verify). */
+export const VERIFY_WITHOUT_CODE = true;
+export async function selfVerify(): Promise<string | null> {
+  try {
+    const { data, error } = await createClient().rpc("self_verify");
+    if (error || data !== true) return "No pudimos verificarte. Prueba de nuevo.";
+    cache = { ...(cache ?? { email: null, userId: null }), verified: true } as typeof cache;
+    window.dispatchEvent(new Event(VERIFY_EVENT));
+    return null;
+  } catch { return "No pudimos conectarnos. Revisa tu internet."; }
+}
+
 /** Checks the code; on success the account is verified. */
 export async function confirmVerifyCode(email: string, code: string): Promise<string | null> {
   try {

@@ -8,7 +8,7 @@
  */
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useVerified, sendVerifyCode, confirmVerifyCode, verifyPillHidden, hideVerifyPill, VERIFY_EVENT, NEED_VERIFY_EVENT } from "@/lib/verify";
+import { useVerified, sendVerifyCode, confirmVerifyCode, verifyPillHidden, hideVerifyPill, VERIFY_EVENT, NEED_VERIFY_EVENT , selfVerify, VERIFY_WITHOUT_CODE } from "@/lib/verify";
 
 const FONT = "var(--font-sans, 'DM Sans', system-ui), sans-serif";
 const PINK = "#FF4F94";
@@ -48,6 +48,14 @@ export function VerifyDialog({ onClose }: { onClose: () => void }) {
   useEffect(() => { if (step === "code") setTimeout(() => input.current?.focus(), 60); }, [step]);
 
   async function send() {
+    if (VERIFY_WITHOUT_CODE) {
+      if (busy) return;
+      setBusy(true); setErr(null);
+      const e = await selfVerify();
+      setBusy(false);
+      if (e) { setErr(e); return; }
+      setStep("done"); return;
+    }
     if (!email || busy) return;
     setBusy(true); setErr(null);
     const e = await sendVerifyCode(email);
@@ -96,7 +104,7 @@ export function VerifyDialog({ onClose }: { onClose: () => void }) {
             </ul>
             {email && <p data-no-i18n="" style={{ margin: "0 0 12px", textAlign: "center", color: "rgba(246,243,248,.7)", fontSize: 13 }}>{email}</p>}
             {err && <p role="alert" style={{ margin: "0 0 10px", color: "#ff8aa8", textAlign: "center", fontSize: 13 }}>{err}</p>}
-            <button type="button" onClick={send} disabled={busy || !email} style={btn(true)}>{busy ? "Mandando…" : "Mandarme el código"}</button>
+            <button type="button" onClick={send} disabled={busy || (!email && !VERIFY_WITHOUT_CODE)} style={btn(true)}>{busy ? (VERIFY_WITHOUT_CODE ? "Verificando…" : "Mandando…") : VERIFY_WITHOUT_CODE ? "Verificar mi cuenta" : "Mandarme el código"}</button>
           </>
         )}
         {step === "code" && (
