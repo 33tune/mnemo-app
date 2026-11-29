@@ -189,3 +189,19 @@ export function mergeByDate(entries: FeedEntry[], sugg: SuggestedPost[], every: 
   const fit = extra.filter(e => entryTime(e) >= oldest || entries.length < 8);
   return [...entries, ...fit].map((e, i) => ({ e, i, t: entryTime(e) })).sort((a, b) => b.t - a.t || a.i - b.i).map(x => x.e);
 }
+
+/**
+ * Feed como Twitter (2026-11-29): a page after the first one — its discovery posts spread evenly through it (not
+ * by date: they are newer than my older favorites and would pile up on top). With my favorites over, the page is
+ * the discovery posts alone.
+ */
+export function spreadSuggested(entries: FeedEntry[], sugg: SuggestedPost[], every: number): FeedEntry[] {
+  const shown = new Set(entries.flatMap(e => (e.type === "item" && e.item.post ? [e.item.post.id] : [])));
+  const pool = alternateKinds(sugg.filter(s => !shown.has(s.post.id))).map(s => ({ type: "suggested" as const, key: `s:${s.post.id}`, s }));
+  if (!entries.length) return pool;
+  const step = Math.max(1, Math.min(every, Math.floor(entries.length / Math.max(1, pool.length)) || 1));
+  const out: FeedEntry[] = [];
+  let k = 0;
+  entries.forEach((e, i) => { out.push(e); if ((i + 1) % step === 0 && k < pool.length) out.push(pool[k++]); });
+  return [...out, ...pool.slice(k)];
+}

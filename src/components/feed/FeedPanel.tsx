@@ -13,7 +13,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { groupFeed, mergeByDate, discoveryEvery, viewKeys, collapseFeed, repostersLine, type FeedItem, type FeedResource, type SuggestedPost } from "@/lib/feed";
+import { groupFeed, mergeByDate, spreadSuggested, discoveryEvery, viewKeys, collapseFeed, repostersLine, type FeedItem, type FeedResource, type SuggestedPost } from "@/lib/feed";
 import { cleanPostStyle, wallError, type PostStyle, type WallPost } from "@/lib/wall";
 import { timeAgo } from "@/lib/comments";
 import { PostView, RepostGlyph, Composer } from "@/components/wall/WallParts";
@@ -43,8 +43,12 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   const [gfT] = useGfTheme();
   const { ink: INK, bg: BG } = gfInk(gfT);
   const ON = gfT === "dark" ? "#C6F432" : "#4b6a00";
-  const [items, setItems] = useState<FeedItem[] | null>(null);
-  const [sugg, setSugg] = useState<SuggestedPost[]>([]);
+  // Feed como Twitter (2026-11-29): one entry per page loaded (each with its own discovery posts).
+  const [pages, setPages] = useState<{ items: FeedItem[]; sugg: SuggestedPost[] }[] | null>(null);
+  const items = useMemo(() => (pages ? pages.flatMap(p => p.items) : null), [pages]);
+  const pagesRef = useRef(pages); pagesRef.current = pages;
+  // false once my favorites ran out: the next pages are the community only.
+  const favMoreRef = useRef(true);
   // Fijados (2026-11-29): on top of everyone's Feed for a few days (feed_pins).
   const [pinned, setPinned] = useState<WallPost[]>([]);
   const [favs, setFavs] = useState(0);
@@ -61,16 +65,27 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   const [pull, setPull] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const load = useCallback(async (before: string | null) => {
+  const cursorRef = useRef(cursor); cursorRef.current = cursor;
+  const pinnedRef = useRef(pinned); pinnedRef.current = pinned;
+  const load = useCallback(async (next: boolean) => {
     setBusy(true); setFailed(false);
     try {
-      const r = await fetch(`/api/feed${before ? `?before=${encodeURIComponent(before)}` : `?seed=${seedRef.current}`}`, { cache: "no-store" });
+      const prev = next ? pagesRef.current ?? [] : [];
+      // What this visit already showed, so the next page brings other posts / people.
+      const x = [...new Set([...prev.flatMap(p => [...p.items.map(i => i.post?.id), ...p.sugg.map(s => s.post.id)]), ...pinnedRef.current.map(p => p.id)].filter((v): v is string => !!v))];
+      const xa = [...new Set(prev.flatMap(p => p.items.filter(i => i.kind !== "post").map(i => i.actor.id)))];
+      const r = await fetch("/api/feed", {
+        method: "POST", cache: "no-store", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ seed: seedRef.current, before: next ? cursorRef.current : null, fav: next ? favMoreRef.current : true, x: next ? x.slice(-300) : [], xa: next ? xa.slice(-200) : [] }),
+      });
       if (!r.ok) throw new Error(String(r.status));
       const j = await r.json() as { items: FeedItem[]; suggested?: SuggestedPost[]; favs?: number; pinned?: WallPost[]; more: boolean; cursor: string | null };
-      setItems(prev => (before ? [...(prev ?? []), ...j.items] : j.items));
-      if (!before) { setSugg(j.suggested ?? []); setFavs(j.favs ?? 0); setPinned(j.pinned ?? []); }
+      const page = { items: j.items, sugg: j.suggested ?? [] };
+      setPages(list => (next ? [...(list ?? []), page] : [page]));
+      if (!next) { setFavs(j.favs ?? 0); setPinned(j.pinned ?? []); }
+      favMoreRef.current = !!j.cursor;
       setMore(!!j.more); setCursor(j.cursor);
-    } catch { setFailed(true); setItems(prev => prev ?? []); }
+    } catch { setFailed(true); setPages(list => list ?? []); }
     finally { setBusy(false); }
   }, []);
   const refresh = useCallback(async (how: "pull" | "button" | "post" = "button") => {
@@ -78,12 +93,12 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
     setRefreshing(true);
     if (how !== "post") track("feed_refresh", { how });
     seedRef.current = Math.random();
-    await load(null);
+    await load(false);
     markFeedSeen();
     setRefreshing(false);
   }, [load, refreshing]);
 
-  useEffect(() => { if (viewer) { load(null); markFeedSeen(); track("feed_open", { mode }); } }, [viewer, load, mode]);
+  useEffect(() => { if (viewer) { load(false); markFeedSeen(); track("feed_open", { mode }); } }, [viewer, load, mode]);
   useEffect(() => {
     if (!onClose) return;
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape" && !open) onClose(); };
@@ -100,7 +115,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
     if (!el) return;
     const io = new IntersectionObserver(([e]) => {
       const s = st.current;
-      if (e.isIntersecting && s.more && !s.busy && !s.failed && s.cursor) load(s.cursor);
+      if (e.isIntersecting && s.more && !s.busy && !s.failed) load(true);
     }, { root: scrollRef.current, rootMargin: "600px 0px" });
     io.observe(el);
     return () => io.disconnect();
@@ -143,8 +158,10 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   }, [refresh]);
 
   const patchPost = (id: string, f: (p: WallPost) => WallPost) => {
-    setItems(list => list?.map(it => (it.post?.id === id ? { ...it, post: f(it.post) } : it)) ?? list);
-    setSugg(list => list.map(s => (s.post.id === id ? { ...s, post: f(s.post) } : s)));
+    setPages(list => list?.map(pg => ({
+      items: pg.items.map(it => (it.post?.id === id ? { ...it, post: f(it.post) } : it)),
+      sugg: pg.sugg.map(s => (s.post.id === id ? { ...s, post: f(s.post) } : s)),
+    })) ?? list);
     setPinned(list => list.map(x => (x.id === id ? f(x) : x)));
   };
   const like = (p: WallPost) => {
@@ -173,9 +190,10 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
 
   const entries = useMemo(() => {
     const pin = new Set(pinned.map(p => p.id));
-    return collapseFeed(mergeByDate(groupFeed(items ?? []), sugg, discoveryEvery(favs)))
+    const every = discoveryEvery(favs);
+    return collapseFeed((pages ?? []).flatMap((pg, i) => (i === 0 ? mergeByDate(groupFeed(pg.items), pg.sugg, every) : spreadSuggested(groupFeed(pg.items), pg.sugg, every))))
       .filter(e => !(e.type === "item" && e.item.post && pin.has(e.item.post.id)) && !(e.type === "suggested" && pin.has(e.s.post.id)));
-  }, [items, sugg, favs, pinned]);
+  }, [pages, favs, pinned]);
 
   // Feed v3: which posts were really on screen (for their reach and so discovery
   // never repeats them) — half visible for a moment, sent in small batches.
@@ -335,7 +353,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
               );
             })}
             <div ref={endRef} aria-hidden style={{ height: 1 }} />
-            {failed && <button type="button" className="gf-btn gf-btn--pill" onClick={() => load(items?.length ? cursor : null)} style={{ display: "flex", width: "100%", marginTop: 10 }}>Reintentar</button>}
+            {failed && <button type="button" className="gf-btn gf-btn--pill" onClick={() => load(!!items?.length)} style={{ display: "flex", width: "100%", marginTop: 10 }}>Reintentar</button>}
             {busy && !!items?.length && !refreshing && <p style={{ textAlign: "center", color: "var(--gf-ink3)" }}>Cargando…</p>}
           </>
         )}

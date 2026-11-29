@@ -412,6 +412,8 @@ export function WallBody({ w, ink, accent, wallBg, ownerHandle, newTab, loginHre
 }) {
   const [thread, setThread] = useState<string | null>(null);
   const [replyTo, setReplyTo] = useState<WallPost | null>(null);
+  // Responder a una respuesta (2026-11-29): still the post's thread, the text starts with @who.
+  const [replyAt, setReplyAt] = useState<PostAuthor | null>(null);
   const [frag, setFrag] = useState<PostAttach | null>(null);
   const dim = hexAlpha(ink, 0.58);
   const toggleThread = (post: WallPost) => {
@@ -419,6 +421,7 @@ export function WallBody({ w, ink, accent, wallBg, ownerHandle, newTab, loginHre
     setThread(opening ? post.id : null);
     if (opening && !w.replies[post.id]) w.loadReplies(post.id);
     setReplyTo(opening && w.canWrite ? post : null);
+    setReplyAt(null);
   };
   return (
     <>
@@ -452,7 +455,8 @@ export function WallBody({ w, ink, accent, wallBg, ownerHandle, newTab, loginHre
               <div style={{ marginLeft: 38, paddingLeft: 10, borderLeft: `2px solid ${hexAlpha(ink, 0.14)}` }}>
                 {(w.replies[post.id] ?? []).map(r => (
                   <PostView key={r.id} post={r} compact ink={ink} accent={accent} wallBg={wallBg} viewer={w.viewer} wallOwner={w.isOwner} newTab={newTab}
-                    onLike={() => w.like(r.id)} onDelete={() => w.remove(r.id)} onReport={() => w.report(r.id)} onBlock={() => w.block(r.author.id)} />
+                    onLike={() => w.like(r.id)} onDelete={() => w.remove(r.id)} onReport={() => w.report(r.id)} onBlock={() => w.block(r.author.id)}
+                    onReply={w.canWrite ? () => { setReplyTo(post); setReplyAt(r.author); } : undefined} />
                 ))}
               </div>
             )}
@@ -474,11 +478,12 @@ export function WallBody({ w, ink, accent, wallBg, ownerHandle, newTab, loginHre
           <p aria-label="Muro cerrado" style={{ margin: 4, display: "flex", justifyContent: "center", color: dim }}><BlockIcon size={18} /></p>
         ) : w.viewer ? (
           <Composer ink={ink} accent={accent} wallBg={wallBg} attachFor={w.isOwner ? w.viewer : null}
-            placeholder={replyTo ? `Responder a @${replyTo.author.handle}` : w.isOwner ? "¿Qué estás pensando?" : `Escríbele a @${ownerHandle ?? ""}`}
-            replyTo={replyTo?.author ?? null} onCancelReply={() => setReplyTo(null)}
+            placeholder={replyTo ? `Responder a @${(replyAt ?? replyTo.author).handle}` : w.isOwner ? "¿Qué estás pensando?" : `Escríbele a @${ownerHandle ?? ""}`}
+            replyTo={replyTo ? replyAt ?? replyTo.author : null} onCancelReply={() => { setReplyTo(null); setReplyAt(null); }}
             onSend={async (body, style, attach) => {
-              const e = await w.post(body, style, replyTo?.id ?? null, attach ?? null);
-              if (!e && replyTo) { setThread(replyTo.id); setReplyTo(null); }
+              const at = replyTo && replyAt?.handle && !body.trimStart().toLowerCase().startsWith(`@${replyAt.handle.toLowerCase()}`) ? `@${replyAt.handle} ${body}` : body;
+              const e = await w.post(at, style, replyTo?.id ?? null, attach ?? null);
+              if (!e && replyTo) { setThread(replyTo.id); setReplyTo(null); setReplyAt(null); }
               return e;
             }} />
         ) : null}

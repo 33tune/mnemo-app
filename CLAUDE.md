@@ -1076,6 +1076,19 @@ planeado acá hasta confirmarlo.
 >   ("@a, @b y 3 más repostearon", `repostersLine`); el post original, otros reposts y su sugerencia se sacan. Una imagen
 >   reposteada por varios sale una vez ("@a y 2 más repostearon"). Las vistas cuentan para todos los juntados.
 >
+> **Feed como Twitter (2026-11-29, pedido del usuario: "después de bajar un toque siempre salen los mismos posts de tus
+>   favoritos"; "una vez que recargas que no vuelvan, salvo un post de discusión") — REEMPLAZA de "Feed: lo mismo no sale
+>   siempre" el tope de 3–4 vistas y el descubrimiento solo en la primera página:** base
+>   `supabase/migrations/20261129050000_feed_twitter.sql` (APLICADA): todo sale UNA vez (`my_feed_v6`; lo tuyo siempre); un
+>   post visto vuelve solo si desde que lo viste sumó ≥ 3 likes / respuestas / reposts de otros (`post_heat_since`, 7 días).
+>   Descubrimiento en TODAS las páginas (`feed_discover_v5`, `feed_discover_reposts_v3`): `POST /api/feed` recibe lo que la
+>   visita ya mostró (`x` posts, `xa` personas) y cada tanda trae otros; cuando se acaban los favoritos (`cursor` null →
+>   `fav: false`) el Feed sigue solo con la comunidad. Nuevo (< 48 h, < 20 vistas) = vuelta de prueba; sin interacción a las
+>   10 vistas pesa 0,3 y a las 20 deja de salir; con interacción sube y lo movido en las últimas 6 h pesa más (discusión, hasta
+>   72 h). El panel guarda cada página aparte (`spreadSuggested` reparte el descubrimiento en las siguientes). Índices nuevos
+>   `reposts_post_idx`, `comment_likes_comment_at` (descubrimiento 3,7 s → 0,2 s). **Responder a una respuesta:** en los
+>   hilos (muro y Feed) cada respuesta tiene su botón; queda en el mismo hilo con "@quien" al principio.
+>
 > **Moderador de imágenes (2026-11-29, pedido del usuario; en `main`):** OpenAI `omni-moderation-latest` (gratis; clave
 >   `OPENAI_API_KEY` en los secrets de las Edge Functions, la cargó el usuario). Las imágenes se suben al instante como
 >   siempre; `pg_cron` `moderate-images` (cada 30 s) → edge function `supabase/functions/moderate-images` (secreto

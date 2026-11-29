@@ -30,6 +30,9 @@ export function PostThread({ post, viewer, ink, accent, wallBg, newTab, onReplie
   onReplied?: () => void;
 }) {
   const [list, setList] = useState<WallPost[] | null>(null);
+  // Responder a una respuesta (2026-11-29, pedido del usuario: "que se pueda responder a los comentarios, para que la
+  // gente discuta"): same thread (one level), the text starts with @who.
+  const [to, setTo] = useState<WallPost["author"] | null>(null);
   const load = useCallback(() => {
     fetch(`/api/wall?parent=${post.id}`, { cache: "no-store" }).then(r => (r.ok ? r.json() : null))
       .then((d: { posts?: WallPost[] } | null) => setList(d?.posts ?? []), () => setList([]));
@@ -44,12 +47,18 @@ export function PostThread({ post, viewer, ink, accent, wallBg, newTab, onReplie
     <div style={{ marginLeft: 38, paddingLeft: 10, borderLeft: `2px solid ${hexAlpha(ink, 0.14)}` }}>
       {list === null && <div style={{ padding: "6px 0", color: hexAlpha(ink, 0.5), fontSize: 12 }}>…</div>}
       {list?.map(r => (
-        <PostView key={r.id} post={r} compact ink={ink} accent={accent} wallBg={wallBg} viewer={viewer} newTab={newTab} onLike={() => like(r.id)} />
+        <PostView key={r.id} post={r} compact ink={ink} accent={accent} wallBg={wallBg} viewer={viewer} newTab={newTab} onLike={() => like(r.id)} onReply={viewer ? () => setTo(r.author) : undefined} />
       ))}
       {viewer && (
         <div style={{ padding: "6px 0 4px" }}>
-          <Composer ink={ink} accent={accent} wallBg={wallBg} lima={lima} autoFocus placeholder={`Responder a @${post.author.handle || "?"}`}
-            onSend={async (body, style) => { const e = await replyToPost(post, body, style); if (!e) { load(); onReplied?.(); } return e; }} />
+          <Composer ink={ink} accent={accent} wallBg={wallBg} lima={lima} autoFocus placeholder={`Responder a @${(to ?? post.author).handle || "?"}`}
+            replyTo={to} onCancelReply={() => setTo(null)}
+            onSend={async (body, style) => {
+              const text = to?.handle && !body.trimStart().toLowerCase().startsWith(`@${to.handle.toLowerCase()}`) ? `@${to.handle} ${body}` : body;
+              const e = await replyToPost(post, text, style);
+              if (!e) { setTo(null); load(); onReplied?.(); }
+              return e;
+            }} />
         </div>
       )}
     </div>

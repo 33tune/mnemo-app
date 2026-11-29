@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { groupFeed, withSuggested, discoveryEvery, alternateKinds, mergeByDate, type FeedItem, type SuggestedPost } from "./feed";
+import { groupFeed, withSuggested, discoveryEvery, alternateKinds, mergeByDate, spreadSuggested, type FeedItem, type SuggestedPost } from "./feed";
 import type { PostAuthor, WallPost } from "./wall";
 
 const who = (id: string): PostAuthor => ({ id, handle: id, name: id, photo: null, pfpRadius: "50%", bg: "#000", nameColor: "#fff" });
@@ -67,4 +67,13 @@ test("collapseFeed: a post reposted by many people takes one place", () => {
   const out2 = collapseFeed([g("x"), g("y")]);
   assert.equal(out2.length, 1);
   assert.deepEqual((out2[0] as { also: { id: string }[] }).also.map(x => x.id), ["y"]);
+});
+
+test("spreadSuggested: discovery spread through a later page, alone when favorites are over", () => {
+  const s = (id: string): SuggestedPost => ({ post: { id } as WallPost, likedByFavs: 0, kind: "fresh" });
+  const items = ["a", "b", "c", "d", "e", "f"].map((id, i) => post(id, "kiro", i));
+  const out = spreadSuggested(groupFeed(items), [s("x"), s("y")], 3);
+  assert.deepEqual(out.map(e => e.key.startsWith("s:") ? e.key : "i"), ["i", "i", "i", "s:x", "i", "i", "i", "s:y"]);
+  assert.deepEqual(spreadSuggested([], [s("x"), s("y")], 3).map(e => e.key), ["s:x", "s:y"]);
+  assert.equal(spreadSuggested(groupFeed(items.slice(0, 1)), [s("a")], 3).length, 1);
 });
