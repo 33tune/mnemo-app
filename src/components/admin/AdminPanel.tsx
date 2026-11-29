@@ -405,6 +405,7 @@ function Reports() {
   if (!rows) return <Box><span style={{ color: C.dim }}>Cargando…</span></Box>;
   return (
     <div style={{ display: "grid", gap: 8 }}>
+      <ModerationReports />
       <PostReports />
       <ResourceReports />
       <h3 style={{ margin: "10px 0 0", fontSize: 14 }}>Errores reportados</h3>
@@ -420,6 +421,71 @@ function Reports() {
         </Box>
       ))}
     </div>
+  );
+}
+
+/** Moderador de imágenes (2026-11-29): what it blurred (the admin decides), deleted and banned. */
+type ModRow = { name: string; owner_id: string | null; handle: string | null; status: string; verdict: string | null; action: string | null;
+  scores: Record<string, number> | null; backfill: boolean; uploaded_at: string | null; checked_at: string; banned: boolean };
+type ModStats = { checked: number; pending: number; blur: number; deleted: number; bans: number; errors: number };
+const VERDICT_LABEL: Record<string, string> = { doubt: "Dudosa", nude: "Desnudo", gore: "Violencia explícita", extreme: "Extremo", ok: "Bien" };
+const ACTION_LABEL_MOD: Record<string, string> = { blur: "borrosa", delete: "borrada", delete_warn: "borrada + aviso", ban: "borrada + cuenta baneada",
+  admin_ok: "aprobada por vos", admin_delete: "borrada por vos" };
+function ModerationReports() {
+  const [filter, setFilter] = useState<"blur" | "deleted" | "ban">("blur");
+  const [rows, setRows] = useState<ModRow[] | null>(null);
+  const [stats, setStats] = useState<ModStats | null>(null);
+  const load = useCallback(() => {
+    const sb = createClient();
+    sb.rpc("admin_moderation", { p_filter: filter, p_limit: 150 }).then(({ data }) => setRows((data ?? []) as ModRow[]));
+    sb.rpc("admin_moderation_stats").then(({ data }) => { if (data) setStats(data as ModStats); });
+  }, [filter]);
+  useEffect(() => { load(); }, [load]);
+  const base = (process.env.NEXT_PUBLIC_SUPABASE_URL || "") + "/storage/v1/object/public/canvas-assets/";
+  const decide = (r: ModRow, d: "ok" | "delete") => {
+    if (d === "delete" && !confirm("¿Borrar esta imagen?")) return;
+    createClient().rpc("admin_moderation_decide", { p_name: r.name, p_decision: d }).then(load);
+  };
+  const top = (s: ModRow["scores"]) => Object.entries(s ?? {}).filter(([, v]) => v >= 0.2).sort((a, b) => b[1] - a[1]).slice(0, 3)
+    .map(([k, v]) => `${k} ${Math.round(v * 100)}%`).join(" · ");
+  return (
+    <>
+      <h3 style={{ margin: 0, fontSize: 14 }}>Moderador de imágenes</h3>
+      {stats && <div style={{ color: C.dim, fontSize: 12.5 }}>
+        {fmtN(stats.checked)} revisadas · {fmtN(stats.pending)} por revisar · {fmtN(stats.blur)} borrosas · {fmtN(stats.deleted)} borradas · {fmtN(stats.bans)} baneos{stats.errors ? ` · ${fmtN(stats.errors)} con error` : ""}
+      </div>}
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+        {([["blur", "Para revisar (borrosas)"], ["deleted", "Borradas"], ["ban", "Baneos"]] as const).map(([k, l]) => (
+          <button key={k} onClick={() => setFilter(k)} style={chip(filter === k)}>{l}</button>
+        ))}
+      </div>
+      {rows && rows.length === 0 && <Box><span style={{ color: C.dim }}>Nada por acá.</span></Box>}
+      {rows?.map(r => (
+        <Box key={r.name}>
+          <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+            {r.status === "blur" ? (
+              <a href={base + r.name} target="_blank" rel="noreferrer">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img data-mod-review="" src={base + r.name} alt="" style={{ width: 120, height: 120, objectFit: "contain", borderRadius: 8, background: "#222" }} />
+              </a>
+            ) : <div style={{ width: 120, height: 60, display: "grid", placeItems: "center", borderRadius: 8, background: "rgba(127,127,127,.15)", color: C.dim, fontSize: 12 }}>archivo borrado</div>}
+            <div style={{ flex: 1, minWidth: 200, color: C.dim, fontSize: 12.5, display: "grid", gap: 4 }}>
+              <span>{r.handle ? <a href={`/${r.handle}`} target="_blank" rel="noreferrer" style={{ color: C.text }}>@{r.handle}</a> : "?"}
+                {r.banned && <span style={badge(C.red)}>BANEADA</span>}{r.backfill && <span style={badge(C.dim)}>SUBIDA ANTES DEL MODERADOR</span>}</span>
+              <span>{VERDICT_LABEL[r.verdict ?? ""] ?? r.verdict} · {ACTION_LABEL_MOD[r.action ?? ""] ?? r.action} · {fmtD(r.checked_at)}</span>
+              {top(r.scores) && <span>{top(r.scores)}</span>}
+            </div>
+            {r.status === "blur" && (
+              <div style={{ display: "flex", gap: 6 }}>
+                <button type="button" onClick={() => decide(r, "ok")} style={btn()}>Está bien</button>
+                <button type="button" onClick={() => decide(r, "delete")}
+                  style={{ padding: "5px 12px", borderRadius: 8, border: `1px solid ${C.red}`, background: "transparent", color: C.red, cursor: "pointer" }}>Borrar</button>
+              </div>
+            )}
+          </div>
+        </Box>
+      ))}
+    </>
   );
 }
 

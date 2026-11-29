@@ -11,6 +11,8 @@ import { DEFAULT_EDITOR_THEME, editorThemeBootScript } from "@/lib/editorTheme";
 import { AppErrorBoundary } from "@/components/error/AppErrorBoundary";
 import PresencePing from "@/components/PresencePing";
 import { VerifyGate } from "@/components/verify/Verify";
+import ModerationShield from "@/components/moderation/ModerationShield";
+import ModerationNotice from "@/components/moderation/ModerationNotice";
 
 export const metadata: Metadata = {
   title: "myLand",
@@ -58,6 +60,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AppErrorBoundary>{children}</AppErrorBoundary>
         <PresencePing />
         <VerifyGate />
+        <ModerationShield />
+        <ModerationNotice />
         <Translator />
       </body>
     </html>
