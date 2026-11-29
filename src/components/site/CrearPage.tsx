@@ -69,7 +69,7 @@ export default function CrearPage({ checkHandle, navigate }: { checkHandle: (h: 
     <main className="cr" ref={rootRef}>
       <style>{CSS}</style>
       <header className="cr-top">
-        <a href="/" className="cr-brand"><img src="/landing/logo.png" alt="" width={30} height={30} /> myLand</a>
+        <a href="/" className="cr-brand"><img src="/landing/logo.webp" alt="" width={30} height={30} /> myLand</a>
         <span className="cr-beta">Beta abierta · Gratis</span>
       </header>
 

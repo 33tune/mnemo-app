@@ -29,7 +29,7 @@ function Shell({ title, children }: { title: string; children: React.ReactNode }
       <link rel="stylesheet" href={FONTS_HREF} precedence="default" />
       <div className="lg" data-editor-theme="dark" style={{ ...VARS, minHeight: "100dvh", background: "var(--ml-bg)", color: "var(--ml-ink)", fontFamily: "var(--font-sans)", display: "grid", gridTemplateColumns: "minmax(0,1fr)", placeItems: "center", padding: 20, boxSizing: "border-box" }}>
         <a href="/" className="lg-glass" style={{ position: "fixed", top: 14, left: 14, display: "flex", alignItems: "center", gap: 8, height: 46, padding: "0 16px 0 10px", borderRadius: 999, color: "var(--glass-ink)", textDecoration: "none" }}>
-          <img src="/landing/logo.png" alt="" style={{ width: 30, height: "auto", display: "block" }} />
+          <img src="/landing/logo.webp" alt="" style={{ width: 30, height: "auto", display: "block" }} />
           <span style={{ font: "800 20px/1 var(--font-display)", letterSpacing: "-0.055em" }}>myLand</span>
         </a>
         <main className="lg-glass" style={{ width: "min(440px,100%)", boxSizing: "border-box", padding: "34px 28px", borderRadius: 30, display: "flex", flexDirection: "column", gap: 14 }}>

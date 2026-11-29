@@ -1105,6 +1105,12 @@ planeado acá hasta confirmarlo.
 >   archivos y el moderador no las revisa (al borrar una original borra sus copias). **Volver atrás:** `NEXT_PUBLIC_THUMBS_DIRECT=0`
 >   en Vercel → todo vuelve a `/api/thumb` (que no se borró; los originales no se tocan).
 >
+> **Landing / login livianos (2026-11-29):** las cards de la portada (`public/landing/hero/*.png`), las salas
+>   (`landing/salas/*.png`), el logo (`landing/logo.png` 1024 px y `/logo.png`) y el avatar pasaron a WebP calidad 90 del mismo
+>   tamaño (logo 384 / 136 px y avatar 320 px: 2–3× lo que se muestra): 13,1 MB → 0,9 MB, PSNR 37–45 dB (sin diferencia
+>   visible). Los PNG siguen en `public/` (volver atrás = cambiar las rutas). `next.config.ts`: `/landing`, `/news`, `/editor` y
+>   `/logo.webp` con caché de una semana en el navegador. Medido en local: `/` 142 KB de imágenes, `/login` 73 KB, `/crear` 325 KB.
+>
 > **Visibilidad máxima de @nico en el Feed (2026-11-28, pedido del usuario):** `supabase/migrations/20261128060000_admin_reach.sql`
 >   (APLICADA): la tabla `feed_boost` (solo `nico`) hace que sus posts y sus reposts (de posts y de imágenes) salgan en el Feed
 >   de TODOS durante 3 días, sin marca, y sumen al número de novedades; solo lo hecho después de las 23:10 UTC del 28/11

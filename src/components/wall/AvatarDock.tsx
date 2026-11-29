@@ -32,7 +32,7 @@ export default function AvatarDock(p: AvatarDockProps) {
       <a href="/" aria-label="myLand" data-export-skip="" data-mnemo-ui=""
         style={{ ...pos, width: 46, height: 46, borderRadius: 99, display: "grid", placeItems: "center", background: "rgba(14,14,18,0.6)",
           border: "1px solid rgba(255,255,255,0.18)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" }}>
-        <img src="/logo.png" alt="" width={26} height={26} style={{ display: "block", objectFit: "contain" }} />
+        <img src="/logo.webp" alt="" width={26} height={26} style={{ display: "block", objectFit: "contain" }} />
       </a>
     );
   }

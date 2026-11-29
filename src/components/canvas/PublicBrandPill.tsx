@@ -41,7 +41,7 @@ export default function PublicBrandPill({ handle, ownerId }: { handle?: string; 
           <path d="m15 18-6-6 6-6" />
         </svg>
       </button>
-      <img src="/logo.png" alt="" width={34} height={34} draggable={false} className="mn-capsule__logo" />
+      <img src="/logo.webp" alt="" width={34} height={34} draggable={false} className="mn-capsule__logo" />
       <span className="mn-capsule__name">myLand</span>
       {handle && <span className="mn-capsule__path" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>@{handle}{verified && <span title="Cuenta verificada" aria-label="Cuenta verificada" style={{ display: "inline-flex" }}><VerifiedMark size={15} /></span>}</span>}
       {/* Presencia (2026-11-28): En vivo / Activo hace… */}
