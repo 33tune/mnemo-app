@@ -1,4 +1,5 @@
 "use client";
+import { myLimits } from "@/lib/pro";
 import React, { useEffect, useRef, useState } from "react";
 import type { CardSticker, ProfileCardData } from "@/types";
 import { uploadToStorage } from "@/lib/storage";
@@ -11,7 +12,7 @@ export const SAMPLE_STICKERS = [
   { id: "spine", label: "Espina", w: 300, h: 600 }, { id: "vcorner", label: "Esquina", w: 300, h: 600 },
   { id: "starround", label: "Estrella redonda", w: 400, h: 385 },
 ];
-import { CARD_ROW, STICKER_MAX, moveRow, newSticker, stickerRows } from "@/lib/stickerGeometry";
+import { CARD_ROW, moveRow, newSticker, stickerRows } from "@/lib/stickerGeometry";
 import { stickerEditing, useStickerEditing } from "@/lib/stickerEditing";
 import { ASSET } from "@/lib/siteAsset";
 
@@ -43,7 +44,7 @@ export default function ProfileStickersMenu({ card, onChange }: Props) {
   const stickers = card.stickers ?? [];
   const edit = useStickerEditing();
   const editing = edit.cardId === card.id;
-  const full = stickers.length >= STICKER_MAX;
+  const full = stickers.length >= myLimits().stickers;
   const [busy, setBusy] = useState(false);
 
   // Leaving the section (another part, inspector closed) applies.
@@ -131,12 +132,12 @@ export default function ProfileStickersMenu({ card, onChange }: Props) {
     if (editing) stickerEditing.select([...edit.selected].filter(x => x !== id));
   };
 
-  const summary = stickers.length === 0 ? "Sin stickers" : `${stickers.length} de ${STICKER_MAX}${editing ? " · editando" : ""}`;
+  const summary = stickers.length === 0 ? "Sin stickers" : `${stickers.length} de ${myLimits().stickers}${editing ? " · editando" : ""}`;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <MenuSection label="Stickers" pinned summary={summary}>
-        <UploadField kind="logo" value={null} label={full ? `Máximo ${STICKER_MAX} stickers` : busy ? "Subiendo…" : "Agregar sticker"}
+        <UploadField kind="logo" value={null} label={full ? `Máximo ${myLimits().stickers} stickers` : busy ? "Subiendo…" : "Agregar sticker"}
           caption="PNG, GIF o WebP" accept="image/*" onFile={add} disabled={full || busy} />
         {stickers.length === 0 && (
           <ExampleStrip label="Stickers de ejemplo" onPick={addSample}

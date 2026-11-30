@@ -1,6 +1,7 @@
 "use client";
+import { myLimits } from "@/lib/pro";
 import { createClient } from "@/lib/supabase/client";
-import { checkUpload, contentTypeFor, isAnimatedImageHeader, GIF_LIMIT_MB, USER_SPACE_MB } from "@/lib/storage/uploadRules";
+import { checkUpload, contentTypeFor, isAnimatedImageHeader, GIF_LIMIT_MB } from "@/lib/storage/uploadRules";
 import { shrinkImage } from "@/lib/storage/shrinkImage";
 
 // Dedup concurrent uploads of the same file (same name + size + lastModified).
@@ -43,8 +44,8 @@ async function _doUpload(file: File): Promise<UploadResult> {
   // Space per account (USER_SPACE_MB). Asked to the database; if it can't answer, the upload goes on.
   {
     const { data: used } = await supabase.rpc("my_storage_bytes").then(r => r, () => ({ data: null }));
-    if (typeof used === "number" && used + file.size > USER_SPACE_MB * 1024 * 1024) {
-      const msg = `Llegaste al máximo de ${USER_SPACE_MB} MB de archivos. Saca imágenes o GIFs que no uses: el espacio se libera al día siguiente.`;
+    if (typeof used === "number" && used + file.size > myLimits().spaceMb * 1024 * 1024) {
+      const msg = `Llegaste al máximo de ${myLimits().spaceMb} MB de archivos. Saca imágenes o GIFs que no uses: el espacio se libera al día siguiente.`;
       if (typeof window !== "undefined") window.alert(msg);
       throw new Error(msg);
     }

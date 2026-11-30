@@ -6,6 +6,7 @@
  * font picker with search, text color, bubble color, size, animation, recent
  * looks — previews, not words) and the wall body (list + composer).
  */
+import { useMyPro, limitsOf } from "@/lib/pro";
 import { isOfficial } from "@/lib/official";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -14,7 +15,7 @@ import { hexAlpha, timeAgo } from "@/lib/comments";
 import { formatViewCount } from "@/lib/profileCardLayout";
 import { CANVAS_FONTS } from "@/lib/fontList";
 import {
-  POST_MAX, POST_COLORS, POST_BGS, POST_SIZES, POST_FX, postFontFamily, postLength, resolvePostStyle, sameStyle, cleanPostStyle, bubbleNeedsEdge,
+  POST_COLORS, POST_BGS, POST_SIZES, POST_FX, postFontFamily, postLength, resolvePostStyle, sameStyle, cleanPostStyle, bubbleNeedsEdge,
   type PostAuthor, type PostStyle, type WallPost, type PostFx, type PostAttach,
 } from "@/lib/wall";
 import { usePostStyle, postKey, type WallState } from "@/hooks/useWall";
@@ -290,6 +291,9 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
   onCancelReply?: () => void;
   autoFocus?: boolean;
 }) {
+  // Pro (2026-11-30): 280 free, 450 Pro, 650 Founder (the database checks it again).
+  const pro = useMyPro();
+  const postMax = limitsOf(pro?.tier).postChars;
   usePostCss();
   const ps = usePostStyle();
   const [text, setText] = useState("");
@@ -310,7 +314,7 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
 
   const send = async () => {
     const body = text.trim();
-    if ((!body && !attach) || sending || len > POST_MAX) return;
+    if ((!body && !attach) || sending || len > postMax) return;
     setSending(true); setErr(null);
     const e = await onSend(body, ps.style, attach);
     setSending(false);
@@ -347,19 +351,19 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
             onFocus={() => setOpen(true)}
             onChange={e => { setText(e.target.value.replace(/\n{3,}/g, "\n\n")); setErr(null); }}
             onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !("ontouchstart" in window)) { e.preventDefault(); send(); } }}
-            style={{ width: "100%", boxSizing: "border-box", resize: "none", minHeight: 42, maxHeight: 120, padding: "10px 14px", paddingRight: len > POST_MAX - 40 ? 44 : 14,
+            style={{ width: "100%", boxSizing: "border-box", resize: "none", minHeight: 42, maxHeight: 120, padding: "10px 14px", paddingRight: len > postMax - 40 ? 44 : 14,
               borderRadius: 18, borderTopLeftRadius: 6, border: `1px solid ${hexAlpha(ink, bubbleNeedsEdge(st.bg, wallBg) ? 0.35 : 0.14)}`, background: st.bg, color: st.color,
               fontFamily: postFontFamily(st.font), fontSize: Math.max(16, st.size), lineHeight: 1.3, outline: "none", fieldSizing: "content",
               ["--ph" as string]: hexAlpha(st.color, 0.5) } as React.CSSProperties} />
-          {len > POST_MAX - 40 && (
-            <span aria-live="polite" style={{ position: "absolute", right: 12, bottom: 12, fontSize: 11, fontWeight: 700, color: len > POST_MAX ? "#ff453a" : hexAlpha(st.color, 0.6), pointerEvents: "none" }}>
-              {POST_MAX - len}
+          {len > postMax - 40 && (
+            <span aria-live="polite" style={{ position: "absolute", right: 12, bottom: 12, fontSize: 11, fontWeight: 700, color: len > postMax ? "#ff453a" : hexAlpha(st.color, 0.6), pointerEvents: "none" }}>
+              {postMax - len}
             </span>
           )}
         </div>
-        <button type="submit" disabled={(!text.trim() && !attach) || sending || len > POST_MAX} aria-label="Enviar" className={lima ? "gf-btn gf-btn--lima" : undefined}
-          style={lima ? { width: 42, height: 42, padding: 0, flex: "none", borderRadius: 21, opacity: (!text.trim() && !attach) || sending || len > POST_MAX ? 0.5 : 1 }
-            : { ...roundBtn, width: 42, height: 42, flex: "none", background: accent, color: "#fff", opacity: (!text.trim() && !attach) || sending || len > POST_MAX ? 0.4 : 1 }}>
+        <button type="submit" disabled={(!text.trim() && !attach) || sending || len > postMax} aria-label="Enviar" className={lima ? "gf-btn gf-btn--lima" : undefined}
+          style={lima ? { width: 42, height: 42, padding: 0, flex: "none", borderRadius: 21, opacity: (!text.trim() && !attach) || sending || len > postMax ? 0.5 : 1 }
+            : { ...roundBtn, width: 42, height: 42, flex: "none", background: accent, color: "#fff", opacity: (!text.trim() && !attach) || sending || len > postMax ? 0.4 : 1 }}>
           <SendIcon />
         </button>
       </div>

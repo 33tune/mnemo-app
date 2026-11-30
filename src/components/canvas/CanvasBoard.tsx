@@ -44,7 +44,8 @@ import { EditorBeta } from "@/components/beta/BetaBits";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { mobileView, cardViewRect, phoneScreenRect, onPhoneScreen, type MobileFit } from "@/lib/mobileFit";
 import { desktopViewFit, dropOutsideRoomElements } from "@/lib/roomBounds";
-import { imageSlots, withinImageLimit, IMAGE_LIMIT_MESSAGE } from "@/lib/canvasLimits";
+import { imageSlots, withinImageLimit } from "@/lib/canvasLimits";
+import { myLimits, loadMyPro } from "@/lib/pro";
 import { safeTextHtml, storedTextToPlain } from "@/lib/safeText";
 import { withPublished, hasUnpublishedChanges } from "@/lib/publishedState";
 import { analytics } from "@/lib/analytics";
@@ -1297,6 +1298,7 @@ export default function CanvasBoard({
   // ── Auth — fetch once on mount ──
   useEffect(() => {
     sessionUser(createClient()).then(user => {
+      if (user) loadMyPro();
       setCurrentUserId(user?.id ?? undefined);
       setAuthResolved(true);
       // Maintenance cleanup ("Product closeout" follow-up): the deleted
@@ -1665,8 +1667,9 @@ export default function CanvasBoard({
   const loadingImagesRef = useRef(0);
   const imageCount = () => elementsRef.current.filter(e => e.elementType === "image").length + loadingImagesRef.current;
   const sayImageLimit = () => {
-    announceRef.current?.(IMAGE_LIMIT_MESSAGE);
-    if (typeof window !== "undefined") window.alert(IMAGE_LIMIT_MESSAGE);
+    const msg = `Tu sala puede tener hasta ${myLimits().images} imágenes. Borra alguna para agregar otra.`;
+    announceRef.current?.(msg);
+    if (typeof window !== "undefined") window.alert(msg);
   };
 
   // A keyboard move/resize in progress (keydown applied locally, not yet
@@ -2270,7 +2273,7 @@ export default function CanvasBoard({
     // Paste items centered on mousePos (or +24px offset). Phase C: the adds
     // are recorded by enqueueOp as ONE history entry (closed around it).
     function pasteItems(all: CanvasElement[], mousePos: { x: number; y: number } | null) {
-      const { kept: items, dropped } = withinImageLimit(all, imageCount());
+      const { kept: items, dropped } = withinImageLimit(all, imageCount(), myLimits().images);
       if (dropped) sayImageLimit();
       if (!items.length) return;
       historyRef.current?.close();
@@ -3342,7 +3345,7 @@ export default function CanvasBoard({
   }
 
   function addGalleryImageToCanvas(src: string, x: number, y: number) {
-    if (!imageSlots(imageCount(), 1)) { sayImageLimit(); return; }
+    if (!imageSlots(imageCount(), 1, myLimits().images)) { sayImageLimit(); return; }
     const el=new Image();
     el.onload=()=>{
       const maxW=Math.min(el.naturalWidth,420), ratio=el.naturalHeight/el.naturalWidth;
@@ -3950,7 +3953,7 @@ export default function CanvasBoard({
   }
 
   function processImageFiles(all: File[], dropPos?: { x: number; y: number }) {
-    const slots = imageSlots(imageCount(), all.length);
+    const slots = imageSlots(imageCount(), all.length, myLimits().images);
     if (slots < all.length) sayImageLimit();
     const files = all.slice(0, slots);
     for (const f of files) {

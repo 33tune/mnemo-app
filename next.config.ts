@@ -24,6 +24,7 @@ const nextConfig: NextConfig = {
       { source: "/news/:path*", headers: week },
       { source: "/editor/:path*", headers: week },
       { source: "/logo.webp", headers: week },
+      { source: "/pro/:path*", headers: week },
     ];
   },
 };

@@ -127,7 +127,7 @@ export function wallError(msg: string | undefined): string {
   if (msg.includes("comments_off")) return "Este muro está cerrado.";
   if (msg.includes("blocked")) return "No puedes escribir en este muro.";
   if (msg.includes("not_signed_in")) return "Inicia sesión para escribir.";
-  if (msg.includes("bad_length")) return `Hasta ${POST_MAX} caracteres.`;
+  if (msg.includes("bad_length")) return "Ese post es demasiado largo.";
   return "No se pudo enviar.";
 }
 

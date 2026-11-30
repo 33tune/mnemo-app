@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { unstable_cache } from "next/cache";
 import { createClient as createPublicClient } from "@supabase/supabase-js";
 import PublicProfileView from "@/components/canvas/PublicProfileView";
@@ -44,6 +44,12 @@ const loadProfile = unstable_cache(async (handle: string): Promise<Loaded> => {
   return { profile: profile as ProfileRow, data: canvas.data, ready };
 }, ["public-profile-v1"], { revalidate: 60 });
 
+const movedHandle = unstable_cache(async (handle: string): Promise<string | null> => {
+  const sb = createPublicClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data } = await sb.rpc("handle_redirect", { h: handle });
+  return typeof data === "string" && data ? data : null;
+}, ["moved-handle-v1"], { revalidate: 60 });
+
 export async function generateMetadata(
   { params }: { params: Promise<{ handle: string }> }
 ): Promise<Metadata> {
@@ -81,6 +87,11 @@ export default async function PublicPage({
   // (PublicProfileView), with the same functions as before.
   const loaded = await loadProfile(handle);
   const profile = loaded?.profile;
+  // 2026-11-30: a changed @ keeps leading to its owner for 14 days (handle_holds).
+  if (!profile) {
+    const to = await movedHandle(handle);
+    if (to) redirect(`/${to}`);
+  }
 
   // Profile missing, setup not complete, or temp handle — not publicly accessible
   if (!profile || profile.onboarding_completed === false || handle.startsWith("temp_")) {

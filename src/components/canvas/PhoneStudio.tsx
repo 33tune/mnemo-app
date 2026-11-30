@@ -13,6 +13,7 @@
  * clampProfileCardSize, the sticker store), so undo, the hover preview and
  * auto-publish behave exactly the same.
  */
+import { myLimits } from "@/lib/pro";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { CardEffects, CardSticker, ProfileCardData, TextFont } from "@/types";
 import type { ObjectId } from "@/lib/inspectorObjects";
@@ -33,7 +34,7 @@ import { getTextMeasurer } from "@/lib/textMeasure";
 import { resolveCardTypography } from "@/lib/cardTypography";
 import { resolveCardColors } from "@/lib/cardColors";
 import { CONTACT_LINK_ICON_SIZE } from "@/lib/contactLinksBlock";
-import { STICKER_MAX, newSticker } from "@/lib/stickerGeometry";
+import { newSticker } from "@/lib/stickerGeometry";
 import { stickerEditing, useStickerEditing } from "@/lib/stickerEditing";
 import { uploadToStorage } from "@/lib/storage";
 import { detectPlatform, PlatformIcon } from "./SocialIcons";
@@ -326,7 +327,7 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
   const [busy, setBusy] = useState(false);
   if (tool === "stickers") {
     const list = card.stickers ?? [];
-    const full = list.length >= STICKER_MAX;
+    const full = list.length >= myLimits().stickers;
     const sel = list.filter(s => edit.selected.has(s.id));
     const setStickers = (next: CardSticker[]) => onChange({ stickers: next });
     const addSample = (id: string) => {
