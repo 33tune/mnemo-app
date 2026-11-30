@@ -4,7 +4,7 @@
  * roaming inside it, and the blinkies decorating it. Everything is CSS; animations run only on screen.
  */
 import React from "react";
-import type { PostDeco, PostLook, ThemeId } from "@/lib/proCore";
+import type { BoxDesign, PostDeco, PostLook, ThemeId } from "@/lib/proCore";
 import { petById } from "@/lib/pets";
 import { PostBox } from "./ProBits";
 import Blinkie from "./Blinkie";
@@ -48,9 +48,83 @@ export function DecoRow({ deco, live }: { deco: PostDeco; live: boolean }) {
   );
 }
 
+// ── Boxes made in the box maker ─────────────────────────────────────────────
+export const BOX_TEMPLATES: (Omit<BoxDesign, "id"> & { name: string })[] = [
+  { name: "Gótico", bg: { kind: "solid", a: "#0d0b10" }, border: { style: "double", color: "#b7a9c9", w: 4 }, radius: 4, corner: "✝", bar: "none", ink: "#e8dcf5" },
+  { name: "Scene", bg: { kind: "gradient", a: "#ff2fa6", b: "#00e5ff" }, border: { style: "dashed", color: "#000000", w: 3 }, radius: 6, corner: "★", bar: "none", ink: "#000000" },
+  { name: "Windows 98", bg: { kind: "solid", a: "#c0c0c0" }, border: { style: "window", color: "#808080", w: 2 }, radius: 0, bar: "win98", ink: "#000000" },
+  { name: "Kawaii", bg: { kind: "dots", a: "#fff0f8", b: "#ffd3ea" }, border: { style: "dotted", color: "#ff7ac0", w: 3 }, radius: 22, corner: "♡", bar: "none", ink: "#d63f8c" },
+  { name: "Matrix", bg: { kind: "scanlines", a: "#000000", b: "#00ff55" }, border: { style: "neon", color: "#00ff55", w: 1 }, radius: 2, bar: "none", ink: "#33ff66" },
+  { name: "Aero", bg: { kind: "vgradient", a: "#fdfefe", b: "#cfe6ff" }, border: { style: "solid", color: "#7ab8ff", w: 1 }, radius: 10, bar: "aero", ink: "#123a6b", fx: ["shadow"] },
+  { name: "Emo", bg: { kind: "checker", a: "#121212", b: "#1f0a14" }, border: { style: "solid", color: "#ff2d7a", w: 2 }, radius: 4, corner: "☠", bar: "none", ink: "#ff9ccc" },
+  { name: "Ángel", bg: { kind: "vgradient", a: "#ffffff", b: "#eef1ff" }, border: { style: "glow", color: "#e8d48a", w: 2 }, radius: 18, corner: "✧", bar: "none", ink: "#6d6aa8" },
+  { name: "Y2K", bg: { kind: "glitter", a: "#b9c7ff", b: "#ff9de2" }, border: { style: "solid", color: "#ffffff", w: 2 }, radius: 16, corner: "✦", bar: "y2k", ink: "#1a1450", fx: ["shine"] },
+  { name: "Estrellas", bg: { kind: "stars", a: "#0b0a24", b: "#fff7a8" }, border: { style: "glow", color: "#8a7bff", w: 1 }, radius: 14, corner: "☆", bar: "none", ink: "#f4f2ff", fx: ["breathe"] },
+];
+
+export function boxBgCss(bg: BoxDesign["bg"]): string {
+  const a = bg.a, c = bg.b ?? "#ffffff";
+  switch (bg.kind) {
+    case "gradient": return `linear-gradient(135deg, ${a}, ${c})`;
+    case "vgradient": return `linear-gradient(180deg, ${a}, ${c})`;
+    case "stripes": return `repeating-linear-gradient(135deg, ${a} 0 10px, ${c} 10px 20px)`;
+    case "checker": return `repeating-conic-gradient(${a} 0 25%, ${c} 0 50%) 0 0 / 16px 16px`;
+    case "dots": return `radial-gradient(${c} 2.5px, transparent 3px) 0 0 / 14px 14px, ${a}`;
+    case "stars": return `radial-gradient(${c} 1.2px, transparent 1.8px) 7px 9px / 37px 29px, radial-gradient(${c} 0.9px, transparent 1.5px) 22px 3px / 47px 41px, radial-gradient(${c} 1px, transparent 1.6px) 13px 21px / 29px 37px, ${a}`;
+    case "glitter": return `radial-gradient(#ffffff 1px, transparent 1.6px) 0 0 / 9px 11px, radial-gradient(${c} 1.2px, transparent 2px) 4px 5px / 12px 10px, ${a}`;
+    case "scanlines": return `repeating-linear-gradient(0deg, color-mix(in srgb, ${c} 9%, transparent) 0 1px, transparent 1px 3px), ${a}`;
+    default: return a;
+  }
+}
+function boxBorderCss(bd: BoxDesign["border"], shadow: boolean): React.CSSProperties {
+  const c = bd.color, w = bd.w;
+  const drop = shadow ? "0 8px 22px rgba(0,0,0,.35)" : "";
+  const join = (...x: string[]) => x.filter(Boolean).join(", ") || undefined;
+  switch (bd.style) {
+    case "none": return { boxShadow: join(drop) };
+    case "double": return { border: `${Math.max(3, w)}px double ${c}`, boxShadow: join(drop) };
+    case "dashed": case "dotted": return { border: `${w}px ${bd.style} ${c}`, boxShadow: join(drop) };
+    case "neon": return { border: `${w}px solid ${c}`, boxShadow: join(`0 0 10px color-mix(in srgb, ${c} 60%, transparent)`, `0 0 24px color-mix(in srgb, ${c} 28%, transparent)`, `inset 0 0 8px color-mix(in srgb, ${c} 30%, transparent)`, drop) };
+    case "glow": return { border: `${w}px solid ${c}`, boxShadow: join(`0 0 16px color-mix(in srgb, ${c} 55%, transparent)`, drop) };
+    case "window": return { border: `${w}px solid`, borderColor: `#ffffff ${c} ${c} #ffffff`, boxShadow: join("inset -1px -1px 0 #404040, inset 1px 1px 0 #dfdfdf", drop) };
+    default: return { border: `${w}px solid ${c}`, boxShadow: join(drop) };
+  }
+}
+const BAR: Record<Exclude<BoxDesign["bar"], "none">, { bar: React.CSSProperties; btn: React.CSSProperties }> = {
+  win98: { bar: { background: "linear-gradient(90deg, #000080, #1084d0)", color: "#fff" }, btn: { background: "#c0c0c0", color: "#000", border: "1px solid", borderColor: "#fff #404040 #404040 #fff" } },
+  aero: { bar: { background: "linear-gradient(#e9f4ff, #bcdcff)", color: "#1a4f8f", borderBottom: "1px solid #9cc8f5" }, btn: { borderRadius: 3, background: "linear-gradient(#fff, #cfe3fb)", color: "#1a4f8f", border: "1px solid #8fb9e8" } },
+  y2k: { bar: { background: "linear-gradient(90deg, #ff9de2, #9dd7ff, #c6f432)", color: "#1a1450" }, btn: { borderRadius: 8, background: "rgba(255,255,255,.7)", color: "#1a1450" } },
+};
+
+/** A box from the box maker around the post. */
+export function BoxFrame({ box, handle, live, compact, pet, children }: { box: BoxDesign; handle: string; live: boolean; compact?: boolean; pet?: React.ReactNode; children: React.ReactNode }) {
+  const pad = compact ? 9 : 12, side = box.corner ? (compact ? 20 : 22) : compact ? 11 : 14;
+  const fx = box.fx ?? [];
+  const bw = box.border.style === "none" ? 0 : box.border.style === "double" ? Math.max(3, box.border.w) : box.border.w;
+  return (
+    <div className="pbox pth" data-pa={live ? "" : undefined}
+      style={{ padding: `${pad}px ${side}px`, margin: "4px 0", background: boxBgCss(box.bg), borderRadius: box.radius, color: box.ink,
+        ...boxBorderCss(box.border, fx.includes("shadow")), ["--pf1" as string]: box.border.color }}>
+      {box.bar !== "none" && (
+        <div className="pth__bar" style={{ ...BAR[box.bar].bar, margin: `-${pad}px -${side}px 10px`, borderRadius: `${Math.max(0, box.radius - bw)}px ${Math.max(0, box.radius - bw)}px 0 0` }}>
+          <b>{handle}{box.bar === "y2k" ? " ✦" : ".exe"}</b>
+          {["_", "□", "×"].map(g => <span key={g} className="pth__btn" style={BAR[box.bar as "win98"].btn}>{g}</span>)}
+        </div>
+      )}
+      {box.corner && (box.bar === "none" ? ["tl", "tr", "bl", "br"] : ["bl", "br"]).map(c => <span key={c} className={`pth__c pth__c--${c}`} aria-hidden style={{ color: box.border.style === "none" ? box.ink : box.border.color }}>{box.corner}{"\uFE0E"}</span>)}
+      {fx.includes("breathe") && <span className="pbox__halo" aria-hidden />}
+      {fx.includes("holo") && <span className="pbox__holo" aria-hidden />}
+      {fx.includes("shine") && <span className="pbox__shine" aria-hidden />}
+      {pet}
+      <div className="pth__in">{children}</div>
+    </div>
+  );
+}
+
 /** The whole post's frame: a theme, a custom box, or nothing. `handle` names the window of Win98 / Aero. */
 export function LookFrame({ look, handle, live, children, compact }: { look: PostLook; handle: string; live: boolean; children: React.ReactNode; compact?: boolean }) {
   const pet = look.pet ? <PetRoam pet={look.pet} live={live} size={compact ? 22 : 26} /> : null;
+  if (look.frame) return <BoxFrame box={look.frame} handle={handle} live={live} compact={compact} pet={pet}>{children}</BoxFrame>;
   if (look.theme) {
     const t = THEME_INFO[look.theme];
     return (
@@ -79,5 +153,6 @@ export function LookFrame({ look, handle, live, children, compact }: { look: Pos
 
 /** The ink the name / time use on this look (null = the wall's own). */
 export function lookInk(look: PostLook): string | null {
+  if (look.frame) return look.frame.ink;
   return look.theme ? THEME_INFO[look.theme].ink : null;
 }

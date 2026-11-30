@@ -62,7 +62,7 @@ export default function Blinkie({ b, scale = 1, live = false, style }: { b: B; s
   const shadow = lum(b.ink) > 0.55 ? "rgba(0,0,0,.55)" : "rgba(255,255,255,.55)";
   const icon = (s: string) => <span className="blk__i" style={{ fontSize: `${base * 1.15}em`, fontFamily: "'Segoe UI Symbol', 'Noto Sans Symbols 2', 'DejaVu Sans', sans-serif" }}>{s}{"︎"}</span>;
   return (
-    <span className="blkw" style={{ width: `min(${W * scale}px, 100%)`, ["--blk-u" as string]: `${scale}px`, ["--blk-w" as string]: W, ...style }}>
+    <span className="blkw" style={{ width: W * scale, maxWidth: "100%", ["--blk-u" as string]: `${scale}px`, ["--blk-w" as string]: W, ...style }}>
       <span className={`blk blk--${b.anim}`} data-pa={live ? "" : undefined} role="img" aria-label={b.text || "blinkie"}
         style={{ aspectRatio: `${W} / ${H}`, background: bgCss(b.bg), color: b.ink, fontFamily: f.css, ...borderCss(b.border),
           justifyContent: b.anim === "marquee" ? "flex-start" : "center" }}>

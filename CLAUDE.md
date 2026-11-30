@@ -1217,6 +1217,17 @@ planeado acá hasta confirmarlo.
 >   (APLICADA): el trigger `comments_stamp_pro` estampa `prefs.look` en cada post nuevo (máx. 8 KB; nada con `plain`);
 >   prefs hasta 40 KB. Los posts viejos nunca cambian. Spotify en posts: para después (decisión del usuario).
 >
+> **Pro v2.1 (2026-11-30, pedido del usuario; en `main`):** **Cajas propias** — la pestaña Caja reemplaza Marco + Caja: los
+>   marcos son plantillas (`BOX_TEMPLATES` en `Look.tsx`, 10) y cada uno se puede hacer tuyo con el **creador de cajas**
+>   (`BoxMaker.tsx`: fondo, borde y grosor, esquinas + símbolo, barra de ventana Win98 / Aero / Y2K, color del texto, efectos);
+>   biblioteca `prefs.boxes` (12), el post guarda `look.frame` (`BoxDesign`, `cleanBoxDesign`; `theme` / `card` siguen
+>   leyéndose en posts viejos). Los dos creadores (blinkies y cajas) usan `Maker.tsx` › `MakerShell`: lo que estás haciendo
+>   siempre a la vista (arriba, fijo) y las opciones en acordeón (una abierta, las cerradas muestran su valor). Arreglo: los
+>   blinkies en contenedores que se ajustan al contenido medían 0 (`.blkw` con ancho fijo + `max-width`).
+>   **Anuncios de @nico:** `boost_unseen()` (`supabase/migrations/20261130120000_boost_unseen.sql`, APLICADA): los posts de
+>   `feed_boost` de los últimos 3 días salen ARRIBA del Feed de cada persona hasta que los vio una vez (`feed_seen` /
+>   `feed_views`); `feedLoad.ts` los pone primero en la primera página.
+>
 > **Moderador de imágenes (2026-11-29, pedido del usuario; en `main`):** OpenAI `omni-moderation-latest` (gratis; clave
 >   `OPENAI_API_KEY` en los secrets de las Edge Functions, la cargó el usuario). Las imágenes se suben al instante como
 >   siempre; `pg_cron` `moderate-images` (cada 30 s) → edge function `supabase/functions/moderate-images` (secreto

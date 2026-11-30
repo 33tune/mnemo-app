@@ -5,17 +5,19 @@
  * the card, written by the editor).
  */
 import React, { useEffect, useRef, useState } from "react";
-import { useMyPro, saveMyProPrefs, limitsOf, FOUNDER_BADGE, PRO_BADGE, serialLabel, THEMES, MAX_BLINKIES, MAX_DECO, MAX_PRESETS, newId, lookIsEmpty,
-  type AvatarRing, type PostBox as Box, type ProPrefs, type PostLook, type PostDeco, type Blinkie as BlinkieT } from "@/lib/pro";
+import { useMyPro, saveMyProPrefs, limitsOf, FOUNDER_BADGE, PRO_BADGE, serialLabel, MAX_BOXES, MAX_BLINKIES, MAX_DECO, MAX_PRESETS, newId, lookIsEmpty,
+  type AvatarRing, type PostBox as Box, type ProPrefs, type PostLook, type PostDeco, type Blinkie as BlinkieT, type BoxDesign } from "@/lib/pro";
 import type { ProPlayer } from "@/types";
 import { PostBox, RingAvatar, ProName } from "./ProBits";
 import { useMe } from "@/hooks/useWall";
 import { Avatar } from "@/components/wall/WallParts";
 import GfThemeButton, { CloseGlyph } from "@/components/gf/GfThemeButton";
 import { PETS } from "@/lib/pets";
-import { LookFrame, DecoRow, THEME_INFO, lookInk } from "./Look";
+import { LookFrame, DecoRow, lookInk, BOX_TEMPLATES } from "./Look";
 import Blinkie, { BLINKIE_TEMPLATES } from "./Blinkie";
-import BlinkieMaker, { fromTemplate, Tile } from "./BlinkieMaker";
+import BlinkieMaker, { fromTemplate } from "./BlinkieMaker";
+import { Tile } from "./Maker";
+import BoxMaker, { BoxSample, boxFromTemplate } from "./BoxMaker";
 
 export const PRO_PANEL_ID = "mnemo-pro-panel";
 export const PRO_DOCK_W = 460;
@@ -43,15 +45,16 @@ export interface ProPanelProps {
   onUploadSong?: (file: File) => Promise<{ src: string; title: string } | null>;
 }
 
-type Tab = "marco" | "caja" | "globo" | "blinkies" | "mascota" | "presets" | "perfil" | "musica";
+type Tab = "caja" | "globo" | "blinkies" | "mascota" | "presets" | "perfil" | "musica";
 
 export default function ProPanel(p: ProPanelProps) {
   const pro = useMyPro();
   const me = useMe();
   const [prefs, setPrefs] = useState<ProPrefs>(pro?.prefs ?? {});
   const [saved, setSaved] = useState<"idle" | "saving" | "done" | "error">("idle");
-  const [tab, setTab] = useState<Tab>("marco");
+  const [tab, setTab] = useState<Tab>("caja");
   const [making, setMaking] = useState<{ b: BlinkieT; existing: boolean } | null>(null);
+  const [boxing, setBoxing] = useState<{ b: BoxDesign; existing: boolean } | null>(null);
   const timer = useRef<number | null>(null);
   useEffect(() => { if (pro) setPrefs(pro.prefs); }, [pro]);
   const change = (next: ProPrefs) => {
@@ -88,6 +91,16 @@ export default function ProPanel(p: ProPanelProps) {
     change({ ...prefs, plain: undefined, blinkies: lib, look: dropEmpty({ ...look, deco: nd }) });
     setMaking(null);
   };
+  const boxes = prefs.boxes ?? [];
+  const saveBox = (b: BoxDesign) => {
+    const lib = boxes.some(x => x.id === b.id) ? boxes.map(x => (x.id === b.id ? b : x)) : [b, ...boxes].slice(0, MAX_BOXES);
+    change({ ...prefs, plain: undefined, boxes: lib, look: dropEmpty({ ...look, frame: b, theme: undefined, card: undefined }) });
+    setBoxing(null);
+  };
+  const deleteBox = (id: string) => {
+    change({ ...prefs, boxes: boxes.filter(x => x.id !== id), look: look.frame?.id === id ? dropEmpty({ ...look, frame: undefined }) : look });
+    setBoxing(null);
+  };
   const deleteBlinkie = (id: string) => {
     const items = deco.items.filter(x => x.id !== id);
     change({ ...prefs, blinkies: library.filter(x => x.id !== id), look: dropEmpty({ ...look, deco: items.length ? { ...deco, items } : undefined }) });
@@ -95,7 +108,7 @@ export default function ProPanel(p: ProPanelProps) {
   };
 
   const TABS: { id: Tab; label: string }[] = [
-    { id: "marco", label: "Marco" }, { id: "caja", label: "Caja" }, { id: "globo", label: "Globo" }, { id: "blinkies", label: "Blinkies" },
+    { id: "caja", label: "Caja" }, { id: "globo", label: "Globo" }, { id: "blinkies", label: "Blinkies" },
     { id: "mascota", label: "Mascota" }, { id: "presets", label: "Presets" }, { id: "perfil", label: "Insignia" },
     ...(p.onPlayer ? [{ id: "musica" as Tab, label: "Música" }] : []),
   ];
@@ -116,7 +129,7 @@ export default function ProPanel(p: ProPanelProps) {
       {!pro ? <div style={{ padding: 16 }}><NotPro /></div> : <>
         {/* The post, live, always in view */}
         <div style={{ padding: `10px ${dock ? 16 : 12}px 0` }}>
-          <div style={{ padding: "14px 12px", borderRadius: 16, background: "#16141c", maxHeight: making ? 0 : 260, overflowY: "auto", display: making ? "none" : undefined }}>
+          <div style={{ padding: "14px 12px", borderRadius: 16, background: "#16141c", maxHeight: 260, overflowY: "auto", display: making || boxing ? "none" : undefined }}>
             <LookFrame look={look} handle={me?.handle ?? "tu"} live>
               <div style={{ display: "flex", gap: 9, alignItems: "flex-start" }}>
                 <RingAvatar ring={founder ? ring : undefined} size={32}>{me ? <Avatar a={me} size={32} /> : <span style={{ width: 32, height: 32, display: "block", background: "#ccc" }} />}</RingAvatar>
@@ -137,7 +150,7 @@ export default function ProPanel(p: ProPanelProps) {
         </div>
 
         {/* Tools */}
-        {!making && (
+        {!making && !boxing && (
           <div role="tablist" aria-label="Herramientas" className="gf-hrow" style={{ display: "flex", gap: 6, overflowX: "auto", padding: `10px ${dock ? 16 : 12}px 4px`, scrollbarWidth: "none", flex: "none" }}>
             {TABS.map(t => (
               <button key={t.id} role="tab" type="button" aria-selected={tab === t.id} className="gf-chip" onClick={() => setTab(t.id)}
@@ -146,25 +159,40 @@ export default function ProPanel(p: ProPanelProps) {
           </div>
         )}
 
-        <div role={making ? undefined : "tabpanel"} style={{ flex: 1, overflowY: "auto", padding: `10px ${dock ? 16 : 12}px 28px`, overscrollBehavior: "contain" }}>
-          {making ? (
+        <div role={making || boxing ? undefined : "tabpanel"} style={{ flex: 1, overflowY: "auto", padding: `10px ${dock ? 16 : 12}px 28px`, overscrollBehavior: "contain" }}>
+          {boxing ? (
+            <BoxMaker key={boxing.b.id} start={boxing.b} handle={me?.handle ?? "tu"} onSave={saveBox} onCancel={() => setBoxing(null)}
+              onDelete={boxing.existing ? () => deleteBox(boxing.b.id) : undefined} />
+          ) : making ? (
             <BlinkieMaker key={making.b.id} start={making.b} onSave={saveBlinkie} onCancel={() => setMaking(null)}
               onDelete={making.existing ? () => deleteBlinkie(making.b.id) : undefined} />
-          ) : tab === "marco" ? (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(118px, 1fr))", gap: 8 }}>
-              <ThemeTile label="Ninguno" on={!look.theme && !look.card} onClick={() => setLook({ theme: undefined, card: undefined })} />
-              {THEMES.map(t => (
-                <ThemeTile key={t} label={THEME_INFO[t].label} on={look.theme === t} onClick={() => setLook({ theme: t, card: undefined })}>
-                  <LookFrame look={{ theme: t }} handle="tu" live={false} compact><span style={{ font: `600 13px ${font}`, color: THEME_INFO[t].ink }}>Hola :)</span></LookFrame>
-                </ThemeTile>
-              ))}
-              <ThemeTile label="A mi gusto" on={!!look.card && !look.theme} onClick={() => { setLook({ theme: undefined, card: look.card ?? { shape: "round", bg: { kind: "color", color: "#2a0a3a" }, frame: "neon", frameColor: "#ff5fd2" } }); setTab("caja"); }} />
-            </div>
           ) : tab === "caja" ? (
             <>
-              {look.theme && <Note>Tienes el marco {THEME_INFO[look.theme].label}. Si cambias algo acá, pasas a tu propia caja.</Note>}
-              <BoxFields b={look.card ?? {}} set={c => setLook({ theme: undefined, card: { shape: "round", ...look.card, ...c } })} glassLabel="Sin fondo" />
-              <button type="button" className="gf-btn gf-btn--pill" style={{ marginTop: 14 }} onClick={() => setLook({ card: undefined })}>Sin caja</button>
+              <button type="button" className="gf-btn gf-btn--pill gf-btn--lima" onClick={() => setBoxing({ b: look.frame ? { ...look.frame, id: newId() } : boxFromTemplate(0), existing: false })}
+                style={{ width: "100%", height: 48, font: `700 15px ${font}` }}>+ Crear una caja</button>
+              {boxes.length > 0 && <>
+                <Label>Tus cajas · toca para usar · lápiz para editar</Label>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 8 }}>
+                  {boxes.map(bx => (
+                    <BoxTile key={bx.id} on={look.frame?.id === bx.id} label="" onClick={() => setLook({ frame: bx, theme: undefined, card: undefined })}
+                      onEdit={() => setBoxing({ b: bx, existing: true })}><BoxSample box={bx} handle={me?.handle ?? "tu"} small /></BoxTile>
+                  ))}
+                </div>
+              </>}
+              <Label>Para empezar · lápiz para hacerla tuya</Label>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 8 }}>
+                <BoxTile on={!look.frame && !look.theme && !look.card} label="Sin caja" onClick={() => setLook({ frame: undefined, theme: undefined, card: undefined })}>
+                  <span style={{ display: "grid", placeItems: "center", height: 58, font: `600 22px ${font}`, color: "var(--gf-ink3)" }}>—</span>
+                </BoxTile>
+                {BOX_TEMPLATES.map((t, i) => {
+                  const tb = { ...t, id: `t${i}` };
+                  const on = !!look.frame && look.frame.id === `t${i}`;
+                  return (
+                    <BoxTile key={t.name} on={on} label={t.name} onClick={() => setLook({ frame: (({ name: _n, ...x }) => x)(tb), theme: undefined, card: undefined })}
+                      onEdit={() => setBoxing({ b: boxFromTemplate(i), existing: false })}><BoxSample box={tb} handle={me?.handle ?? "tu"} small /></BoxTile>
+                  );
+                })}
+              </div>
             </>
           ) : tab === "globo" ? (
             <>
@@ -283,6 +311,21 @@ function dropEmpty(l: PostLook): PostLook {
   const out = { ...l } as Record<string, unknown>;
   for (const k of Object.keys(out)) if (out[k] === undefined) delete out[k];
   return out as PostLook;
+}
+
+function BoxTile({ label, on, onClick, onEdit, children }: { label: string; on: boolean; onClick: () => void; onEdit?: () => void; children: React.ReactNode }) {
+  return (
+    <div style={{ position: "relative", borderRadius: 14, padding: 6, background: on ? "color-mix(in srgb, #c6f432 24%, var(--gf-well))" : "var(--gf-well)",
+      boxShadow: on ? "inset 0 0 0 2px #9ccc20" : "inset 0 0 0 1px rgba(0,0,0,.06)" }}>
+      <button type="button" onClick={onClick} aria-pressed={on} aria-label={label || "Usar esta caja"}
+        style={{ display: "grid", gap: 4, width: "100%", padding: 0, border: "none", background: "none", cursor: "pointer", textAlign: "left" }}>
+        <span style={{ display: "block", pointerEvents: "none", overflow: "hidden" }}>{children}</span>
+        {label && <span style={{ font: `650 12.5px ${font}`, color: "var(--gf-ink)", padding: "0 2px" }}>{label}</span>}
+      </button>
+      {onEdit && <button type="button" className="gf-btn gf-btn--round" aria-label={`Editar ${label || "caja"}`} onClick={onEdit}
+        style={{ position: "absolute", right: 6, bottom: 6, width: 30, height: 30 }}><Pencil /></button>}
+    </div>
+  );
 }
 
 function ThemeTile({ label, on, onClick, children }: { label: string; on: boolean; onClick: () => void; children?: React.ReactNode }) {

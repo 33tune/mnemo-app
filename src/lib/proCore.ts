@@ -27,14 +27,33 @@ export interface Blinkie {
 // ── A post's look (stamped into each post when it is published) ──
 export const THEMES = ["gothic", "scene", "win98", "kawaii", "matrix", "aero", "emo", "angel"] as const;
 export type ThemeId = typeof THEMES[number];
+// ── Boxes (Pro v2.1): the whole post's frame, made like a blinkie (the 8 themes are templates) ──
+export const BOX_BGS = ["solid", "gradient", "vgradient", "stripes", "checker", "dots", "stars", "glitter", "scanlines"] as const;
+export const BOX_BORDERS = ["none", "solid", "dashed", "dotted", "double", "neon", "glow", "window"] as const;
+export const BOX_BARS = ["none", "win98", "aero", "y2k"] as const;
+export const BOX_FX = ["breathe", "holo", "shine", "shadow"] as const;
+export interface BoxDesign {
+  id: string;
+  bg: { kind: typeof BOX_BGS[number]; a: string; b?: string };
+  border: { style: typeof BOX_BORDERS[number]; color: string; w: number };
+  radius: number;
+  corner?: string;
+  bar: typeof BOX_BARS[number];
+  ink: string;
+  fx?: typeof BOX_FX[number][];
+}
+export const MAX_BOXES = 12;
+
 export interface PostDeco { items: Blinkie[]; size: 1 | 2 | 3; place: "above" | "below" }
 export interface PostLook {
   /** The bubble. */
   box?: PostBox;
   /** The whole post, custom… */
   card?: PostBox;
-  /** …or a ready frame with personality (wins over `card`). */
+  /** …or a ready frame with personality (wins over `card`). Pro v2 only; v2.1 writes `frame`. */
   theme?: ThemeId;
+  /** Pro v2.1: a box made in the box maker (wins over theme / card). */
+  frame?: BoxDesign;
   pet?: { kind: string; mode?: "roam" | "sit" | "sleep" };
   deco?: PostDeco;
 }
@@ -49,6 +68,8 @@ export interface ProPrefs {
   presets?: LookPreset[];
   /** My blinkie library. */
   blinkies?: Blinkie[];
+  /** My box library. */
+  boxes?: BoxDesign[];
   ring?: AvatarRing;
   /** Founder: the name in posts uses the card's name font / gradient. */
   nameFx?: boolean;
@@ -127,6 +148,24 @@ export function cleanBlinkie(raw: unknown): Blinkie | undefined {
 }
 const blinkieList = (v: unknown, max: number) => (Array.isArray(v) ? (v.map(cleanBlinkie).filter(Boolean) as Blinkie[]).slice(0, max) : []);
 
+export function cleanBoxDesign(raw: unknown): BoxDesign | undefined {
+  const b = obj(raw);
+  if (!b) return undefined;
+  const bg = obj(b.bg) ?? {}, bd = obj(b.border) ?? {};
+  const b2 = hex(bg.b), corner = oneOf(b.corner, BLINKIE_ICONS);
+  const fx = Array.isArray(b.fx) ? b.fx.filter(x => (BOX_FX as readonly string[]).includes(x as string)) as BoxDesign["fx"] : undefined;
+  return {
+    id: sid(b.id) ?? "x",
+    bg: { kind: oneOf(bg.kind, BOX_BGS) ?? "solid", a: hex(bg.a) ?? "#16141c", ...(b2 ? { b: b2 } : null) },
+    border: { style: oneOf(bd.style, BOX_BORDERS) ?? "solid", color: hex(bd.color) ?? "#ffffff", w: num(bd.w, 1, 6) ?? 2 },
+    radius: num(b.radius, 0, 28) ?? 12,
+    ...(corner ? { corner } : null),
+    bar: oneOf(b.bar, BOX_BARS) ?? "none",
+    ink: hex(b.ink) ?? "#f4f2f7",
+    ...(fx?.length ? { fx } : null),
+  };
+}
+
 function cleanBox(raw: unknown): PostBox | undefined {
   const b = obj(raw);
   if (!b) return undefined;
@@ -151,6 +190,8 @@ export function cleanLook(raw: unknown): PostLook {
   if (box) out.box = box;
   if (card) out.card = card;
   if (theme) out.theme = theme;
+  const frame = cleanBoxDesign(l.frame);
+  if (frame) out.frame = frame;
   const pet = obj(l.pet);
   if (pet && typeof pet.kind === "string" && /^[a-z]{2,16}$/.test(pet.kind) && pet.on !== false) {
     out.pet = { kind: pet.kind, mode: oneOf(pet.mode, ["roam", "sit", "sleep"] as const) ?? "roam" };
@@ -182,6 +223,10 @@ export function cleanPrefs(raw: unknown): ProPrefs {
   }
   const bl = blinkieList(p.blinkies, MAX_BLINKIES);
   if (bl.length) out.blinkies = bl;
+  if (Array.isArray(p.boxes)) {
+    const bx = (p.boxes.map(cleanBoxDesign).filter(Boolean) as BoxDesign[]).slice(0, MAX_BOXES);
+    if (bx.length) out.boxes = bx;
+  }
   const r = obj(p.ring);
   if (r) {
     const style = oneOf(r.style, ["gradient", "glow", "neon", "gold"] as const);

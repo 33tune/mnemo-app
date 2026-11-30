@@ -5,13 +5,14 @@
  */
 import React, { useState } from "react";
 import { useMyPro, saveMyProPrefs, lookIsEmpty, type PostLook, type ProPrefs } from "@/lib/pro";
-import { THEME_INFO } from "./Look";
+import { THEME_INFO, boxBgCss } from "./Look";
 
 const THEME_SWATCH: Record<string, string> = {
   gothic: "#0d0b10", scene: "linear-gradient(135deg,#ff2fa6,#00e5ff)", win98: "#c0c0c0", kawaii: "#fff0f8",
   matrix: "#000", aero: "linear-gradient(#fdfefe,#bcdcff)", emo: "repeating-conic-gradient(#000 0 25%,#ff2d7a 0 50%) 0 0/8px 8px", angel: "linear-gradient(#fff,#eef1ff)",
 };
 function swatch(l: PostLook): string {
+  if (l.frame) return boxBgCss(l.frame.bg);
   if (l.theme) return THEME_SWATCH[l.theme];
   const bg = l.card?.bg ?? l.box?.bg;
   if (bg?.kind === "gradient" && bg.color) return `linear-gradient(135deg, ${bg.color}, ${bg.to ?? bg.color})`;
