@@ -10,6 +10,7 @@ import { ProBadge, PostBox, RingAvatar, ProName, useBoxAnim } from "@/components
 import { PetWalk } from "@/components/pro/Pet";
 import { ensureFont, isGothic, GOTHIC_FONTS } from "@/lib/gothicFonts";
 import { useMyPro, limitsOf } from "@/lib/pro";
+import { cleanPrefs } from "@/lib/proCore";
 import { isOfficial } from "@/lib/official";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -96,11 +97,13 @@ export interface PostViewProps {
 export function PostView(p: PostViewProps) {
   const { post } = p;
   // Pro: the whole post can have its own box — the text on it stays readable.
-  const card = post.author.pro?.prefs.card;
+  // The Pro look saved WITH the post when it was published (old posts never change).
+  const look = cleanPrefs((post.style as { pro?: unknown } | null)?.pro);
+  const card = look.card;
   const cardUnder = card?.bg?.kind === "color" || card?.bg?.kind === "gradient" ? card.bg.color : undefined;
   const ink = cardUnder && /^#[0-9a-fA-F]{6}$/.test(p.ink) ? readableOn(p.ink, cardUnder) : p.ink;
   const cardRef = useRef<HTMLDivElement>(null);
-  const petKind = post.author.pro?.prefs.pet?.on ? post.author.pro.prefs.pet.kind : undefined;
+  const petKind = look.pet?.on ? look.pet.kind : undefined;
   const petOn = useBoxAnim(cardRef, !!petKind);
   const st = resolvePostStyle(post.style, post.author);
   const dim = hexAlpha(ink, 0.62);
@@ -157,7 +160,7 @@ export function PostView(p: PostViewProps) {
           {post.pinned && <span aria-label="Fijado" title="Fijado" style={{ color: on, display: "flex" }}><PinIcon size={13} /></span>}
         </div>
         {post.body.trim() ? <span style={{ position: "relative", display: "inline-block", maxWidth: "100%" }}>
-        <PostBox box={pro?.prefs.box}
+        <PostBox box={look.box}
           // Double tap = like (phones).
           onPointerUp={e => {
             if (e.pointerType !== "touch" || !p.viewer) return;
