@@ -38,6 +38,7 @@ import { stickerEditing, useStickerEditing } from "@/lib/stickerEditing";
 import { uploadToStorage } from "@/lib/storage";
 import { detectPlatform, PlatformIcon } from "./SocialIcons";
 import { crumb } from "@/lib/crashProbe";
+import { ASSET } from "@/lib/siteAsset";
 
 export const PHONE_STUDIO_H = 252;
 
@@ -331,7 +332,7 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
     const addSample = (id: string) => {
       const x = SAMPLE_STICKERS.find(s => s.id === id);
       if (!x || full) return;
-      const st = newSticker(crypto.randomUUID(), `/editor/stickers/${x.id}.webp`, x.w, x.h, card.w, card.h);
+      const st = newSticker(crypto.randomUUID(), `${ASSET}/editor/stickers/${x.id}.webp`, x.w, x.h, card.w, card.h);
       setStickers([...list, st]); stickerEditing.start(card.id, [st.id]);
     };
     const patchSel = (p: Partial<CardSticker>) => setStickers(list.map(s => (edit.selected.has(s.id) ? { ...s, ...p } : s)));
@@ -366,7 +367,7 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
           {SAMPLE_STICKERS.map(s => (
             <Opt key={s.id} label="" aria={s.label} onClick={() => addSample(s.id)}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/editor/stickers/${s.id}.webp`} alt="" draggable={false} style={{ width: 40, height: 40, objectFit: "contain" }} />
+              <img src={`${ASSET}/editor/stickers/${s.id}.webp`} alt="" draggable={false} style={{ width: 40, height: 40, objectFit: "contain" }} />
             </Opt>
           ))}
         </Row>

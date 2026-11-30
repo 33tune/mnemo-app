@@ -198,7 +198,7 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
       if (next && isVerifyError(error)) requestVerify();
       return;
     }
-    sc.reload();
+    sc.reload(true);
   }, [viewer, sc]);
 
   const favs = sc.list ? barShortcuts(sc.list) : [];

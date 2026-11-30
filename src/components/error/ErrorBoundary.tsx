@@ -1,6 +1,5 @@
 "use client";
 import React from "react";
-import * as Sentry from "@sentry/nextjs";
 
 type FallbackRender = (error: Error, reset: () => void) => React.ReactNode;
 
@@ -30,7 +29,10 @@ export class ErrorBoundary extends React.Component<Props, State> {
       component:  info.componentStack?.split("\n")[1]?.trim() ?? "—",
     });
     // A caught crash never reaches Sentry's global handler: report it here.
-    Sentry.captureException(error, { tags: { boundary: label }, extra: { componentStack: info.componentStack } });
+    // Loaded only when error reports are switched on (NEXT_PUBLIC_SENTRY_DSN): never downloaded otherwise.
+    if (process.env.NEXT_PUBLIC_SENTRY_DSN) {
+      import("@sentry/nextjs").then(S => S.captureException(error, { tags: { boundary: label }, extra: { componentStack: info.componentStack } }), () => {});
+    }
     this.props.onError?.(error, info);
   }
 

@@ -13,6 +13,7 @@ import { createClient } from "@/lib/supabase/client";
 import { checkHandle } from "./siteAuth";
 import { MobileClaimed } from "./MobileClaimed";
 import "./site.css";
+import { ASSET } from "@/lib/siteAsset";
 
 const VARS = {
   "--ml-bg": "#0E0C12", "--ml-ink": "#F6F3F8", "--ml-ink-2": "rgba(238,232,244,.72)", "--ml-ink-3": "rgba(238,232,244,.5)",
@@ -93,7 +94,7 @@ export default function SetupScreen({ userId, suggestedName, phone }: { userId: 
       <div className="lg" data-editor-theme="dark" style={{ ...VARS, minHeight: "100dvh", background: "var(--ml-bg)", color: "var(--ml-ink)", fontFamily: "var(--font-sans)", display: "grid", gridTemplateColumns: "minmax(0,1fr)", placeItems: "center", padding: 20, boxSizing: "border-box", position: "relative", overflow: "hidden" }}>
         <div aria-hidden style={{ position: "absolute", left: "50%", top: "40%", width: "min(900px,140vw)", height: "min(520px,110vw)", transform: "translate(-50%,-50%)", pointerEvents: "none", background: "radial-gradient(40% 50% at 30% 60%,rgba(255,225,77,.22),transparent 70%),radial-gradient(42% 52% at 70% 40%,rgba(255,79,148,.32),transparent 70%)", filter: "blur(48px)" }} />
         <a href="/" className="lg-glass" style={{ position: "fixed", top: 14, left: 14, display: "flex", alignItems: "center", gap: 8, height: 46, padding: "0 16px 0 10px", borderRadius: 999, color: "var(--glass-ink)", textDecoration: "none", zIndex: 2 }}>
-          <img src="/landing/logo.webp" alt="" style={{ width: 30, height: "auto", display: "block" }} />
+          <img src={ASSET + "/landing/logo.webp"} alt="" style={{ width: 30, height: "auto", display: "block" }} />
           <span style={{ font: "800 20px/1 var(--font-display)", letterSpacing: "-0.055em" }}>myLand</span>
         </a>
         <main className="lg-glass" style={{ position: "relative", width: "min(480px,100%)", padding: "34px 28px 30px", borderRadius: 30, display: "flex", flexDirection: "column", gap: 14 }}>

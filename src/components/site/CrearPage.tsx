@@ -6,6 +6,7 @@
  */
 import React, { useEffect, useRef, useState } from "react";
 import type { HandleStatus } from "./siteAuth";
+import { ASSET } from "@/lib/siteAsset";
 
 const CARDS = ["r-zaid", "r-raincandy_u", "r-gutted", "r-faexiu", "r-sorceror", "r-cloms"];
 const CHANGES = ["Fondo", "Colores", "Letra", "Holo", "Brillos", "Stickers", "Animaciones", "Tu sala", "Música", "Cursor", "Botones", "Tus redes"];
@@ -69,7 +70,7 @@ export default function CrearPage({ checkHandle, navigate }: { checkHandle: (h: 
     <main className="cr" ref={rootRef}>
       <style>{CSS}</style>
       <header className="cr-top">
-        <a href="/" className="cr-brand"><img src="/landing/logo.webp" alt="" width={30} height={30} /> myLand</a>
+        <a href="/" className="cr-brand"><img src={ASSET + "/landing/logo.webp"} alt="" width={30} height={30} /> myLand</a>
         <span className="cr-beta">Beta abierta · Gratis</span>
       </header>
 
@@ -81,7 +82,7 @@ export default function CrearPage({ checkHandle, navigate }: { checkHandle: (h: 
 
       <section className="cr-river" aria-label="Cards reales de la comunidad">
         <div className="cr-track">
-          {[...CARDS, ...CARDS].map((c, i) => <img key={i} src={`/landing/hero/${c}.webp`} alt="" loading={i < 4 ? "eager" : "lazy"} />)}
+          {[...CARDS, ...CARDS].map((c, i) => <img key={i} src={`${ASSET}/landing/hero/${c}.webp`} alt="" loading={i < 4 ? "eager" : "lazy"} />)}
         </div>
         <p className="cr-cap">Cards reales hechas en myLand. No hay dos iguales.</p>
       </section>

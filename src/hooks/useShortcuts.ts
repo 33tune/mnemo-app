@@ -40,6 +40,9 @@ export function playChime() {
   }
 }
 
+const SHORTCUTS_TTL = 5 * 60_000;
+const shared: { list: Shortcut[] | null; at: number; inflight: Promise<Shortcut[]> | null } = { list: null, at: 0, inflight: null };
+
 export function useShortcuts(enabled: boolean) {
   const me = useViewerId();
   const [list, setList] = useState<Shortcut[] | null>(null);
@@ -54,13 +57,16 @@ export function useShortcuts(enabled: boolean) {
     try { localStorage.setItem(MUTE_KEY, m ? "1" : "0"); } catch { /* no storage */ }
   }, []);
 
-  const reload = useCallback(async () => {
-    try {
-      const r = await fetch("/api/shortcuts", { cache: "no-store" });
-      if (!r.ok) { setList([]); return; }
-      const j = await r.json();
-      setList(j.shortcuts ?? []);
-    } catch { /* keep what we had */ }
+  // 2026-11-30 (Vercel's bill): every page load and every return to the tab asked /api/shortcuts, which reads the
+  // whole room of up to 50 favorites. Now one answer is shared by every bar on the page and kept 5 minutes
+  // (reload(true) after pinning / hiding still asks at once).
+  const reload = useCallback(async (force = false) => {
+    if (!force && shared.list && Date.now() - shared.at < SHORTCUTS_TTL) { setList(shared.list); return; }
+    shared.inflight ??= fetch("/api/shortcuts", { cache: "no-store" })
+      .then(async r => (r.ok ? ((await r.json()).shortcuts ?? []) as Shortcut[] : []))
+      .then(l => { shared.list = l; shared.at = Date.now(); return l; })
+      .finally(() => { shared.inflight = null; });
+    try { setList(await shared.inflight); } catch { /* keep what we had */ }
   }, []);
 
   useEffect(() => {

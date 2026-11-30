@@ -12,6 +12,7 @@ import { getLang, setLang, type Lang } from "@/lib/i18n/lang";
 import { usePresenceSetting } from "@/components/presence/Presence";
 import { useViewerId } from "@/lib/viewer";
 import { EDITOR_THEMES, type EditorTheme } from "@/lib/editorTheme";
+import { ASSET } from "@/lib/siteAsset";
 
 /** "Ejemplos en lo vacío": wallpapers made for myLand (public/editor/wallpapers). */
 const SAMPLE_WALLPAPERS = [
@@ -139,8 +140,8 @@ export default function RoomInspector(p: RoomInspectorProps) {
           <UploadField kind="cover" value={p.wallpaper || null} label="Subir wallpaper" caption="Wallpaper" accept="image/*"
             onPick={() => p.pickWallpaper()} onRemove={() => enqueue({ type: "set_wallpaper", value: "" })} />
           {p.wallpaper ? <MenuNote>Se muestra encima del color</MenuNote> : (
-            <ExampleStrip wide label="Fondos de ejemplo" onPick={id => enqueue({ type: "set_wallpaper", value: `/editor/wallpapers/${id}.jpg` })}
-              examples={SAMPLE_WALLPAPERS.map(w => ({ id: w.id, label: w.label, image: `/editor/wallpapers/${w.id}-thumb.webp` }))} />
+            <ExampleStrip wide label="Fondos de ejemplo" onPick={id => enqueue({ type: "set_wallpaper", value: `${ASSET}/editor/wallpapers/${id}.jpg` })}
+              examples={SAMPLE_WALLPAPERS.map(w => ({ id: w.id, label: w.label, image: `${ASSET}/editor/wallpapers/${w.id}-thumb.webp` }))} />
           )}
           <SliderRow label="Desenfoque" icon="blend" value={p.wallpaperBlur} min={0} max={40} step={1} unit="px" defaultValue={0} fmt={v => `${Math.round(v)} px`}
             onChange={v => enqueue({ type: "set_wallpaper_blur", value: v })} />

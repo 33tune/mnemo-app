@@ -13,6 +13,7 @@ export const SAMPLE_STICKERS = [
 ];
 import { CARD_ROW, STICKER_MAX, moveRow, newSticker, stickerRows } from "@/lib/stickerGeometry";
 import { stickerEditing, useStickerEditing } from "@/lib/stickerEditing";
+import { ASSET } from "@/lib/siteAsset";
 
 type StickersPatch = Partial<Pick<ProfileCardData, "stickers">>;
 
@@ -65,7 +66,7 @@ export default function ProfileStickersMenu({ card, onChange }: Props) {
   function addSample(id: string) {
     const x = SAMPLE_STICKERS.find(s => s.id === id);
     if (!x || full) return;
-    const st = newSticker(crypto.randomUUID(), `/editor/stickers/${x.id}.webp`, x.w, x.h, card.w, card.h);
+    const st = newSticker(crypto.randomUUID(), `${ASSET}/editor/stickers/${x.id}.webp`, x.w, x.h, card.w, card.h);
     setStickers([...(card.stickers ?? []), st]);
     stickerEditing.start(card.id, [st.id]);
   }
@@ -139,7 +140,7 @@ export default function ProfileStickersMenu({ card, onChange }: Props) {
           caption="PNG, GIF o WebP" accept="image/*" onFile={add} disabled={full || busy} />
         {stickers.length === 0 && (
           <ExampleStrip label="Stickers de ejemplo" onPick={addSample}
-            examples={SAMPLE_STICKERS.map(s => ({ id: s.id, label: s.label, image: `/editor/stickers/${s.id}.webp` }))} />
+            examples={SAMPLE_STICKERS.map(s => ({ id: s.id, label: s.label, image: `${ASSET}/editor/stickers/${s.id}.webp` }))} />
         )}
         <div style={{ display: "flex", gap: 8 }}>
           <ActionButton variant={editing ? "primary" : "secondary"} fullWidth disabled={!editing && stickers.length === 0}

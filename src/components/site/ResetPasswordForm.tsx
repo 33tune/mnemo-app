@@ -12,6 +12,7 @@ import { Icon as DsIcon } from "./ds";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const Icon = DsIcon as any;
 import "./site.css";
+import { ASSET } from "@/lib/siteAsset";
 
 const VARS = {
   "--ml-bg": "#0E0C12", "--ml-ink": "#F6F3F8", "--ml-ink-2": "rgba(238,232,244,.72)", "--ml-ink-3": "rgba(238,232,244,.5)",
@@ -54,7 +55,7 @@ export default function ResetPasswordForm({ email }: { email: string }) {
       <link rel="stylesheet" href={FONTS_HREF} precedence="default" />
       <div className="lg" data-editor-theme="dark" style={{ ...VARS, minHeight: "100vh", background: "var(--ml-bg)", color: "var(--ml-ink)", fontFamily: "var(--font-sans)", display: "grid", placeItems: "center", padding: 20, boxSizing: "border-box" }}>
         <a href="/" className="lg-glass" style={{ position: "fixed", top: 14, left: 14, display: "flex", alignItems: "center", gap: 8, height: 46, padding: "0 16px 0 10px", borderRadius: 999, color: "var(--glass-ink)" }}>
-          <img src="/landing/logo.webp" alt="" style={{ width: 30, height: "auto", display: "block" }} />
+          <img src={ASSET + "/landing/logo.webp"} alt="" style={{ width: 30, height: "auto", display: "block" }} />
           <span style={{ font: "800 20px/1 var(--font-display)", letterSpacing: "-0.055em" }}>myLand</span>
         </a>
         <form onSubmit={submit} className="lg-glass" style={{ width: "min(440px,100%)", boxSizing: "border-box", padding: "36px 34px", borderRadius: 30, display: "flex", flexDirection: "column", gap: 14 }}>
