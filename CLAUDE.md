@@ -44,7 +44,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - **Sentry** solo con `NEXT_PUBLIC_SENTRY_DSN`.
 
 ## myLand Pro y pagos (Paddle)
-- Planes: **Pro 3,20 USD/mes** y **Fundador 7,40 USD/mes** (productos "Excludes tax": Paddle suma impuestos).
+- Planes: **Pro 3,49 USD/mes** y **Fundador 7,49 USD/mes** (desde el 2026-11-30; antes 3,20 / 7,40) (productos "Excludes tax": Paddle suma impuestos).
 - Quién es Pro lo decide SOLO la base: `pro_members` (tier, serial de Fundador, `until`, `prefs`, `source`).
   `source = 'manual'` (p. ej. @nico Fundador #0001) nunca lo toca un pago.
 - Límites en `src/lib/proCore.ts` › `LIMITS`; lo que se ve en `src/components/pro/` y `src/styles/pro.css`.
@@ -60,7 +60,9 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
     secretos de Edge).
   - Vercel: `NEXT_PUBLIC_PADDLE_CLIENT_TOKEN` (sin él, los botones dicen "Muy pronto"), `NEXT_PUBLIC_PADDLE_ENV`
     (`sandbox` / `production`), `NEXT_PUBLIC_LEGAL_NAME` (nombre legal del vendedor en las páginas legales).
-  - Páginas legales que pide Paddle: `/terminos`, `/privacidad`, `/reembolsos` (`LegalPage.tsx`, garantía de 14 días).
+  - Páginas legales que pide Paddle: `/terminos`, `/privacidad`, `/reembolsos` (`LegalPage.tsx`, español e inglés con selector ES/EN, garantía de 14 días;
+    vendedor en `src/lib/legal.ts`). `/pro` también en los dos idiomas.
+  - Precio mostrado en `src/lib/paddle.ts` › `PRICE_USD`: si cambia en Paddle, cambiarlo ahí también.
 - Falta: probar una compra en Sandbox de punta a punta; pasar a producción.
 
 ## Pendientes conocidos (no arrancar sin OK)

@@ -18,8 +18,9 @@ export const PRICE_IDS: Record<ProTier, string> = {
   founder: process.env.NEXT_PUBLIC_PADDLE_PRICE_FOUNDER || "pri_01m8qadg0acdebkmsz9y6c8vtj",
 };
 
-/** Shown prices (Paddle adds tax on top: the products are "Excludes tax"). */
-export const PRICE_LABEL: Record<ProTier, string> = { pro: "3,20", founder: "7,40" };
+/** Shown prices in USD (Paddle adds tax on top: the products are "Excludes tax"). Keep in sync with Paddle. */
+export const PRICE_USD: Record<ProTier, number> = { pro: 3.49, founder: 7.49 };
+export const priceLabel = (tier: ProTier, lang: "es" | "en") => (lang === "es" ? PRICE_USD[tier].toFixed(2).replace(".", ",") : PRICE_USD[tier].toFixed(2));
 
 type PaddleEvent = { name?: string; data?: unknown };
 interface PaddleJs {
@@ -62,12 +63,12 @@ export function loadPaddle(listener: (e: PaddleEvent) => void): Promise<PaddleJs
   return loading;
 }
 
-export function openCheckout(P: PaddleJs, tier: ProTier, user: { id: string; email?: string | null }) {
+export function openCheckout(P: PaddleJs, tier: ProTier, user: { id: string; email?: string | null }, lang: "es" | "en" = "es") {
   P.Checkout.open({
     items: [{ priceId: PRICE_IDS[tier], quantity: 1 }],
     ...(user.email ? { customer: { email: user.email } } : {}),
     // The webhook reads this to know whose Pro it is.
     customData: { user_id: user.id },
-    settings: { displayMode: "overlay", theme: "dark", locale: "es", allowLogout: false },
+    settings: { displayMode: "overlay", theme: "dark", locale: lang, allowLogout: false },
   });
 }
