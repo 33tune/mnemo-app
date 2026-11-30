@@ -1117,6 +1117,23 @@ planeado acá hasta confirmarlo.
 >     en ronda, `CardStickers.tsx` › `cycle`); en el Estudio del celular, una fila deslizable con barra con TODOS los
 >     stickers de la card para elegirlos (`.mn-studio__mine`) y los botones "Al frente" / "Atrás".
 >
+> **Vercel al mínimo (2026-11-30, pedido del usuario: "no gastar un centavo más con Vercel"; Usage: Fast Data Transfer
+>   6,43 USD, Observability Events 3,36 — el usuario apagó Observability Plus —, Fluid CPU / memoria ~2,5):**
+>   - **Archivos del sitio desde Supabase:** bucket público `site` (mismas rutas que `public/`: `landing/`, `news/`,
+>     `editor/`), referenciados con `ASSET` (`src/lib/siteAsset.ts`; sin URL de Supabase cae a `/public`). Los de `public/`
+>     se conservan (cards guardadas apuntan a stickers / fondos de ejemplo `/editor/...`). Subidos con una función temporal
+>     (`site-upload-once`, ya responde 410). Para sumar uno: subirlo al bucket `site` con la misma ruta.
+>   - **Sentry** solo se descarga si existe `NEXT_PUBLIC_SENTRY_DSN` (antes ~137 KB comprimidos en cada visita, apagado).
+>   - Lista de moderación directo a Supabase (`moderation_hidden`, cada 3 min); barra de favoritos (`/api/shortcuts`) una
+>     vez cada 5 min y compartida (`useShortcuts`).
+>   - **Perfil público** (`src/app/[handle]/page.tsx`): perfil + sala + miniaturas listas leídos con la clave pública y
+>     guardados 60 s (`unstable_cache`, `public-profile-v1`); quién mira, de la cookie de sesión (`getSession`, sin ida al
+>     servidor de Auth). Un cambio del dueño llega a los visitantes en ≤ 1 min.
+>   - **PNG animados (APNG) rechazados al subir** (pesan mucho y `sharp` no lee su animación); GIF / WebP animados hasta
+>     8 MB, convertidos en el servidor; tope de 100 MB por cuenta (`my_storage_bytes`, `USER_SPACE_MB`).
+>   - **Ojo (recompresión 2026-11-30):** una pasada única reemplazó 18 archivos pesados en su lugar; 13 PNG animados de la
+>     cuenta `6bcfbf72…` quedaron en su primer cuadro (no recuperables). `recompress-once` responde 410; no repetir con APNG.
+>
 > **Moderador de imágenes (2026-11-29, pedido del usuario; en `main`):** OpenAI `omni-moderation-latest` (gratis; clave
 >   `OPENAI_API_KEY` en los secrets de las Edge Functions, la cargó el usuario). Las imágenes se suben al instante como
 >   siempre; `pg_cron` `moderate-images` (cada 30 s) → edge function `supabase/functions/moderate-images` (secreto
