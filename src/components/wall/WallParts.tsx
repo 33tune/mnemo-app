@@ -138,7 +138,7 @@ export function PostView(p: PostViewProps) {
             style={{ color: ink, fontWeight: 650, textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {founder && pro?.prefs.nameFx ? <ProName text={who} look={post.author.nameStyle} fallback={{ color: ink }} /> : who}
           </a>
-          <ProBadge pro={pro} size={p.compact ? 15 : 17} />
+          <ProBadge pro={pro} size={p.compact ? 17 : 20} />
           {isOfficial(post.author.handle) && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src="/logo.webp" alt="myLand" title="myLand" width={15} height={15} draggable={false} style={{ flex: "none", display: "block", borderRadius: 4 }} />

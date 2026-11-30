@@ -6,6 +6,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { FOUNDER_BADGE, PRO_BADGE, proOf, serialLabel, type AvatarRing, type PostBox, type ProInfo } from "@/lib/proCore";
 import { getFontStyle } from "@/lib/fontList";
+import { readableOn } from "@/lib/wall";
 import { ensureFont } from "@/lib/gothicFonts";
 
 // ── Only a few animated at once, only while visible ──────────────────────────
@@ -82,17 +83,23 @@ export function PostBox({ box, base, children, onPointerUp }: {
   const on = useBoxAnim(ref, animated);
   if (!box) return <div onPointerUp={onPointerUp} style={base}>{children}</div>;
   const f1 = box.frameColor ?? "#ff5fd2", f2 = box.frameColor2 ?? "#8a7bff";
+  const own = base.background as string | undefined;
+  // Vidrio = the post's own color, see-through (the text keeps its contrast on any wall).
   const bg = box.bg?.kind === "gradient" && box.bg.color
     ? `linear-gradient(${box.bg.angle ?? 135}deg, ${box.bg.color}, ${box.bg.to ?? box.bg.color})`
-    : box.bg?.kind === "glass" ? `color-mix(in srgb, ${box.bg.color ?? "#ffffff"} 16%, transparent)`
-    : box.bg?.color ?? (base.background as string | undefined);
+    : box.bg?.kind === "glass" ? `color-mix(in srgb, ${own ?? "#16141c"} 62%, transparent)`
+    : box.bg?.color ?? own;
   const r = box.radius ?? 16;
   const frame = box.frame && box.frame !== "none" ? box.frame : null;
   const cls = ["pbox", frame && `pbox--${frame}`, box.shadow && "pbox--shadow"].filter(Boolean).join(" ");
+  // The text stays readable on the box's own background (solid / gradient: its first color).
+  const under = box.bg?.kind === "color" || box.bg?.kind === "gradient" ? box.bg.color : undefined;
+  const textColor = under && typeof base.color === "string" && /^#[0-9a-fA-F]{6}$/.test(base.color) ? readableOn(base.color, under) : base.color;
   const style: React.CSSProperties = {
     ...base,
+    color: textColor,
     background: frame === "spin" ? undefined : bg,
-    borderRadius: RADIUS[box.shape ?? "bubble"](r),
+    borderRadius: RADIUS[box.shape ?? "bubble"](r), borderTopLeftRadius: undefined,
     // The box decides its own edge: no "melts into the wall" outline.
     boxShadow: undefined,
     ...(box.bg?.kind === "glass" ? { boxShadow: "inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 1px rgba(255,255,255,.18)" } : null),

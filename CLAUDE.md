@@ -1172,6 +1172,38 @@ planeado acá hasta confirmarlo.
 >     más chico y arriba. Ahora solo la hoja abierta reserva lugar, y en el celular el muro se centra en la pantalla libre
 >     (en la compu sigue centrado en la card).
 >
+> **myLand Pro (2026-11-30, pedido del usuario; en `main`, SOLO activo para @nico como Fundador #0001 hasta que estén los
+>   pagos):** Pro 3,20 USD/mes y Fundador 7,40 USD/mes (los dos mensuales; cobro todavía sin hacer).
+>   - **Base** (`supabase/migrations/20261130080000_pro.sql` + `20261130090000_pro_feed_reach.sql`, APLICADAS):
+>     `pro_members` (tier, serial, until, `prefs` jsonb; lectura pública, escritura solo a mano / pagos), `pro_tier()`,
+>     `post_max()` (280 / 450 Pro / 650 Fundador, lo controla `post_wall_v2`), `set_pro_prefs()` (el dueño, sin HTML,
+>     ≤ 6 KB), `pro_list()`; archivos por cuenta 8 / 100 / 150 Pro / 250 Fundador (policy del bucket); `author_rooms` suma
+>     `pro`; `feed_discover_v6` da ×1,5 de peso y 30 vistas de prueba (en vez de 20) a los posts Pro.
+>   - **Límites en la app** (`src/lib/proCore.ts` › `LIMITS`, `myLimits()`): imágenes 15 / 25, stickers 15 / 20, MB 150 / 250,
+>     posts 450 / 650, 3 canciones de 8 MB.
+>   - **Cambiar el @ cada 14 días, para todos** (trigger `profiles_handle_guard`, `handle_holds`): el @ viejo queda 14 días
+>     reservado y redirige al nuevo (`handle_redirect` en `[handle]/page.tsx`); se cambia en Tu sala › Tu @. Elegir el
+>     nombre la primera vez (temp_) y el admin no cuentan.
+>   - **Lo que se ve** (`src/components/pro/ProBits.tsx`, `src/styles/pro.css`): insignias (`public/pro/badge-pro.webp`,
+>     `badge-founder.webp`, los emblemas del usuario) al lado del @ en posts y en la pastilla del perfil (Fundador con
+>     `#0001`); **caja del post** (fondo color / degradé / vidrio, marco fino / neón / brillo / degradé que gira / punteado,
+>     esquinas, sombra, efectos sutiles respirar / holo suave / destello; el texto pasa a blanco / negro si no contrasta);
+>     **Fundador**: @ con la fuente y el degradé del nombre de su card y **anillo** en la foto (degradé / brillo / neón /
+>     oro, quieto / gira / late, grosor); marco de luz en Explorar; **fuentes góticas** en el escritor (solo Pro;
+>     `src/lib/gothicFonts.ts`, se cargan recién cuando se usan). Animaciones solo con transform / opacity, solo en pantalla
+>     y máx. 4 a la vez (`useBoxAnim`); con "reducir movimiento", quietas.
+>   - **Menú Pro** (`src/components/pro/ProPanel.tsx`): compu = pastilla propia al lado de Explorar · Feed (editor); celular
+>     = pestaña "Pro" (solo si sos Pro). Insignia, caja, nombre y anillo, reproductor, mascota.
+>   - **Reproductor retro** (`RetroPlayer.tsx`, `card.proPlayer`): pieles WMP 2003 / iPod / Cassette, color, tamaño,
+>     compacto / grande; en la compu se arrastra en la sala; en el celular barra compacta arriba o abajo de la card; hasta 3
+>     MP3 de 8 MB; el audio se descarga recién al tocar play y pausa la música de la sala (`PAUSE_ROOM_MUSIC`).
+>   - **Música de la sala** (para todos): suena una vez, sin repetir.
+>   - **Zorrito** (`Pet.tsx`, `public/pets/fox.png` recortado del sprite de Gemini, sin salto ni cabeza suelta): camina por
+>     abajo de la pantalla, frena, mira (ojitos cerrados), se sienta, bosteza, duerme si nadie toca nada; tocarlo = corazón;
+>     sentado arriba de los posts Pro (`PetPerch`).
+>   - **Falta:** los pagos (que escriban `pro_members`), el anuncio para hacerse Pro, QA con login en el editor (no se pudo
+>     probar el editor con la cuenta de @nico; se probaron las piezas con datos de prueba y el perfil público).
+>
 > **Moderador de imágenes (2026-11-29, pedido del usuario; en `main`):** OpenAI `omni-moderation-latest` (gratis; clave
 >   `OPENAI_API_KEY` en los secrets de las Edge Functions, la cargó el usuario). Las imágenes se suben al instante como
 >   siempre; `pg_cron` `moderate-images` (cada 30 s) → edge function `supabase/functions/moderate-images` (secreto

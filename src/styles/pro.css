@@ -18,9 +18,11 @@
 .pbox--shadow.pbox--thin { box-shadow: inset 0 0 0 1.5px var(--pf1), 0 6px 18px rgba(0, 0, 0, .32); }
 /* Moving gradient border: a wide conic layer that rotates behind, clipped to the rim. */
 .pbox--spin { overflow: hidden; }
-.pbox--spin::before { content: ""; position: absolute; z-index: 0; inset: -60%; background: conic-gradient(var(--pf1), var(--pf2), var(--pf1), var(--pf2), var(--pf1)); }
+.pbox--spin::before { content: ""; position: absolute; z-index: 0; left: 50%; top: 50%; width: 260%; aspect-ratio: 1; transform: translate(-50%, -50%);
+  background: conic-gradient(var(--pf1), var(--pf2), var(--pf1), var(--pf2), var(--pf1)); }
 .pbox--spin::after { content: ""; position: absolute; z-index: 1; inset: 2px; border-radius: inherit; background: var(--pbg); }
-.pbox--spin[data-pa]::before { animation: pbox-spin 6s linear infinite; }
+.pbox--spin[data-pa]::before { animation: pbox-spin-c 6s linear infinite; }
+@keyframes pbox-spin-c { to { transform: translate(-50%, -50%) rotate(1turn); } }
 @keyframes pbox-spin { to { transform: rotate(1turn); } }
 
 /* Effects (subtle) */
