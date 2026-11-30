@@ -48,6 +48,7 @@ import { imageSlots, withinImageLimit } from "@/lib/canvasLimits";
 import { myLimits, loadMyPro, useMyPro } from "@/lib/pro";
 import { useProOf } from "@/components/pro/ProBits";
 import RetroPlayer, { PAUSE_ROOM_MUSIC } from "@/components/pro/RetroPlayer";
+import { OPEN_PRO_STUDIO } from "@/components/pro/DesignPicker";
 import ProPanel, { ProButton, PRO_DOCK_W } from "@/components/pro/ProPanel";
 import Pet from "@/components/pro/Pet";
 import { safeTextHtml, storedTextToPlain } from "@/lib/safeText";
@@ -1409,6 +1410,15 @@ export default function CanvasBoard({
   const ownerPro = useProOf(canEdit ? null : ownerUserId);
   const roomPro = canEdit ? myPro : ownerPro;
   const [proOpen, setProOpen] = useState(false);
+  // "Abrir Estudio" from the post writer's design menu.
+  useEffect(() => {
+    const open = () => {
+      if (phoneEdit) { goPhoneTab("pro"); return; }
+      setFeedOpen(false); setExploreOpen(false); setProOpen(true);
+    };
+    window.addEventListener(OPEN_PRO_STUDIO, open);
+    return () => window.removeEventListener(OPEN_PRO_STUDIO, open);
+  }, [phoneEdit, goPhoneTab]);
   const cardPlayer = visProfiles[0]?.proPlayer;
   const [playerDrag, setPlayerDrag] = useState<{ x: number; y: number } | null>(null);
   const roomPlayer = roomPro && cardPlayer?.on && (canEdit || cardPlayer.tracks.length > 0)

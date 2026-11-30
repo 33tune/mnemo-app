@@ -1,4 +1,5 @@
 "use client";
+import { useDragWindow } from "@/lib/useDragWindow";
 /**
  * Feed (2026-11-28, pedido del usuario: "que el feed salga de Explorar, con un
  * botón al lado, que se pueda postear desde ahí, que para recargar scrollees
@@ -247,6 +248,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   );
 
   const dock = mode === "dock";
+  const drag = useDragWindow(dock);
   const shell: React.CSSProperties = dock
     ? { position: "fixed", top, right, bottom, width: `min(${FEED_DOCK_W}px, calc(100vw - 28px))`, borderRadius: 26, zIndex: 2147481050 }
     : { position: "fixed", inset: 0, bottom, zIndex: 2147481050 };
@@ -254,10 +256,10 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   const thumbBtn: React.CSSProperties = { position: "relative", padding: 0, border: "none", borderRadius: 9, overflow: "hidden", cursor: "pointer" };
 
   return (
-    <section id={FEED_PANEL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Feed" className="gf-win"
+    <section ref={drag.ref as React.RefObject<HTMLElement>} id={FEED_PANEL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Feed" className="gf-win"
       onMouseDown={e => e.stopPropagation()} onKeyDown={e => { if (e.key !== "Escape") e.stopPropagation(); }}
-      style={{ ...shell, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-      <div className={dock ? "gf-head" : "gf-head gf-head--phone"}>
+      style={{ ...shell, ...drag.style, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+      <div className={dock ? "gf-head" : "gf-head gf-head--phone"} {...drag.headProps}>
         <h2 className="gf-title">Feed</h2>
         <GfThemeButton />
         <button type="button" className="gf-btn gf-btn--round" onClick={() => refresh("button")} aria-label="Actualizar" title="Actualizar" disabled={refreshing}>

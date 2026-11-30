@@ -8,7 +8,7 @@
  */
 import { ProBadge, PostBox, RingAvatar, ProName, useBoxAnim } from "@/components/pro/ProBits";
 import { LookFrame, DecoRow, lookInk } from "@/components/pro/Look";
-import PresetRow from "@/components/pro/PresetRow";
+import DesignPicker, { Popover, designState, saveIntoPreset, saveAsNewPreset, undoToPreset, LookSample } from "@/components/pro/DesignPicker";
 import { ensureFont, isGothic, GOTHIC_FONTS } from "@/lib/gothicFonts";
 import { useMyPro, limitsOf } from "@/lib/pro";
 import { cleanLook } from "@/lib/proCore";
@@ -23,7 +23,7 @@ import {
   POST_COLORS, POST_BGS, POST_SIZES, POST_FX, postFontFamily, postLength, resolvePostStyle, sameStyle, cleanPostStyle, bubbleNeedsEdge, readableOn,
   type PostAuthor, type PostStyle, type WallPost, type PostFx, type PostAttach,
 } from "@/lib/wall";
-import { usePostStyle, postKey, type WallState } from "@/hooks/useWall";
+import { usePostStyle, postKey, useMe, type WallState } from "@/hooks/useWall";
 import { PostText, FX_LABEL, useCss as usePostCss } from "./PostText";
 import { PostThread } from "./PostThread";
 import { AttachPicker, AttachChip, AttachView, type AttachChoice } from "@/components/feed/Fragments";
@@ -330,18 +330,27 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
   const ps = usePostStyle();
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
-  const [pop, setPop] = useState<null | { kind: "font" | "color" | "bg" | "fx"; el: HTMLElement }>(null);
   const [sending, setSending] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [attach, setAttach] = useState<AttachChoice | null>(null);
   const [picking, setPicking] = useState(false);
   const [lookBusy, setLookBusy] = useState(false);
+  const [aaOpen, setAaOpen] = useState<HTMLElement | null>(null);
+  const [aaTab, setAaTab] = useState<"Letra" | "Color" | "Globo" | "Tamaño" | "Animación">("Letra");
+  const me = useMe();
+  const ds = pro && !replyTo ? designState(pro.prefs, ps.style) : null;
+  // The active design brings its letter and colors when the writer opens (changes after that = "modificado").
+  const activeStyle = pro && !pro.prefs.plain ? pro.prefs.presets?.find(x => x.id === pro.prefs.active)?.look.style : undefined;
+  const styleKey = JSON.stringify(activeStyle ?? null);
+  useEffect(() => {
+    if (activeStyle && !replyTo) ps.setStyle(cleanPostStyle(activeStyle as PostStyle));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [styleKey, replyTo]);
   const box = useRef<HTMLFormElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const st = resolvePostStyle(ps.style);
   const len = postLength(text);
   const set = (patch: PostStyle) => ps.setStyle(cleanPostStyle({ ...ps.style, ...patch }));
-  const togglePop = (kind: "font" | "color" | "bg" | "fx", el: HTMLElement) => setPop(p => (p?.kind === kind ? null : { kind, el }));
 
   useEffect(() => { if (autoFocus || replyTo) input.current?.focus({ preventScroll: true }); }, [autoFocus, replyTo]);
 
@@ -352,7 +361,7 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
     const e = await onSend(body, ps.style, attach);
     setSending(false);
     if (e) { setErr(e); return; }
-    setText(""); setOpen(false); setPop(null); setAttach(null);
+    setText(""); setOpen(false); setAaOpen(null); setAttach(null);
     ps.remember(ps.style);
   };
 
@@ -371,6 +380,14 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
         </div>
       )}
       {attach && <AttachChip a={attach} ink={ink} onRemove={() => setAttach(null)} />}
+      {open && ds && !ds.plain && (
+        <div aria-hidden>
+          <div style={{ font: `700 10px ${UI_FONT}`, letterSpacing: ".08em", color: hexAlpha(ink, 0.55), margin: "0 4px 6px" }}>ASÍ VA A SALIR</div>
+          <div style={{ maxHeight: 220, overflow: "hidden", borderRadius: 12 }}>
+            <LookSample look={ds.look} text={text} style={ps.style} handle={me?.handle ?? "tu"} live />
+          </div>
+        </div>
+      )}
       <div style={{ display: "flex", alignItems: "flex-end", gap: 8 }}>
         {attachFor && !replyTo && (
           <button type="button" onClick={() => setPicking(true)} aria-label="Adjuntar un fragmento" title="Adjuntar un fragmento"
@@ -401,43 +418,46 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
         </button>
       </div>
       {open && (
-        <div role="toolbar" aria-label="Estilo" style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-          <button type="button" aria-label={`Fuente: ${fontLabel}`} aria-expanded={pop?.kind === "font"} onClick={e => togglePop("font", e.currentTarget)}
-            style={{ ...tool(pop?.kind === "font"), fontFamily: postFontFamily(st.font), fontSize: 15, maxWidth: 120 }}>
-            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{fontLabel}</span>
+        <div role="toolbar" aria-label="Estilo" style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", color: ink }}>
+          {pro && !replyTo && <DesignPicker prefs={pro.prefs} text={text} style={ps.style} setStyle={ps.setStyle} onBusy={setLookBusy} handle={me?.handle ?? "tu"} />}
+          <button type="button" aria-label="Letra, colores, tamaño y animación" aria-expanded={!!aaOpen} onClick={e => { const el = e.currentTarget; setAaOpen(o => (o ? null : el)); }}
+            style={{ ...tool(!!aaOpen), minWidth: 40, fontFamily: postFontFamily(st.font), fontSize: 15, gap: 5 }}>
+            <span aria-hidden style={{ color: st.color, background: st.bg, borderRadius: 6, padding: "1px 5px", boxShadow: `0 0 0 1px ${hexAlpha(ink, 0.25)}` }}>Aa</span>
+            <span aria-hidden style={{ opacity: .55, fontFamily: UI_FONT, fontSize: 11 }}>{aaOpen ? "▴" : "▾"}</span>
           </button>
-          <button type="button" aria-label="Color del texto" aria-expanded={pop?.kind === "color"} onClick={e => togglePop("color", e.currentTarget)} style={tool(pop?.kind === "color")}>
-            <span aria-hidden style={{ fontWeight: 800, color: st.color, textShadow: `0 0 0 ${st.color}`, borderBottom: `3px solid ${st.color}`, lineHeight: 1 }}>A</span>
-          </button>
-          <button type="button" aria-label="Color del globo" aria-expanded={pop?.kind === "bg"} onClick={e => togglePop("bg", e.currentTarget)} style={tool(pop?.kind === "bg")}>
-            <span aria-hidden style={{ width: 18, height: 14, borderRadius: 7, borderTopLeftRadius: 2, background: st.bg, boxShadow: `0 0 0 1px ${hexAlpha(ink, 0.4)}` }} />
-          </button>
-          <div role="radiogroup" aria-label="Tamaño" style={{ display: "flex", gap: 2, padding: 2, borderRadius: 10, background: hexAlpha(ink, 0.07) }}>
-            {POST_SIZES.map(s => (
-              <button key={s} type="button" role="radio" aria-checked={st.size === s} aria-label={`${s} px`} onClick={() => set({ size: s })}
-                style={{ width: 28, height: 28, borderRadius: 8, border: "none", cursor: "pointer", color: ink, fontWeight: 700, fontSize: s - 2, lineHeight: 1,
-                  background: st.size === s ? hexAlpha(ink, 0.2) : "transparent" }}>A</button>
-            ))}
-          </div>
-          <button type="button" aria-label={`Animación${st.fx ? `: ${FX_LABEL[st.fx]}` : ""}`} aria-expanded={pop?.kind === "fx"} onClick={e => togglePop("fx", e.currentTarget)}
-            style={{ ...tool(pop?.kind === "fx" || !!st.fx), color: st.fx ? (lima ? "#4b6a00" : accent) : ink }}>
-            <SparkIcon />
-          </button>
-          {ps.recent.filter(r => !sameStyle(r, ps.style)).slice(0, 3).map((r, i) => {
-            const rs = resolvePostStyle(r);
-            return (
-              <button key={i} type="button" aria-label="Estilo reciente" title="Reciente" onClick={() => ps.setStyle(r)}
-                style={{ height: 32, padding: "0 10px", borderRadius: 14, borderTopLeftRadius: 4, cursor: "pointer", flex: "none",
-                  background: rs.bg, color: rs.color, fontFamily: postFontFamily(rs.font), fontSize: 13, border: `1px solid ${hexAlpha(ink, 0.2)}` }}>Aa</button>
-            );
-          })}
+          {ds?.modified && (
+            <span style={{ display: "flex", gap: 4, marginLeft: "auto" }}>
+              <button type="button" onClick={() => { setLookBusy(true); saveIntoPreset(pro!.prefs, ps.style).finally(() => setLookBusy(false)); }} style={{ ...tool(true), fontSize: 12, fontWeight: 700 }}>Guardar en {ds.name}</button>
+              <button type="button" onClick={() => { setLookBusy(true); saveAsNewPreset(pro!.prefs, ps.style).finally(() => setLookBusy(false)); }} style={{ ...tool(false), fontSize: 12 }}>Como nuevo</button>
+              <button type="button" onClick={() => { setLookBusy(true); undoToPreset(pro!.prefs, ps.setStyle).finally(() => setLookBusy(false)); }} style={{ ...tool(false), fontSize: 12 }}>Deshacer</button>
+            </span>
+          )}
         </div>
       )}
-      {open && pro && !replyTo && <PresetRow ink={ink} onBusy={setLookBusy} />}
-      {pop?.kind === "font" && <Pop anchor={pop.el} onClose={() => setPop(null)} width={280}><FontPicker value={st.font} sample={text.trim().slice(0, 22)} onPick={f => { set({ font: f }); setPop(null); input.current?.focus({ preventScroll: true }); }} /></Pop>}
-      {pop?.kind === "color" && <Pop anchor={pop.el} onClose={() => setPop(null)}><Swatches label="Color del texto" colors={POST_COLORS} value={st.color} onPick={c => set({ color: c })} /></Pop>}
-      {pop?.kind === "bg" && <Pop anchor={pop.el} onClose={() => setPop(null)}><Swatches label="Color del globo" colors={POST_BGS} value={st.bg} onPick={c => set({ bg: c })} /></Pop>}
-      {pop?.kind === "fx" && <Pop anchor={pop.el} onClose={() => setPop(null)} width={250}><FxGrid value={st.fx} color={st.color} onPick={f => { ps.setStyle(cleanPostStyle({ ...ps.style, fx: f })); setPop(null); }} /></Pop>}
+      {aaOpen && (
+        <Popover anchor={aaOpen} onClose={() => setAaOpen(null)} width={320}>
+          <div role="tablist" style={{ display: "flex", gap: 3, padding: 3, borderRadius: 10, background: "rgba(255,255,255,.06)", marginBottom: 10 }}>
+            {(["Letra", "Color", "Globo", "Tamaño", "Animación"] as const).map(t => (
+              <button key={t} role="tab" type="button" aria-selected={aaTab === t} onClick={() => setAaTab(t)}
+                style={{ flex: 1, height: 28, borderRadius: 8, border: "none", cursor: "pointer", font: `600 11.5px ${UI_FONT}`,
+                  background: aaTab === t ? "rgba(255,255,255,.14)" : "transparent", color: aaTab === t ? "#fff" : "#aaa" }}>{t}</button>
+            ))}
+          </div>
+          {aaTab === "Letra" ? <FontPicker value={st.font} sample={text.trim().slice(0, 22)} onPick={f => set({ font: f })} />
+            : aaTab === "Color" ? <Swatches label="Color del texto" colors={POST_COLORS} value={st.color} onPick={c => set({ color: c })} />
+            : aaTab === "Globo" ? <Swatches label="Color del globo" colors={POST_BGS} value={st.bg} onPick={c => set({ bg: c })} />
+            : aaTab === "Tamaño" ? (
+              <div role="radiogroup" aria-label="Tamaño" style={{ display: "flex", gap: 6 }}>
+                {POST_SIZES.map(sz => (
+                  <button key={sz} type="button" role="radio" aria-checked={st.size === sz} aria-label={`${sz} px`} onClick={() => set({ size: sz })}
+                    style={{ flex: 1, height: 44, borderRadius: 10, border: "none", cursor: "pointer", color: "#fff", fontWeight: 700, fontSize: sz,
+                      background: st.size === sz ? "rgba(255,255,255,.2)" : "rgba(255,255,255,.06)" }}>Aa</button>
+                ))}
+              </div>
+            ) : <FxGrid value={st.fx} color={st.color} onPick={f => ps.setStyle(cleanPostStyle({ ...ps.style, fx: f }))} />}
+          {ds?.modified && <p style={{ margin: "10px 2px 0", font: `500 12px ${UI_FONT}`, color: "#aaa" }}>Cambiaste {ds.name}: vale para este post. Guárdalo o deshazlo abajo.</p>}
+        </Popover>
+      )}
       {err && <p role="status" style={{ margin: "0 6px", fontSize: 12, color: accent }}>{err}</p>}
       {picking && attachFor && <AttachPicker viewer={attachFor} onClose={() => setPicking(false)} onPick={a => { setAttach(a); setPicking(false); input.current?.focus({ preventScroll: true }); }} />}
     </form>

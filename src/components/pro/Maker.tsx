@@ -5,6 +5,7 @@
  * the list stays short and the preview never scrolls away. Same on phone and computer.
  */
 import React, { useRef, useState } from "react";
+import Sym from "./Sym";
 
 const font = "var(--gf-font)";
 export const COLORS = ["#ffffff", "#000000", "#ff4fa3", "#ff2d7a", "#ffe3f1", "#b25bff", "#24006b", "#00e5ff", "#33ff66", "#ffff00", "#ff9f1a", "#ff3b3b", "#c0c0c0", "#0d0b10", "#e8d48a", "#1a1450"];
@@ -97,7 +98,7 @@ export function Symbols({ value, onPick, icons }: { value?: string; onPick: (s: 
       <button type="button" className="gf-chip" aria-pressed={!value} onClick={() => onPick(undefined)} style={{ height: 34, minWidth: 34 }}>—</button>
       {icons.map(i => (
         <button key={i} type="button" className="gf-chip" aria-pressed={value === i} aria-label={`Símbolo ${i}`} onClick={() => onPick(i)}
-          style={{ width: 34, height: 34, padding: 0, justifyContent: "center", fontSize: 16, fontFamily: "'Segoe UI Symbol','Noto Sans Symbols 2','DejaVu Sans',sans-serif" }}>{i}{"︎"}</button>
+          style={{ width: 34, height: 34, padding: 0, justifyContent: "center", fontSize: 16 }}><Sym s={i} /></button>
       ))}
     </div>
   );

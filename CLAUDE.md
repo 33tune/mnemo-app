@@ -1228,6 +1228,16 @@ planeado acá hasta confirmarlo.
 >   `feed_boost` de los últimos 3 días salen ARRIBA del Feed de cada persona hasta que los vio una vez (`feed_seen` /
 >   `feed_views`); `feedLoad.ts` los pone primero en la primera página.
 >
+> **Escritor con diseño, ventanas que se mueven e íconos propios (2026-11-30, propuesta 2 aprobada por el usuario; en `main`):**
+>   el escritor de posts (`Composer` en `WallParts.tsx`) tiene UNA fila: Imagen · **Diseño ▾** (solo Pro; `DesignPicker.tsx`) ·
+>   **Aa ▾** (letra, color, globo, tamaño y animación en pestañas, para todos) · Enviar. Diseño abre un menú con cada diseño
+>   mostrando el texto que estás escribiendo (Mis diseños · Plantillas · Sin diseño · Crear / Abrir Estudio, evento
+>   `OPEN_PRO_STUDIO`). Un preset guarda también el estilo del texto (`PostLook.style`) y `prefs.active` dice cuál está
+>   puesto: cambiar letra o globo deja el diseño "modificado" (vale para ese post) con Guardar en … / Como nuevo / Deshacer.
+>   Pro con diseño ve arriba "Así va a salir" (`LookSample`). `PresetRow.tsx` se borró. **Ventanas:** Feed, Explorar y Pro
+>   en la compu se arrastran desde el encabezado (`src/lib/useDragWindow.ts`, solo en memoria: al recargar vuelven a su
+>   lugar). **Símbolos** de blinkies y cajas dibujados con SVG propio (`Sym.tsx`): iPhone / Android los mostraban como emoji.
+>
 > **Moderador de imágenes (2026-11-29, pedido del usuario; en `main`):** OpenAI `omni-moderation-latest` (gratis; clave
 >   `OPENAI_API_KEY` en los secrets de las Edge Functions, la cargó el usuario). Las imágenes se suben al instante como
 >   siempre; `pg_cron` `moderate-images` (cada 30 s) → edge function `supabase/functions/moderate-images` (secreto

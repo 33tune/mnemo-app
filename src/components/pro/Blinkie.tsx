@@ -8,6 +8,7 @@
 import React, { useEffect } from "react";
 import { BLINKIE_SIZE, type Blinkie as B } from "@/lib/proCore";
 import { ensureGoogleFont, ensureFont } from "@/lib/gothicFonts";
+import Sym from "./Sym";
 
 export const BLINKIE_FONT_CSS: Record<B["font"], { css: string; g?: string; gothic?: string; em: number; cw: number }> = {
   // em = text size in design px for a 20px-high blinkie; cw = average glyph width / size (to shrink long text)
@@ -60,7 +61,7 @@ export default function Blinkie({ b, scale = 1, live = false, style }: { b: B; s
     : twoLines ? Math.max(4, Math.min(H * 0.36, (room * 1.9) / (len * f.cw)))
     : Math.max(4, Math.min(base, room / (len * f.cw)));
   const shadow = lum(b.ink) > 0.55 ? "rgba(0,0,0,.55)" : "rgba(255,255,255,.55)";
-  const icon = (s: string) => <span className="blk__i" style={{ fontSize: `${base * 1.15}em`, fontFamily: "'Segoe UI Symbol', 'Noto Sans Symbols 2', 'DejaVu Sans', sans-serif" }}>{s}{"︎"}</span>;
+  const icon = (s: string) => <span className="blk__i" style={{ fontSize: `${base * 1.15}em`, display: "inline-flex" }}><Sym s={s} /></span>;
   return (
     <span className="blkw" style={{ width: W * scale, maxWidth: "100%", ["--blk-u" as string]: `${scale}px`, ["--blk-w" as string]: W, ...style }}>
       <span className={`blk blk--${b.anim}`} data-pa={live ? "" : undefined} role="img" aria-label={b.text || "blinkie"}
@@ -70,7 +71,7 @@ export default function Blinkie({ b, scale = 1, live = false, style }: { b: B; s
         {b.anim === "scan" && <span className="blk__scan" aria-hidden />}
         {b.anim !== "marquee" && b.l && icon(b.l)}
         <span className="blk__t" style={{ fontSize: `${fs}em`, textShadow: `0.1em 0.1em 0 ${shadow}`, ...(twoLines ? { whiteSpace: "normal", textAlign: "center", lineHeight: 1.05 } : null) }}>
-          {b.anim === "marquee" && b.l ? `${b.l}︎ ` : ""}{b.text}{b.anim === "marquee" && b.r ? ` ${b.r}︎` : ""}
+          {b.anim === "marquee" && b.l ? <><Sym s={b.l} />{" "}</> : null}{b.text}{b.anim === "marquee" && b.r ? <>{" "}<Sym s={b.r} /></> : null}
         </span>
         {b.anim !== "marquee" && b.r && icon(b.r)}
       </span>

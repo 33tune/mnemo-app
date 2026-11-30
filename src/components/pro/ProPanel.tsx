@@ -5,11 +5,13 @@
  * the card, written by the editor).
  */
 import React, { useEffect, useRef, useState } from "react";
+import { useDragWindow } from "@/lib/useDragWindow";
 import { useMyPro, saveMyProPrefs, limitsOf, FOUNDER_BADGE, PRO_BADGE, serialLabel, MAX_BOXES, MAX_BLINKIES, MAX_DECO, MAX_PRESETS, newId, lookIsEmpty,
   type AvatarRing, type PostBox as Box, type ProPrefs, type PostLook, type PostDeco, type Blinkie as BlinkieT, type BoxDesign } from "@/lib/pro";
 import type { ProPlayer } from "@/types";
 import { PostBox, RingAvatar, ProName } from "./ProBits";
-import { useMe } from "@/hooks/useWall";
+import { useMe, usePostStyle } from "@/hooks/useWall";
+import { cleanPostStyle, type PostStyle } from "@/lib/wall";
 import { Avatar } from "@/components/wall/WallParts";
 import GfThemeButton, { CloseGlyph } from "@/components/gf/GfThemeButton";
 import { PETS } from "@/lib/pets";
@@ -66,6 +68,7 @@ export default function ProPanel(p: ProPanelProps) {
   useEffect(() => () => { if (timer.current) window.clearTimeout(timer.current); }, []);
 
   const dock = p.mode === "dock";
+  const drag = useDragWindow(dock);
   const shell: React.CSSProperties = dock
     ? { position: "fixed", top: p.top ?? 14, right: p.right ?? 14, bottom: p.bottom ?? 14, width: `min(${PRO_DOCK_W}px, calc(100vw - 28px))`, borderRadius: 26, zIndex: 2147481050 }
     : { position: "fixed", inset: 0, bottom: p.bottom ?? 0, zIndex: 2147481050 };
@@ -114,10 +117,10 @@ export default function ProPanel(p: ProPanelProps) {
   ];
 
   return (
-    <section id={PRO_PANEL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Estudio Pro" className="gf-win"
+    <section ref={drag.ref as React.RefObject<HTMLElement>} id={PRO_PANEL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Estudio Pro" className="gf-win"
       onMouseDown={e => e.stopPropagation()} onKeyDown={e => { if (e.key !== "Escape") e.stopPropagation(); }}
-      style={{ ...shell, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-      <div className={dock ? "gf-head" : "gf-head gf-head--phone"}>
+      style={{ ...shell, ...drag.style, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+      <div className={dock ? "gf-head" : "gf-head gf-head--phone"} {...drag.headProps}>
         <h2 className="gf-title">Estudio Pro</h2>
         <span style={{ font: `500 12px ${font}`, color: "var(--gf-ink3)" }} aria-live="polite">
           {saved === "saving" ? "Guardando…" : saved === "done" ? "Guardado" : saved === "error" ? "No se pudo guardar" : ""}
@@ -342,10 +345,11 @@ function ThemeTile({ label, on, onClick, children }: { label: string; on: boolea
 function Presets({ prefs, look, change }: { prefs: ProPrefs; look: PostLook; change: (n: ProPrefs) => void }) {
   const presets = prefs.presets ?? [];
   const [name, setName] = useState("");
-  const same = (a: PostLook, b: PostLook) => JSON.stringify(a) === JSON.stringify(b);
+  const ps = usePostStyle();
   const save = () => {
     const n = name.trim() || `Diseño ${presets.length + 1}`;
-    change({ ...prefs, presets: [{ id: newId(), name: n.slice(0, 24), look }, ...presets].slice(0, MAX_PRESETS) });
+    const id = newId();
+    change({ ...prefs, active: id, presets: [{ id, name: n.slice(0, 24), look: { ...look, style: cleanPostStyle(ps.style) } }, ...presets].slice(0, MAX_PRESETS) });
     setName("");
   };
   return (
@@ -357,23 +361,23 @@ function Presets({ prefs, look, change }: { prefs: ProPrefs; look: PostLook; cha
       </div>
       <Note>Al escribir un post eliges uno con un toque. Cada post guarda el suyo: cambiar un preset no toca lo que ya publicaste.</Note>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 8, marginTop: 12 }}>
-        {presets.map(ps => (
-          <div key={ps.id} style={{ borderRadius: 14, padding: 8, background: "var(--gf-well)", boxShadow: same(ps.look, look) ? "inset 0 0 0 2px #9ccc20" : undefined }}>
-            <button type="button" onClick={() => change({ ...prefs, plain: undefined, look: ps.look })} aria-label={`Usar ${ps.name}`}
+        {presets.map(pr => (
+          <div key={pr.id} style={{ borderRadius: 14, padding: 8, background: "var(--gf-well)", boxShadow: prefs.active === pr.id ? "inset 0 0 0 2px #9ccc20" : undefined }}>
+            <button type="button" onClick={() => { const { style: st, ...rest } = pr.look; if (st) ps.setStyle(cleanPostStyle(st as PostStyle)); change({ ...prefs, plain: undefined, active: pr.id, look: rest }); }} aria-label={`Usar ${pr.name}`}
               style={{ display: "block", width: "100%", border: "none", padding: 6, borderRadius: 10, cursor: "pointer", background: "#16141c", textAlign: "left", maxHeight: 120, overflow: "hidden" }}>
-              <LookFrame look={ps.look} handle="tu" live={false} compact>
-                <PostBox box={ps.look.box} base={{ display: "inline-block", padding: "5px 9px", borderRadius: 12, borderTopLeftRadius: 4, background: "#2a2733", color: "#fff", font: `500 12px ${font}` }}>Hola</PostBox>
-                {ps.look.deco && <DecoRow deco={{ ...ps.look.deco, size: 1 }} live={false} />}
+              <LookFrame look={pr.look} handle="tu" live={false} compact>
+                <PostBox box={pr.look.box} base={{ display: "inline-block", padding: "5px 9px", borderRadius: 12, borderTopLeftRadius: 4, background: "#2a2733", color: "#fff", font: `500 12px ${font}` }}>Hola</PostBox>
+                {pr.look.deco && <DecoRow deco={{ ...pr.look.deco, size: 1 }} live={false} />}
               </LookFrame>
             </button>
             <div style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 6 }}>
-              <input value={ps.name} maxLength={24} aria-label="Nombre" className="gf-field"
-                onChange={e => change({ ...prefs, presets: presets.map(x => (x.id === ps.id ? { ...x, name: e.target.value.replace(/[<>]/g, "") } : x)) })}
+              <input value={pr.name} maxLength={24} aria-label="Nombre" className="gf-field"
+                onChange={e => change({ ...prefs, presets: presets.map(x => (x.id === pr.id ? { ...x, name: e.target.value.replace(/[<>]/g, "") } : x)) })}
                 style={{ flex: 1, minWidth: 0, height: 30, borderRadius: 8, padding: "0 8px", font: `600 13px ${font}` }} />
-              <button type="button" className="gf-btn gf-btn--round" aria-label={`Actualizar ${ps.name} con el diseño actual`} title="Actualizar con el diseño actual"
-                onClick={() => change({ ...prefs, presets: presets.map(x => (x.id === ps.id ? { ...x, look } : x)) })} style={{ width: 30, height: 30 }}>↻</button>
-              <button type="button" className="gf-btn gf-btn--round" aria-label={`Borrar ${ps.name}`} title="Borrar"
-                onClick={() => change({ ...prefs, presets: presets.filter(x => x.id !== ps.id) })} style={{ width: 30, height: 30 }}><CloseGlyph /></button>
+              <button type="button" className="gf-btn gf-btn--round" aria-label={`Actualizar ${pr.name} con el diseño actual`} title="Actualizar con el diseño actual"
+                onClick={() => change({ ...prefs, presets: presets.map(x => (x.id === pr.id ? { ...x, look: { ...look, style: cleanPostStyle(ps.style) } } : x)) })} style={{ width: 30, height: 30 }}>↻</button>
+              <button type="button" className="gf-btn gf-btn--round" aria-label={`Borrar ${pr.name}`} title="Borrar"
+                onClick={() => change({ ...prefs, presets: presets.filter(x => x.id !== pr.id) })} style={{ width: 30, height: 30 }}><CloseGlyph /></button>
             </div>
           </div>
         ))}

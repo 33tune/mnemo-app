@@ -7,6 +7,7 @@
 import React, { useState } from "react";
 import { BLINKIE_ANIMS, BLINKIE_BGS, BLINKIE_BORDERS, BLINKIE_FONTS, BLINKIE_ICONS, BLINKIE_SIZE, newId, type Blinkie as B } from "@/lib/proCore";
 import Blinkie, { BLINKIE_TEMPLATES } from "./Blinkie";
+import Sym from "./Sym";
 import { MakerShell, Tile, Tiles, Colors, Dots, Dice, Symbols, COLORS } from "./Maker";
 
 const font = "var(--gf-font)";
@@ -91,7 +92,7 @@ export default function BlinkieMaker({ start, onSave, onCancel, onDelete }: {
             <Blinkie b={tileB({ anim: k, text: "hola", l: undefined, r: undefined })} scale={0.8} live />
           </Tile>)}</Tiles>
         ) },
-        { id: "sym", label: "Símbolos", summary: [b.l, b.r].filter(Boolean).map(x => x + "︎").join(" ") || "Ninguno", content: (
+        { id: "sym", label: "Símbolos", summary: b.l || b.r ? <>{b.l && <Sym s={b.l} />}{b.r && <Sym s={b.r} />}</> : "Ninguno", content: (
           <div style={{ display: "grid", gap: 10 }}>
             <div><div className="gf-foot" style={{ margin: "0 0 6px", color: "var(--gf-ink3)" }}>Izquierda</div><Symbols value={b.l} icons={BLINKIE_ICONS} onPick={v => set({ l: v })} /></div>
             <div><div className="gf-foot" style={{ margin: "0 0 6px", color: "var(--gf-ink3)" }}>Derecha</div><Symbols value={b.r} icons={BLINKIE_ICONS} onPick={v => set({ r: v })} /></div>

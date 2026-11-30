@@ -8,6 +8,7 @@ import type { BoxDesign, PostDeco, PostLook, ThemeId } from "@/lib/proCore";
 import { petById } from "@/lib/pets";
 import { PostBox } from "./ProBits";
 import Blinkie from "./Blinkie";
+import Sym from "./Sym";
 
 export const THEME_INFO: Record<ThemeId, { label: string; ink: string; corner?: string; bar?: boolean; font?: string }> = {
   gothic: { label: "Gótico", ink: "#e8dcf5", corner: "✠" },
@@ -111,7 +112,7 @@ export function BoxFrame({ box, handle, live, compact, pet, children }: { box: B
           {["_", "□", "×"].map(g => <span key={g} className="pth__btn" style={BAR[box.bar as "win98"].btn}>{g}</span>)}
         </div>
       )}
-      {box.corner && (box.bar === "none" ? ["tl", "tr", "bl", "br"] : ["bl", "br"]).map(c => <span key={c} className={`pth__c pth__c--${c}`} aria-hidden style={{ color: box.border.style === "none" ? box.ink : box.border.color }}>{box.corner}{"\uFE0E"}</span>)}
+      {box.corner && (box.bar === "none" ? ["tl", "tr", "bl", "br"] : ["bl", "br"]).map(c => <span key={c} className={`pth__c pth__c--${c}`} aria-hidden style={{ color: box.border.style === "none" ? box.ink : box.border.color }}><Sym s={box.corner} /></span>)}
       {fx.includes("breathe") && <span className="pbox__halo" aria-hidden />}
       {fx.includes("holo") && <span className="pbox__holo" aria-hidden />}
       {fx.includes("shine") && <span className="pbox__shine" aria-hidden />}
@@ -134,7 +135,7 @@ export function LookFrame({ look, handle, live, children, compact }: { look: Pos
             <b>{handle}.exe</b><span className="pth__btn">_</span><span className="pth__btn">□</span><span className="pth__btn">×</span>
           </div>
         )}
-        {t.corner && ["tl", "tr", "bl", "br"].map(c => <span key={c} className={`pth__c pth__c--${c}`} aria-hidden>{t.corner}</span>)}
+        {t.corner && ["tl", "tr", "bl", "br"].map(c => <span key={c} className={`pth__c pth__c--${c}`} aria-hidden><Sym s={t.corner!} /></span>)}
         {pet}
         <div className="pth__in">{children}</div>
       </div>
@@ -155,4 +156,21 @@ export function LookFrame({ look, handle, live, children, compact }: { look: Pos
 export function lookInk(look: PostLook): string | null {
   if (look.frame) return look.frame.ink;
   return look.theme ? THEME_INFO[look.theme].ink : null;
+}
+
+const THEME_SWATCH: Record<ThemeId, string> = {
+  gothic: "#0d0b10", scene: "linear-gradient(135deg,#ff2fa6,#00e5ff)", win98: "#c0c0c0", kawaii: "#fff0f8",
+  matrix: "#000", aero: "linear-gradient(#fdfefe,#bcdcff)", emo: "repeating-conic-gradient(#000 0 25%,#ff2d7a 0 50%) 0 0/8px 8px", angel: "linear-gradient(#fff,#eef1ff)",
+};
+/** A small square that stands for a look (buttons, chips). */
+export function lookSwatch(l: PostLook | undefined): { background: string; border?: string } {
+  if (!l) return { background: "transparent" };
+  if (l.frame) {
+    const b = l.frame.border;
+    return { background: boxBgCss(l.frame.bg), border: b.style === "none" ? undefined : `${b.style === "double" ? 3 : 2}px ${b.style === "dashed" || b.style === "dotted" || b.style === "double" ? b.style : "solid"} ${b.color}` };
+  }
+  if (l.theme) return { background: THEME_SWATCH[l.theme] };
+  const bg = l.card?.bg ?? l.box?.bg;
+  if (bg?.kind === "gradient" && bg.color) return { background: `linear-gradient(135deg, ${bg.color}, ${bg.to ?? bg.color})` };
+  return { background: bg?.color ?? l.style?.bg ?? "#2a2733" };
 }

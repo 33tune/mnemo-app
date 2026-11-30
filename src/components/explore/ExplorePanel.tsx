@@ -1,4 +1,5 @@
 "use client";
+import { useDragWindow } from "@/lib/useDragWindow";
 /**
  * Explorar (2026-11-26, pedido del usuario): one place for search, your
  * favorites and the community's cards (/api/explore: only cards made with
@@ -206,6 +207,7 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
 
   const favs = sc.list ? barShortcuts(sc.list) : [];
   const dock = mode === "dock";
+  const drag = useDragWindow(dock);
   const shell: React.CSSProperties = dock
     // Solid (no backdrop blur): the room behind animates, and the blur was
     // redone on every frame while scrolling the cards.
@@ -214,9 +216,9 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
   const pad = dock ? 16 : 12;
 
   return (
-    <section id={EXPLORE_PANEL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Explorar" className="gf-win"
-      style={{ ...shell, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-      <div className={dock ? "gf-head" : "gf-head gf-head--phone"}>
+    <section ref={drag.ref as React.RefObject<HTMLElement>} id={EXPLORE_PANEL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Explorar" className="gf-win"
+      style={{ ...shell, ...drag.style, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+      <div className={dock ? "gf-head" : "gf-head gf-head--phone"} {...drag.headProps}>
         <h2 className="gf-title">Explorar</h2>
         <GfThemeButton />
         {onClose && <button type="button" className="gf-btn gf-btn--round" onClick={onClose} aria-label="Cerrar Explorar" title="Cerrar"><CloseGlyph /></button>}

@@ -6,6 +6,7 @@
 import React, { useState } from "react";
 import { BOX_BARS, BOX_BGS, BOX_BORDERS, BOX_FX, BLINKIE_ICONS, newId, type BoxDesign } from "@/lib/proCore";
 import { BoxFrame, BOX_TEMPLATES } from "./Look";
+import Sym from "./Sym";
 import { MakerShell, Tile, Tiles, Colors, Dots, Symbols } from "./Maker";
 
 const font = "var(--gf-font)";
@@ -76,7 +77,7 @@ export default function BoxMaker({ start, handle, onSave, onCancel, onDelete }: 
             </>}
           </>
         ) },
-        { id: "corner", label: "Esquinas", summary: <>{b.radius}px {b.corner ? b.corner + "︎" : ""}</>, content: (
+        { id: "corner", label: "Esquinas", summary: <>{b.radius}px {b.corner ? <Sym s={b.corner} /> : null}</>, content: (
           <>
             <Slider label="Redondez" min={0} max={28} value={b.radius} onChange={v => set({ radius: v })} />
             <div className="gf-foot" style={{ margin: "12px 0 6px", color: "var(--gf-ink3)" }}>Símbolo en las esquinas</div>

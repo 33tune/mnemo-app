@@ -56,6 +56,8 @@ export interface PostLook {
   frame?: BoxDesign;
   pet?: { kind: string; mode?: "roam" | "sit" | "sleep" };
   deco?: PostDeco;
+  /** The text style that goes with this design (letter, colors, size, animation) — part of a preset. */
+  style?: { font?: string; color?: string; bg?: string; size?: number; fx?: string };
 }
 export interface LookPreset { id: string; name: string; look: PostLook }
 
@@ -65,6 +67,8 @@ export interface ProPrefs {
   look?: PostLook;
   /** Post without design (keeps `look` for later). */
   plain?: boolean;
+  /** The preset the active look came from (for "modificado"). */
+  active?: string;
   presets?: LookPreset[];
   /** My blinkie library. */
   blinkies?: Blinkie[];
@@ -196,6 +200,16 @@ export function cleanLook(raw: unknown): PostLook {
   if (pet && typeof pet.kind === "string" && /^[a-z]{2,16}$/.test(pet.kind) && pet.on !== false) {
     out.pet = { kind: pet.kind, mode: oneOf(pet.mode, ["roam", "sit", "sleep"] as const) ?? "roam" };
   }
+  const st = obj(l.style);
+  if (st) {
+    const style: NonNullable<PostLook["style"]> = {};
+    if (typeof st.font === "string" && /^[A-Za-z0-9 ]{1,40}$/.test(st.font)) style.font = st.font;
+    if (hex(st.color)) style.color = hex(st.color);
+    if (hex(st.bg)) style.bg = hex(st.bg);
+    if (st.size === 12 || st.size === 15 || st.size === 18) style.size = st.size;
+    if (typeof st.fx === "string" && /^[a-z]{2,12}$/.test(st.fx)) style.fx = st.fx;
+    if (Object.keys(style).length) out.style = style;
+  }
   const deco = obj(l.deco);
   if (deco) {
     const items = blinkieList(deco.items, MAX_DECO);
@@ -213,6 +227,7 @@ export function cleanPrefs(raw: unknown): ProPrefs {
   const look = cleanLook(p.look ?? { box: p.box, card: p.card, pet: p.pet });
   if (!lookIsEmpty(look)) out.look = look;
   if (p.plain === true) out.plain = true;
+  if (sid(p.active)) out.active = sid(p.active);
   if (Array.isArray(p.presets)) {
     const ps = p.presets.map(x => {
       const o = obj(x);
