@@ -55,9 +55,8 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
     secreto `PADDLE_WEBHOOK_SECRET`) → `paddle_apply()` (migración `20261130130000_paddle.sql`): idempotente, ignora
     eventos viejos, calcula el Pro con todas las suscripciones de la persona (Fundador gana), gracia 3 días
     (7 si `past_due`), asigna el número de Fundador.
-  - Precios sandbox: Pro `pri_01m8qacqh7ad88kez4tqd6mev2`, Fundador `pri_01m8qadg0acdebkmsz9y6c8vtj` (por defecto en
-    el código; para producción: `NEXT_PUBLIC_PADDLE_PRICE_PRO/FOUNDER` en Vercel y `PADDLE_PRICE_PRO/FOUNDER` en los
-    secretos de Edge).
+  - Precios (en `src/lib/paddle.ts` y en el webhook): sandbox Pro `pri_01m8qacqh7ad88kez4tqd6mev2`, Fundador
+    `pri_01m8qadg0acdebkmsz9y6c8vtj`; live Pro `pri_01m8qdxk63x8drtzdf7c0v3d76`, Fundador `pri_01m8qdycymacxacn1q1hswfds4`.
   - Vercel: `NEXT_PUBLIC_PADDLE_CLIENT_TOKEN` (sin él, los botones dicen "Muy pronto"), `NEXT_PUBLIC_PADDLE_ENV`
     (`sandbox` / `production`), `NEXT_PUBLIC_LEGAL_NAME` (nombre legal del vendedor en las páginas legales).
   - Páginas legales que pide Paddle: `/terminos`, `/privacidad`, `/reembolsos` (`LegalPage.tsx`, español e inglés con selector ES/EN, garantía de 14 días;

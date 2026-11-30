@@ -5,17 +5,21 @@
  * Vercel env:
  *  - NEXT_PUBLIC_PADDLE_CLIENT_TOKEN  test_… (sandbox) or live_… — without it the buy buttons say "muy pronto".
  *  - NEXT_PUBLIC_PADDLE_ENV           "sandbox" (default) or "production".
- *  - NEXT_PUBLIC_PADDLE_PRICE_PRO / NEXT_PUBLIC_PADDLE_PRICE_FOUNDER  only for live (defaults = sandbox prices).
- * The webhook maps prices with the same ids (PADDLE_PRICE_PRO / PADDLE_PRICE_FOUNDER in the Edge secrets).
+ * The price ids of both environments are below (and in the webhook, which knows both).
  */
 import type { ProTier } from "./proCore";
 
 export const PADDLE_TOKEN = process.env.NEXT_PUBLIC_PADDLE_CLIENT_TOKEN ?? "";
 export const PADDLE_ENV: "sandbox" | "production" = process.env.NEXT_PUBLIC_PADDLE_ENV === "production" ? "production" : "sandbox";
 
+// Price ids per environment (public). NEXT_PUBLIC_PADDLE_PRICE_PRO / _FOUNDER override them if ever needed.
+const PRICES: Record<"sandbox" | "production", Record<ProTier, string>> = {
+  sandbox: { pro: "pri_01m8qacqh7ad88kez4tqd6mev2", founder: "pri_01m8qadg0acdebkmsz9y6c8vtj" },
+  production: { pro: "pri_01m8qdxk63x8drtzdf7c0v3d76", founder: "pri_01m8qdycymacxacn1q1hswfds4" },
+};
 export const PRICE_IDS: Record<ProTier, string> = {
-  pro: process.env.NEXT_PUBLIC_PADDLE_PRICE_PRO || "pri_01m8qacqh7ad88kez4tqd6mev2",
-  founder: process.env.NEXT_PUBLIC_PADDLE_PRICE_FOUNDER || "pri_01m8qadg0acdebkmsz9y6c8vtj",
+  pro: process.env.NEXT_PUBLIC_PADDLE_PRICE_PRO || PRICES[PADDLE_ENV].pro,
+  founder: process.env.NEXT_PUBLIC_PADDLE_PRICE_FOUNDER || PRICES[PADDLE_ENV].founder,
 };
 
 /** Shown prices in USD (Paddle adds tax on top: the products are "Excludes tax"). Keep in sync with Paddle. */

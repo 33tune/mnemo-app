@@ -5,10 +5,12 @@
 // the person's Pro from all their subscriptions, never touches a Pro set by hand).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
-// Price → tier. Defaults = the SANDBOX prices; for live set PADDLE_PRICE_PRO / PADDLE_PRICE_FOUNDER (Edge secrets).
-const PRICE_PRO = Deno.env.get("PADDLE_PRICE_PRO") ?? "pri_01m8qacqh7ad88kez4tqd6mev2";
-const PRICE_FOUNDER = Deno.env.get("PADDLE_PRICE_FOUNDER") ?? "pri_01m8qadg0acdebkmsz9y6c8vtj";
-const tierOf = (price: string | null) => (price === PRICE_FOUNDER ? "founder" : price === PRICE_PRO ? "pro" : null);
+// Price → tier: sandbox and live ids (each environment has its own destination secret, so only one sends here).
+const TIERS: Record<string, "pro" | "founder"> = {
+  "pri_01m8qacqh7ad88kez4tqd6mev2": "pro", "pri_01m8qadg0acdebkmsz9y6c8vtj": "founder",   // sandbox
+  "pri_01m8qdxk63x8drtzdf7c0v3d76": "pro", "pri_01m8qdycymacxacn1q1hswfds4": "founder",   // live
+};
+const tierOf = (price: string | null) => (price ? TIERS[price] ?? null : null);
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_AGE_S = 24 * 3600; // a replay can't do harm (events are stored once), this only drops ancient signatures
