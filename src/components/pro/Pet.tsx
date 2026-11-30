@@ -122,3 +122,25 @@ export function PetPerch({ kind }: { kind: string }) {
       backgroundImage: `url(${pet.sheet})`, backgroundRepeat: "no-repeat", backgroundSize: `${pet.cols * s}px auto`, backgroundPosition: `0 ${-a.row * s}px`, zIndex: 3 }} />
   );
 }
+
+/** A tiny pet walking back and forth along the top of a Pro post (Feed / walls). Pure CSS, only while on screen. */
+export function PetWalk({ kind, on }: { kind: string; on: boolean }) {
+  const pet = petById(kind);
+  if (!pet) return null;
+  const s = 22, a = pet.anims.walk, sit = pet.anims.sit;
+  const sheet: React.CSSProperties = { width: s, height: s, imageRendering: "pixelated", backgroundImage: `url(${pet.sheet})`,
+    backgroundRepeat: "no-repeat", backgroundSize: `${pet.cols * s}px auto` };
+  return (
+    <span aria-hidden style={{ position: "absolute", left: 12, right: 12, top: -s + 3, height: s, pointerEvents: "none", zIndex: 3 }}>
+      {on ? (
+        <span style={{ position: "absolute", left: 0, top: 0, width: `calc(100% - ${s}px)`, height: s, animation: "petw-move 16s ease-in-out infinite" }}>
+          <span style={{ display: "block", ...sheet, backgroundPosition: `0 ${-a.row * s}px`,
+            animation: `petw-frames .7s steps(${a.frames}) infinite, petw-face 16s steps(1) infinite`, ["--petw-x" as string]: `${-a.frames * s}px` }} />
+        </span>
+      ) : <span style={{ position: "absolute", right: 0, top: 0, ...sheet, backgroundPosition: `0 ${-sit.row * s}px` }} />}
+      <style>{`@keyframes petw-move{0%,6%{transform:translateX(0)}44%,56%{transform:translateX(100%)}94%,100%{transform:translateX(0)}}
+@keyframes petw-frames{to{background-position-x:var(--petw-x)}}
+@keyframes petw-face{0%{transform:scaleX(-1)}50%{transform:scaleX(1)}}`}</style>
+    </span>
+  );
+}

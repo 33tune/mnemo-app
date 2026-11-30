@@ -12,6 +12,7 @@ import { useMe } from "@/hooks/useWall";
 import { Avatar } from "@/components/wall/WallParts";
 import GfThemeButton, { CloseGlyph } from "@/components/gf/GfThemeButton";
 import { PETS } from "@/lib/pets";
+import { PetWalk } from "./Pet";
 
 export const PRO_PANEL_ID = "mnemo-pro-panel";
 export const PRO_DOCK_W = 420;
@@ -67,6 +68,25 @@ export default function ProPanel(p: ProPanelProps) {
   const ring = prefs.ring;
   const setRing = (r: Partial<AvatarRing> | null) => change({ ...prefs, ring: r === null ? undefined : { style: "gradient", ...ring, ...r } as AvatarRing });
 
+  const preview = pro ? (
+            <div style={{ padding: "22px 10px 16px", borderRadius: 14, background: "var(--gf-well)" }}>
+            <div style={{ position: "relative" }}>
+            {prefs.pet?.on && prefs.pet.kind && <PetWalk kind={prefs.pet.kind} on />}
+            <PostBox box={prefs.card} defaultShape="round" base={{ display: "block", ...(prefs.card ? { padding: "10px 12px" } : null) }} inner={{ display: "flex", gap: 9, alignItems: "flex-start" }}>
+              <RingAvatar ring={founder ? ring : undefined} size={34}>{me ? <Avatar a={me} size={34} /> : <span style={{ width: 34, height: 34, display: "block", background: "#ccc" }} />}</RingAvatar>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ font: `650 12.5px ${font}`, color: "var(--gf-ink)", marginBottom: 4 }}>
+                  {founder && prefs.nameFx && me ? <ProName text={`@${me.handle}`} look={me.nameStyle} fallback={{}} /> : `@${me?.handle ?? "tu"}`}
+                </div>
+                <PostBox box={box} base={{ display: "inline-block", padding: "9px 13px", borderRadius: 16, background: "#16141c", color: "#fff", font: `500 15px ${font}`, lineHeight: 1.35 }}>
+                  Así se ve tu post en el Feed y en los muros
+                </PostBox>
+              </div>
+            </PostBox>
+            </div>
+            </div>
+  ) : null;
+
   return (
     <section id={PRO_PANEL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Pro" className="gf-win"
       onMouseDown={e => e.stopPropagation()} onKeyDown={e => { if (e.key !== "Escape") e.stopPropagation(); }}
@@ -96,47 +116,17 @@ export default function ProPanel(p: ProPanelProps) {
           </div>
 
           {/* 2 · The post box */}
-          <Section title="Tu caja del post">
-            <div style={{ padding: "16px 10px", borderRadius: 14, background: "var(--gf-well)", display: "flex", gap: 9, alignItems: "flex-start" }}>
-              <RingAvatar ring={founder ? ring : undefined} size={34}>{me ? <Avatar a={me} size={34} /> : <span style={{ width: 34, height: 34, display: "block", background: "#ccc" }} />}</RingAvatar>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ font: `650 12.5px ${font}`, color: "var(--gf-ink)", marginBottom: 4 }}>
-                  {founder && prefs.nameFx && me ? <ProName text={`@${me.handle}`} look={me.nameStyle} fallback={{}} /> : `@${me?.handle ?? "tu"}`}
-                </div>
-                <PostBox box={box} base={{ display: "inline-block", padding: "9px 13px", borderRadius: 16, background: "#16141c", color: "#fff", font: `500 15px ${font}`, lineHeight: 1.35 }}>
-                  Así se ve tu post en el Feed y en los muros
-                </PostBox>
-              </div>
-            </div>
-            <Label>Fondo</Label>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 7 }}>
-              {BG_SWATCHES.map(c => <Swatch key={c} bg={c} on={box.bg?.kind === "color" && box.bg.color === c} onClick={() => setBox({ bg: { kind: "color", color: c } })} />)}
-              {GRADIENTS.map(([a, b]) => <Swatch key={a + b} bg={`linear-gradient(135deg, ${a}, ${b})`} on={box.bg?.kind === "gradient" && box.bg.color === a && box.bg.to === b} onClick={() => setBox({ bg: { kind: "gradient", color: a, to: b, angle: 135 } })} />)}
-              <button type="button" className="gf-chip" aria-pressed={box.bg?.kind === "glass"} onClick={() => setBox({ bg: { kind: "glass", color: "#ffffff" } })}>Vidrio</button>
-              <button type="button" className="gf-chip" aria-pressed={!box.bg} onClick={() => setBox({ bg: undefined })}>Como mi globo</button>
-            </div>
-            <Label>Marco</Label>
-            <Chips items={FRAMES} value={box.frame ?? "none"} onPick={id => setBox({ frame: id })} />
-            {box.frame && box.frame !== "none" && (
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 7, marginTop: 8 }}>
-                {FRAME_COLORS.map(c => <Swatch key={c} bg={c} on={(box.frameColor ?? "#ff5fd2") === c} onClick={() => setBox({ frameColor: c })} />)}
-                {box.frame === "spin" && FRAME_COLORS.map(c => <Swatch key={"2" + c} small bg={c} on={(box.frameColor2 ?? "#8a7bff") === c} onClick={() => setBox({ frameColor2: c })} />)}
-              </div>
-            )}
-            <Label>Esquinas</Label>
-            <Chips items={[{ id: "bubble", label: "Globo" }, { id: "round", label: "Redondas" }, { id: "square", label: "Rectas" }]} value={box.shape ?? "bubble"} onPick={id => setBox({ shape: id as Box["shape"] })} />
-            {(box.shape ?? "bubble") !== "square" && (
-              <input type="range" min={4} max={28} value={box.radius ?? 16} onChange={e => setBox({ radius: +e.target.value })} aria-label="Redondez" style={{ width: "100%", marginTop: 8, accentColor: "#9ccc20" }} />
-            )}
-            <Label>Efectos (sutiles)</Label>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-              {FX.map(f => {
-                const on = !!box.fx?.includes(f.id);
-                return <button key={f.id} type="button" className="gf-chip" aria-pressed={on} onClick={() => setBox({ fx: on ? box.fx?.filter(x => x !== f.id) : [...(box.fx ?? []), f.id] })}>{f.label}</button>;
-              })}
-              <button type="button" className="gf-chip" aria-pressed={!!box.shadow} onClick={() => setBox({ shadow: !box.shadow })}>Sombra</button>
-            </div>
+          <Section title="Tu globo">
+            {preview}
+            <BoxFields b={box} set={setBox} />
             <button type="button" className="gf-btn gf-btn--pill" style={{ marginTop: 12 }} onClick={() => change({ ...prefs, box: undefined })}>Volver a mi globo normal</button>
+          </Section>
+
+          {/* 2b · The whole post's box */}
+          <Section title="Tu caja (todo el post)">
+            {preview}
+            <BoxFields b={prefs.card ?? {}} set={c => change({ ...prefs, card: { shape: "round", ...prefs.card, ...c } })} glassLabel="Sin fondo" />
+            <button type="button" className="gf-btn gf-btn--pill" style={{ marginTop: 12 }} onClick={() => change({ ...prefs, card: undefined })}>Sin caja</button>
           </Section>
 
           {/* 3 · Founder: name + ring */}
@@ -288,4 +278,37 @@ export function ProButton({ open, onToggle }: { open: boolean; onToggle: () => v
       <img src={PRO_BADGE} alt="" width={36} height={36} />Pro
     </button>
   );
+}
+
+function BoxFields({ b, set, glassLabel }: { b: Box; set: (b: Partial<Box>) => void; glassLabel?: string }) {
+  return <>
+            <Label>Fondo</Label>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 7 }}>
+              {BG_SWATCHES.map(c => <Swatch key={c} bg={c} on={b.bg?.kind === "color" && b.bg.color === c} onClick={() => set({ bg: { kind: "color", color: c } })} />)}
+              {GRADIENTS.map(([a, z]) => <Swatch key={a + z} bg={`linear-gradient(135deg, ${a}, ${z})`} on={b.bg?.kind === "gradient" && b.bg.color === a && b.bg.to === z} onClick={() => set({ bg: { kind: "gradient", color: a, to: z, angle: 135 } })} />)}
+              <button type="button" className="gf-chip" aria-pressed={b.bg?.kind === "glass"} onClick={() => set({ bg: { kind: "glass", color: "#ffffff" } })}>Vidrio</button>
+              <button type="button" className="gf-chip" aria-pressed={!b.bg} onClick={() => set({ bg: undefined })}>{glassLabel ?? "Como mi globo"}</button>
+            </div>
+            <Label>Marco</Label>
+            <Chips items={FRAMES} value={b.frame ?? "none"} onPick={id => set({ frame: id })} />
+            {b.frame && b.frame !== "none" && (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 7, marginTop: 8 }}>
+                {FRAME_COLORS.map(c => <Swatch key={c} bg={c} on={(b.frameColor ?? "#ff5fd2") === c} onClick={() => set({ frameColor: c })} />)}
+                {b.frame === "spin" && FRAME_COLORS.map(c => <Swatch key={"2" + c} small bg={c} on={(b.frameColor2 ?? "#8a7bff") === c} onClick={() => set({ frameColor2: c })} />)}
+              </div>
+            )}
+            <Label>Esquinas</Label>
+            <Chips items={[{ id: "bubble", label: "Globo" }, { id: "round", label: "Redondas" }, { id: "square", label: "Rectas" }]} value={b.shape ?? "bubble"} onPick={id => set({ shape: id as Box["shape"] })} />
+            {(b.shape ?? "bubble") !== "square" && (
+              <input type="range" min={4} max={28} value={b.radius ?? 16} onChange={e => set({ radius: +e.target.value })} aria-label="Redondez" style={{ width: "100%", marginTop: 8, accentColor: "#9ccc20" }} />
+            )}
+            <Label>Efectos (sutiles)</Label>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+              {FX.map(f => {
+                const on = !!b.fx?.includes(f.id);
+                return <button key={f.id} type="button" className="gf-chip" aria-pressed={on} onClick={() => set({ fx: on ? b.fx?.filter(x => x !== f.id) : [...(b.fx ?? []), f.id] })}>{f.label}</button>;
+              })}
+              <button type="button" className="gf-chip" aria-pressed={!!b.shadow} onClick={() => set({ shadow: !b.shadow })}>Sombra</button>
+            </div>
+  </>;
 }

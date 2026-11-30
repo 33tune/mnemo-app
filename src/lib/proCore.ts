@@ -4,6 +4,8 @@ export type ProTier = "pro" | "founder";
 /** What a Pro member chose (prefs, saved with set_pro_prefs). All optional. */
 export interface ProPrefs {
   box?: PostBox;
+  /** The whole post (photo + name + bubble): its own box. */
+  card?: PostBox;
   ring?: AvatarRing;
   /** Founder: the name in posts uses the card's name font / gradient. */
   nameFx?: boolean;
@@ -58,19 +60,10 @@ const oneOf = <T extends string>(v: unknown, list: readonly T[]) => (list.includ
 export function cleanPrefs(raw: unknown): ProPrefs {
   const p = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const out: ProPrefs = {};
-  const b = p.box as Record<string, unknown> | undefined;
-  if (b && typeof b === "object") {
-    const bg = b.bg as Record<string, unknown> | undefined;
-    out.box = {
-      bg: bg ? { kind: oneOf(bg.kind, ["color", "gradient", "glass"] as const) ?? "color", color: hex(bg.color), to: hex(bg.to), angle: num(bg.angle, 0, 360) } : undefined,
-      frame: oneOf(b.frame, ["none", "thin", "neon", "glow", "spin", "dashed"] as const),
-      frameColor: hex(b.frameColor), frameColor2: hex(b.frameColor2),
-      radius: num(b.radius, 0, 28),
-      shape: oneOf(b.shape, ["bubble", "round", "square"] as const),
-      shadow: b.shadow === true,
-      fx: Array.isArray(b.fx) ? (b.fx.filter(x => ["breathe", "holo", "shine"].includes(x as string)) as PostBox["fx"]) : undefined,
-    };
-  }
+  out.box = cleanBox(p.box);
+  out.card = cleanBox(p.card);
+  if (!out.box) delete out.box;
+  if (!out.card) delete out.card;
   const r = p.ring as Record<string, unknown> | undefined;
   if (r && typeof r === "object") {
     const style = oneOf(r.style, ["gradient", "glow", "neon", "gold"] as const);
@@ -88,3 +81,18 @@ export function cleanPrefs(raw: unknown): ProPrefs {
   return out;
 }
 
+
+function cleanBox(raw: unknown): PostBox | undefined {
+  const b = raw as Record<string, unknown> | undefined;
+  if (!b || typeof b !== "object") return undefined;
+  const bg = b.bg as Record<string, unknown> | undefined;
+  return {
+    bg: bg ? { kind: oneOf(bg.kind, ["color", "gradient", "glass"] as const) ?? "color", color: hex(bg.color), to: hex(bg.to), angle: num(bg.angle, 0, 360) } : undefined,
+    frame: oneOf(b.frame, ["none", "thin", "neon", "glow", "spin", "dashed"] as const),
+    frameColor: hex(b.frameColor), frameColor2: hex(b.frameColor2),
+    radius: num(b.radius, 0, 28),
+    shape: oneOf(b.shape, ["bubble", "round", "square"] as const),
+    shadow: b.shadow === true,
+    fx: Array.isArray(b.fx) ? (b.fx.filter(x => ["breathe", "holo", "shine"].includes(x as string)) as PostBox["fx"]) : undefined,
+  };
+}

@@ -70,8 +70,11 @@ const RADIUS: Record<NonNullable<PostBox["shape"]>, (r: number) => string> = {
 };
 
 /** The bubble of a post: the free look (style) plus, for Pro, the box they designed. */
-export function PostBox({ box, base, children, onPointerUp }: {
+export function PostBox({ box, base, children, onPointerUp, defaultShape = "bubble", inner }: {
   box: PostBox | undefined;
+  defaultShape?: NonNullable<PostBox["shape"]>;
+  /** Style of the content wrapper (e.g. flex for the whole-post box). */
+  inner?: React.CSSProperties;
   /** The normal bubble look (padding, colors, font…). */
   base: React.CSSProperties;
   children: React.ReactNode;
@@ -99,7 +102,7 @@ export function PostBox({ box, base, children, onPointerUp }: {
     ...base,
     color: textColor,
     background: frame === "spin" ? undefined : bg,
-    borderRadius: RADIUS[box.shape ?? "bubble"](r), borderTopLeftRadius: undefined,
+    borderRadius: RADIUS[box.shape ?? defaultShape](r), borderTopLeftRadius: undefined,
     // The box decides its own edge: no "melts into the wall" outline.
     boxShadow: undefined,
     ...(box.bg?.kind === "glass" ? { boxShadow: "inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 1px rgba(255,255,255,.18)" } : null),
@@ -110,7 +113,7 @@ export function PostBox({ box, base, children, onPointerUp }: {
       {fx.includes("breathe") && <span className="pbox__halo" aria-hidden />}
       {fx.includes("holo") && <span className="pbox__holo" aria-hidden />}
       {fx.includes("shine") && <span className="pbox__shine" aria-hidden />}
-      <span className="pbox__t">{children}</span>
+      <span className="pbox__t" style={inner}>{children}</span>
     </div>
   );
 }

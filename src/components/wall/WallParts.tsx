@@ -6,8 +6,8 @@
  * font picker with search, text color, bubble color, size, animation, recent
  * looks — previews, not words) and the wall body (list + composer).
  */
-import { ProBadge, PostBox, RingAvatar, ProName } from "@/components/pro/ProBits";
-import { PetPerch } from "@/components/pro/Pet";
+import { ProBadge, PostBox, RingAvatar, ProName, useBoxAnim } from "@/components/pro/ProBits";
+import { PetWalk } from "@/components/pro/Pet";
 import { ensureFont, isGothic, GOTHIC_FONTS } from "@/lib/gothicFonts";
 import { useMyPro, limitsOf } from "@/lib/pro";
 import { isOfficial } from "@/lib/official";
@@ -18,7 +18,7 @@ import { hexAlpha, timeAgo } from "@/lib/comments";
 import { formatViewCount } from "@/lib/profileCardLayout";
 import { CANVAS_FONTS } from "@/lib/fontList";
 import {
-  POST_COLORS, POST_BGS, POST_SIZES, POST_FX, postFontFamily, postLength, resolvePostStyle, sameStyle, cleanPostStyle, bubbleNeedsEdge,
+  POST_COLORS, POST_BGS, POST_SIZES, POST_FX, postFontFamily, postLength, resolvePostStyle, sameStyle, cleanPostStyle, bubbleNeedsEdge, readableOn,
   type PostAuthor, type PostStyle, type WallPost, type PostFx, type PostAttach,
 } from "@/lib/wall";
 import { usePostStyle, postKey, type WallState } from "@/hooks/useWall";
@@ -94,7 +94,14 @@ export interface PostViewProps {
 }
 
 export function PostView(p: PostViewProps) {
-  const { post, ink } = p;
+  const { post } = p;
+  // Pro: the whole post can have its own box — the text on it stays readable.
+  const card = post.author.pro?.prefs.card;
+  const cardUnder = card?.bg?.kind === "color" || card?.bg?.kind === "gradient" ? card.bg.color : undefined;
+  const ink = cardUnder && /^#[0-9a-fA-F]{6}$/.test(p.ink) ? readableOn(p.ink, cardUnder) : p.ink;
+  const cardRef = useRef<HTMLDivElement>(null);
+  const petKind = post.author.pro?.prefs.pet?.on ? post.author.pro.prefs.pet.kind : undefined;
+  const petOn = useBoxAnim(cardRef, !!petKind);
   const st = resolvePostStyle(post.style, post.author);
   const dim = hexAlpha(ink, 0.62);
   const [menu, setMenu] = useState(false);
@@ -128,7 +135,10 @@ export function PostView(p: PostViewProps) {
         <RepostGlyph /> <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>@{p.repostedBy} reposteó{post.wallHandle && post.wallHandle !== post.author.handle ? ` · muro de @${post.wallHandle}` : ""}</span>
       </div>
     )}
-    <article aria-label={`${who}: ${post.body}`} style={{ display: "flex", gap: 9, padding: p.compact ? "6px 0" : "10px 2px" }}>
+    <div ref={cardRef} style={{ position: "relative", marginTop: petKind ? 18 : undefined }}>
+    {petKind && <PetWalk kind={petKind} on={petOn} />}
+    <PostBox box={card} defaultShape="round" base={{ display: "block", ...(card ? { padding: p.compact ? "8px 10px" : "10px 12px", margin: "4px 0" } : null) }} inner={{ display: "block" }}>
+    <article aria-label={`${who}: ${post.body}`} style={{ display: "flex", gap: 9, padding: card ? 0 : p.compact ? "6px 0" : "10px 2px" }}>
       <a href={href} target={p.newTab ? "_blank" : undefined} rel="noreferrer" aria-label={who} tabIndex={-1} style={{ textDecoration: "none" }}>
         <RingAvatar ring={founder ? pro?.prefs.ring : undefined} size={avatar}><Avatar a={post.author} size={avatar} ink={ink} /></RingAvatar>
       </a>
@@ -146,8 +156,7 @@ export function PostView(p: PostViewProps) {
           <span style={{ color: dim, flex: "none" }}>{timeAgo(post.createdAt)}</span>
           {post.pinned && <span aria-label="Fijado" title="Fijado" style={{ color: on, display: "flex" }}><PinIcon size={13} /></span>}
         </div>
-        {post.body.trim() ? <span style={{ position: "relative", display: "inline-block", maxWidth: "100%", marginTop: pro?.prefs.pet?.on ? 18 : undefined }}>
-        {pro?.prefs.pet?.on && pro.prefs.pet.kind && <PetPerch kind={pro.prefs.pet.kind} />}
+        {post.body.trim() ? <span style={{ position: "relative", display: "inline-block", maxWidth: "100%" }}>
         <PostBox box={pro?.prefs.box}
           // Double tap = like (phones).
           onPointerUp={e => {
@@ -202,6 +211,8 @@ export function PostView(p: PostViewProps) {
         </div>
       </div>
     </article>
+    </PostBox>
+    </div>
     </div>
   );
 }
