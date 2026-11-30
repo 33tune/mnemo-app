@@ -13,7 +13,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { groupFeed, mergeByDate, spreadSuggested, discoveryEvery, viewKeys, collapseFeed, repostersLine, type FeedItem, type FeedResource, type SuggestedPost } from "@/lib/feed";
+import { groupFeed, spreadSuggested, discoveryEvery, viewKeys, collapseFeed, repostersLine, type FeedItem, type FeedResource, type SuggestedPost } from "@/lib/feed";
 import { cleanPostStyle, wallError, type PostStyle, type WallPost } from "@/lib/wall";
 import { timeAgo } from "@/lib/comments";
 import { PostView, RepostGlyph, Composer } from "@/components/wall/WallParts";
@@ -191,7 +191,8 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   const entries = useMemo(() => {
     const pin = new Set(pinned.map(p => p.id));
     const every = discoveryEvery(favs);
-    return collapseFeed((pages ?? []).flatMap((pg, i) => (i === 0 ? mergeByDate(groupFeed(pg.items), pg.sugg, every) : spreadSuggested(groupFeed(pg.items), pg.sugg, every))))
+    // 2026-11-30: the community from the top too (by date it only got in when newer than my favorites).
+    return collapseFeed((pages ?? []).flatMap(pg => spreadSuggested(groupFeed(pg.items), pg.sugg, every)))
       .filter(e => !(e.type === "item" && e.item.post && pin.has(e.item.post.id)) && !(e.type === "suggested" && pin.has(e.s.post.id)));
   }, [pages, favs, pinned]);
 
@@ -300,6 +301,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
                   <div key={e.key} data-seen-id={viewKeys(e).join(" ")} style={{ marginBottom: 12 }}>
                     <div className="gf-group" style={{ padding: "2px 14px 4px" }}>
                       {!!e.reposters?.length && <Meta><RepostGlyph /><span data-no-i18n="" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{repostersLine(e.reposters)}</span></Meta>}
+                      {e.s.back && <Back n={e.s.post.replies} />}
                       {renderPost(e.s.post, e.key)}
                     </div>
                   </div>
@@ -348,6 +350,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
               return (
                 <div key={e.key} data-seen-id={viewKeys(e).join(" ") || undefined} className="gf-group" style={{ padding: "2px 14px 4px", marginBottom: 12 }}>
                   {(e.reposters?.length || it.kind === "repost_post") && <Meta><RepostGlyph /><span data-no-i18n="" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.reposters?.length ? repostersLine(e.reposters) : `${by} reposteó`}</span></Meta>}
+                  {it.back && <Back n={it.post.replies} />}
                   {renderPost(it.post, e.key)}
                 </div>
               );
@@ -369,6 +372,11 @@ function PinGlyph() {
 
 function SparkGlyph() {
   return <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden style={{ flex: "none" }}><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" /></svg>;
+}
+
+/** A seen post back in the Feed because its conversation kept going (2026-11-30). */
+function Back({ n }: { n: number }) {
+  return <Meta><span style={{ color: "var(--gf-lime-ink, inherit)", fontWeight: 650 }}>Sigue la conversación{n > 0 ? ` · ${n} ${n === 1 ? "respuesta" : "respuestas"}` : ""}</span></Meta>;
 }
 
 function Meta({ children }: { children: React.ReactNode }) {

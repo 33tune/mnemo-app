@@ -18,11 +18,15 @@ export interface FeedItem {
   actor: PostAuthor;
   post?: WallPost;
   resource?: FeedResource;
+  /** Feed más inteligente (2026-11-30): an already-seen post back because its conversation kept going. */
+  back?: boolean;
 }
 export interface SuggestedPost {
   post: WallPost; likedByFavs: number;
   /** Feed v3: "fresh" = its first round (any new post), "rising" = doing well for the people who saw it. */
   kind?: "fresh" | "rising";
+  /** Feed más inteligente (2026-11-30): seen before, back because its conversation kept going. */
+  back?: boolean;
 }
 
 export type FeedEntry =
@@ -139,8 +143,28 @@ export function viewKeys(e: FeedEntry): string[] {
  * Feed v3: how often discovery shows up between my favorites' things — with many
  * favorites ~1 every 3 (6 of mine : 1 rising + 1 fresh), with few or none, half.
  */
-export function discoveryEvery(favorites: number): number {
-  return favorites >= 8 ? 3 : favorites >= 3 ? 2 : 1;
+export function discoveryEvery(_favorites: number): number {
+  // 2026-11-30 (pedido del usuario: "satura ver siempre a tus favoritos"): one favorite, one from the community.
+  return 1;
+}
+
+/**
+ * At most `max` places per person in a page (2026-11-30: a few heavy posters filled the whole first page). The rest
+ * waits: it was not seen, so it comes in a later visit.
+ */
+export function capPerActor<T extends { actor: string }>(rows: T[], max = 2, block?: (r: T) => string | null): T[] {
+  const n = new Map<string, number>();
+  const blocks = new Set<string>();
+  return rows.filter(r => {
+    // Rows that end up as one block on screen (a person's picture reposts) take one place together.
+    const b = block?.(r) ?? null;
+    if (b && blocks.has(b)) return true;
+    const c = (n.get(r.actor) ?? 0) + 1;
+    if (c > max) return false;
+    n.set(r.actor, c);
+    if (b) blocks.add(b);
+    return true;
+  });
 }
 
 /** Rising and fresh take turns (each list keeps its own order). */

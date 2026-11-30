@@ -1089,6 +1089,18 @@ planeado acá hasta confirmarlo.
 >   `reposts_post_idx`, `comment_likes_comment_at` (descubrimiento 3,7 s → 0,2 s). **Responder a una respuesta:** en los
 >   hilos (muro y Feed) cada respuesta tiene su botón; queda en el mismo hilo con "@quien" al principio.
 >
+> **Feed más inteligente (2026-11-30, pedido del usuario: "siempre me salen los mismos, los favoritos te consumen el
+>   feed"; medido: 10 personas = 21 % de todo lo visto en 24 h, 50 = 44 %, entre 1.332; los primeros 31 lugares de @nico
+>   eran de 8 personas) — REEMPLAZA de "Feed como Twitter" la regla de vuelta (≥ 3 siempre) y "lo tuyo siempre":** base
+>   `supabase/migrations/20261130000000_feed_smart.sql` (APLICADA). `my_feed_v7`: lo tuyo sigue la misma regla que lo demás;
+>   un post visto vuelve mientras la conversación siga viva, cada vez más difícil (3, 5, 7… interacciones nuevas desde la
+>   última vista) y con la marca "Sigue la conversación · N respuestas" (`back`). `feed_discover_v6`: **tu círculo**
+>   (`my_circle`: con quién interactuaste en 30 días + favoritos) — lo que le gustó o respondió tu círculo sube, y un autor
+>   con el que ya interactuaste también; **cansancio** (cada post suyo que viste en 3 días ×0,6) y **reparto** (vistas de
+>   todos en 24 h: ÷(1 + n/300)). `/api/feed`: máx. 2 lugares por persona por página (`capPerActor`; un bloque de imágenes
+>   cuenta 1; lo que no entra sale otra visita) y la comunidad intercalada desde arriba, 1 a 1 con tus favoritos
+>   (`discoveryEvery` = 1, `spreadSuggested` en todas las páginas, reposts de la comunidad repartidos también en la primera).
+>
 > **Moderador de imágenes (2026-11-29, pedido del usuario; en `main`):** OpenAI `omni-moderation-latest` (gratis; clave
 >   `OPENAI_API_KEY` en los secrets de las Edge Functions, la cargó el usuario). Las imágenes se suben al instante como
 >   siempre; `pg_cron` `moderate-images` (cada 30 s) → edge function `supabase/functions/moderate-images` (secreto

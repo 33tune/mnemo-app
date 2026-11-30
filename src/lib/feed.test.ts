@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { groupFeed, withSuggested, discoveryEvery, alternateKinds, mergeByDate, spreadSuggested, type FeedItem, type SuggestedPost } from "./feed";
+import { groupFeed, withSuggested, discoveryEvery, alternateKinds, mergeByDate, spreadSuggested, capPerActor, type FeedItem, type SuggestedPost } from "./feed";
 import type { PostAuthor, WallPost } from "./wall";
 
 const who = (id: string): PostAuthor => ({ id, handle: id, name: id, photo: null, pfpRadius: "50%", bg: "#000", nameColor: "#fff" });
@@ -33,7 +33,7 @@ test("new stickers of a person group apart from their reposts", () => {
 });
 
 test("discovery is denser with few favorites and alternates rising / fresh", () => {
-  assert.equal(discoveryEvery(0), 1); assert.equal(discoveryEvery(4), 2); assert.equal(discoveryEvery(20), 3);
+  assert.equal(discoveryEvery(0), 1); assert.equal(discoveryEvery(20), 1);
   const s = (id: string, kind: "fresh" | "rising"): SuggestedPost => ({ post: { id } as WallPost, likedByFavs: 0, kind });
   assert.deepEqual(alternateKinds([s("f1", "fresh"), s("f2", "fresh"), s("r1", "rising")]).map(x => x.post.id), ["r1", "f1", "f2"]);
 });
@@ -76,4 +76,11 @@ test("spreadSuggested: discovery spread through a later page, alone when favorit
   assert.deepEqual(out.map(e => e.key.startsWith("s:") ? e.key : "i"), ["i", "i", "i", "s:x", "i", "i", "i", "s:y"]);
   assert.deepEqual(spreadSuggested([], [s("x"), s("y")], 3).map(e => e.key), ["s:x", "s:y"]);
   assert.equal(spreadSuggested(groupFeed(items.slice(0, 1)), [s("a")], 3).length, 1);
+});
+
+test("capPerActor: two places per person, a picture block takes one place", () => {
+  const r = (actor: string, kind = "post") => ({ actor, kind });
+  const rows = [r("a"), r("a"), r("a"), r("b"), r("a", "pic"), r("b", "pic"), r("b", "pic"), r("b")];
+  const out = capPerActor(rows, 2, x => (x.kind === "pic" ? `pic:${x.actor}` : null));
+  assert.deepEqual(out.map(x => x.actor + x.kind), ["apost", "apost", "bpost", "bpic", "bpic"]);
 });

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { hydratePosts, type PostRow } from "@/server/wallPosts";
 import { wallAuthors, unknownAuthor } from "@/server/wallAuthors";
-import type { FeedItem, SuggestedPost } from "@/lib/feed";
+import { capPerActor, type FeedItem, type SuggestedPost } from "@/lib/feed";
 import type { WallPost } from "@/lib/wall";
 
 const PAGE = 30;
@@ -32,26 +32,27 @@ async function feed(before: string | null, seedIn: number | null, favs0: boolean
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ items: [] }, { status: 401 });
-  type Row = { kind: FeedItem["kind"]; actor: string; at: string; post_id: string | null; owner_id: string | null; rkey: string | null; src: string | null; ok?: boolean | null };
+  type Row = { kind: FeedItem["kind"]; actor: string; at: string; post_id: string | null; owner_id: string | null; rkey: string | null; src: string | null; ok?: boolean | null; back?: boolean | null };
   const [{ data }, { data: dr }] = await Promise.all([
-    favs0 ? supabase.rpc("my_feed_v6", { p_before: before && !Number.isNaN(Date.parse(before)) ? before : null, p_limit: PAGE + 1 }) : Promise.resolve({ data: [] }),
+    favs0 ? supabase.rpc("my_feed_v7", { p_before: before && !Number.isNaN(Date.parse(before)) ? before : null, p_limit: PAGE + 1 }) : Promise.resolve({ data: [] }),
     supabase.rpc("feed_discover_reposts_v3", { p_seed: seed, p_limit: first ? 8 : 6, p_exclude: excludeActors }),
   ]);
   const rows = (data ?? []) as Row[];
+  // 2026-11-30: two places per person per page (picture reposts count once: they become one block).
   const own = rows.slice(0, PAGE);
-  const seenKey = new Set(own.map(r => `${r.kind}:${r.actor}:${r.post_id ?? r.rkey}`));
+  const ownRows = capPerActor(own, 2, r => (r.kind === "repost_resource" || r.kind === "new_resource" ? `${r.kind}:${r.actor}` : null));
+  const seenKey = new Set(ownRows.map(r => `${r.kind}:${r.actor}:${r.post_id ?? r.rkey}`));
   const extra = ((dr ?? []) as Row[]).filter(r => !seenKey.has(`${r.kind}:${r.actor}:${r.post_id ?? r.rkey}`));
-  // First page: the community's reposts land by date among the rest. Later pages: spread evenly through the page
-  // (their dates are newer than my older favorites; sorting would pile them on top).
+  // 2026-11-30: the community's reposts spread through every page (the first one too: by date they only got in when
+  // newer than my favorites).
   let page: Row[];
-  if (first) page = [...own, ...extra].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
-  else {
+  {
     const groups = new Map<string, Row[]>();
     for (const r of extra) groups.set(r.actor, [...(groups.get(r.actor) ?? []), r]);
     const g = [...groups.values()];
-    const every = Math.max(1, Math.floor(own.length / Math.max(1, g.length)));
+    const every = Math.max(1, Math.floor(ownRows.length / Math.max(1, g.length)));
     page = [];
-    own.forEach((r, i) => { page.push(r); if ((i + 1) % every === 0 && g.length) page.push(...g.shift()!); });
+    ownRows.forEach((r, i) => { page.push(r); if ((i + 1) % every === 0 && g.length) page.push(...g.shift()!); });
     for (const rest of g) page.push(...rest);
   }
   const postIds = [...new Set(page.map(r => r.post_id).filter((x): x is string => !!x))];
@@ -65,7 +66,7 @@ async function feed(before: string | null, seedIn: number | null, favs0: boolean
   const author = (id: string | null) => (id ? who.get(id) ?? unknownAuthor(id) : undefined);
   const items: FeedItem[] = [];
   for (const r of page) {
-    const base = { kind: r.kind, at: r.at, actor: author(r.actor)! };
+    const base = { kind: r.kind, at: r.at, actor: author(r.actor)!, ...(r.back ? { back: true } : {}) };
     if (r.kind === "post" || r.kind === "repost_post") {
       const post = r.post_id ? posts.get(r.post_id) : undefined;
       if (post) items.push({ ...base, post });
@@ -80,15 +81,15 @@ async function feed(before: string | null, seedIn: number | null, favs0: boolean
   let favs = 0;
   {
     const [{ data: sg }, { count }] = await Promise.all([
-      supabase.rpc("feed_discover_v5", { p_seed: seed, p_limit: first ? 10 : 12, p_exclude: exclude }),
+      supabase.rpc("feed_discover_v6", { p_seed: seed, p_limit: first ? 10 : 12, p_exclude: exclude }),
       first ? supabase.from("favorites").select("target_user_id", { count: "exact", head: true }).eq("user_id", user.id) : Promise.resolve({ count: 0 }),
     ]);
     favs = count ?? 0;
-    const sgRows = (sg ?? []) as { id: string; liked_by_favs: number; kind: "fresh" | "rising" }[];
+    const sgRows = (sg ?? []) as { id: string; liked_by_favs: number; kind: "fresh" | "rising"; back?: boolean }[];
     if (sgRows.length) {
       const { data: sp } = await supabase.from("comments").select("id, profile_user_id, author_user_id, parent_id, body, style, created_at, pinned").in("id", sgRows.map(r => r.id));
       const hyd = new Map((await hydratePosts(supabase, (sp ?? []) as PostRow[], true)).map(p => [p.id, p]));
-      suggested = sgRows.flatMap(r => { const post = hyd.get(r.id); return post ? [{ post, likedByFavs: Number(r.liked_by_favs), kind: r.kind }] : []; });
+      suggested = sgRows.flatMap(r => { const post = hyd.get(r.id); return post ? [{ post, likedByFavs: Number(r.liked_by_favs), kind: r.kind, ...(r.back ? { back: true } : {}) }] : []; });
     }
   }
   // Fijados (2026-11-29): posts on top of everyone's Feed for a few days (feed_pins), first page only.
