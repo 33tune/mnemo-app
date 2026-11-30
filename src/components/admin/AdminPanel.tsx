@@ -97,6 +97,8 @@ function Summary() {
   const [days, setDays] = useState(30);
   const [m, setM] = useState<Metrics | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
+  const [busy, setBusy] = useState(false);
   useEffect(() => {
     let alive = true;
     setErr(null);
@@ -105,7 +107,17 @@ function Summary() {
       if (error) setErr(error.message); else setM(data as Metrics);
     });
     return () => { alive = false; };
-  }, [days]);
+  }, [days, tick]);
+  // 2026-11-30: the summary is computed every 3 h (admin_cache); this recalculates everything now (max once per 2 min).
+  const refreshNow = () => {
+    if (busy) return;
+    setBusy(true);
+    createClient().rpc("admin_cache_refresh_now").then(({ error }) => {
+      setBusy(false);
+      if (error) setErr(error.message); else setTick(t => t + 1);
+    });
+  };
+  const at = (m as unknown as { _cached_at?: string } | null)?._cached_at;
   if (err) return <Box><span style={{ color: C.red }}>{err}</span></Box>;
   if (!m) return <Box><span style={{ color: C.dim }}>Cargando…</span></Box>;
   // 2026-11-30: computed in the background (admin_cache); none saved yet = say so instead of failing.
@@ -119,6 +131,9 @@ function Summary() {
         {[7, 30, 90].map(d => (
           <button key={d} onClick={() => setDays(d)} style={chip(days === d)}>{d} días</button>
         ))}
+        <span style={{ flex: 1 }} />
+        {at && <span style={{ color: C.dim }}>Calculado {new Date(at).toLocaleString()}</span>}
+        <button onClick={refreshNow} disabled={busy} style={chip(false)}>{busy ? "Calculando… (hasta 2 min)" : "Actualizar ahora"}</button>
       </div>
       <div style={grid(170)}>
         <Stat label="Cuentas" value={m.totals.users} hint={`${fmtN(m.totals.new_in_range)} nuevas en ${days} d`} />
