@@ -25,6 +25,13 @@ async function _doUpload(file: File): Promise<UploadResult> {
   const ct = contentTypeFor(file);
   const animated = ct === "image/gif" || ((ct === "image/webp" || ct === "image/png" || ct === "image/apng")
     && isAnimatedImageHeader(new Uint8Array(await file.slice(0, 64 * 1024).arrayBuffer())));
+  // 2026-11-30: animated PNG (APNG) is refused: every frame is a full lossless picture (15 MB for 480×270) and the
+  // server tool can't read its animation to make it lighter. GIF / animated WebP are fine.
+  if (animated && (ct === "image/png" || ct === "image/apng")) {
+    const msg = "Las imágenes PNG animadas pesan demasiado. Súbela como GIF o WebP animado.";
+    if (typeof window !== "undefined") window.alert(msg);
+    throw new Error(msg);
+  }
   if (animated && file.size > GIF_LIMIT_MB * 1024 * 1024) {
     const msg = `La imagen animada pesa más de ${GIF_LIMIT_MB} MB. Prueba con una más liviana o más corta.`;
     if (typeof window !== "undefined") window.alert(msg);

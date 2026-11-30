@@ -15,7 +15,7 @@ const BUCKET = "canvas-assets";
 /** Longest side of an optimized GIF: decorations and stickers, not photos. */
 const GIF_MAX_SIDE = 800;
 // 2026-11-30: animated WebP / PNG too (they were never shrunk: up to 15 MB each).
-const PATH_RE = /^([0-9a-f-]{36})\/[0-9a-f-]{36}\.(gif|webp|png|apng)$/;
+const PATH_RE = /^([0-9a-f-]{36})\/[0-9a-f-]{36}\.(gif|webp)$/;
 
 export async function POST(req: Request) {
   const supabase = await createClient();
