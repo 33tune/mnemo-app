@@ -45,7 +45,11 @@ import { useIsMobile } from "@/hooks/useIsMobile";
 import { mobileView, cardViewRect, phoneScreenRect, onPhoneScreen, type MobileFit } from "@/lib/mobileFit";
 import { desktopViewFit, dropOutsideRoomElements } from "@/lib/roomBounds";
 import { imageSlots, withinImageLimit } from "@/lib/canvasLimits";
-import { myLimits, loadMyPro } from "@/lib/pro";
+import { myLimits, loadMyPro, useMyPro } from "@/lib/pro";
+import { useProOf } from "@/components/pro/ProBits";
+import RetroPlayer, { PAUSE_ROOM_MUSIC } from "@/components/pro/RetroPlayer";
+import ProPanel, { ProButton, PRO_DOCK_W } from "@/components/pro/ProPanel";
+import Pet from "@/components/pro/Pet";
 import { safeTextHtml, storedTextToPlain } from "@/lib/safeText";
 import { withPublished, hasUnpublishedChanges } from "@/lib/publishedState";
 import { analytics } from "@/lib/analytics";
@@ -1278,21 +1282,30 @@ export default function CanvasBoard({
     };
   }, [spaceCursor?.url]);
 
+  // 2026-11-30: the room music plays once (no loop) and pauses when a Pro player starts.
+  useEffect(() => {
+    const pause = () => spaceAudioRef.current?.pause();
+    window.addEventListener(PAUSE_ROOM_MUSIC, pause);
+    return () => window.removeEventListener(PAUSE_ROOM_MUSIC, pause);
+  }, []);
+
   // ── SpaceMusic autoplay — attempt immediately; fall back to first interaction ──
   useEffect(() => {
     const audio = spaceAudioRef.current;
     if (!audio || !spaceMusic?.url) return;
-    const tryPlay = () => audio.play().catch(() => {});
-    tryPlay().catch(() => {});
-    const onInteract = () => { audio.play().catch(() => {}); };
-    document.addEventListener("click",   onInteract, { once: true });
-    document.addEventListener("keydown", onInteract, { once: true });
-    document.addEventListener("scroll",  onInteract, { once: true, passive: true });
-    return () => {
+    // Started once (by autoplay or the first touch) = never restarted by a later click (it plays once, 2026-11-30).
+    let started = false;
+    const drop = () => {
       document.removeEventListener("click",   onInteract);
       document.removeEventListener("keydown", onInteract);
       document.removeEventListener("scroll",  onInteract);
     };
+    const onInteract = () => { if (started) return; audio.play().then(() => { started = true; drop(); }).catch(() => {}); };
+    audio.play().then(() => { started = true; drop(); }).catch(() => {});
+    document.addEventListener("click",   onInteract, { once: true });
+    document.addEventListener("keydown", onInteract, { once: true });
+    document.addEventListener("scroll",  onInteract, { once: true, passive: true });
+    return drop;
   }, [spaceMusic?.url]);
 
   // ── Auth — fetch once on mount ──
@@ -1390,6 +1403,38 @@ export default function CanvasBoard({
     [inSpace, texts, phoneAreaKey]);
   const visGalleries = useMemo(() => inSpace ? galleries.filter(g => g.isPublic)          : galleries,    [inSpace, galleries]);
   const visProfiles  = useMemo(() => inSpace ? profiles.filter(p => p.isPublic)           : profiles,     [inSpace, profiles]);
+
+  // ── myLand Pro (2026-11-30): the room owner's Pro (me in the editor) → player, pet, menu ──
+  const myPro = useMyPro();
+  const ownerPro = useProOf(canEdit ? null : ownerUserId);
+  const roomPro = canEdit ? myPro : ownerPro;
+  const [proOpen, setProOpen] = useState(false);
+  const cardPlayer = visProfiles[0]?.proPlayer;
+  const [playerDrag, setPlayerDrag] = useState<{ x: number; y: number } | null>(null);
+  const roomPlayer = roomPro && cardPlayer?.on && (canEdit || cardPlayer.tracks.length > 0)
+    ? (playerDrag ? { ...cardPlayer, ...playerDrag } : cardPlayer) : null;
+  const roomPet = roomPro?.prefs.pet?.on ? roomPro.prefs.pet.kind ?? null : null;
+  function dragPlayer(e: React.PointerEvent) {
+    const card = visProfiles[0], pl = card?.proPlayer;
+    if (!card || !pl || e.button !== 0) return;
+    e.stopPropagation();
+    const sx = e.clientX, sy = e.clientY;
+    const ox = pl.x ?? card.x + card.w + 40, oy = pl.y ?? card.y;
+    let last = { x: ox, y: oy };
+    const move = (ev: PointerEvent) => { last = { x: Math.round(ox + ev.clientX - sx), y: Math.round(oy + ev.clientY - sy) }; setPlayerDrag(last); };
+    const up = () => {
+      window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
+      setPlayerDrag(null);
+      if (last.x !== ox || last.y !== oy) updateProfile(card.id, { proPlayer: { ...pl, x: last.x, y: last.y } });
+    };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+  }
+  async function uploadSong(file: File): Promise<{ src: string; title: string } | null> {
+    try {
+      const r = await uploadToStorage(file);
+      return { src: r.publicUrl, title: file.name.replace(/\.mp3$/i, "").slice(0, 60) || "Canción" };
+    } catch { return null; }
+  }
   // Celular (2026-11-26): a finished card opens on Inicio (your room); an
   // unfinished one goes straight to the editor. Decided once per visit.
   const phoneTabDecided = useRef(false);
@@ -1404,7 +1449,7 @@ export default function CanvasBoard({
   // effects paused), so the phone only draws the grid — the same reason the
   // card sleeps behind the Muro (iPhones reload the page when out of memory).
   // (Feed too, 2026-11-28: a full screen over the room.)
-  const phoneExploreShown = (phoneEdit && (phoneTab === "explorar" || phoneTab === "feed")) || (!canEdit && !!mobileFit && (exploreOpen || feedOpen));
+  const phoneExploreShown = (phoneEdit && (phoneTab === "explorar" || phoneTab === "feed" || phoneTab === "pro")) || (!canEdit && !!mobileFit && (exploreOpen || feedOpen));
   useEffect(() => {
     const el = canvasWrapperRef.current;
     if (!el || !phoneExploreShown) return;
@@ -4074,6 +4119,23 @@ export default function CanvasBoard({
       {/* Perfil público en compu: la pastilla (volver, logo, myLand, @usuario), sin la barra vieja. */}
       {!canEdit && !mobileFit && <PublicBrandPill handle={userHandle} ownerId={ownerUserId} />}
       {!canEdit && mobileFit && !exploreOpen && !feedOpen && <PresencePill userId={ownerUserId} />}
+      {/* myLand Pro (2026-11-30): the pet walking along the bottom, and the player's compact bar on phones. */}
+      {(() => {
+        const phoneHome = phoneEdit && phoneTab === "inicio";
+        const phonePublic = !canEdit && !!mobileFit && !exploreOpen && !feedOpen;
+        const desktop = !phoneEdit && !mobileFit && !exploreOpen && !feedOpen && !proOpen;
+        const busy = shareOpen || wallOpen || isLoading || !!tourStep;
+        const bottomBar = phoneHome ? PHONE_TABS_H + 70 : phonePublic ? 70 : 78;
+        return (<>
+          {roomPet && !busy && (phoneHome || phonePublic || desktop) && <Pet kind={roomPet} scale={phoneHome || phonePublic ? 1 : 1.5} bottom={bottomBar} />}
+          {roomPlayer && !busy && (phoneHome || phonePublic) && roomPlayer.tracks.length > 0 && (
+            <div data-export-skip="" style={{ position: "fixed", left: "50%", transform: "translateX(-50%)", zIndex: 2147480950,
+              ...(roomPlayer.phone === "top" ? { top: "calc(52px + env(safe-area-inset-top, 0px))" } : { bottom: bottomBar + (roomPet ? 52 : 4) }) }}>
+              <RetroPlayer player={roomPlayer} owner={(userHandle || "").replace(/^@/, "")} fixedCompact />
+            </div>
+          )}
+        </>);
+      })()}
       {phoneEdit && phoneTab === "inicio" && !shareOpen && !wallOpen && !isLoading && (
         <PhoneHome handle={(userHandle || "").replace(/^@/, "")} onShare={visProfiles.length ? openShare : undefined}
           onNotices={() => openWall("news")} unread={unreadActivity} />
@@ -4083,8 +4145,12 @@ export default function CanvasBoard({
       )}
       {phoneEdit && phoneTab === "explorar" && <ExplorePanel mode="screen" bottom={PHONE_TABS_H} />}
       {phoneEdit && phoneTab === "feed" && <FeedPanel mode="screen" bottom={PHONE_TABS_H} />}
+      {phoneEdit && phoneTab === "pro" && myPro && (
+        <ProPanel mode="screen" bottom={PHONE_TABS_H} player={visProfiles[0]?.proPlayer}
+          onPlayer={next => { if (visProfiles[0]) updateProfile(visProfiles[0].id, { proPlayer: next }); }} onUploadSong={uploadSong} />
+      )}
       {phoneEdit && phoneTab !== "editar" && !shareOpen && !isLoading && !wallOpen && (
-        <PhoneTabs tab={phoneTab} feedCount={feedCount} onTab={t => { setPhoneZoom(null); if (t !== "editar") setWallOpen(false); goPhoneTab(t); }} />
+        <PhoneTabs tab={phoneTab} feedCount={feedCount} showPro={!!myPro} onTab={t => { setPhoneZoom(null); if (t !== "editar") setWallOpen(false); goPhoneTab(t); }} />
       )}
       {phoneEdit && <input ref={phonePhotoInputRef} type="file" accept="image/*" hidden onChange={onPhonePhotoPicked} />}
       {phoneEdit && phoneTab === "editar" && !phoneSheetOpen && !isLoading && !shareOpen && !wallOpen && !readyOpen && visProfiles[0] && (
@@ -4427,6 +4493,16 @@ export default function CanvasBoard({
           </div>
         );
       })}
+
+      {/* ── Pro retro player (computer: in the room, dragged by its owner in the editor) ── */}
+      {roomPlayer && !mobileFit && !phoneEdit && (
+        <div data-room-el="" style={{ position: "absolute", left: roomPlayer.x ?? (visProfiles[0] ? visProfiles[0].x + visProfiles[0].w + 40 : 80), top: roomPlayer.y ?? (visProfiles[0]?.y ?? 120),
+          zIndex: 3500, transform: `scale(${roomPlayer.scale ?? 1})`, transformOrigin: "0 0" }}>
+          <RetroPlayer player={roomPlayer} owner={(userHandle || "").replace(/^@/, "")}
+            onCompact={canEdit && visProfiles[0] ? c => updateProfile(visProfiles[0].id, { proPlayer: { ...roomPlayer, compact: c } }) : undefined}
+            dragHandle={canEdit && visProfiles[0] ? dragPlayer : undefined} />
+        </div>
+      )}
 
       {/* ── GALLERIES ── */}
       {visGalleries.map((gallery,i)=>{
@@ -4836,14 +4912,22 @@ export default function CanvasBoard({
           people's profiles while signed in (computer). */}
       {/* Explorar + Feed (2026-11-28): two buttons side by side, centered in what the dock leaves free. */}
       {railShown && !tourStep && (() => {
-        const right = exploreOpen ? EXPLORE_DOCK_W + 14 : feedOpen ? FEED_DOCK_W + 14 : inspectorShown ? (inspectorCollapsed ? INSPECTOR_COLLAPSED_W : inspLayout.width + UIT.ui.size.dockMargin) : 0;
+        const right = exploreOpen ? EXPLORE_DOCK_W + 14 : feedOpen ? FEED_DOCK_W + 14 : proOpen ? PRO_DOCK_W + 14 : inspectorShown ? (inspectorCollapsed ? INSPECTOR_COLLAPSED_W : inspLayout.width + UIT.ui.size.dockMargin) : 0;
         return (
-          <div data-export-skip="" className="gf-glass" style={{ position: "fixed", bottom: 16, left: `calc((100vw - ${right}px) / 2)`, transform: "translateX(-50%)", zIndex: 2147480900, display: "flex", gap: 2, padding: 4, borderRadius: 999 }}>
-            <ExploreButton inline open={exploreOpen} onToggle={() => { if (!exploreOpen) { closeInspector(); setMenuOpen(false); } toggleExplore(); }} />
-            <FeedButton open={feedOpen} count={feedCount} onToggle={() => { if (!feedOpen) { closeInspector(); setMenuOpen(false); } toggleFeed(); }} />
+          <div data-export-skip="" style={{ position: "fixed", bottom: 16, left: `calc((100vw - ${right}px) / 2)`, transform: "translateX(-50%)", zIndex: 2147480900, display: "flex", alignItems: "center", gap: 10 }}>
+            <div className="gf-glass" style={{ display: "flex", gap: 2, padding: 4, borderRadius: 999 }}>
+              <ExploreButton inline open={exploreOpen} onToggle={() => { if (!exploreOpen) { closeInspector(); setMenuOpen(false); setProOpen(false); } toggleExplore(); }} />
+              <FeedButton open={feedOpen} count={feedCount} onToggle={() => { if (!feedOpen) { closeInspector(); setMenuOpen(false); setProOpen(false); } toggleFeed(); }} />
+            </div>
+            {/* myLand Pro (2026-11-30): its own pill, only for Pro members for now. */}
+            {myPro && <ProButton open={proOpen} onToggle={() => { if (!proOpen) { closeInspector(); setMenuOpen(false); setExploreOpen(false); setFeedOpen(false); } setProOpen(o => !o); }} />}
           </div>
         );
       })()}
+      {railShown && !tourStep && proOpen && myPro && (
+        <ProPanel mode="dock" top={sheetMode ? UIT.ui.size.editorTopbarH + UIT.ui.size.dockMargin : UIT.ui.size.dockMargin} onClose={() => setProOpen(false)}
+          player={visProfiles[0]?.proPlayer} onPlayer={next => { if (visProfiles[0]) updateProfile(visProfiles[0].id, { proPlayer: next }); }} onUploadSong={uploadSong} />
+      )}
       {railShown && !tourStep && exploreOpen && (
         <ExplorePanel mode="dock" top={sheetMode ? UIT.ui.size.editorTopbarH + UIT.ui.size.dockMargin : UIT.ui.size.dockMargin} onClose={() => setExploreOpen(false)} />
       )}
@@ -5165,7 +5249,6 @@ export default function CanvasBoard({
           ref={spaceAudioRef}
           key={spaceMusic.url}
           src={spaceMusic.url}
-          loop
           preload="auto"
           style={{ display: "none" }}
           onError={() => {}}

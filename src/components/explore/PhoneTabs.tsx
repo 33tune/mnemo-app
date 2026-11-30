@@ -7,7 +7,7 @@
 import React, { useState } from "react";
 
 export const PHONE_TABS_H = 64;
-export type PhoneTab = "inicio" | "explorar" | "feed" | "editar";
+export type PhoneTab = "inicio" | "explorar" | "feed" | "editar" | "pro";
 const font = "var(--gf-font)";
 
 const ICON: Record<PhoneTab, React.ReactNode> = {
@@ -15,19 +15,23 @@ const ICON: Record<PhoneTab, React.ReactNode> = {
   explorar: <><circle cx="12" cy="12" r="9" /><path d="m15.5 8.5-2 5-5 2 2-5z" /></>,
   feed: <><rect x="4" y="3.5" width="16" height="7" rx="2.2" /><rect x="4" y="13.5" width="16" height="7" rx="2.2" /></>,
   editar: <path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3" />,
+  pro: null,
 };
-const LABEL: Record<PhoneTab, string> = { inicio: "Inicio", explorar: "Explorar", feed: "Feed", editar: "Editar" };
+const LABEL: Record<PhoneTab, string> = { inicio: "Inicio", explorar: "Explorar", feed: "Feed", editar: "Editar", pro: "Pro" };
 
-export default function PhoneTabs({ tab, onTab, feedCount = 0 }: { tab: PhoneTab; onTab: (t: PhoneTab) => void; feedCount?: number }) {
+export default function PhoneTabs({ tab, onTab, feedCount = 0, showPro }: { tab: PhoneTab; onTab: (t: PhoneTab) => void; feedCount?: number; showPro?: boolean }) {
   return (
     // Grafito (2026-11-28): the old-iOS graphite gloss bar; the current tab lit in lime.
     <nav data-mnemo-ui="" data-export-skip="" aria-label="Secciones" className="gf-tabbar"
       style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 2147481100, height: `calc(${PHONE_TABS_H}px + env(safe-area-inset-bottom, 0px))`,
         paddingBottom: "env(safe-area-inset-bottom, 0px)", display: "flex", justifyContent: "space-around", alignItems: "stretch", boxSizing: "border-box" }}>
-      {(["inicio", "explorar", "feed", "editar"] as PhoneTab[]).map(t => (
+      {((showPro ? ["inicio", "explorar", "feed", "editar", "pro"] : ["inicio", "explorar", "feed", "editar"]) as PhoneTab[]).map(t => (
         <button key={t} type="button" onClick={() => onTab(t)} aria-current={tab === t ? "page" : undefined}>
           <span style={{ position: "relative", display: "flex" }}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden>{ICON[t]}</svg>
+            {t === "pro"
+              // eslint-disable-next-line @next/next/no-img-element
+              ? <img src="/pro/badge-pro.webp" alt="" width={26} height={26} style={{ margin: -1, filter: tab === t ? "drop-shadow(0 0 4px #c6f432)" : undefined }} />
+              : <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden>{ICON[t]}</svg>}
             {t === "feed" && feedCount > 0 && tab !== "feed" && (
               <span aria-hidden className="gf-badge" style={{ position: "absolute", top: -5, right: -11, minWidth: 17, height: 17, fontSize: 10, padding: "0 4px" }}>{feedCount > 9 ? "9+" : feedCount}</span>
             )}

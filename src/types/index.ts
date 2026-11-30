@@ -355,6 +355,19 @@ export type CardSticker = {
   hidden?:   boolean;
 };
 
+/** Pro: the retro music player widget (up to 3 songs). x / y / scale = where it sits in the room on computers. */
+export interface ProPlayer {
+  on: boolean;
+  skin: "wmp" | "ipod" | "cassette";
+  color?: string;
+  x?: number; y?: number;
+  scale?: number;          // 0.7–1.4
+  compact?: boolean;
+  /** Phones: above or below the card. */
+  phone?: "top" | "bottom";
+  tracks: { src: string; title: string; artist?: string; cover?: string }[];
+}
+
 export type ProfileCardData = {
   id:              string;
   userId?:         string;
@@ -479,6 +492,8 @@ export type ProfileCardData = {
   // Comentarios (2026-11-17): the comments panel's look (the comments live in
   // the `comments` table; on/off in profiles.comments_off).
   commentsBox?: CommentsBoxStyle;
+  // myLand Pro (2026-11-30): the retro music player (Pro menu › Reproductor). Shown only while the owner is Pro.
+  proPlayer?: ProPlayer;
   // Identity
   photo:           string;
   name:            string;

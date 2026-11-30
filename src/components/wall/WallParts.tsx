@@ -7,6 +7,7 @@
  * looks — previews, not words) and the wall body (list + composer).
  */
 import { ProBadge, PostBox, RingAvatar, ProName } from "@/components/pro/ProBits";
+import { PetPerch } from "@/components/pro/Pet";
 import { ensureFont, isGothic, GOTHIC_FONTS } from "@/lib/gothicFonts";
 import { useMyPro, limitsOf } from "@/lib/pro";
 import { isOfficial } from "@/lib/official";
@@ -145,7 +146,9 @@ export function PostView(p: PostViewProps) {
           <span style={{ color: dim, flex: "none" }}>{timeAgo(post.createdAt)}</span>
           {post.pinned && <span aria-label="Fijado" title="Fijado" style={{ color: on, display: "flex" }}><PinIcon size={13} /></span>}
         </div>
-        {post.body.trim() ? <PostBox box={pro?.prefs.box}
+        {post.body.trim() ? <span style={{ position: "relative", display: "inline-block", maxWidth: "100%", marginTop: pro?.prefs.pet?.on ? 18 : undefined }}>
+        {pro?.prefs.pet?.on && pro.prefs.pet.kind && <PetPerch kind={pro.prefs.pet.kind} />}
+        <PostBox box={pro?.prefs.box}
           // Double tap = like (phones).
           onPointerUp={e => {
             if (e.pointerType !== "touch" || !p.viewer) return;
@@ -157,7 +160,7 @@ export function PostView(p: PostViewProps) {
             lineHeight: 1.35, whiteSpace: "pre-wrap", overflowWrap: "anywhere",
             boxShadow: bubbleNeedsEdge(st.bg, p.wallBg) ? `inset 0 0 0 1px ${hexAlpha(st.color, 0.35)}` : undefined }}>
           <PostText text={post.body} fx={st.fx} color={st.color} />
-        </PostBox> : null}
+        </PostBox></span> : null}
         {post.attach && <AttachView a={post.attach} authorId={post.author.id} ink={ink} onOpen={p.onOpenAttach ? () => p.onOpenAttach!(post.attach!) : undefined} />}
         <div style={{ display: "flex", alignItems: "center", gap: 2, marginTop: 3, marginLeft: -6, color: dim, fontSize: 12, fontWeight: 600 }}>
           <button type="button" onClick={p.viewer ? p.onLike : undefined} aria-pressed={post.liked} disabled={!p.viewer}

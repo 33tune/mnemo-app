@@ -191,6 +191,12 @@ export const PROFILE_CARD_CAPS: Record<ProfileFieldPath, Capability> = {
   "noteBox.fontSize": retired("Notas removed 2026-11-25 (replaced by the Muro)"),
   "noteBox.color": retired("Notas removed 2026-11-25 (replaced by the Muro)"),
   "noteBox.hidden": retired("Notas removed 2026-11-25 (replaced by the Muro)"),
+  // myLand Pro (2026-11-30): the retro player is edited in the Pro menu (ProPanel), not in the card inspector.
+  "proPlayer.on": system("Pro menu › Reproductor (ProPanel)"), "proPlayer.skin": system("Pro menu › Reproductor"),
+  "proPlayer.color": system("Pro menu › Reproductor"), "proPlayer.x": system("dragged on the room (computer)"),
+  "proPlayer.y": system("dragged on the room (computer)"), "proPlayer.scale": system("Pro menu › Reproductor › Tamaño"),
+  "proPlayer.compact": system("the player's own expand / compact button"), "proPlayer.phone": system("Pro menu › Reproductor › En el celular"),
+  "proPlayer.tracks": system("Pro menu › Reproductor › Canciones"),
   "commentsBox.hidden": comM(`${COMS} › Mostrar el muro`, "setStyle({ hidden: v ? undefined : true })"),
   "commentsBox.bgMode": comM(`${obj("Fondo del muro")} › Como la card / Propio`, "setStyle({ bgMode: id as"),
   "commentsBox.fxMode": comM(`${obj("Efectos del muro")} › Como la card / Ninguno / Propios`, "setStyle({ fxMode: id as"),
