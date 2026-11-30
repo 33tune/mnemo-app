@@ -40,6 +40,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
+      // 2026-11-30 ("removeChild: el nodo no es hijo de este nodo"): the page said English while its text is Spanish,
+      // so Chrome offered / ran its own translation, which rewrites text nodes React owns and breaks it. myLand has
+      // its own Spanish / English switch (Translator), so the browser must not translate.
+      translate="no"
       className={`dark ${fontDisplay.variable} ${fontSans.variable} ${fontMono.variable} ${fontSerif.variable} ${fontGf.variable}`}
       // Editor theme (Light/Dark/OG): dark for no-JS; the boot script below
       // swaps it to the stored preference before hydration (no flash).
@@ -48,6 +52,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="google" content="notranslate" />
         <script id="mnemo-editor-theme" dangerouslySetInnerHTML={{ __html: editorThemeBootScript() }} />
         {/* Menu redesign Phase 1 / v3 Phase A: the editor's --ui-* custom
             properties (+ one --ui-theme-* set per editor theme), generated

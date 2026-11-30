@@ -108,6 +108,8 @@ function Summary() {
   }, [days]);
   if (err) return <Box><span style={{ color: C.red }}>{err}</span></Box>;
   if (!m) return <Box><span style={{ color: C.dim }}>Cargando…</span></Box>;
+  // 2026-11-30: computed in the background (admin_cache); none saved yet = say so instead of failing.
+  if ((m as unknown as { _pending?: boolean })._pending || !Array.isArray(m.funnel)) return <Box><span style={{ color: C.dim }}>Calculando el resumen… vuelve en unos minutos.</span></Box>;
   const funnelTop = Math.max(1, ...m.funnel.map(f => f.n));
   const DB_LIMIT = 8e9, FILES_LIMIT = 100e9; // Supabase Pro (2026-11-27)
   return (

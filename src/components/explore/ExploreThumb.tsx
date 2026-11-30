@@ -21,6 +21,9 @@ export const EXPLORE_THUMB_H = 600;
 export default function ExploreThumb({ item, onFavorite, canFavorite, onOpen }: {
   item: ExploreItem; onFavorite: (item: ExploreItem) => void; canFavorite: boolean; onOpen?: () => void;
 }) {
+  // 2026-11-30: a picture that fails to load hides its cell (no broken-image icon in the grid).
+  const [broken, setBroken] = React.useState(false);
+  if (broken) return null;
   // Grafito (2026-11-28): the name on a frosted strip (with the heart), EN VIVO as a graphite tag with the lime gem.
   const tag: React.CSSProperties = { position: "absolute", left: 8, top: 8, display: "flex", alignItems: "center", gap: 5, height: 21, padding: "0 9px", borderRadius: 99,
     font: "700 10.5px var(--gf-font)", letterSpacing: ".05em", background: "rgba(20,22,26,.74)", color: "#C6F432", boxShadow: "inset 0 1px 0 rgba(255,255,255,.15)" };
@@ -31,7 +34,7 @@ export default function ExploreThumb({ item, onFavorite, canFavorite, onOpen }: 
         // Off-screen cells are skipped by the browser (paint and decoded picture).
         contentVisibility: "auto", containIntrinsicSize: "auto 220px" }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={item.thumb} alt="" loading="lazy" decoding="async" draggable={false} width={EXPLORE_THUMB_W} height={EXPLORE_THUMB_H}
+      <img src={item.thumb} alt="" loading="lazy" decoding="async" draggable={false} width={EXPLORE_THUMB_W} height={EXPLORE_THUMB_H} onError={() => setBroken(true)}
         style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
       {item.live ? (
         <span style={tag}><span aria-hidden className="gf-gem" style={{ width: 7, height: 7 }} />EN VIVO</span>

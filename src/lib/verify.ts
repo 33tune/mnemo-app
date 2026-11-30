@@ -93,7 +93,16 @@ export function hideVerifyPill() { try { sessionStorage.setItem(HIDE_KEY, "1"); 
 
 /** Something needs a verified account: opens the verify dialog (VerifyGate). */
 export const NEED_VERIFY_EVENT = "ml-need-verify";
-export function requestVerify() { if (typeof window !== "undefined") window.dispatchEvent(new Event(NEED_VERIFY_EVENT)); }
+export function requestVerify() {
+  if (typeof window === "undefined") return;
+  // 2026-11-30 (@001 got "verify" over and over while verified): a permission error is not always "verify first".
+  // Ask the database before showing the dialog; a verified account never sees it.
+  if (cache?.verified === true) return;
+  (loading ?? load()).then(r => {
+    cache = r;
+    if (r.verified !== true) window.dispatchEvent(new Event(NEED_VERIFY_EVENT));
+  }, () => {});
+}
 /** True for the database's "verify first" answers (post / like / favorite / upload). */
 export function isVerifyError(e: { message?: string; code?: string } | null | undefined): boolean {
   if (!e) return false;
