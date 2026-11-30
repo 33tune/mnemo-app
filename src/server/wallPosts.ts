@@ -12,22 +12,25 @@ export async function hydratePosts(supabase: Awaited<ReturnType<typeof createCli
   if (!rows.length) return [];
   const ids = rows.map(r => r.id);
   const tops = [...new Set(rows.filter(r => !r.parent_id).map(r => r.id))];
-  const [authors, { data: stats }, { data: rstats }] = await Promise.all([
+  // 2026-11-30: everything independent is asked at once (the attachments used to wait for the rest).
+  const [authors, { data: stats }, { data: rstats }, { data: ar }] = await Promise.all([
     wallAuthors(supabase, [...rows.map(r => r.author_user_id), ...(withWallHandle || rows.some(r => r.repost_id) ? rows.map(r => r.profile_user_id) : [])]),
     supabase.rpc("post_stats", { ids: [...new Set(ids)] }),
     tops.length ? supabase.rpc("post_repost_stats", { ids: tops }) : Promise.resolve({ data: [] }),
+    tops.length ? supabase.from("comments").select("id, attach").in("id", tops).not("attach", "is", null) : Promise.resolve({ data: [] }),
   ]);
   // Fragments (2026-11-28): read here for every caller (walls, reposts, feed),
   // and shown only while the owner still has them on the card.
   const att = new Map<string, PostAttach>();
   if (tops.length) {
-    const { data: ar } = await supabase.from("comments").select("id, attach").in("id", tops).not("attach", "is", null);
     const list = ((ar ?? []) as { id: string; attach: { o?: string; k?: string; s?: string } | null }[])
       .filter(r => r.attach && typeof r.attach.o === "string" && typeof r.attach.k === "string" && typeof r.attach.s === "string");
     if (list.length) {
-      const { data: ok } = await supabase.rpc("attach_ok", { p_owners: list.map(r => r.attach!.o), p_keys: list.map(r => r.attach!.k), p_srcs: list.map(r => r.attach!.s) });
+      const [{ data: ok }, owners] = await Promise.all([
+        supabase.rpc("attach_ok", { p_owners: list.map(r => r.attach!.o), p_keys: list.map(r => r.attach!.k), p_srcs: list.map(r => r.attach!.s) }),
+        wallAuthors(supabase, list.map(r => r.attach!.o!)),
+      ]);
       const good = new Set(((ok ?? []) as { i: number; ok: boolean }[]).filter(x => x.ok).map(x => x.i - 1));
-      const owners = await wallAuthors(supabase, list.map(r => r.attach!.o!));
       list.forEach((r, i) => {
         const a = r.attach!;
         att.set(r.id, { ownerId: a.o!, key: a.k!, src: a.s!, ownerHandle: owners.get(a.o!)?.handle, kind: a.k!.startsWith("st:") ? "sticker" : "image", ...(good.has(i) ? {} : { gone: true }) });

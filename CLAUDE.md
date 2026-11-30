@@ -1134,6 +1134,13 @@ planeado acá hasta confirmarlo.
 >   - **Ojo (recompresión 2026-11-30):** una pasada única reemplazó 18 archivos pesados en su lugar; 13 PNG animados de la
 >     cuenta `6bcfbf72…` quedaron en su primer cuadro (no recuperables). `recompress-once` responde 410; no repetir con APNG.
 >
+> **Feed más rápido (2026-11-30, "siento que el feed tarda más"):** `/api/feed` pide TODO a la vez (favoritos, reposts de
+>   la comunidad, descubrimiento, fijado, cantidad de favoritos) y completa todos los posts en UNA pasada (antes 7 pasos
+>   en cadena); la sesión sale de la cookie (`getSession`). `hydratePosts` pide los adjuntos junto con lo demás. Base
+>   (`supabase/migrations/20261130050000_feed_fast.sql`, APLICADA): `author_reach` (vistas de cada autor en 24 h, pg_cron
+>   `author-reach` cada 10 min) en lugar de calcularlo en cada Feed (540 ms); `my_feed_v7` toma los 300 más nuevos de cada
+>   tipo antes de juntar. Medido con una cuenta activa: favoritos 669 → 255 ms, descubrimiento 475 → 353 ms.
+>
 > **Moderador de imágenes (2026-11-29, pedido del usuario; en `main`):** OpenAI `omni-moderation-latest` (gratis; clave
 >   `OPENAI_API_KEY` en los secrets de las Edge Functions, la cargó el usuario). Las imágenes se suben al instante como
 >   siempre; `pg_cron` `moderate-images` (cada 30 s) → edge function `supabase/functions/moderate-images` (secreto
