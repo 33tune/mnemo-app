@@ -8,16 +8,14 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { apiJson } from "@/lib/api/direct";
 import { useViewerId } from "@/lib/viewer";
 import { isVerifyError, requestVerify } from "@/lib/verify";
 import { track } from "@/lib/track";
 import { downloadName, resourceError, type RepostItem, type Resource, type ResourceStats } from "@/lib/resources";
 import type { PostAuthor } from "@/lib/wall";
 
-const json = async <T,>(url: string): Promise<T | null> => {
-  const r = await fetch(url, { cache: "no-store" }).catch(() => null);
-  return r?.ok ? ((await r.json()) as T) : null;
-};
+const json = apiJson;
 type Resp = { settings: { hidden: boolean; locked: boolean } | null; stats: ResourceStats[]; reposts: RepostItem[]; more: boolean };
 
 export interface ResourcesState {

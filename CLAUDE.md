@@ -1141,6 +1141,23 @@ planeado acá hasta confirmarlo.
 >   `author-reach` cada 10 min) en lugar de calcularlo en cada Feed (540 ms); `my_feed_v7` toma los 300 más nuevos de cada
 >   tipo antes de juntar. Medido con una cuenta activa: favoritos 669 → 255 ms, descubrimiento 475 → 353 ms.
 >
+> **Perfiles armados de antemano y lecturas directo a Supabase (2026-11-30, pedido del usuario: menos Vercel, más rápido):**
+>   - **Perfil público = ISR:** `src/app/[handle]/page.tsx` con `revalidate = 60` + `generateStaticParams() { return [] }`
+>     (sin esa lista vacía Next lo deja dinámico): cada perfil se arma en su primera visita y la red de Vercel lo sirve sin
+>     correr código; se rehace a lo sumo una vez por minuto. Sin cookies ni User-Agent en el servidor: celular / compu, la
+>     visita (`profile_views`, salvo el dueño) y el recorte del celular se deciden en el navegador
+>     (`src/components/canvas/PublicProfileView.tsx`, mismas funciones; no dibuja nada hasta saber el dispositivo).
+>     Verificado con capturas antes / después (compu e iPhone): igual salvo el cuadro de las animaciones.
+>   - **Feed, Muro, respuestas, Avisos, "yo" y Fragmentos se leen DIRECTO de Supabase en el navegador:** la lógica de
+>     `/api/feed|wall|activity|me|resources` pasó a `src/lib/feedLoad.ts` y `src/lib/api/*` (las rutas siguen y llaman a lo
+>     mismo); `apiJson` (`src/lib/api/direct.ts`) la corre con la sesión del navegador y solo si falla usa la ruta. Mismos
+>     permisos (RLS / `auth.uid()`). `wallAuthors` / `hydratePosts` viven en `src/lib/` (`src/server/*` re-exporta).
+>   - **`author_rooms(ids)`** (`supabase/migrations/20261130060000_author_rooms.sql`, APLICADA, security invoker): de cada
+>     autor solo la lista de cards publicada + color / fondo de la sala, en vez de la sala entera (trabajo + publicada).
+>     Comparado con el código viejo sobre 150 autores: idéntico, 455 → 188 ms.
+>   - Quedan en Vercel (a propósito): Explorar y Stickers (guardados 2 min y compartidos por todos: más barato así),
+>     favoritos (`/api/shortcuts`, necesita las salas enteras, 1 vez cada 5 min), búsqueda, subidas y miniaturas.
+>
 > **Moderador de imágenes (2026-11-29, pedido del usuario; en `main`):** OpenAI `omni-moderation-latest` (gratis; clave
 >   `OPENAI_API_KEY` en los secrets de las Edge Functions, la cargó el usuario). Las imágenes se suben al instante como
 >   siempre; `pg_cron` `moderate-images` (cada 30 s) → edge function `supabase/functions/moderate-images` (secreto

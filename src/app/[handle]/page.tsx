@@ -1,17 +1,19 @@
 import { notFound } from "next/navigation";
-import { headers } from "next/headers";
 import { unstable_cache } from "next/cache";
 import { createClient as createPublicClient } from "@supabase/supabase-js";
-import { createClient } from "@/lib/supabase/server";
-import CanvasBoard from "@/components/canvas/CanvasBoard";
+import PublicProfileView from "@/components/canvas/PublicProfileView";
 import { fitRoomToCard } from "@/lib/mobileFit";
 import { publicStateOf } from "@/lib/publishedState";
 import { dropOutsideRoom } from "@/lib/roomBounds";
-import { isMobileUserAgent } from "@/lib/deviceGate";
-import { phonePictures } from "@/lib/thumbImages";
 import { collectStoragePaths } from "@/lib/storage/extractAssetPaths";
 import type { CanvasState } from "@/types";
 import type { Metadata } from "next";
+
+// Built once and kept a minute, then rebuilt on the next visit (ISR): Vercel's network serves it without running code.
+export const revalidate = 60;
+// No profile is built at deploy time; each one is built on its first visit and kept (an empty list enables that).
+export const dynamicParams = true;
+export function generateStaticParams() { return []; }
 
 const RESERVED = new Set(["login", "dashboard", "space", "auth", "api", "admin", "settings"]);
 
@@ -74,60 +76,26 @@ export default async function PublicPage({
 
   if (RESERVED.has(handle)) notFound();
 
-  const supabase = await createClient();
-
-  // Who is looking: read from the session cookie the browser already sent (no round trip to the auth server on every
-  // visit). It only decides the owner's own visits and the favorite button; nothing private depends on it.
-  const { data: { session } } = await supabase.auth.getSession();
-  const viewer = session?.user ?? null;
-
+  // 2026-11-30 (Vercel's bill): the page is the same for every visitor and is built ahead (ISR, `revalidate` below):
+  // no cookies, no User-Agent here. Phone / computer and "who is looking" are decided in the visitor's browser
+  // (PublicProfileView), with the same functions as before.
   const loaded = await loadProfile(handle);
   const profile = loaded?.profile;
 
   // Profile missing, setup not complete, or temp handle — not publicly accessible
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  if (!profile || (profile as any).onboarding_completed === false || handle.startsWith("temp_")) {
+  if (!profile || profile.onboarding_completed === false || handle.startsWith("temp_")) {
     notFound();
   }
-
-  // Detect mobile via UA header — no flash, server-side
-  const isMobileUA = isMobileUserAgent((await headers()).get("user-agent"));
-
   if (!loaded?.data) notFound();
-  const canvas = { data: loaded.data as CanvasState };
-
-  // Track view — fire-and-forget, don't block render
-  if (!viewer || viewer.id !== profile.user_id) {
-    supabase.from("profile_views").insert({
-      profile_user_id: profile.user_id,
-      viewer_user_id:  viewer?.id ?? null,
-      device_type:     isMobileUA ? "mobile" : "desktop",
-    }).then(({ error }) => {
-      if (error) console.error("[analytics] profile_views insert failed:", error.message, error.code);
-    });
-  }
 
   // Visitors see the last PUBLISHED snapshot, never the working copy
   // (publishedState.ts; rows never published since show their data).
   // The room is one screen (roomBounds.ts): the old scroll's leftovers are not drawn.
-  const room = dropOutsideRoom(withLists(publicStateOf(canvas.data)));
+  const room = dropOutsideRoom(withLists(publicStateOf(loaded.data)));
   // Music players are out of the app (2026-10-27): only the room's own music.
   const state = { ...room, musicCards: [] };
-  // Phones: the same renderer as desktop, the card alone (mobileFit.ts).
-  const fit = isMobileUA ? fitRoomToCard(state) : null;
-  // 2026-11-29: which of its pictures already have their stored copies (served straight from Supabase).
-  const ready = new Set(loaded.ready);
 
-  return (
-    <CanvasBoard
-      canEdit={false}
-      viewerLoggedIn={!isMobileUA && !!viewer && viewer.id !== profile.user_id}
-      userHandle={profile.handle}
-      initialState={fit ? phonePictures(fit.state, process.env.NEXT_PUBLIC_SUPABASE_URL || "", ready) : state}
-      ownerUserId={profile.user_id}
-      mobileFit={fit ?? undefined}
-    />
-  );
+  return <PublicProfileView state={state} ready={loaded.ready} handle={profile.handle} ownerUserId={profile.user_id} />;
 }
 
 /** Rows saved before a list existed lack it; the crop reads every list. */

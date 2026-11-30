@@ -6,6 +6,7 @@
  * its replies right under it, with a composer that answers on the post's real
  * wall (post_wall with p_parent).
  */
+import { apiJson } from "@/lib/api/direct";
 import React, { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { hexAlpha } from "@/lib/comments";
@@ -34,8 +35,8 @@ export function PostThread({ post, viewer, ink, accent, wallBg, newTab, onReplie
   // gente discuta"): same thread (one level), the text starts with @who.
   const [to, setTo] = useState<WallPost["author"] | null>(null);
   const load = useCallback(() => {
-    fetch(`/api/wall?parent=${post.id}`, { cache: "no-store" }).then(r => (r.ok ? r.json() : null))
-      .then((d: { posts?: WallPost[] } | null) => setList(d?.posts ?? []), () => setList([]));
+    apiJson<{ posts?: WallPost[] }>(`/api/wall?parent=${post.id}`)
+      .then(d => setList(d?.posts ?? []), () => setList([]));
   }, [post.id]);
   useEffect(() => { load(); }, [load]);
   const like = (id: string) => {

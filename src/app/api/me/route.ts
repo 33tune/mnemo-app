@@ -1,13 +1,10 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { wallAuthors } from "@/server/wallAuthors";
+import { meApi } from "@/lib/api/me";
 
-// Muro (2026-11-25): who I am, as my published card shows me (the mini card at
-// the bottom-left and the avatar when I write).
+// 2026-11-30: the logic lives in src/lib/api/me.ts; the browser runs it straight against Supabase (directApi.ts)
+// and only falls back to this route.
 export async function GET() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ me: null });
-  const who = await wallAuthors(supabase, [user.id]);
-  return NextResponse.json({ me: who.get(user.id) ?? null }, { headers: { "Cache-Control": "private, no-store" } });
+  const r = await meApi(await createClient());
+  return NextResponse.json(r.body, { status: r.status, headers: { "Cache-Control": "private, no-store" } });
 }

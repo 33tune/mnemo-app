@@ -7,16 +7,14 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { apiJson } from "@/lib/api/direct";
 import { useViewerId } from "@/lib/viewer";
 import { bumpCommentCount } from "@/hooks/useComments";
 import { cleanPostStyle, wallError, postSortAt, type ActivityItem, type PostAuthor, type PostStyle, type WallPost } from "@/lib/wall";
 import { isVerifyError, requestVerify } from "@/lib/verify";
 import { track } from "@/lib/track";
 
-const json = async <T,>(url: string): Promise<T | null> => {
-  const r = await fetch(url, { cache: "no-store" }).catch(() => null);
-  return r?.ok ? ((await r.json()) as T) : null;
-};
+const json = apiJson;
 
 // ── Shared post actions (wall, replies, feed) ────────────────────────────────
 
