@@ -28,3 +28,13 @@ export function ensureFont(font: string) {
   link.href = `https://fonts.googleapis.com/css2?family=${f.g}&display=swap`;
   document.head.appendChild(link);
 }
+
+/** Any Google font by its css2 spec (blinkie fonts). Once per page. */
+export function ensureGoogleFont(spec: string) {
+  if (typeof document === "undefined" || loaded.has(spec)) return;
+  loaded.add(spec);
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.href = `https://fonts.googleapis.com/css2?family=${spec}&display=swap`;
+  document.head.appendChild(link);
+}

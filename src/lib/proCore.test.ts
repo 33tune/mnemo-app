@@ -1,0 +1,34 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { cleanBlinkie, cleanLook, cleanPrefs, MAX_DECO } from "./proCore";
+
+test("cleanBlinkie keeps only safe values", () => {
+  const b = cleanBlinkie({ id: "abc", kind: "nope", text: "<b>hola</b>\n", font: "pixel", ink: "red", bg: { kind: "stars", a: "#112233", b: "#zzz" }, border: { style: "glow", color: "#ffffff" }, anim: "blink", l: "♥", r: "x" })!;
+  assert.equal(b.kind, "blinkie");
+  assert.equal(b.text, "bhola/b");
+  assert.equal(b.ink, "#ffffff");
+  assert.deepEqual(b.bg, { kind: "stars", a: "#112233" });
+  assert.equal(b.l, "♥");
+  assert.equal(b.r, undefined);
+});
+
+test("cleanLook reads the v1 format and caps the decoration", () => {
+  const v1 = cleanLook({ box: { frame: "neon" }, pet: { kind: "fox", on: true } });
+  assert.equal(v1.pet?.mode, "roam");
+  assert.equal(v1.box?.frame, "neon");
+  const many = Array.from({ length: 10 }, (_, i) => ({ id: "b" + i, text: "x" }));
+  const l = cleanLook({ theme: "gothic", deco: { items: many, size: 9, place: "above" } });
+  assert.equal(l.theme, "gothic");
+  assert.equal(l.deco?.items.length, MAX_DECO);
+  assert.equal(l.deco?.size, 3);
+  assert.equal(cleanLook({ theme: "evil" }).theme, undefined);
+});
+
+test("cleanPrefs moves v1 keys into the look and keeps the room pet", () => {
+  const p = cleanPrefs({ box: { frame: "thin" }, card: { shape: "round" }, pet: { kind: "fox", on: true }, presets: [{ id: "p1", name: "Gótico", look: { theme: "gothic" } }, { id: "BAD!", look: {} }] });
+  assert.equal(p.look?.box?.frame, "thin");
+  assert.equal(p.look?.card?.shape, "round");
+  assert.equal(p.roomPet?.kind, "fox");
+  assert.equal(p.presets?.length, 1);
+  assert.equal(p.presets?.[0].look.theme, "gothic");
+});

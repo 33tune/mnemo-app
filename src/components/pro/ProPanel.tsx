@@ -5,17 +5,20 @@
  * the card, written by the editor).
  */
 import React, { useEffect, useRef, useState } from "react";
-import { useMyPro, saveMyProPrefs, limitsOf, FOUNDER_BADGE, PRO_BADGE, serialLabel, type AvatarRing, type PostBox as Box, type ProPrefs } from "@/lib/pro";
+import { useMyPro, saveMyProPrefs, limitsOf, FOUNDER_BADGE, PRO_BADGE, serialLabel, THEMES, MAX_BLINKIES, MAX_DECO, MAX_PRESETS, newId, lookIsEmpty,
+  type AvatarRing, type PostBox as Box, type ProPrefs, type PostLook, type PostDeco, type Blinkie as BlinkieT } from "@/lib/pro";
 import type { ProPlayer } from "@/types";
 import { PostBox, RingAvatar, ProName } from "./ProBits";
 import { useMe } from "@/hooks/useWall";
 import { Avatar } from "@/components/wall/WallParts";
 import GfThemeButton, { CloseGlyph } from "@/components/gf/GfThemeButton";
 import { PETS } from "@/lib/pets";
-import { PetWalk } from "./Pet";
+import { LookFrame, DecoRow, THEME_INFO, lookInk } from "./Look";
+import Blinkie, { BLINKIE_TEMPLATES } from "./Blinkie";
+import BlinkieMaker, { fromTemplate, Tile } from "./BlinkieMaker";
 
 export const PRO_PANEL_ID = "mnemo-pro-panel";
-export const PRO_DOCK_W = 420;
+export const PRO_DOCK_W = 460;
 const font = "var(--gf-font)";
 
 const BG_SWATCHES = ["#16141c", "#000000", "#ffffff", "#2a0a3a", "#3a0a1a", "#0a2a3a", "#13300f", "#ffe1ee"];
@@ -40,11 +43,15 @@ export interface ProPanelProps {
   onUploadSong?: (file: File) => Promise<{ src: string; title: string } | null>;
 }
 
+type Tab = "marco" | "caja" | "globo" | "blinkies" | "mascota" | "presets" | "perfil" | "musica";
+
 export default function ProPanel(p: ProPanelProps) {
   const pro = useMyPro();
   const me = useMe();
   const [prefs, setPrefs] = useState<ProPrefs>(pro?.prefs ?? {});
   const [saved, setSaved] = useState<"idle" | "saving" | "done" | "error">("idle");
+  const [tab, setTab] = useState<Tab>("marco");
+  const [making, setMaking] = useState<{ b: BlinkieT; existing: boolean } | null>(null);
   const timer = useRef<number | null>(null);
   useEffect(() => { if (pro) setPrefs(pro.prefs); }, [pro]);
   const change = (next: ProPrefs) => {
@@ -63,36 +70,42 @@ export default function ProPanel(p: ProPanelProps) {
   if (pro === undefined) return null;
   const founder = pro?.tier === "founder";
   const lim = limitsOf(pro?.tier);
-  const box: Box = prefs.box ?? {};
-  const setBox = (b: Partial<Box>) => change({ ...prefs, box: { ...box, ...b } });
+  const look: PostLook = prefs.look ?? {};
+  // Editing the design = new posts use it again ("sin diseño" off).
+  const setLook = (patch: Partial<PostLook>) => change({ ...prefs, plain: undefined, look: dropEmpty({ ...look, ...patch }) });
+  const box: Box = look.box ?? {};
   const ring = prefs.ring;
   const setRing = (r: Partial<AvatarRing> | null) => change({ ...prefs, ring: r === null ? undefined : { style: "gradient", ...ring, ...r } as AvatarRing });
+  const library = prefs.blinkies ?? [];
+  const deco: PostDeco = look.deco ?? { items: [], size: 1, place: "below" };
+  const setDeco = (d: Partial<PostDeco>) => { const next = { ...deco, ...d }; setLook({ deco: next.items.length ? next : undefined }); };
+  const inPost = (b: BlinkieT) => deco.items.some(x => x.id === b.id);
 
-  const preview = pro ? (
-            <div style={{ padding: "22px 10px 16px", borderRadius: 14, background: "var(--gf-well)" }}>
-            <div style={{ position: "relative" }}>
-            {prefs.pet?.on && prefs.pet.kind && <PetWalk kind={prefs.pet.kind} on />}
-            <PostBox box={prefs.card} defaultShape="round" base={{ display: "block", ...(prefs.card ? { padding: "10px 12px" } : null) }} inner={{ display: "flex", gap: 9, alignItems: "flex-start" }}>
-              <RingAvatar ring={founder ? ring : undefined} size={34}>{me ? <Avatar a={me} size={34} /> : <span style={{ width: 34, height: 34, display: "block", background: "#ccc" }} />}</RingAvatar>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ font: `650 12.5px ${font}`, color: "var(--gf-ink)", marginBottom: 4 }}>
-                  {founder && prefs.nameFx && me ? <ProName text={`@${me.handle}`} look={me.nameStyle} fallback={{}} /> : `@${me?.handle ?? "tu"}`}
-                </div>
-                <PostBox box={box} base={{ display: "inline-block", padding: "9px 13px", borderRadius: 16, background: "#16141c", color: "#fff", font: `500 15px ${font}`, lineHeight: 1.35 }}>
-                  Así se ve tu post en el Feed y en los muros
-                </PostBox>
-              </div>
-            </PostBox>
-            </div>
-            </div>
-  ) : null;
+  const saveBlinkie = (b: BlinkieT) => {
+    const lib = library.some(x => x.id === b.id) ? library.map(x => (x.id === b.id ? b : x)) : [b, ...library].slice(0, MAX_BLINKIES);
+    const items = inPost(b) ? deco.items.map(x => (x.id === b.id ? b : x)) : deco.items.length < MAX_DECO ? [...deco.items, b] : deco.items;
+    const nd = { ...deco, items };
+    change({ ...prefs, plain: undefined, blinkies: lib, look: dropEmpty({ ...look, deco: nd }) });
+    setMaking(null);
+  };
+  const deleteBlinkie = (id: string) => {
+    const items = deco.items.filter(x => x.id !== id);
+    change({ ...prefs, blinkies: library.filter(x => x.id !== id), look: dropEmpty({ ...look, deco: items.length ? { ...deco, items } : undefined }) });
+    setMaking(null);
+  };
+
+  const TABS: { id: Tab; label: string }[] = [
+    { id: "marco", label: "Marco" }, { id: "caja", label: "Caja" }, { id: "globo", label: "Globo" }, { id: "blinkies", label: "Blinkies" },
+    { id: "mascota", label: "Mascota" }, { id: "presets", label: "Presets" }, { id: "perfil", label: "Insignia" },
+    ...(p.onPlayer ? [{ id: "musica" as Tab, label: "Música" }] : []),
+  ];
 
   return (
-    <section id={PRO_PANEL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Pro" className="gf-win"
+    <section id={PRO_PANEL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Estudio Pro" className="gf-win"
       onMouseDown={e => e.stopPropagation()} onKeyDown={e => { if (e.key !== "Escape") e.stopPropagation(); }}
       style={{ ...shell, display: "flex", flexDirection: "column", overflow: "hidden" }}>
       <div className={dock ? "gf-head" : "gf-head gf-head--phone"}>
-        <h2 className="gf-title">Pro</h2>
+        <h2 className="gf-title">Estudio Pro</h2>
         <span style={{ font: `500 12px ${font}`, color: "var(--gf-ink3)" }} aria-live="polite">
           {saved === "saving" ? "Guardando…" : saved === "done" ? "Guardado" : saved === "error" ? "No se pudo guardar" : ""}
         </span>
@@ -100,75 +113,233 @@ export default function ProPanel(p: ProPanelProps) {
         {p.onClose && <button type="button" className="gf-btn gf-btn--round" onClick={p.onClose} aria-label="Cerrar Pro" title="Cerrar"><CloseGlyph /></button>}
       </div>
 
-      <div style={{ flex: 1, overflowY: "auto", padding: `14px ${dock ? 16 : 12}px 28px`, overscrollBehavior: "contain", display: "grid", gap: 14, alignContent: "start" }}>
-        {!pro ? <NotPro /> : <>
-          {/* 1 · Your badge */}
-          <div className="gf-group" style={{ padding: 14, display: "flex", alignItems: "center", gap: 14 }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={founder ? FOUNDER_BADGE : PRO_BADGE} alt="" width={72} height={72} style={{ flex: "none" }} />
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ font: `700 17px ${font}`, color: "var(--gf-ink)" }}>{founder ? "Fundador" : "Pro"} {founder && pro.serial ? <span style={{ color: "#c8961a" }}>{serialLabel(pro.serial)}</span> : null}</div>
-              <div style={{ font: `500 12.5px ${font}`, color: "var(--gf-ink2)", marginTop: 4, lineHeight: 1.45 }}>
-                Posts de {lim.postChars} caracteres · {lim.images} imágenes · {lim.stickers} stickers · {lim.spaceMb} MB
+      {!pro ? <div style={{ padding: 16 }}><NotPro /></div> : <>
+        {/* The post, live, always in view */}
+        <div style={{ padding: `10px ${dock ? 16 : 12}px 0` }}>
+          <div style={{ padding: "14px 12px", borderRadius: 16, background: "#16141c", maxHeight: making ? 0 : 260, overflowY: "auto", display: making ? "none" : undefined }}>
+            <LookFrame look={look} handle={me?.handle ?? "tu"} live>
+              <div style={{ display: "flex", gap: 9, alignItems: "flex-start" }}>
+                <RingAvatar ring={founder ? ring : undefined} size={32}>{me ? <Avatar a={me} size={32} /> : <span style={{ width: 32, height: 32, display: "block", background: "#ccc" }} />}</RingAvatar>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ font: `650 12.5px ${font}`, color: lookInk(look) ?? "#f4f2f7", marginBottom: 4 }}>
+                    {founder && prefs.nameFx && me ? <ProName text={`@${me.handle}`} look={me.nameStyle} fallback={{}} /> : `@${me?.handle ?? "tu"}`}
+                  </div>
+                  {deco.place === "above" && look.deco && <DecoRow deco={look.deco} live />}
+                  <PostBox box={look.box} base={{ display: "inline-block", padding: "9px 13px", borderRadius: 16, borderTopLeftRadius: 5, background: "#2a2733", color: "#fff", font: `500 15px ${font}`, lineHeight: 1.35 }}>
+                    Así se ve tu próximo post
+                  </PostBox>
+                  {deco.place !== "above" && look.deco && <DecoRow deco={look.deco} live />}
+                </div>
+              </div>
+            </LookFrame>
+          </div>
+          {prefs.plain && <Note warn>Ahora publicas sin diseño. Elige un diseño en el escritor o toca cualquier opción para volver a usarlo.</Note>}
+        </div>
+
+        {/* Tools */}
+        {!making && (
+          <div role="tablist" aria-label="Herramientas" className="gf-hrow" style={{ display: "flex", gap: 6, overflowX: "auto", padding: `10px ${dock ? 16 : 12}px 4px`, scrollbarWidth: "none", flex: "none" }}>
+            {TABS.map(t => (
+              <button key={t.id} role="tab" type="button" aria-selected={tab === t.id} className="gf-chip" onClick={() => setTab(t.id)}
+                style={{ flex: "none", height: 36, padding: "0 14px", font: `650 13.5px ${font}` }}>{t.label}</button>
+            ))}
+          </div>
+        )}
+
+        <div role={making ? undefined : "tabpanel"} style={{ flex: 1, overflowY: "auto", padding: `10px ${dock ? 16 : 12}px 28px`, overscrollBehavior: "contain" }}>
+          {making ? (
+            <BlinkieMaker key={making.b.id} start={making.b} onSave={saveBlinkie} onCancel={() => setMaking(null)}
+              onDelete={making.existing ? () => deleteBlinkie(making.b.id) : undefined} />
+          ) : tab === "marco" ? (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(118px, 1fr))", gap: 8 }}>
+              <ThemeTile label="Ninguno" on={!look.theme && !look.card} onClick={() => setLook({ theme: undefined, card: undefined })} />
+              {THEMES.map(t => (
+                <ThemeTile key={t} label={THEME_INFO[t].label} on={look.theme === t} onClick={() => setLook({ theme: t, card: undefined })}>
+                  <LookFrame look={{ theme: t }} handle="tu" live={false} compact><span style={{ font: `600 13px ${font}`, color: THEME_INFO[t].ink }}>Hola :)</span></LookFrame>
+                </ThemeTile>
+              ))}
+              <ThemeTile label="A mi gusto" on={!!look.card && !look.theme} onClick={() => { setLook({ theme: undefined, card: look.card ?? { shape: "round", bg: { kind: "color", color: "#2a0a3a" }, frame: "neon", frameColor: "#ff5fd2" } }); setTab("caja"); }} />
+            </div>
+          ) : tab === "caja" ? (
+            <>
+              {look.theme && <Note>Tienes el marco {THEME_INFO[look.theme].label}. Si cambias algo acá, pasas a tu propia caja.</Note>}
+              <BoxFields b={look.card ?? {}} set={c => setLook({ theme: undefined, card: { shape: "round", ...look.card, ...c } })} glassLabel="Sin fondo" />
+              <button type="button" className="gf-btn gf-btn--pill" style={{ marginTop: 14 }} onClick={() => setLook({ card: undefined })}>Sin caja</button>
+            </>
+          ) : tab === "globo" ? (
+            <>
+              <BoxFields b={box} set={b2 => setLook({ box: { ...box, ...b2 } })} />
+              <button type="button" className="gf-btn gf-btn--pill" style={{ marginTop: 14 }} onClick={() => setLook({ box: undefined })}>Globo normal</button>
+            </>
+          ) : tab === "blinkies" ? (
+            <>
+              <button type="button" className="gf-btn gf-btn--pill gf-btn--lima" onClick={() => setMaking({ b: fromTemplate(BLINKIE_TEMPLATES[0]), existing: false })}
+                style={{ width: "100%", height: 48, font: `700 15px ${font}` }}>+ Crear un blinkie</button>
+              {deco.items.length > 0 && <>
+                <Label>En tus posts ({deco.items.length}/{MAX_DECO}) · toca para sacar</Label>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                  {deco.items.map((b, i) => (
+                    <button key={b.id + i} type="button" aria-label={`Sacar ${b.text} de mis posts`} onClick={() => setDeco({ items: deco.items.filter((_, j) => j !== i) })}
+                      style={{ position: "relative", border: "none", background: "none", padding: 2, cursor: "pointer" }}>
+                      <Blinkie b={b} live />
+                      <span aria-hidden style={{ position: "absolute", top: -4, right: -4, width: 16, height: 16, borderRadius: 8, background: "#e5484d", color: "#fff", font: "700 11px/16px system-ui", textAlign: "center" }}>×</span>
+                    </button>
+                  ))}
+                </div>
+                <Label>Tamaño</Label>
+                <div style={{ display: "flex", gap: 6 }}>
+                  {([1, 2, 3] as const).map(sz => (
+                    <Tile key={sz} on={deco.size === sz} label={sz === 1 ? "Normal" : sz === 2 ? "Grande" : "Enorme"} onClick={() => setDeco({ size: sz })}>
+                      <span style={{ display: "block", width: 16 * sz + 8, height: 4 * sz + 3, borderRadius: 2, background: "currentColor" }} />
+                    </Tile>
+                  ))}
+                </div>
+                <Label>Dónde</Label>
+                <Chips items={[{ id: "above", label: "Arriba del texto" }, { id: "below", label: "Abajo del texto" }]} value={deco.place} onPick={id => setDeco({ place: id as PostDeco["place"] })} />
+              </>}
+              <Label>Mis blinkies {library.length > 0 ? "· toca para poner o sacar · lápiz para editar" : ""}</Label>
+              {library.length === 0 ? <Note>Todavía no hiciste ninguno. Crea uno o empieza con uno de estos:</Note> : (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                  {library.map(b => (
+                    <span key={b.id} style={{ display: "inline-flex", alignItems: "center", gap: 2, padding: 3, borderRadius: 8, boxShadow: inPost(b) ? "0 0 0 2px #9ccc20" : undefined }}>
+                      <button type="button" aria-pressed={inPost(b)} aria-label={`${inPost(b) ? "Sacar" : "Poner"} ${b.text}`}
+                        onClick={() => setDeco({ items: inPost(b) ? deco.items.filter(x => x.id !== b.id) : deco.items.length < MAX_DECO ? [...deco.items, b] : deco.items })}
+                        style={{ border: "none", background: "none", padding: 0, cursor: "pointer" }}><Blinkie b={b} /></button>
+                      <button type="button" className="gf-btn gf-btn--round" aria-label={`Editar ${b.text}`} onClick={() => setMaking({ b, existing: true })} style={{ width: 28, height: 28 }}><Pencil /></button>
+                    </span>
+                  ))}
+                </div>
+              )}
+              <Label>Clásicos para empezar</Label>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                {BLINKIE_TEMPLATES.map((t, i) => (
+                  <button key={i} type="button" aria-label={`Empezar con ${t.text}`} onClick={() => setMaking({ b: fromTemplate(t), existing: false })}
+                    style={{ border: "none", background: "none", padding: 2, cursor: "pointer" }}><Blinkie b={{ ...t, id: "t" + i }} scale={t.kind === "banner" ? 0.7 : 1} /></button>
+                ))}
+              </div>
+            </>
+          ) : tab === "mascota" ? (
+            <>
+              <Label>En tus posts</Label>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                <Tile on={!look.pet} label="Ninguna" onClick={() => setLook({ pet: undefined })}><span style={{ fontSize: 18 }}>—</span></Tile>
+                {PETS.map(pet => (["roam", "sit", "sleep"] as const).map(mode => {
+                  const a = mode === "roam" ? pet.anims.walk : mode === "sit" ? pet.anims.sit : pet.anims.sleep;
+                  return (
+                    <Tile key={pet.id + mode} on={look.pet?.kind === pet.id && (look.pet.mode ?? "roam") === mode}
+                      label={mode === "roam" ? "Pasea" : mode === "sit" ? "Sentada" : "Dormida"} onClick={() => setLook({ pet: { kind: pet.id, mode } })}>
+                      <span aria-hidden style={{ width: 32, height: 32, display: "block", imageRendering: "pixelated", background: `url(${pet.sheet}) 0 ${-a.row * 32}px / ${pet.cols * 32}px auto no-repeat` }} />
+                    </Tile>
+                  );
+                }))}
+              </div>
+              <Note>Pasea por toda la caja del post, por detrás del texto. Solo se mueve mientras el post está en pantalla.</Note>
+              <Toggle label="También en mi sala (camina por abajo de la pantalla)" on={!!prefs.roomPet}
+                onChange={v => change({ ...prefs, roomPet: v ? { kind: look.pet?.kind ?? "fox", on: true } : undefined })} />
+            </>
+          ) : tab === "presets" ? (
+            <Presets prefs={prefs} look={look} change={change} />
+          ) : tab === "perfil" ? (
+            <>
+              <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={founder ? FOUNDER_BADGE : PRO_BADGE} alt="" width={64} height={64} style={{ flex: "none" }} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ font: `700 17px ${font}`, color: "var(--gf-ink)" }}>{founder ? "Fundador" : "Pro"} {founder && pro.serial ? <span style={{ color: "#c8961a" }}>{serialLabel(pro.serial)}</span> : null}</div>
+                  <div style={{ font: `500 12.5px ${font}`, color: "var(--gf-ink2)", marginTop: 4, lineHeight: 1.45 }}>
+                    Posts de {lim.postChars} caracteres · {lim.images} imágenes · {lim.stickers} stickers · {lim.spaceMb} MB
+                  </div>
+                </div>
               </div>
               <Toggle label="Mostrar mi insignia" on={!prefs.badgeHidden} onChange={v => change({ ...prefs, badgeHidden: v ? undefined : true })} />
-            </div>
-          </div>
-
-          {/* 2 · The post box */}
-          <Section title="Tu globo">
-            {preview}
-            <BoxFields b={box} set={setBox} />
-            <button type="button" className="gf-btn gf-btn--pill" style={{ marginTop: 12 }} onClick={() => change({ ...prefs, box: undefined })}>Volver a mi globo normal</button>
-          </Section>
-
-          {/* 2b · The whole post's box */}
-          <Section title="Tu caja (todo el post)">
-            {preview}
-            <BoxFields b={prefs.card ?? {}} set={c => change({ ...prefs, card: { shape: "round", ...prefs.card, ...c } })} glassLabel="Sin fondo" />
-            <button type="button" className="gf-btn gf-btn--pill" style={{ marginTop: 12 }} onClick={() => change({ ...prefs, card: undefined })}>Sin caja</button>
-          </Section>
-
-          {/* 3 · Founder: name + ring */}
-          <Section title="Nombre y anillo" note={founder ? undefined : "Solo Fundador"}>
-            <div style={{ opacity: founder ? 1 : 0.45, pointerEvents: founder ? undefined : "none" }}>
-              <Toggle label="Mi @ con la fuente y los colores del nombre de mi card" on={!!prefs.nameFx} onChange={v => change({ ...prefs, nameFx: v || undefined })} />
-              <Label>Anillo de mi foto</Label>
-              <Chips items={[{ id: "off", label: "Sin anillo" }, ...RINGS]} value={ring?.style ?? "off"} onPick={id => setRing(id === "off" ? null : { style: id as AvatarRing["style"] })} />
-              {ring && <>
-                <Label>Colores</Label>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 7 }}>
-                  <button type="button" className="gf-chip" aria-pressed={!ring.colors?.length} onClick={() => setRing({ colors: undefined })}>Como el estilo</button>
-                  {FRAME_COLORS.map(c => <Swatch key={c} bg={c} on={ring.colors?.[0] === c} onClick={() => setRing({ colors: ring.style === "gradient" ? [c, ...(ring.colors?.slice(1, 3) ?? ["#8a7bff"])] : [c] })} />)}
-                </div>
-                <Label>Movimiento</Label>
-                <Chips items={[{ id: "still", label: "Quieto" }, { id: "spin", label: "Gira" }, { id: "pulse", label: "Late" }]} value={ring.motion ?? "still"} onPick={id => setRing({ motion: id as AvatarRing["motion"] })} />
-                <Label>Grosor</Label>
-                <input type="range" min={2} max={5} value={ring.width ?? 3} onChange={e => setRing({ width: +e.target.value })} aria-label="Grosor del anillo" style={{ width: "100%", accentColor: "#9ccc20" }} />
-              </>}
-            </div>
-          </Section>
-
-          {/* 4 · Retro player (editor only: it lives on your card) */}
-          {p.onPlayer && <PlayerSection player={p.player} onPlayer={p.onPlayer} onUploadSong={p.onUploadSong} maxSongs={lim.songs} songMb={lim.songMb} />}
-
-          {/* 5 · Pet */}
-          <Section title="Mascota">
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              <button type="button" className="gf-chip" aria-pressed={!prefs.pet?.on} onClick={() => change({ ...prefs, pet: undefined })}>Ninguna</button>
-              {PETS.map(pet => (
-                <button key={pet.id} type="button" className="gf-chip" aria-pressed={prefs.pet?.on !== false && prefs.pet?.kind === pet.id}
-                  onClick={() => change({ ...prefs, pet: { kind: pet.id, on: true } })} style={{ height: 40, gap: 8 }}>
-                  <span aria-hidden style={{ width: 32, height: 32, background: `url(${pet.sheet}) 0 0 / ${pet.cols * 32}px auto no-repeat`, imageRendering: "pixelated" }} />{pet.label}
-                </button>
-              ))}
-            </div>
-            <Note>Camina por tu sala y se sienta arriba de tus posts. Nunca tapa nada.</Note>
-          </Section>
-        </>}
-      </div>
+              <div style={{ opacity: founder ? 1 : 0.45, pointerEvents: founder ? undefined : "none", marginTop: 8 }}>
+                <Label>Solo Fundador</Label>
+                <Toggle label="Mi @ con la fuente y los colores del nombre de mi card" on={!!prefs.nameFx} onChange={v => change({ ...prefs, nameFx: v || undefined })} />
+                <Label>Anillo de mi foto</Label>
+                <Chips items={[{ id: "off", label: "Sin anillo" }, ...RINGS]} value={ring?.style ?? "off"} onPick={id => setRing(id === "off" ? null : { style: id as AvatarRing["style"] })} />
+                {ring && <>
+                  <Label>Colores</Label>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 7 }}>
+                    <button type="button" className="gf-chip" aria-pressed={!ring.colors?.length} onClick={() => setRing({ colors: undefined })}>Como el estilo</button>
+                    {FRAME_COLORS.map(c => <Swatch key={c} bg={c} on={ring.colors?.[0] === c} onClick={() => setRing({ colors: ring.style === "gradient" ? [c, ...(ring.colors?.slice(1, 3) ?? ["#8a7bff"])] : [c] })} />)}
+                  </div>
+                  <Label>Movimiento</Label>
+                  <Chips items={[{ id: "still", label: "Quieto" }, { id: "spin", label: "Gira" }, { id: "pulse", label: "Late" }]} value={ring.motion ?? "still"} onPick={id => setRing({ motion: id as AvatarRing["motion"] })} />
+                  <Label>Grosor</Label>
+                  <input type="range" min={2} max={5} value={ring.width ?? 3} onChange={e => setRing({ width: +e.target.value })} aria-label="Grosor del anillo" style={{ width: "100%", accentColor: "#9ccc20" }} />
+                </>}
+              </div>
+            </>
+          ) : p.onPlayer ? (
+            <PlayerSection player={p.player} onPlayer={p.onPlayer} onUploadSong={p.onUploadSong} maxSongs={lim.songs} songMb={lim.songMb} />
+          ) : null}
+        </div>
+      </>}
     </section>
   );
+}
+
+function dropEmpty(l: PostLook): PostLook {
+  const out = { ...l } as Record<string, unknown>;
+  for (const k of Object.keys(out)) if (out[k] === undefined) delete out[k];
+  return out as PostLook;
+}
+
+function ThemeTile({ label, on, onClick, children }: { label: string; on: boolean; onClick: () => void; children?: React.ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={on}
+      style={{ display: "grid", gap: 6, padding: 8, borderRadius: 14, border: "none", cursor: "pointer", textAlign: "left", minHeight: 92, alignContent: "space-between",
+        background: on ? "color-mix(in srgb, #c6f432 24%, var(--gf-well))" : "var(--gf-well)", boxShadow: on ? "inset 0 0 0 2px #9ccc20" : "inset 0 0 0 1px rgba(0,0,0,.06)" }}>
+      <span style={{ display: "block", pointerEvents: "none", minHeight: 52 }}>{children ?? <span style={{ display: "grid", placeItems: "center", height: 52, font: `600 22px ${font}`, color: "var(--gf-ink3)" }}>{label === "Ninguno" ? "—" : "+"}</span>}</span>
+      <span style={{ font: `650 12.5px ${font}`, color: "var(--gf-ink)" }}>{label}</span>
+    </button>
+  );
+}
+
+function Presets({ prefs, look, change }: { prefs: ProPrefs; look: PostLook; change: (n: ProPrefs) => void }) {
+  const presets = prefs.presets ?? [];
+  const [name, setName] = useState("");
+  const same = (a: PostLook, b: PostLook) => JSON.stringify(a) === JSON.stringify(b);
+  const save = () => {
+    const n = name.trim() || `Diseño ${presets.length + 1}`;
+    change({ ...prefs, presets: [{ id: newId(), name: n.slice(0, 24), look }, ...presets].slice(0, MAX_PRESETS) });
+    setName("");
+  };
+  return (
+    <>
+      <div style={{ display: "flex", gap: 8 }}>
+        <input value={name} onChange={e => setName(e.target.value.replace(/[<>]/g, ""))} maxLength={24} placeholder={`Diseño ${presets.length + 1}`}
+          aria-label="Nombre del preset" className="gf-field" style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 12, padding: "0 14px", font: `600 15px ${font}` }} />
+        <button type="button" className="gf-btn gf-btn--pill gf-btn--lima" disabled={lookIsEmpty(look) || presets.length >= MAX_PRESETS} onClick={save} style={{ height: 44 }}>Guardar este diseño</button>
+      </div>
+      <Note>Al escribir un post eliges uno con un toque. Cada post guarda el suyo: cambiar un preset no toca lo que ya publicaste.</Note>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 8, marginTop: 12 }}>
+        {presets.map(ps => (
+          <div key={ps.id} style={{ borderRadius: 14, padding: 8, background: "var(--gf-well)", boxShadow: same(ps.look, look) ? "inset 0 0 0 2px #9ccc20" : undefined }}>
+            <button type="button" onClick={() => change({ ...prefs, plain: undefined, look: ps.look })} aria-label={`Usar ${ps.name}`}
+              style={{ display: "block", width: "100%", border: "none", padding: 6, borderRadius: 10, cursor: "pointer", background: "#16141c", textAlign: "left", maxHeight: 120, overflow: "hidden" }}>
+              <LookFrame look={ps.look} handle="tu" live={false} compact>
+                <PostBox box={ps.look.box} base={{ display: "inline-block", padding: "5px 9px", borderRadius: 12, borderTopLeftRadius: 4, background: "#2a2733", color: "#fff", font: `500 12px ${font}` }}>Hola</PostBox>
+                {ps.look.deco && <DecoRow deco={{ ...ps.look.deco, size: 1 }} live={false} />}
+              </LookFrame>
+            </button>
+            <div style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 6 }}>
+              <input value={ps.name} maxLength={24} aria-label="Nombre" className="gf-field"
+                onChange={e => change({ ...prefs, presets: presets.map(x => (x.id === ps.id ? { ...x, name: e.target.value.replace(/[<>]/g, "") } : x)) })}
+                style={{ flex: 1, minWidth: 0, height: 30, borderRadius: 8, padding: "0 8px", font: `600 13px ${font}` }} />
+              <button type="button" className="gf-btn gf-btn--round" aria-label={`Actualizar ${ps.name} con el diseño actual`} title="Actualizar con el diseño actual"
+                onClick={() => change({ ...prefs, presets: presets.map(x => (x.id === ps.id ? { ...x, look } : x)) })} style={{ width: 30, height: 30 }}>↻</button>
+              <button type="button" className="gf-btn gf-btn--round" aria-label={`Borrar ${ps.name}`} title="Borrar"
+                onClick={() => change({ ...prefs, presets: presets.filter(x => x.id !== ps.id) })} style={{ width: 30, height: 30 }}><CloseGlyph /></button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+function Pencil() {
+  return <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M4 20l4-1 11-11-3-3L5 16l-1 4z" /></svg>;
 }
 
 function PlayerSection({ player, onPlayer, onUploadSong, maxSongs, songMb }: {

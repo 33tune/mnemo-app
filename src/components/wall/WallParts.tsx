@@ -7,10 +7,11 @@
  * looks — previews, not words) and the wall body (list + composer).
  */
 import { ProBadge, PostBox, RingAvatar, ProName, useBoxAnim } from "@/components/pro/ProBits";
-import { PetWalk } from "@/components/pro/Pet";
+import { LookFrame, DecoRow, lookInk } from "@/components/pro/Look";
+import PresetRow from "@/components/pro/PresetRow";
 import { ensureFont, isGothic, GOTHIC_FONTS } from "@/lib/gothicFonts";
 import { useMyPro, limitsOf } from "@/lib/pro";
-import { cleanPrefs } from "@/lib/proCore";
+import { cleanLook } from "@/lib/proCore";
 import { isOfficial } from "@/lib/official";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -96,15 +97,15 @@ export interface PostViewProps {
 
 export function PostView(p: PostViewProps) {
   const { post } = p;
-  // Pro: the whole post can have its own box — the text on it stays readable.
-  // The Pro look saved WITH the post when it was published (old posts never change).
-  const look = cleanPrefs((post.style as { pro?: unknown } | null)?.pro);
+  // Pro: the look saved WITH the post when it was published (old posts never change): frame, pet, blinkies.
+  const look = useMemo(() => cleanLook((post.style as { pro?: unknown } | null)?.pro), [post.style]);
   const card = look.card;
   const cardUnder = card?.bg?.kind === "color" || card?.bg?.kind === "gradient" ? card.bg.color : undefined;
-  const ink = cardUnder && /^#[0-9a-fA-F]{6}$/.test(p.ink) ? readableOn(p.ink, cardUnder) : p.ink;
+  const ink = lookInk(look) ?? (cardUnder && /^#[0-9a-fA-F]{6}$/.test(p.ink) ? readableOn(p.ink, cardUnder) : p.ink);
   const cardRef = useRef<HTMLDivElement>(null);
-  const petKind = look.pet?.on ? look.pet.kind : undefined;
-  const petOn = useBoxAnim(cardRef, !!petKind);
+  const moving = (look.pet?.mode ?? "roam") === "roam" && !!look.pet || !!look.deco?.items.some(b => b.anim !== "none");
+  const live = useBoxAnim(cardRef, moving);
+  const framed = !!(look.theme || look.card);
   const st = resolvePostStyle(post.style, post.author);
   const dim = hexAlpha(ink, 0.62);
   const [menu, setMenu] = useState(false);
@@ -138,10 +139,9 @@ export function PostView(p: PostViewProps) {
         <RepostGlyph /> <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>@{p.repostedBy} reposteó{post.wallHandle && post.wallHandle !== post.author.handle ? ` · muro de @${post.wallHandle}` : ""}</span>
       </div>
     )}
-    <div ref={cardRef} style={{ position: "relative", marginTop: petKind ? 18 : undefined }}>
-    {petKind && <PetWalk kind={petKind} on={petOn} />}
-    <PostBox box={card} defaultShape="round" base={{ display: "block", ...(card ? { padding: p.compact ? "8px 10px" : "10px 12px", margin: "4px 0" } : null) }} inner={{ display: "block" }}>
-    <article aria-label={`${who}: ${post.body}`} style={{ display: "flex", gap: 9, padding: card ? 0 : p.compact ? "6px 0" : "10px 2px" }}>
+    <div ref={cardRef}>
+    <LookFrame look={look} handle={post.author.handle ?? "post"} live={live} compact={p.compact}>
+    <article aria-label={`${who}: ${post.body}`} style={{ display: "flex", gap: 9, padding: framed ? 0 : p.compact ? "6px 0" : "10px 2px" }}>
       <a href={href} target={p.newTab ? "_blank" : undefined} rel="noreferrer" aria-label={who} tabIndex={-1} style={{ textDecoration: "none" }}>
         <RingAvatar ring={founder ? pro?.prefs.ring : undefined} size={avatar}><Avatar a={post.author} size={avatar} ink={ink} /></RingAvatar>
       </a>
@@ -159,6 +159,7 @@ export function PostView(p: PostViewProps) {
           <span style={{ color: dim, flex: "none" }}>{timeAgo(post.createdAt)}</span>
           {post.pinned && <span aria-label="Fijado" title="Fijado" style={{ color: on, display: "flex" }}><PinIcon size={13} /></span>}
         </div>
+        {look.deco?.place === "above" && <DecoRow deco={look.deco} live={live} />}
         {post.body.trim() ? <span style={{ position: "relative", display: "inline-block", maxWidth: "100%" }}>
         <PostBox box={look.box}
           // Double tap = like (phones).
@@ -173,6 +174,7 @@ export function PostView(p: PostViewProps) {
             boxShadow: bubbleNeedsEdge(st.bg, p.wallBg) ? `inset 0 0 0 1px ${hexAlpha(st.color, 0.35)}` : undefined }}>
           <PostText text={post.body} fx={st.fx} color={st.color} />
         </PostBox></span> : null}
+        {look.deco && look.deco.place !== "above" && <DecoRow deco={look.deco} live={live} />}
         {post.attach && <AttachView a={post.attach} authorId={post.author.id} ink={ink} onOpen={p.onOpenAttach ? () => p.onOpenAttach!(post.attach!) : undefined} />}
         <div style={{ display: "flex", alignItems: "center", gap: 2, marginTop: 3, marginLeft: -6, color: dim, fontSize: 12, fontWeight: 600 }}>
           <button type="button" onClick={p.viewer ? p.onLike : undefined} aria-pressed={post.liked} disabled={!p.viewer}
@@ -214,7 +216,7 @@ export function PostView(p: PostViewProps) {
         </div>
       </div>
     </article>
-    </PostBox>
+    </LookFrame>
     </div>
     </div>
   );
@@ -333,6 +335,7 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
   const [err, setErr] = useState<string | null>(null);
   const [attach, setAttach] = useState<AttachChoice | null>(null);
   const [picking, setPicking] = useState(false);
+  const [lookBusy, setLookBusy] = useState(false);
   const box = useRef<HTMLFormElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const st = resolvePostStyle(ps.style);
@@ -344,7 +347,7 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
 
   const send = async () => {
     const body = text.trim();
-    if ((!body && !attach) || sending || len > postMax) return;
+    if ((!body && !attach) || sending || lookBusy || len > postMax) return;
     setSending(true); setErr(null);
     const e = await onSend(body, ps.style, attach);
     setSending(false);
@@ -430,6 +433,7 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
           })}
         </div>
       )}
+      {open && pro && !replyTo && <PresetRow ink={ink} onBusy={setLookBusy} />}
       {pop?.kind === "font" && <Pop anchor={pop.el} onClose={() => setPop(null)} width={280}><FontPicker value={st.font} sample={text.trim().slice(0, 22)} onPick={f => { set({ font: f }); setPop(null); input.current?.focus({ preventScroll: true }); }} /></Pop>}
       {pop?.kind === "color" && <Pop anchor={pop.el} onClose={() => setPop(null)}><Swatches label="Color del texto" colors={POST_COLORS} value={st.color} onPick={c => set({ color: c })} /></Pop>}
       {pop?.kind === "bg" && <Pop anchor={pop.el} onClose={() => setPop(null)}><Swatches label="Color del globo" colors={POST_BGS} value={st.bg} onPick={c => set({ bg: c })} /></Pop>}

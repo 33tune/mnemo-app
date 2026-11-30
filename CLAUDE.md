@@ -1204,6 +1204,19 @@ planeado acá hasta confirmarlo.
 >   - **Falta:** los pagos (que escriban `pro_members`), el anuncio para hacerse Pro, QA con login en el editor (no se pudo
 >     probar el editor con la cuenta de @nico; se probaron las piezas con datos de prueba y el perfil público).
 >
+> **Pro v2 "Estudio Pro" (2026-11-30, pedido del usuario; en `main`, solo @nico):** el menú Pro pasó a ser un estudio
+>   (`ProPanel.tsx`): vista previa del próximo post arriba + herramientas Marco · Caja · Globo · Blinkies · Mascota · Presets ·
+>   Insignia · Música. **Marcos con personalidad** (`Look.tsx` › `LookFrame`, `.pth--*` en `pro.css`): Gótico, Scene,
+>   Windows 98, Kawaii, Matrix, Aero, Emo, Ángel, o "A mi gusto" (la caja). **Motor de blinkies** (`Blinkie.tsx` +
+>   `BlinkieMaker.tsx`): blinkie 150×20, botón 88×31 y banner 234×60 dibujados SOLO con CSS desde un JSON chico (fondo,
+>   letra, borde, movimiento, símbolos; 1em = 1 px de diseño con container queries); biblioteca en `prefs.blinkies` (24) y
+>   hasta 6 por post (`look.deco`: Normal / Grande / Enorme, arriba o abajo del texto). **Mascota libre** (`PetRoam`):
+>   pasea por toda la caja detrás del texto, o sentada / dormida. **Presets** (`prefs.presets`, 8) y fila de presets en el
+>   escritor (`PresetRow.tsx`: elegir = guardar como `prefs.look`; "Sin diseño" = `prefs.plain`). Modelo en `proCore.ts`
+>   (`PostLook`, `cleanLook`, con test; lee el formato v1). Base `supabase/migrations/20261130110000_pro_studio.sql`
+>   (APLICADA): el trigger `comments_stamp_pro` estampa `prefs.look` en cada post nuevo (máx. 8 KB; nada con `plain`);
+>   prefs hasta 40 KB. Los posts viejos nunca cambian. Spotify en posts: para después (decisión del usuario).
+>
 > **Moderador de imágenes (2026-11-29, pedido del usuario; en `main`):** OpenAI `omni-moderation-latest` (gratis; clave
 >   `OPENAI_API_KEY` en los secrets de las Edge Functions, la cargó el usuario). Las imágenes se suben al instante como
 >   siempre; `pg_cron` `moderate-images` (cada 30 s) → edge function `supabase/functions/moderate-images` (secreto

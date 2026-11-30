@@ -1413,7 +1413,7 @@ export default function CanvasBoard({
   const [playerDrag, setPlayerDrag] = useState<{ x: number; y: number } | null>(null);
   const roomPlayer = roomPro && cardPlayer?.on && (canEdit || cardPlayer.tracks.length > 0)
     ? (playerDrag ? { ...cardPlayer, ...playerDrag } : cardPlayer) : null;
-  const roomPet = roomPro?.prefs.pet?.on ? roomPro.prefs.pet.kind ?? null : null;
+  const roomPet = roomPro?.prefs.roomPet?.on ? roomPro.prefs.roomPet.kind : null;
   function dragPlayer(e: React.PointerEvent) {
     const card = visProfiles[0], pl = card?.proPlayer;
     if (!card || !pl || e.button !== 0) return;

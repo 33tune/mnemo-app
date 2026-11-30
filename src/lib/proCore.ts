@@ -1,20 +1,64 @@
 /** myLand Pro — the pure part (types, limits, parsing): used by the server and the browser. */
 export type ProTier = "pro" | "founder";
 
+// ── Blinkies (Pro v2, 2026-11-30): little retro badges drawn with CSS from a tiny JSON — no image, no upload ──
+export const BLINKIE_KINDS = ["blinkie", "button", "banner"] as const;
+export type BlinkieKind = typeof BLINKIE_KINDS[number];
+/** Pixel size at scale 1 (the classic web sizes). */
+export const BLINKIE_SIZE: Record<BlinkieKind, [number, number]> = { blinkie: [150, 20], button: [88, 31], banner: [234, 60] };
+export const BLINKIE_FONTS = ["pixel", "chunky", "terminal", "tahoma", "gothic", "cute"] as const;
+export const BLINKIE_BGS = ["solid", "gradient", "stripes", "checker", "dots", "stars", "glitter"] as const;
+export const BLINKIE_BORDERS = ["none", "solid", "dotted", "double", "pixel", "glow"] as const;
+export const BLINKIE_ANIMS = ["none", "blink", "marquee", "rainbow", "sparkle", "bounce", "scan"] as const;
+/** Text symbols (not emoji) for each side. */
+export const BLINKIE_ICONS = ["♥", "★", "☠", "✝", "✦", "☾", "✿", "♛", "♫", "⚡", "☁", "✧", "♡", "☆", "✚", "⛧"] as const;
+export interface Blinkie {
+  id: string;
+  kind: BlinkieKind;
+  text: string;
+  font: typeof BLINKIE_FONTS[number];
+  ink: string;
+  bg: { kind: typeof BLINKIE_BGS[number]; a: string; b?: string };
+  border: { style: typeof BLINKIE_BORDERS[number]; color: string };
+  anim: typeof BLINKIE_ANIMS[number];
+  l?: string; r?: string;
+}
+
+// ── A post's look (stamped into each post when it is published) ──
+export const THEMES = ["gothic", "scene", "win98", "kawaii", "matrix", "aero", "emo", "angel"] as const;
+export type ThemeId = typeof THEMES[number];
+export interface PostDeco { items: Blinkie[]; size: 1 | 2 | 3; place: "above" | "below" }
+export interface PostLook {
+  /** The bubble. */
+  box?: PostBox;
+  /** The whole post, custom… */
+  card?: PostBox;
+  /** …or a ready frame with personality (wins over `card`). */
+  theme?: ThemeId;
+  pet?: { kind: string; mode?: "roam" | "sit" | "sleep" };
+  deco?: PostDeco;
+}
+export interface LookPreset { id: string; name: string; look: PostLook }
+
 /** What a Pro member chose (prefs, saved with set_pro_prefs). All optional. */
 export interface ProPrefs {
-  box?: PostBox;
-  /** The whole post (photo + name + bubble): its own box. */
-  card?: PostBox;
+  /** The design new posts get (the database stamps it into each post). */
+  look?: PostLook;
+  /** Post without design (keeps `look` for later). */
+  plain?: boolean;
+  presets?: LookPreset[];
+  /** My blinkie library. */
+  blinkies?: Blinkie[];
   ring?: AvatarRing;
   /** Founder: the name in posts uses the card's name font / gradient. */
   nameFx?: boolean;
-  pet?: { kind: string; on?: boolean };
+  /** The pet walking in MY room. */
+  roomPet?: { kind: string; on?: boolean };
   badgeHidden?: boolean;
 }
 export interface ProInfo { tier: ProTier; serial: number | null; prefs: ProPrefs }
 
-/** The post box (Feed / walls). Kept small and cheap: no blur, one animated layer at most. */
+/** A post box (bubble or whole post). Kept small and cheap: no blur, one animated layer at most. */
 export interface PostBox {
   bg?: { kind: "color" | "gradient" | "glass"; color?: string; to?: string; angle?: number };
   frame?: "none" | "thin" | "neon" | "glow" | "spin" | "dashed";
@@ -39,6 +83,9 @@ export const LIMITS: Record<ProTier, ProLimits> = {
   founder: { postChars: 650, images: 25, stickers: 20, spaceMb: 250, songs: 3, songMb: 8 },
 };
 export const limitsOf = (tier: ProTier | null | undefined): ProLimits => (tier ? LIMITS[tier] : FREE_LIMITS);
+export const MAX_PRESETS = 8;
+export const MAX_BLINKIES = 24;
+export const MAX_DECO = 6;
 
 export const PRO_BADGE = "/pro/badge-pro.webp";
 export const FOUNDER_BADGE = "/pro/badge-founder.webp";
@@ -55,37 +102,35 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 const hex = (v: unknown) => (typeof v === "string" && HEX.test(v) ? v : undefined);
 const num = (v: unknown, a: number, b: number) => (typeof v === "number" && isFinite(v) ? Math.min(b, Math.max(a, v)) : undefined);
 const oneOf = <T extends string>(v: unknown, list: readonly T[]) => (list.includes(v as T) ? (v as T) : undefined);
+const obj = (v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : undefined);
+/** Plain text only: no markup characters, one line, max n. */
+const txt = (v: unknown, n: number) => (typeof v === "string" ? v.replace(/[<>\n\r\t]/g, "").slice(0, n) : "");
+const sid = (v: unknown) => (typeof v === "string" && /^[a-z0-9]{1,12}$/.test(v) ? v : undefined);
 
-/** Only known keys and safe values reach the CSS. */
-export function cleanPrefs(raw: unknown): ProPrefs {
-  const p = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
-  const out: ProPrefs = {};
-  out.box = cleanBox(p.box);
-  out.card = cleanBox(p.card);
-  if (!out.box) delete out.box;
-  if (!out.card) delete out.card;
-  const r = p.ring as Record<string, unknown> | undefined;
-  if (r && typeof r === "object") {
-    const style = oneOf(r.style, ["gradient", "glow", "neon", "gold"] as const);
-    if (style) out.ring = {
-      style,
-      colors: Array.isArray(r.colors) ? (r.colors.map(hex).filter(Boolean) as string[]).slice(0, 4) : undefined,
-      motion: oneOf(r.motion, ["still", "spin", "pulse"] as const),
-      width: num(r.width, 2, 5),
-    };
-  }
-  if (p.nameFx === true) out.nameFx = true;
-  const pet = p.pet as Record<string, unknown> | undefined;
-  if (pet && typeof pet.kind === "string" && /^[a-z]{2,16}$/.test(pet.kind)) out.pet = { kind: pet.kind, on: pet.on !== false };
-  if (p.badgeHidden === true) out.badgeHidden = true;
-  return out;
+export function cleanBlinkie(raw: unknown): Blinkie | undefined {
+  const b = obj(raw);
+  if (!b) return undefined;
+  const bg = obj(b.bg) ?? {}, bd = obj(b.border) ?? {};
+  const icon = (v: unknown) => oneOf(v, BLINKIE_ICONS);
+  const l = icon(b.l), r = icon(b.r), b2 = hex(bg.b);
+  return {
+    id: sid(b.id) ?? "b",
+    kind: oneOf(b.kind, BLINKIE_KINDS) ?? "blinkie",
+    text: txt(b.text, 40),
+    font: oneOf(b.font, BLINKIE_FONTS) ?? "pixel",
+    ink: hex(b.ink) ?? "#ffffff",
+    bg: { kind: oneOf(bg.kind, BLINKIE_BGS) ?? "solid", a: hex(bg.a) ?? "#ff7ac0", ...(b2 ? { b: b2 } : null) },
+    border: { style: oneOf(bd.style, BLINKIE_BORDERS) ?? "solid", color: hex(bd.color) ?? "#000000" },
+    anim: oneOf(b.anim, BLINKIE_ANIMS) ?? "none",
+    ...(l ? { l } : null), ...(r ? { r } : null),
+  };
 }
-
+const blinkieList = (v: unknown, max: number) => (Array.isArray(v) ? (v.map(cleanBlinkie).filter(Boolean) as Blinkie[]).slice(0, max) : []);
 
 function cleanBox(raw: unknown): PostBox | undefined {
-  const b = raw as Record<string, unknown> | undefined;
-  if (!b || typeof b !== "object") return undefined;
-  const bg = b.bg as Record<string, unknown> | undefined;
+  const b = obj(raw);
+  if (!b) return undefined;
+  const bg = obj(b.bg);
   return {
     bg: bg ? { kind: oneOf(bg.kind, ["color", "gradient", "glass"] as const) ?? "color", color: hex(bg.color), to: hex(bg.to), angle: num(bg.angle, 0, 360) } : undefined,
     frame: oneOf(b.frame, ["none", "thin", "neon", "glow", "spin", "dashed"] as const),
@@ -96,3 +141,64 @@ function cleanBox(raw: unknown): PostBox | undefined {
     fx: Array.isArray(b.fx) ? (b.fx.filter(x => ["breathe", "holo", "shine"].includes(x as string)) as PostBox["fx"]) : undefined,
   };
 }
+
+/** A post's look (also reads the first format, stamped before Pro v2: {box, card, pet:{kind,on}}). */
+export function cleanLook(raw: unknown): PostLook {
+  const l = obj(raw);
+  const out: PostLook = {};
+  if (!l) return out;
+  const box = cleanBox(l.box), card = cleanBox(l.card), theme = oneOf(l.theme, THEMES);
+  if (box) out.box = box;
+  if (card) out.card = card;
+  if (theme) out.theme = theme;
+  const pet = obj(l.pet);
+  if (pet && typeof pet.kind === "string" && /^[a-z]{2,16}$/.test(pet.kind) && pet.on !== false) {
+    out.pet = { kind: pet.kind, mode: oneOf(pet.mode, ["roam", "sit", "sleep"] as const) ?? "roam" };
+  }
+  const deco = obj(l.deco);
+  if (deco) {
+    const items = blinkieList(deco.items, MAX_DECO);
+    if (items.length) out.deco = { items, size: (num(deco.size, 1, 3) ?? 1) as 1 | 2 | 3, place: deco.place === "above" ? "above" : "below" };
+  }
+  return out;
+}
+export const lookIsEmpty = (l: PostLook | undefined) => !l || Object.keys(l).length === 0;
+
+/** Only known keys and safe values reach the CSS. */
+export function cleanPrefs(raw: unknown): ProPrefs {
+  const p = obj(raw) ?? {};
+  const out: ProPrefs = {};
+  // Pro v1 kept box / card / pet at the top: they become the look.
+  const look = cleanLook(p.look ?? { box: p.box, card: p.card, pet: p.pet });
+  if (!lookIsEmpty(look)) out.look = look;
+  if (p.plain === true) out.plain = true;
+  if (Array.isArray(p.presets)) {
+    const ps = p.presets.map(x => {
+      const o = obj(x);
+      const id = o && sid(o.id);
+      return o && id ? { id, name: txt(o.name, 24) || "Preset", look: cleanLook(o.look) } : null;
+    }).filter(Boolean) as LookPreset[];
+    if (ps.length) out.presets = ps.slice(0, MAX_PRESETS);
+  }
+  const bl = blinkieList(p.blinkies, MAX_BLINKIES);
+  if (bl.length) out.blinkies = bl;
+  const r = obj(p.ring);
+  if (r) {
+    const style = oneOf(r.style, ["gradient", "glow", "neon", "gold"] as const);
+    if (style) out.ring = {
+      style,
+      colors: Array.isArray(r.colors) ? (r.colors.map(hex).filter(Boolean) as string[]).slice(0, 4) : undefined,
+      motion: oneOf(r.motion, ["still", "spin", "pulse"] as const),
+      width: num(r.width, 2, 5),
+    };
+  }
+  if (p.nameFx === true) out.nameFx = true;
+  // The room pet (v1: `pet` at the top did both).
+  const rp = obj(p.roomPet) ?? (!p.look ? obj(p.pet) : undefined);
+  if (rp && typeof rp.kind === "string" && /^[a-z]{2,16}$/.test(rp.kind) && rp.on !== false) out.roomPet = { kind: rp.kind, on: true };
+  if (p.badgeHidden === true) out.badgeHidden = true;
+  return out;
+}
+
+/** A short random id for blinkies / presets. */
+export const newId = () => Math.random().toString(36).slice(2, 10);

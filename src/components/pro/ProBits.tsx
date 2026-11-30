@@ -70,7 +70,9 @@ const RADIUS: Record<NonNullable<PostBox["shape"]>, (r: number) => string> = {
 };
 
 /** The bubble of a post: the free look (style) plus, for Pro, the box they designed. */
-export function PostBox({ box, base, children, onPointerUp, defaultShape = "bubble", inner }: {
+export function PostBox({ box, base, children, onPointerUp, defaultShape = "bubble", inner, under }: {
+  /** Drawn inside the box, under the content (a roaming pet). */
+  under?: React.ReactNode;
   box: PostBox | undefined;
   defaultShape?: NonNullable<PostBox["shape"]>;
   /** Style of the content wrapper (e.g. flex for the whole-post box). */
@@ -84,7 +86,7 @@ export function PostBox({ box, base, children, onPointerUp, defaultShape = "bubb
   const fx = box?.fx ?? [];
   const animated = !!box && (box.frame === "spin" || fx.length > 0);
   const on = useBoxAnim(ref, animated);
-  if (!box) return <div onPointerUp={onPointerUp} style={base}>{children}</div>;
+  if (!box) return <div onPointerUp={onPointerUp} style={under ? { ...base, position: "relative" } : base}>{under}{under ? <span style={{ position: "relative", zIndex: 2, display: "block", ...inner }}>{children}</span> : children}</div>;
   const f1 = box.frameColor ?? "#ff5fd2", f2 = box.frameColor2 ?? "#8a7bff";
   const own = base.background as string | undefined;
   // Vidrio = the post's own color, see-through (the text keeps its contrast on any wall).
@@ -96,8 +98,8 @@ export function PostBox({ box, base, children, onPointerUp, defaultShape = "bubb
   const frame = box.frame && box.frame !== "none" ? box.frame : null;
   const cls = ["pbox", frame && `pbox--${frame}`, box.shadow && "pbox--shadow"].filter(Boolean).join(" ");
   // The text stays readable on the box's own background (solid / gradient: its first color).
-  const under = box.bg?.kind === "color" || box.bg?.kind === "gradient" ? box.bg.color : undefined;
-  const textColor = under && typeof base.color === "string" && /^#[0-9a-fA-F]{6}$/.test(base.color) ? readableOn(base.color, under) : base.color;
+  const underBg = box.bg?.kind === "color" || box.bg?.kind === "gradient" ? box.bg.color : undefined;
+  const textColor = underBg && typeof base.color === "string" && /^#[0-9a-fA-F]{6}$/.test(base.color) ? readableOn(base.color, underBg) : base.color;
   const style: React.CSSProperties = {
     ...base,
     color: textColor,
@@ -113,6 +115,7 @@ export function PostBox({ box, base, children, onPointerUp, defaultShape = "bubb
       {fx.includes("breathe") && <span className="pbox__halo" aria-hidden />}
       {fx.includes("holo") && <span className="pbox__holo" aria-hidden />}
       {fx.includes("shine") && <span className="pbox__shine" aria-hidden />}
+      {under}
       <span className="pbox__t" style={inner}>{children}</span>
     </div>
   );
