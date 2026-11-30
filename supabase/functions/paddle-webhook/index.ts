@@ -1,0 +1,87 @@
+// Paddle → myLand Pro (2026-11-30). Paddle sends every subscription event here (Notifications → destination URL
+// https://<project>.supabase.co/functions/v1/paddle-webhook). verify_jwt is OFF: the request is authenticated by the
+// Paddle-Signature header (HMAC-SHA256 of "ts:body" with the destination's secret key, PADDLE_WEBHOOK_SECRET).
+// The database does the rest in one transaction (paddle_apply: idempotent, ignores out-of-order events, recalculates
+// the person's Pro from all their subscriptions, never touches a Pro set by hand).
+import { createClient } from "jsr:@supabase/supabase-js@2";
+
+// Price → tier. Defaults = the SANDBOX prices; for live set PADDLE_PRICE_PRO / PADDLE_PRICE_FOUNDER (Edge secrets).
+const PRICE_PRO = Deno.env.get("PADDLE_PRICE_PRO") ?? "pri_01m8qacqh7ad88kez4tqd6mev2";
+const PRICE_FOUNDER = Deno.env.get("PADDLE_PRICE_FOUNDER") ?? "pri_01m8qadg0acdebkmsz9y6c8vtj";
+const tierOf = (price: string | null) => (price === PRICE_FOUNDER ? "founder" : price === PRICE_PRO ? "pro" : null);
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MAX_AGE_S = 24 * 3600; // a replay can't do harm (events are stored once), this only drops ancient signatures
+
+async function hmacHex(secret: string, msg: string): Promise<string> {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(msg));
+  return [...new Uint8Array(sig)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+function safeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+
+async function verify(header: string | null, body: string, secret: string): Promise<boolean> {
+  if (!header) return false;
+  const parts = header.split(";").map(p => p.trim().split("="));
+  const ts = parts.find(p => p[0] === "ts")?.[1];
+  const sigs = parts.filter(p => p[0] === "h1").map(p => p[1] ?? "");
+  if (!ts || !/^\d+$/.test(ts) || sigs.length === 0) return false;
+  if (Math.abs(Date.now() / 1000 - Number(ts)) > MAX_AGE_S) return false;
+  const want = await hmacHex(secret, `${ts}:${body}`);
+  return sigs.some(s => safeEqual(s, want));
+}
+
+type Sub = {
+  id?: string; status?: string; customer_id?: string;
+  custom_data?: { user_id?: string } | null;
+  items?: { price?: { id?: string } }[];
+  current_billing_period?: { ends_at?: string } | null;
+  scheduled_change?: { action?: string; effective_at?: string } | null;
+  management_urls?: { cancel?: string; update_payment_method?: string } | null;
+};
+
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return new Response("method", { status: 405 });
+  const secret = Deno.env.get("PADDLE_WEBHOOK_SECRET") ?? "";
+  if (!secret) return new Response("not configured", { status: 500 });
+
+  const body = await req.text();
+  if (!(await verify(req.headers.get("paddle-signature"), body, secret))) return new Response("bad signature", { status: 401 });
+
+  let ev: { event_id?: string; event_type?: string; occurred_at?: string; data?: Sub };
+  try { ev = JSON.parse(body); } catch { return new Response("bad json", { status: 400 }); }
+  if (!ev.event_id || !ev.event_type || !ev.occurred_at) return new Response("bad event", { status: 400 });
+
+  // Only subscription events change Pro; the rest (transactions, customers…) are acknowledged and dropped.
+  if (!ev.event_type.startsWith("subscription.")) return Response.json({ ok: true, result: "skipped" });
+
+  const d = ev.data ?? {};
+  const price = d.items?.[0]?.price?.id ?? null;
+  const uid = d.custom_data?.user_id;
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const { data, error } = await sb.rpc("paddle_apply", {
+    p_event_id: ev.event_id,
+    p_type: ev.event_type,
+    p_occurred: ev.occurred_at,
+    p_payload: ev,
+    p_sub_id: d.id ?? null,
+    p_user: uid && UUID.test(uid) ? uid : null,
+    p_customer: d.customer_id ?? null,
+    p_price: price,
+    p_tier: tierOf(price),
+    p_status: d.status ?? "unknown",
+    p_period_end: d.current_billing_period?.ends_at ?? null,
+    p_cancel_at: d.scheduled_change?.action === "cancel" ? d.scheduled_change.effective_at ?? null : null,
+    p_cancel_url: d.management_urls?.cancel ?? null,
+    p_update_url: d.management_urls?.update_payment_method ?? null,
+  });
+  // A database error → 500 so Paddle retries later.
+  if (error) { console.error("paddle_apply", error.message); return new Response("db error", { status: 500 }); }
+  return Response.json({ ok: true, result: data });
+});

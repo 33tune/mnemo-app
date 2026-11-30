@@ -9,7 +9,8 @@ const securityHeaders = [
   // No one can frame the app (clickjacking on the editor / login).
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
   { key: "Content-Security-Policy", value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+  // payment: the Paddle checkout (an iframe) may offer Apple Pay / Google Pay.
+  { key: "Permissions-Policy", value: 'camera=(), microphone=(), geolocation=(), payment=(self "https://buy.paddle.com" "https://sandbox-buy.paddle.com")' },
 ];
 
 const nextConfig: NextConfig = {
@@ -24,7 +25,8 @@ const nextConfig: NextConfig = {
       { source: "/news/:path*", headers: week },
       { source: "/editor/:path*", headers: week },
       { source: "/logo.webp", headers: week },
-      { source: "/pro/:path*", headers: week },
+      // Only the badge pictures: the /pro page itself must not be cached.
+      { source: "/pro/:file(.+\\.webp)", headers: week },
     ];
   },
 };

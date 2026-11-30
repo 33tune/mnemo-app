@@ -1,0 +1,73 @@
+/**
+ * Paddle checkout (2026-11-30). Paddle.js loads only on /pro. Prices and the client-side token are public (Paddle
+ * designs them to be in the page); the webhook secret never is (it lives in the Supabase Edge secrets).
+ *
+ * Vercel env:
+ *  - NEXT_PUBLIC_PADDLE_CLIENT_TOKEN  test_… (sandbox) or live_… — without it the buy buttons say "muy pronto".
+ *  - NEXT_PUBLIC_PADDLE_ENV           "sandbox" (default) or "production".
+ *  - NEXT_PUBLIC_PADDLE_PRICE_PRO / NEXT_PUBLIC_PADDLE_PRICE_FOUNDER  only for live (defaults = sandbox prices).
+ * The webhook maps prices with the same ids (PADDLE_PRICE_PRO / PADDLE_PRICE_FOUNDER in the Edge secrets).
+ */
+import type { ProTier } from "./proCore";
+
+export const PADDLE_TOKEN = process.env.NEXT_PUBLIC_PADDLE_CLIENT_TOKEN ?? "";
+export const PADDLE_ENV: "sandbox" | "production" = process.env.NEXT_PUBLIC_PADDLE_ENV === "production" ? "production" : "sandbox";
+
+export const PRICE_IDS: Record<ProTier, string> = {
+  pro: process.env.NEXT_PUBLIC_PADDLE_PRICE_PRO || "pri_01m8qacqh7ad88kez4tqd6mev2",
+  founder: process.env.NEXT_PUBLIC_PADDLE_PRICE_FOUNDER || "pri_01m8qadg0acdebkmsz9y6c8vtj",
+};
+
+/** Shown prices (Paddle adds tax on top: the products are "Excludes tax"). */
+export const PRICE_LABEL: Record<ProTier, string> = { pro: "3,20", founder: "7,40" };
+
+type PaddleEvent = { name?: string; data?: unknown };
+interface PaddleJs {
+  Environment: { set(env: "sandbox"): void };
+  Initialize(o: { token: string; eventCallback?: (e: PaddleEvent) => void }): void;
+  Checkout: {
+    open(o: {
+      items: { priceId: string; quantity: number }[];
+      customer?: { email: string };
+      customData?: Record<string, string>;
+      settings?: Record<string, unknown>;
+    }): void;
+  };
+}
+declare global { interface Window { Paddle?: PaddleJs } }
+
+let loading: Promise<PaddleJs> | null = null;
+let onEvent: (e: PaddleEvent) => void = () => {};
+
+/** Loads and initializes Paddle.js once; `listener` gets the checkout events (the latest one set wins). */
+export function loadPaddle(listener: (e: PaddleEvent) => void): Promise<PaddleJs> {
+  onEvent = listener;
+  if (loading) return loading;
+  loading = new Promise<PaddleJs>((resolve, reject) => {
+    const done = () => {
+      const P = window.Paddle;
+      if (!P) return reject(new Error("paddle_missing"));
+      if (PADDLE_ENV === "sandbox") P.Environment.set("sandbox");
+      P.Initialize({ token: PADDLE_TOKEN, eventCallback: e => onEvent(e) });
+      resolve(P);
+    };
+    if (window.Paddle) return done();
+    const s = document.createElement("script");
+    s.src = "https://cdn.paddle.com/paddle/v2/paddle.js";
+    s.async = true;
+    s.onload = done;
+    s.onerror = () => { loading = null; reject(new Error("paddle_load")); };
+    document.head.appendChild(s);
+  });
+  return loading;
+}
+
+export function openCheckout(P: PaddleJs, tier: ProTier, user: { id: string; email?: string | null }) {
+  P.Checkout.open({
+    items: [{ priceId: PRICE_IDS[tier], quantity: 1 }],
+    ...(user.email ? { customer: { email: user.email } } : {}),
+    // The webhook reads this to know whose Pro it is.
+    customData: { user_id: user.id },
+    settings: { displayMode: "overlay", theme: "dark", locale: "es", allowLogout: false },
+  });
+}
