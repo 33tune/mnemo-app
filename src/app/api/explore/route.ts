@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { sessionUser } from "@/lib/supabase/sessionUser";
 import { unstable_cache } from "next/cache";
 import { createClient as createPublicClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
@@ -39,7 +40,7 @@ export async function GET(req: Request) {
   const limit = Math.max(1, Math.min(30, Number(url.searchParams.get("limit")) || 18));
 
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await sessionUser(supabase);
   let list: Candidate[];
   try { list = await loadShared(); }
   catch {

@@ -1,9 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
+import { sessionUser } from "@/lib/supabase/sessionUser";
 import { validStamp } from "@/lib/opStamp";
 
 export async function POST(request: Request) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await sessionUser(supabase);
   if (!user) return new Response(null, { status: 401 });
 
   let body: { canvas_type: string; op: unknown; created_at?: unknown }[] | null = null;

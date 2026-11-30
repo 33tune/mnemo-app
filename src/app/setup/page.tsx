@@ -1,4 +1,6 @@
 import { redirect } from "next/navigation";
+import { sessionUserOrRetry } from "@/lib/supabase/sessionUser";
+import Reconnecting from "@/components/site/Reconnecting";
 import { createClient } from "@/lib/supabase/server";
 import { headers } from "next/headers";
 import SetupScreen from "@/components/site/SetupScreen";
@@ -10,8 +12,10 @@ import { ensureProfile } from "@/server/ensureProfile";
 export default async function SetupPage() {
   const phone = isMobileUserAgent((await headers()).get("user-agent"));
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { user, retry } = await sessionUserOrRetry(supabase);
 
+  // A slow / down Supabase is not a logout (2026-11-30): wait and retry.
+  if (!user && retry) return <Reconnecting />;
   if (!user) redirect("/login");
 
   // The row SetupScreen updates: created here when missing (ensureProfile.ts).

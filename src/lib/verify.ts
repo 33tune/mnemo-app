@@ -6,6 +6,7 @@
  * session was made). Verified cards appear in Explorar and can recover the
  * account by mail. Never throws.
  */
+import { sessionUser } from "@/lib/supabase/sessionUser";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { getCaptchaToken } from "@/lib/captcha";
@@ -19,7 +20,7 @@ let loading: Promise<State> | null = null;
 async function load(): Promise<State> {
   try {
     const sb = createClient();
-    const { data: { user } } = await sb.auth.getUser();
+    const user = await sessionUser(sb);
     if (!user) return { verified: null, email: null, userId: null };
     const { data } = await sb.from("verified_users").select("user_id").eq("user_id", user.id).maybeSingle();
     if (data) return { verified: true, email: user.email ?? null, userId: user.id };

@@ -30,27 +30,23 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  // Race auth check against a timeout so a slow/down Supabase doesn't
-  // hang every page load. On timeout, passthrough — the page handles
-  // its own auth state client-side.
-  const timeout = new Promise<null>(resolve =>
-    setTimeout(() => resolve(null), AUTH_TIMEOUT_MS)
-  );
-  const authResult = await Promise.race([
-    supabase.auth.getUser().then(r => r.data.user),
-    timeout,
-  ]);
-
   const isProtected = PROTECTED_PREFIXES.some(p =>
     request.nextUrl.pathname.startsWith(p)
   );
 
-  if (!authResult && isProtected) {
+  // 2026-11-30 ("me deslogueo cada tanto"): no session saved at all → login. With one, never send to the login for a
+  // slow Supabase (the old getUser() + 4 s timeout did, so a busy Auth looked like a logout). getSession() only reads
+  // the cookie and refreshes it when it expired (the new cookie goes in the response); the page and the database check
+  // the token themselves.
+  const hasSession = request.cookies.getAll().some(c => /^sb-.+-auth-token(\.\d+)?$/.test(c.name) && !!c.value);
+  if (!hasSession && isProtected) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("next", request.nextUrl.pathname);
     return NextResponse.redirect(url);
   }
+  const timeout = new Promise<null>(resolve => setTimeout(() => resolve(null), AUTH_TIMEOUT_MS));
+  await Promise.race([supabase.auth.getSession().catch(() => null), timeout]);
 
   return supabaseResponse;
 }

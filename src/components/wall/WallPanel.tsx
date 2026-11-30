@@ -109,7 +109,9 @@ export default function WallPanel(p: WallPanelProps) {
       const scale = Math.min(1, (vw - 24) / WALL_W, (vh - 32) / WALL_H);
       const width = WALL_W * scale, height = WALL_H * scale;
       const r = p.getCard()?.getBoundingClientRect();
-      const cx = r ? r.left + r.width / 2 : vw / 2, cy = r ? r.top + r.height / 2 : vh / 2;
+      // Phones: centered on the free screen (the same size and place on every card, mine included); computers: on the card.
+      const phone = window.innerWidth < 700;
+      const cx = r && !phone ? r.left + r.width / 2 : vw / 2, cy = r && !phone ? r.top + r.height / 2 : top0 + vh / 2;
       setBox({
         scale,
         left: Math.max(12, Math.min(vw - width - 12, cx - width / 2)),

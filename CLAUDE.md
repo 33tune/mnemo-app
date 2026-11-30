@@ -1158,6 +1158,20 @@ planeado acá hasta confirmarlo.
 >   - Quedan en Vercel (a propósito): Explorar y Stickers (guardados 2 min y compartidos por todos: más barato así),
 >     favoritos (`/api/shortcuts`, necesita las salas enteras, 1 vez cada 5 min), búsqueda, subidas y miniaturas.
 >
+> **"Me deslogueo cada tanto" y muro chico (2026-11-30, pedido del usuario):**
+>   - **Causa:** ~406.000 `/auth/v1/user` por día (servidores de Vercel + navegadores). Con Auth lento (04–09 UTC del
+>     30/11: ~360 cortes de 13 s), `middleware.ts` (getUser + 4 s) y `/dashboard` / `/setup` tomaban la demora como "no
+>     logueado" y mandaban al login. **Ojo:** el proyecto de Supabase está en **us-east-2 (Ohio)**, no en Brasil.
+>   - **Arreglo:** `middleware.ts` solo mira si hay cookie de sesión (`sb-*-auth-token`) y la renueva con `getSession()`;
+>     nunca manda al login por una demora. `sessionUser` / `sessionUserOrRetry` (`src/lib/supabase/sessionUser.ts`) leen la
+>     sesión guardada en lugar de `getUser()` donde la base igual verifica el token (CanvasBoard, verify, BetaBits,
+>     `/api/explore`, `/api/shortcuts`, `/api/flush-ops`, `/dashboard`, `/setup`). Con Supabase caído y sesión guardada,
+>     `/dashboard` y `/setup` muestran "Conectando…" y reintentan (`Reconnecting.tsx`). Siguen con `getUser()`: admin,
+>     callbacks de auth, subidas de archivos y limpieza.
+>   - **Muro en el celular:** se le reservaban 252 px abajo (la barra del Estudio) aunque no se viera, así que TU muro salía
+>     más chico y arriba. Ahora solo la hoja abierta reserva lugar, y en el celular el muro se centra en la pantalla libre
+>     (en la compu sigue centrado en la card).
+>
 > **Moderador de imágenes (2026-11-29, pedido del usuario; en `main`):** OpenAI `omni-moderation-latest` (gratis; clave
 >   `OPENAI_API_KEY` en los secrets de las Edge Functions, la cargó el usuario). Las imágenes se suben al instante como
 >   siempre; `pg_cron` `moderate-images` (cada 30 s) → edge function `supabase/functions/moderate-images` (secreto

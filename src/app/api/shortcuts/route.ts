@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { sessionUser } from "@/lib/supabase/sessionUser";
 import { createHash } from "crypto";
 import { createClient } from "@/lib/supabase/server";
 import { publicStateOf } from "@/lib/publishedState";
@@ -12,7 +13,7 @@ import type { CanvasState, ProfileCardData } from "@/types";
 // rows, public profiles / rooms / notes, my own visit counts.
 export async function GET() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await sessionUser(supabase);
   if (!user) return NextResponse.json({ shortcuts: [] }, { status: 401 });
 
   const { data: favs } = await supabase

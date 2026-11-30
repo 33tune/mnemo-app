@@ -1,4 +1,5 @@
 "use client";
+import { sessionUser } from "@/lib/supabase/sessionUser";
 import { stampOps } from "@/lib/opStamp";
 import { THUMB_PATH } from "@/lib/thumbImages";
 import { useState, useRef, useMemo, useEffect, useCallback } from "react";
@@ -1232,7 +1233,7 @@ export default function CanvasBoard({
       if (!hasLoadedRef.current) return;
       try {
         const supabase = createClient();
-        const { data: { user } } = await supabase.auth.getUser();
+        const user = await sessionUser(supabase);
         if (!user) return;
         const { data: canvas } = await supabase
           .from("canvases")
@@ -1295,7 +1296,7 @@ export default function CanvasBoard({
 
   // ── Auth — fetch once on mount ──
   useEffect(() => {
-    createClient().auth.getUser().then(({ data: { user } }) => {
+    sessionUser(createClient()).then(user => {
       setCurrentUserId(user?.id ?? undefined);
       setAuthResolved(true);
       // Maintenance cleanup ("Product closeout" follow-up): the deleted
@@ -2786,7 +2787,7 @@ export default function CanvasBoard({
 
       // Load from canvas_ops — single source of truth
       const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await sessionUser(supabase);
       if (!user) { hasLoadedRef.current = true; setIsLoading(false); return; }
 
       if (sessionAtLoad !== sessionIdRef.current) return;
@@ -3495,7 +3496,7 @@ export default function CanvasBoard({
   async function saveGlobalSettingsToSpace(patch: Partial<Pick<import("@/types").CanvasState, "spaceMusic" | "spaceFont" | "spaceCursor">>) {
     try {
       const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await sessionUser(supabase);
       if (!user) return;
       const { data: canvas } = await supabase
         .from("canvases")
@@ -4905,7 +4906,9 @@ export default function CanvasBoard({
           onClosed={() => { setWallOpen(false); setWallClosing(false); }}
           right={canEdit && inspectorShown && !phoneEdit ? (inspectorCollapsed ? INSPECTOR_COLLAPSED_W : inspLayout.width + UIT.ui.size.dockMargin) : 0}
           newTab={canEdit}
-          bottom={phoneEdit ? (phoneSheetOpen ? phoneSheetH : PHONE_STUDIO_H) : 0}
+          // 2026-11-30: only the open sheet takes room under the wall (the Studio and the tabs hide while it shows;
+          // reserving the Studio's 252 px made YOUR wall smaller and higher than everyone else's).
+          bottom={phoneEdit && !phonePreview && phoneSheetOpen ? phoneSheetH : 0}
           top={phoneEdit && !phonePreview ? phoneBarH : 0}
         />
       )}

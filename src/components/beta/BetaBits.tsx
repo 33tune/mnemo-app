@@ -8,6 +8,7 @@
  *    emails it to the owner (migration 20261027020000).
  *  - EditorBeta: both, wired so the banner's "Avisanos" opens the form.
  */
+import { sessionUser } from "@/lib/supabase/sessionUser";
 import { track } from "@/lib/track";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -72,7 +73,7 @@ export function BugReport({ open, onOpenChange }: { open: boolean; onOpenChange:
     if (message.length < 3 || status === "sending") return;
     setStatus("sending");
     const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await sessionUser(supabase);
     const { error } = await supabase.from("bug_reports").insert({
       user_id: user?.id, message: message.slice(0, 2000),
       page: location.href.slice(0, 500), user_agent: navigator.userAgent.slice(0, 500),
