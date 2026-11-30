@@ -1,6 +1,6 @@
 "use client";
 import { createClient } from "@/lib/supabase/client";
-import { checkUpload, contentTypeFor } from "@/lib/storage/uploadRules";
+import { checkUpload, contentTypeFor, isAnimatedImageHeader, GIF_LIMIT_MB, USER_SPACE_MB } from "@/lib/storage/uploadRules";
 import { shrinkImage } from "@/lib/storage/shrinkImage";
 
 // Dedup concurrent uploads of the same file (same name + size + lastModified).
@@ -20,9 +20,28 @@ async function _doUpload(file: File): Promise<UploadResult> {
     if (typeof window !== "undefined") window.alert(problem);
     throw new Error(problem);
   }
+  // 2026-11-30: animated WebP / PNG get the GIF limit and are re-encoded on the server like GIFs (one user had 247 MB
+  // of 15 MB animations that were never shrunk).
+  const ct = contentTypeFor(file);
+  const animated = ct === "image/gif" || ((ct === "image/webp" || ct === "image/png" || ct === "image/apng")
+    && isAnimatedImageHeader(new Uint8Array(await file.slice(0, 64 * 1024).arrayBuffer())));
+  if (animated && file.size > GIF_LIMIT_MB * 1024 * 1024) {
+    const msg = `La imagen animada pesa más de ${GIF_LIMIT_MB} MB. Prueba con una más liviana o más corta.`;
+    if (typeof window !== "undefined") window.alert(msg);
+    throw new Error(msg);
+  }
   // Pictures are stored small (shrinkImage.ts): less storage, faster views.
   file = await shrinkImage(file);
   const supabase = createClient();
+  // Space per account (USER_SPACE_MB). Asked to the database; if it can't answer, the upload goes on.
+  {
+    const { data: used } = await supabase.rpc("my_storage_bytes").then(r => r, () => ({ data: null }));
+    if (typeof used === "number" && used + file.size > USER_SPACE_MB * 1024 * 1024) {
+      const msg = `Llegaste al máximo de ${USER_SPACE_MB} MB de archivos. Saca imágenes o GIFs que no uses: el espacio se libera al día siguiente.`;
+      if (typeof window !== "undefined") window.alert(msg);
+      throw new Error(msg);
+    }
+  }
   const ext  = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
   const name = `${crypto.randomUUID()}.${ext}`;
   // Each user's files live in their own folder, so the daily cleanup
@@ -42,8 +61,8 @@ async function _doUpload(file: File): Promise<UploadResult> {
         cacheControl: "31536000",
       });
     if (!error) {
-      // GIFs: re-encoded on the server (animated WebP, much lighter).
-      if (contentTypeFor(file) === "image/gif" && storagePath.includes("/")) {
+      // GIFs and animated WebP / PNG: re-encoded on the server (animated WebP, much lighter).
+      if (animated && storagePath.includes("/")) {
         const optimized = await optimizeGif(storagePath);
         if (optimized) { makeThumbs(optimized.storagePath); return optimized; }
       }

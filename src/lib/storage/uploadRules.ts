@@ -9,6 +9,8 @@ export const UPLOAD_LIMITS = { image: 15, audio: 20, font: 5 } as const; // MB
 /** GIFs can't be shrunk in the browser (it would drop the animation): they
  * get a lower cap here and are re-encoded on the server (/api/media/optimize). */
 export const GIF_LIMIT_MB = 8;
+/** Space each account may use with its own files (2026-11-30; with animations compressed nobody normal gets near). */
+export const USER_SPACE_MB = 100;
 
 const FONT_EXTS = ["woff2", "woff", "ttf", "otf"];
 const AUDIO_EXTS = ["mp3"];

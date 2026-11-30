@@ -14,7 +14,8 @@ export const maxDuration = 60;
 const BUCKET = "canvas-assets";
 /** Longest side of an optimized GIF: decorations and stickers, not photos. */
 const GIF_MAX_SIDE = 800;
-const PATH_RE = /^([0-9a-f-]{36})\/[0-9a-f-]{36}\.gif$/;
+// 2026-11-30: animated WebP / PNG too (they were never shrunk: up to 15 MB each).
+const PATH_RE = /^([0-9a-f-]{36})\/[0-9a-f-]{36}\.(gif|webp|png|apng)$/;
 
 export async function POST(req: Request) {
   const supabase = await createClient();
@@ -31,6 +32,11 @@ export async function POST(req: Request) {
     const input = Buffer.from(await blob.arrayBuffer());
     if (input.length > GIF_LIMIT_MB * 1024 * 1024) return NextResponse.json({ kept: true });
 
+    // A still WebP / PNG was already made small in the browser (shrinkImage): only animations here.
+    if (m[2] !== "gif") {
+      const meta = await sharp(input, { animated: true, limitInputPixels: 300_000_000 }).metadata();
+      if ((meta.pages ?? 1) < 2) return NextResponse.json({ kept: true });
+    }
     const output = await sharp(input, { animated: true, limitInputPixels: 300_000_000 })
       .resize(GIF_MAX_SIDE, GIF_MAX_SIDE, { fit: "inside", withoutEnlargement: true })
       .webp({ quality: 60, effort: 4 })
