@@ -1101,6 +1101,22 @@ planeado acá hasta confirmarlo.
 >   cuenta 1; lo que no entra sale otra visita) y la comunidad intercalada desde arriba, 1 a 1 con tus favoritos
 >   (`discoveryEvery` = 1, `spreadSuggested` en todas las páginas, reposts de la comunidad repartidos también en la primera).
 >
+> **Velocidad de la base y stickers tapados (2026-11-30, pedido del usuario: "el admin me funciona re caído, la app está
+>   saturada"; reporte de @lenkko: "no me deja editar mis primeros stickers porque los demás se sobreponen"):**
+>   - Medido con `pg_stat_statements`: `my_unread_activity` (el punto de Avisos, cada 90 s por persona) era el **41 %** de
+>     todo el tiempo de la base (526 ms × 228k llamadas). Ahora cuenta solo lo posterior a la última vez que abriste Avisos,
+>     con índices: 33 ms con la cuenta más activa (`supabase/migrations/20261130010000_fast_activity.sql`, APLICADA; también
+>     `my_activity` sin el OR que recorría todas las respuestas). La regla de subida contaba los archivos del usuario
+>     recorriendo los 113k del bucket (`storage_user_file_count`): ahora por rango del índice, 45 → 2 ms.
+>   - **Admin:** `admin_metrics` tardaba > 25 s y `admin_space` / `admin_online` / `admin_moderation_stats` de 1 a 7 s. Ahora
+>     se calculan en segundo plano (`admin_cache` + `admin_cache_refresh`, pg_cron `admin-cache-fast` cada 10 min y
+>     `admin-cache-metrics` a las :07 y :37) y el panel lee el último resultado al instante (`_cached_at`); las versiones
+>     en vivo quedan como `admin_*_live` (`supabase/migrations/20261130020000_admin_cache.sql`, APLICADA).
+>   - `/api/stickers`: `sticker_list` (1,4 s, igual para todos) guardado 2 min en el cache de datos de Next.
+>   - **Stickers tapados:** en la card, tocar de nuevo el sticker elegido elige el que está debajo en ese punto (y así
+>     en ronda, `CardStickers.tsx` › `cycle`); en el Estudio del celular, una fila deslizable con barra con TODOS los
+>     stickers de la card para elegirlos (`.mn-studio__mine`) y los botones "Al frente" / "Atrás".
+>
 > **Moderador de imágenes (2026-11-29, pedido del usuario; en `main`):** OpenAI `omni-moderation-latest` (gratis; clave
 >   `OPENAI_API_KEY` en los secrets de las Edge Functions, la cargó el usuario). Las imágenes se suben al instante como
 >   siempre; `pg_cron` `moderate-images` (cada 30 s) → edge function `supabase/functions/moderate-images` (secreto

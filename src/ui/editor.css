@@ -2057,3 +2057,17 @@ html[data-arrange] [data-profile-card] [data-role] { outline: 2px dashed current
 @media (forced-colors: active) {
   :root[data-editor-theme^="lime"] :where([data-mnemo-editor], [data-mnemo-ui]) .mn-card__icon::after { display: none; }
 }
+
+/* Studio › Stickers (2026-11-30): the card's own stickers in a row that scrolls sideways, with a visible bar. */
+:where([data-mnemo-editor]).mn-studio .mn-studio__mine {
+  display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; margin-bottom: 6px;
+  scrollbar-width: thin; scrollbar-color: var(--ui-surface-scrollbar) transparent; overscroll-behavior-x: contain;
+}
+:where([data-mnemo-editor]).mn-studio .mn-studio__mine::-webkit-scrollbar { height: 4px; }
+:where([data-mnemo-editor]).mn-studio .mn-studio__mine::-webkit-scrollbar-thumb { background: var(--ui-surface-scrollbar); border-radius: 2px; }
+:where([data-mnemo-editor]).mn-studio .mn-studio__mineitem {
+  flex: none; width: 48px; height: 48px; padding: 4px; border-radius: 12px; cursor: pointer;
+  border: 1.5px solid var(--ui-line-field); background: var(--ui-surface-control);
+}
+:where([data-mnemo-editor]).mn-studio .mn-studio__mineitem[data-on] { border-color: var(--ui-accent-main); }
+:where([data-mnemo-editor]).mn-studio .mn-studio__mineitem img { width: 100%; height: 100%; object-fit: contain; display: block; }

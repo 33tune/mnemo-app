@@ -49,7 +49,7 @@ export function StickerLayer({ stickers, cardW, cardH, level }: {
 }
 
 type Gesture =
-  | { kind: "move"; ids: string[]; start: { x: number; y: number }; from: Map<string, Rect>; k: number }
+  | { kind: "move"; ids: string[]; start: { x: number; y: number }; from: Map<string, Rect>; k: number; cycle?: string }
   | { kind: "scale"; id: string; center: { x: number; y: number }; startDist: number; from: Rect; aspect: number }
   | { kind: "rotate"; id: string; center: { x: number; y: number }; startAngle: number; from: number };
 
@@ -133,9 +133,22 @@ export function StickerEditor({ stickers, cardW, cardH, onCommit, onPreview }: {
         if (st) setDraft(new Map([[g.id, { r: stickerRect(st, w, h), rotation: deg }]]));
       }
     }
-    function up() {
-      if (!gestureRef.current) return;
+    function up(e?: PointerEvent) {
+      const g0 = gestureRef.current;
+      if (!g0) return;
       gestureRef.current = null;
+      if (g0.kind === "move" && g0.cycle && e && Math.hypot(e.clientX - g0.start.x, e.clientY - g0.start.y) < 6) {
+        const box = boxRef.current;
+        const under = document.elementsFromPoint(e.clientX, e.clientY)
+          .map(el => (box?.contains(el) ? (el as HTMLElement).closest<HTMLElement>("[data-sticker-id]")?.dataset.stickerId : undefined))
+          .filter((id, i, all): id is string => !!id && all.indexOf(id) === i);
+        if (under.length > 1) {
+          const next = under[(under.indexOf(g0.cycle) + 1) % under.length];
+          stickerEditing.select([next]);
+          live.current.setDraft(null);
+          return;
+        }
+      }
       const d = draftRef.current;
       if (d && d.size) commit(d);
       live.current.setDraft(null);
@@ -212,7 +225,10 @@ export function StickerEditor({ stickers, cardW, cardH, onCommit, onPreview }: {
     }
     const from = new Map<string, Rect>();
     for (const s of stickers) if (ids.includes(s.id)) from.set(s.id, stickerRect(s, cardW, cardH));
-    gestureRef.current = { kind: "move", ids, start: { x: e.clientX, y: e.clientY }, from, k: zoom() };
+    // 2026-11-30 (reporte: "no me deja editar mis primeros stickers porque los demás se sobreponen"): a tap on the sticker
+    // that is already selected picks the one under it at that spot (and so on, round and round).
+    const cycle = !e.shiftKey && selected.size === 1 && selected.has(st.id) ? st.id : undefined;
+    gestureRef.current = { kind: "move", ids, start: { x: e.clientX, y: e.clientY }, from, k: zoom(), cycle };
   }
   function startScale(e: React.PointerEvent, st: CardSticker) {
     e.preventDefault(); e.stopPropagation();

@@ -335,8 +335,32 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
       setStickers([...list, st]); stickerEditing.start(card.id, [st.id]);
     };
     const patchSel = (p: Partial<CardSticker>) => setStickers(list.map(s => (edit.selected.has(s.id) ? { ...s, ...p } : s)));
+    // Move the selection one place forward / back in the drawing order (later = in front).
+    const shift = (d: 1 | -1) => {
+      const next = [...list];
+      const idx = next.map((s, i) => (edit.selected.has(s.id) ? i : -1)).filter(i => i >= 0);
+      for (const i of d > 0 ? idx.reverse() : idx) {
+        const j = i + d;
+        if (j < 0 || j >= next.length || edit.selected.has(next[j].id)) continue;
+        [next[i], next[j]] = [next[j], next[i]];
+      }
+      setStickers(next);
+    };
     body = (
       <>
+        {/* 2026-11-30: every sticker of the card, so one hidden under others can still be picked. */}
+        {list.length > 0 && (
+          <div className="mn-studio__mine" role="list" aria-label="Tus stickers">
+            {[...list].reverse().map(s => (
+              <button key={s.id} type="button" role="listitem" aria-pressed={edit.selected.has(s.id)} aria-label="Elegir sticker"
+                className="mn-studio__mineitem" data-on={edit.selected.has(s.id) || undefined}
+                onClick={() => stickerEditing.select([s.id])}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={s.src} alt="" draggable={false} style={{ opacity: s.hidden ? 0.4 : 1 }} />
+              </button>
+            ))}
+          </div>
+        )}
         <Row>
           <Opt label={busy ? "Subiendo…" : "Subir"} accent onClick={() => !full && !busy && fileRef.current?.click()}><Glyph d={<path d="M12 5v14M5 12h14" />} /></Opt>
           {SAMPLE_STICKERS.map(s => (
@@ -351,8 +375,10 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
             <Chip on={sel.every(s => s.front && !s.over)} onClick={() => patchSel({ front: true, over: false })}>Delante</Chip>
             <Chip on={sel.every(s => !s.front)} onClick={() => patchSel({ front: false, over: false })}>Detrás</Chip>
             <Chip on={sel.every(s => s.front && s.over)} onClick={() => patchSel({ front: true, over: true })}>Encima de todo</Chip>
+            <Chip onClick={() => shift(1)}>Al frente</Chip>
+            <Chip onClick={() => shift(-1)}>Atrás</Chip>
             <Chip onClick={() => { setStickers(list.filter(s => !edit.selected.has(s.id))); stickerEditing.select([]); }}>Borrar</Chip>
-          </> : <span className="mn-studio__hint">{list.length ? "Toca un sticker en la card para moverlo, agrandarlo o girarlo" : "Elige uno o sube el tuyo"}</span>}
+          </> : <span className="mn-studio__hint">{list.length ? "Elige uno arriba o tócalo en la card. Si está tapado, tócalo de nuevo" : "Elige uno o sube el tuyo"}</span>}
         </div>
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={async e => {
           const f = e.target.files?.[0]; e.target.value = "";
