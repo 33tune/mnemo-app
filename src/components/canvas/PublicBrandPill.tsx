@@ -6,6 +6,8 @@
  * vuelve a la página anterior si se llegó desde myLand; si se entró directo
  * con el link, lleva al inicio.
  */
+import { ProBadge } from "@/components/pro/ProBits";
+import { proOf, type ProInfo } from "@/lib/proCore";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -18,11 +20,18 @@ export default function PublicBrandPill({ handle, ownerId }: { handle?: string; 
   const router = useRouter();
   // Verificación (2026-11-27): the tilde next to the @ of a verified account.
   const [verified, setVerified] = useState(false);
+  const [pro, setPro] = useState<ProInfo | null>(null);
   useEffect(() => {
     if (!ownerId) return;
     let alive = true;
     createClient().from("verified_users").select("user_id").eq("user_id", ownerId).maybeSingle()
       .then(({ data }) => { if (alive) setVerified(!!data); }, () => {});
+    // Pro (2026-11-30): their badge (and the Founder number) next to the tilde.
+    createClient().from("pro_members").select("tier, serial, prefs, until").eq("user_id", ownerId).maybeSingle()
+      .then(({ data }) => {
+        const until = (data as { until?: string | null } | null)?.until;
+        if (alive) setPro(data && (!until || Date.parse(until) > Date.now()) ? proOf(data) : null);
+      }, () => {});
     return () => { alive = false; };
   }, [ownerId]);
   const back = () => {
@@ -43,7 +52,7 @@ export default function PublicBrandPill({ handle, ownerId }: { handle?: string; 
       </button>
       <img src="/logo.webp" alt="" width={34} height={34} draggable={false} className="mn-capsule__logo" />
       <span className="mn-capsule__name">myLand</span>
-      {handle && <span className="mn-capsule__path" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>@{handle}{verified && <span title="Cuenta verificada" aria-label="Cuenta verificada" style={{ display: "inline-flex" }}><VerifiedMark size={15} /></span>}</span>}
+      {handle && <span className="mn-capsule__path" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>@{handle}{verified && <span title="Cuenta verificada" aria-label="Cuenta verificada" style={{ display: "inline-flex" }}><VerifiedMark size={15} /></span>}<ProBadge pro={pro} size={18} serial /></span>}
       {/* Presencia (2026-11-28): En vivo / Activo hace… */}
       {ownerId && <span style={{ marginLeft: 6, marginRight: 4 }}><PresenceLabel userId={ownerId} /></span>}
     </div>

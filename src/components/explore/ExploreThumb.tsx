@@ -9,10 +9,13 @@
  */
 import React from "react";
 import { HeartIcon } from "@/components/canvas/StatsRow";
+import { ProBadge, useBoxAnim } from "@/components/pro/ProBits";
 
 export interface ExploreItem { userId: string; handle: string; name: string; isNew: boolean; favorite: boolean; thumb: string; live?: boolean;
   /** En vivo: an account that has not verified its email yet (shown last, marked). */
-  unverified?: boolean }
+  unverified?: boolean;
+  /** Pro (2026-11-30): a frame of light around the cell + the badge. */
+  pro?: "pro" | "founder" }
 
 /** Picture size (explore thumbnail, 4:5). */
 export const EXPLORE_THUMB_W = 480;
@@ -23,11 +26,13 @@ export default function ExploreThumb({ item, onFavorite, canFavorite, onOpen }: 
 }) {
   // 2026-11-30: a picture that fails to load hides its cell (no broken-image icon in the grid).
   const [broken, setBroken] = React.useState(false);
+  const frameRef = React.useRef<HTMLDivElement>(null);
+  const shining = useBoxAnim(frameRef, !!item.pro);
   if (broken) return null;
   // Grafito (2026-11-28): the name on a frosted strip (with the heart), EN VIVO as a graphite tag with the lime gem.
   const tag: React.CSSProperties = { position: "absolute", left: 8, top: 8, display: "flex", alignItems: "center", gap: 5, height: 21, padding: "0 9px", borderRadius: 99,
     font: "700 10.5px var(--gf-font)", letterSpacing: ".05em", background: "rgba(20,22,26,.74)", color: "#C6F432", boxShadow: "inset 0 1px 0 rgba(255,255,255,.15)" };
-  return (
+  const cell = (
     <a href={`/${item.handle}`} onClick={onOpen} data-explore-card="" aria-label={`${item.name} (@${item.handle})`}
       style={{ position: "relative", display: "block", aspectRatio: "4 / 5", borderRadius: 14, overflow: "hidden", textDecoration: "none", color: "#15171A",
         background: "#dfe2e5", boxShadow: "0 0 0 .5px rgba(0,0,0,.25), 0 8px 18px -8px rgba(0,0,0,.4)",
@@ -36,6 +41,7 @@ export default function ExploreThumb({ item, onFavorite, canFavorite, onOpen }: 
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={item.thumb} alt="" loading="lazy" decoding="async" draggable={false} width={EXPLORE_THUMB_W} height={EXPLORE_THUMB_H} onError={() => setBroken(true)}
         style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+      {item.pro && <span className="pcell__shine" aria-hidden />}
       {item.live ? (
         <span style={tag}><span aria-hidden className="gf-gem" style={{ width: 7, height: 7 }} />EN VIVO</span>
       ) : item.isNew && (
@@ -48,6 +54,7 @@ export default function ExploreThumb({ item, onFavorite, canFavorite, onOpen }: 
       <span style={{ position: "absolute", left: 8, right: 8, bottom: 8, height: 32, borderRadius: 9, background: "rgba(240,242,244,.88)",
         boxShadow: "inset 0 1px 0 rgba(255,255,255,.95), 0 0 0 .5px rgba(0,0,0,.14), 0 2px 6px rgba(0,0,0,.18)", display: "flex", alignItems: "center", gap: 6, padding: "0 4px 0 10px" }}>
         <span data-no-i18n="" style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", font: "600 12.5px var(--gf-font)" }}>@{item.handle}</span>
+        {item.pro && <ProBadge pro={{ tier: item.pro, serial: null, prefs: {} }} size={17} />}
         {canFavorite && (
           <button type="button" aria-label={item.favorite ? `Sacar a @${item.handle} de favoritos` : `Agregar a @${item.handle} a favoritos`} aria-pressed={item.favorite}
             onClick={e => { e.preventDefault(); e.stopPropagation(); onFavorite(item); }}
@@ -58,5 +65,12 @@ export default function ExploreThumb({ item, onFavorite, canFavorite, onOpen }: 
         )}
       </span>
     </a>
+  );
+  if (!item.pro) return cell;
+  return (
+    <div ref={frameRef} className="pcell" data-pa={shining ? "" : undefined}
+      style={{ borderRadius: 14, boxShadow: "0 0 16px rgba(198,244,50,.55), 0 0 4px rgba(95,225,255,.5)" }}>
+      {cell}
+    </div>
   );
 }

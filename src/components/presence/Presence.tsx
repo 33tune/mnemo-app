@@ -3,6 +3,7 @@
  * Presencia (2026-11-28): "En vivo" (green dot) or "Activo hace 3 h" (grey dot)
  * next to the owner of the room. Re-read every 2 minutes while visible.
  */
+import { ProBadge, useProOf } from "@/components/pro/ProBits";
 import React, { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { isLive, presenceLabel } from "@/lib/presence";
@@ -47,12 +48,14 @@ export function PresenceLabel({ userId }: { userId?: string | null }) {
 export function PresencePill({ userId }: { userId?: string | null }) {
   const t = useLastSeen(userId);
   const label = presenceLabel(t);
-  if (!label) return null;
+  const pro = useProOf(userId);
+  if (!label && !pro) return null;
   return (
     <div data-export-skip="" data-mnemo-ui="" className="gf-glass" style={{ position: "fixed", top: "calc(10px + env(safe-area-inset-top, 0px))", left: "50%", transform: "translateX(-50%)", zIndex: 2147480000,
       display: "flex", alignItems: "center", gap: 7, height: 32, padding: "0 13px", borderRadius: 999,
       font: "500 13px var(--gf-font)", color: isLive(t) ? "var(--gf-ink)" : "var(--gf-ink2)", pointerEvents: "none" }}>
-      <PresenceDot live={isLive(t)} />{label}
+      {label && <><PresenceDot live={isLive(t)} />{label}</>}
+      <ProBadge pro={pro} size={18} serial />
     </div>
   );
 }

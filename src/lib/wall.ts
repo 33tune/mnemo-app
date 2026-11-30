@@ -13,7 +13,13 @@ export const WALL_PAGE = 20;
 export type PostFx = "glow" | "shimmer" | "rainbow" | "bounce" | "wave" | "shake";
 export const POST_FX: readonly PostFx[] = ["glow", "shimmer", "rainbow", "bounce", "wave", "shake"];
 export interface PostStyle { font?: string; color?: string; bg?: string; size?: 12 | 15 | 18; fx?: PostFx }
-export interface PostAuthor { id: string; handle: string; name: string; photo: string | null; pfpRadius: string; bg: string; nameColor: string }
+export interface PostAuthor {
+  id: string; handle: string; name: string; photo: string | null; pfpRadius: string; bg: string; nameColor: string;
+  /** myLand Pro (2026-11-30): tier, Founder number and their choices (box, ring, name). */
+  pro?: import("@/lib/proCore").ProInfo | null;
+  /** The card's name look (font, gradient / color) — Founders show their @ with it. */
+  nameStyle?: { font?: string; colors?: string[]; color?: string };
+}
 export interface WallPost {
   id: string;
   wallOwner: string;

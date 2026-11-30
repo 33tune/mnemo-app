@@ -6,6 +6,8 @@
  * font picker with search, text color, bubble color, size, animation, recent
  * looks — previews, not words) and the wall body (list + composer).
  */
+import { ProBadge, PostBox, RingAvatar, ProName } from "@/components/pro/ProBits";
+import { ensureFont, isGothic, GOTHIC_FONTS } from "@/lib/gothicFonts";
 import { useMyPro, limitsOf } from "@/lib/pro";
 import { isOfficial } from "@/lib/official";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -113,6 +115,10 @@ export function PostView(p: PostViewProps) {
   const avatar = p.compact ? 24 : 30;
   const lastTap = useRef(0);
   const on = p.onColor ?? p.accent;
+  // Pro (2026-11-30): badge + box for Pro and Founder; ring and the card's name look only for Founders.
+  const pro = post.author.pro;
+  const founder = pro?.tier === "founder";
+  useEffect(() => { if (isGothic(st.font)) ensureFont(st.font); }, [st.font]);
 
   return (
     <div>
@@ -123,12 +129,15 @@ export function PostView(p: PostViewProps) {
     )}
     <article aria-label={`${who}: ${post.body}`} style={{ display: "flex", gap: 9, padding: p.compact ? "6px 0" : "10px 2px" }}>
       <a href={href} target={p.newTab ? "_blank" : undefined} rel="noreferrer" aria-label={who} tabIndex={-1} style={{ textDecoration: "none" }}>
-        <Avatar a={post.author} size={avatar} ink={ink} />
+        <RingAvatar ring={founder ? pro?.prefs.ring : undefined} size={avatar}><Avatar a={post.author} size={avatar} ink={ink} /></RingAvatar>
       </a>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, fontSize: 12.5, marginBottom: 4 }}>
           <a href={href} target={p.newTab ? "_blank" : undefined} rel="noreferrer"
-            style={{ color: ink, fontWeight: 650, textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{who}</a>
+            style={{ color: ink, fontWeight: 650, textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            {founder && pro?.prefs.nameFx ? <ProName text={who} look={post.author.nameStyle} fallback={{ color: ink }} /> : who}
+          </a>
+          <ProBadge pro={pro} size={p.compact ? 15 : 17} />
           {isOfficial(post.author.handle) && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src="/logo.webp" alt="myLand" title="myLand" width={15} height={15} draggable={false} style={{ flex: "none", display: "block", borderRadius: 4 }} />
@@ -136,19 +145,19 @@ export function PostView(p: PostViewProps) {
           <span style={{ color: dim, flex: "none" }}>{timeAgo(post.createdAt)}</span>
           {post.pinned && <span aria-label="Fijado" title="Fijado" style={{ color: on, display: "flex" }}><PinIcon size={13} /></span>}
         </div>
-        {post.body.trim() ? <div
+        {post.body.trim() ? <PostBox box={pro?.prefs.box}
           // Double tap = like (phones).
           onPointerUp={e => {
             if (e.pointerType !== "touch" || !p.viewer) return;
             const now = Date.now();
             if (now - lastTap.current < 320) { if (!post.liked) p.onLike(); lastTap.current = 0; } else lastTap.current = now;
           }}
-          style={{ display: "inline-block", maxWidth: "100%", padding: p.compact ? "7px 11px" : "9px 13px", borderRadius: 16, borderTopLeftRadius: 5,
+          base={{ display: "inline-block", maxWidth: "100%", padding: p.compact ? "7px 11px" : "9px 13px", borderRadius: 16, borderTopLeftRadius: 5,
             background: st.bg, color: st.color, fontFamily: postFontFamily(st.font), fontSize: p.compact ? Math.max(12, st.size - 2) : st.size,
             lineHeight: 1.35, whiteSpace: "pre-wrap", overflowWrap: "anywhere",
             boxShadow: bubbleNeedsEdge(st.bg, p.wallBg) ? `inset 0 0 0 1px ${hexAlpha(st.color, 0.35)}` : undefined }}>
           <PostText text={post.body} fx={st.fx} color={st.color} />
-        </div> : null}
+        </PostBox> : null}
         {post.attach && <AttachView a={post.attach} authorId={post.author.id} ink={ink} onOpen={p.onOpenAttach ? () => p.onOpenAttach!(post.attach!) : undefined} />}
         <div style={{ display: "flex", alignItems: "center", gap: 2, marginTop: 3, marginLeft: -6, color: dim, fontSize: 12, fontWeight: 600 }}>
           <button type="button" onClick={p.viewer ? p.onLike : undefined} aria-pressed={post.liked} disabled={!p.viewer}
@@ -221,10 +230,14 @@ function Pop({ anchor, onClose, children, width = 260 }: { anchor: HTMLElement |
 
 function FontPicker({ value, onPick, sample }: { value: string; onPick: (f: string) => void; sample: string }) {
   const [q, setQ] = useState("");
+  // Pro (2026-11-30): gothic fonts first, only for Pro / Founders (loaded when the picker opens).
+  const pro = useMyPro();
   const list = useMemo(() => {
     const n = q.trim().toLowerCase();
-    return CANVAS_FONTS.filter(f => /^[A-Za-z0-9 ]{1,40}$/.test(f.key) && (!n || f.label.toLowerCase().includes(n)));
-  }, [q]);
+    const gothic = pro ? GOTHIC_FONTS.map(f => ({ key: f.key, label: `${f.label} · Pro`, style: f.css })) : [];
+    return [...gothic, ...CANVAS_FONTS].filter(f => /^[A-Za-z0-9 ]{1,40}$/.test(f.key) && (!n || f.label.toLowerCase().includes(n)));
+  }, [q, pro]);
+  useEffect(() => { if (pro) GOTHIC_FONTS.forEach(f => ensureFont(f.key)); }, [pro]);
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => { inputRef.current?.focus({ preventScroll: true }); }, []);
   return (

@@ -3,6 +3,7 @@ import { publicStateOf } from "@/lib/publishedState";
 import { ogCardOf } from "@/lib/ogCard";
 import type { CanvasState, ProfileCardData } from "@/types";
 import type { PostAuthor } from "@/lib/wall";
+import { proOf } from "@/lib/proCore";
 
 /** @, name, card photo and colors of each user (from the PUBLISHED card). */
 export async function wallAuthors(supabase: SupabaseClient, ids: string[]): Promise<Map<string, PostAuthor>> {
@@ -11,7 +12,7 @@ export async function wallAuthors(supabase: SupabaseClient, ids: string[]): Prom
   if (!uniq.length) return out;
   // 2026-11-30: author_rooms = only the published card list + room color / wallpaper of each one (same RLS as reading
   // the tables), not the whole room: the browser can ask it directly.
-  type Row = { user_id: string; handle: string | null; display_name: string | null; room: unknown };
+  type Row = { user_id: string; handle: string | null; display_name: string | null; room: unknown; pro?: unknown };
   const rows: Row[] = [];
   for (let i = 0; i < uniq.length; i += 300) {
     const { data } = await supabase.rpc("author_rooms", { p_ids: uniq.slice(i, i + 300) });
@@ -29,8 +30,19 @@ export async function wallAuthors(supabase: SupabaseClient, ids: string[]): Prom
       handle: handle.startsWith("temp_") ? "" : handle,
       name: (og?.name || (p.display_name as string | null) || handle).slice(0, 60),
       photo, pfpRadius: og?.pfpRadius ?? "50%", bg: og?.bg ?? "#17151c", nameColor: og?.nameColor ?? "#f6f3f8",
+      ...pro(p.pro, card),
     });
   }
   return out;
+}
+/** Pro (2026-11-30): tier + choices, and the card's name look for Founders. */
+function pro(raw: unknown, card: ProfileCardData | undefined): Pick<PostAuthor, "pro" | "nameStyle"> {
+  const info = proOf(raw);
+  if (!info) return {};
+  const g = card?.effects?.textRoles?.name?.gradient;
+  const colors = Array.isArray(g?.colors) ? g!.colors.filter(c => typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c)).slice(0, 4) : undefined;
+  const color = typeof card?.nameColor === "string" && /^#[0-9a-fA-F]{6}$/.test(card.nameColor) ? card.nameColor : undefined;
+  const font = typeof card?.nameFont === "string" && /^[A-Za-z0-9 ]{1,40}$/.test(card.nameFont) ? card.nameFont : undefined;
+  return { pro: info, nameStyle: { font, colors: colors && colors.length >= 2 ? colors : undefined, color } };
 }
 export const unknownAuthor = (id: string): PostAuthor => ({ id, handle: "", name: "", photo: null, pfpRadius: "50%", bg: "#17151c", nameColor: "#f6f3f8" });

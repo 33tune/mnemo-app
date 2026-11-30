@@ -6,6 +6,7 @@
  * phone, a full screen ("screen"). Replaces the old favorites bar.
  * myLand's look: #0E0C12, the pink #FF4F94, Unbounded titles, glass.
  */
+import { proList } from "@/lib/pro";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import ExploreThumb, { type ExploreItem } from "./ExploreThumb";
 import HRow from "./HRow";
@@ -127,9 +128,11 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
     const id = ++reqId.current;
     setFailed(false);
     try {
-      const r = await fetch(`/api/explore?tab=${t}&offset=${offset}&limit=18&seed=${seed.current}`);
+      const [r, pros] = await Promise.all([fetch(`/api/explore?tab=${t}&offset=${offset}&limit=18&seed=${seed.current}`), proList().catch(() => new Map())]);
       if (!r.ok) throw new Error(String(r.status));
       const j = await r.json() as { items?: ExploreItem[]; more?: boolean };
+      // Pro (2026-11-30): their cells get the frame of light and the badge.
+      j.items = j.items?.map(x => (pros.has(x.userId) ? { ...x, pro: pros.get(x.userId)!.tier } : x));
       if (id !== reqId.current) return;
       setItems(prev => {
         if (!offset) return j.items ?? [];

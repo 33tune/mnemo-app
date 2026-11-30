@@ -1,0 +1,65 @@
+/*
+ * myLand Pro (2026-11-30): the post box, the photo ring, the Explorar frame. Cheap on purpose:
+ * - every animation moves only transform / opacity (no repaint per frame, no blur, no blend modes);
+ * - boxes animate only while on screen and only a few at once ([data-pa] set by useBoxAnim);
+ * - "reduce motion" = everything still.
+ */
+
+/* ── Post box ─────────────────────────────────────────────────────────────── */
+.pbox { position: relative; isolation: isolate; }
+.pbox > .pbox__t { position: relative; z-index: 2; }
+/* Frames */
+.pbox--thin { box-shadow: inset 0 0 0 1.5px var(--pf1); }
+.pbox--dashed { outline: 1.5px dashed var(--pf1); outline-offset: -1.5px; }
+.pbox--neon { box-shadow: 0 0 0 1.5px var(--pf1), 0 0 10px color-mix(in srgb, var(--pf1) 55%, transparent), 0 0 22px color-mix(in srgb, var(--pf1) 25%, transparent); }
+.pbox--glow { box-shadow: 0 0 16px color-mix(in srgb, var(--pf1) 60%, transparent); }
+.pbox--shadow { filter: none; }
+.pbox--shadow:not(.pbox--neon):not(.pbox--glow) { box-shadow: 0 6px 18px rgba(0, 0, 0, .32); }
+.pbox--shadow.pbox--thin { box-shadow: inset 0 0 0 1.5px var(--pf1), 0 6px 18px rgba(0, 0, 0, .32); }
+/* Moving gradient border: a wide conic layer that rotates behind, clipped to the rim. */
+.pbox--spin { overflow: hidden; }
+.pbox--spin::before { content: ""; position: absolute; z-index: 0; inset: -60%; background: conic-gradient(var(--pf1), var(--pf2), var(--pf1), var(--pf2), var(--pf1)); }
+.pbox--spin::after { content: ""; position: absolute; z-index: 1; inset: 2px; border-radius: inherit; background: var(--pbg); }
+.pbox--spin[data-pa]::before { animation: pbox-spin 6s linear infinite; }
+@keyframes pbox-spin { to { transform: rotate(1turn); } }
+
+/* Effects (subtle) */
+.pbox__halo { position: absolute; z-index: 0; inset: 0; border-radius: inherit; pointer-events: none; opacity: .45;
+  box-shadow: 0 0 14px 1px color-mix(in srgb, var(--pf1) 70%, transparent); }
+[data-pa] > .pbox__halo { animation: pbox-breathe 3.2s ease-in-out infinite; }
+@keyframes pbox-breathe { 50% { opacity: 1; } }
+.pbox__holo { position: absolute; z-index: 1; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.pbox__holo::before { content: ""; position: absolute; inset: -10% -60%; opacity: .16;
+  background: linear-gradient(105deg, transparent 35%, #ff9de2 44%, #9dd7ff 50%, #c6f432 56%, transparent 65%);
+  transform: translateX(-35%); }
+[data-pa] > .pbox__holo::before { animation: pbox-holo 7s ease-in-out infinite; }
+@keyframes pbox-holo { 50% { transform: translateX(35%); } }
+.pbox__shine { position: absolute; z-index: 1; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.pbox__shine::before { content: ""; position: absolute; top: -20%; bottom: -20%; width: 30%; left: -40%; opacity: 0;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .35), transparent); }
+[data-pa] > .pbox__shine::before { animation: pbox-shine 5.5s ease-in-out infinite; }
+@keyframes pbox-shine { 0%, 70% { transform: translateX(0); opacity: 0; } 72% { opacity: 1; } 100% { transform: translateX(480%); opacity: 0; } }
+
+/* ── Photo ring (Founder) ─────────────────────────────────────────────────── */
+.pring { position: relative; display: inline-grid; place-items: center; flex: none; border-radius: 50%; isolation: isolate; }
+.pring::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: 50%; background: var(--pr); }
+.pring--glow::before, .pring--neon::before { box-shadow: 0 0 8px var(--prc); }
+.pring[data-pa].pring--spin::before { animation: pbox-spin 5s linear infinite; }
+.pring[data-pa].pring--pulse::before { animation: pring-pulse 2.4s ease-in-out infinite; }
+@keyframes pring-pulse { 50% { opacity: .55; } }
+
+/* ── Explorar: a frame of light around Pro cards ──────────────────────────── */
+.pcell { position: relative; isolation: isolate; }
+.pcell::before { content: ""; position: absolute; z-index: -1; inset: -3px; border-radius: inherit;
+  background: conic-gradient(from 120deg, #c6f432, #5fe1ff, #ff5fd2, #c6f432); }
+.pcell__shine { position: absolute; z-index: 2; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.pcell__shine::before { content: ""; position: absolute; top: -10%; bottom: -10%; width: 35%; left: -45%; opacity: 0;
+  background: linear-gradient(110deg, transparent, rgba(255, 255, 255, .35), transparent); }
+.pcell[data-pa] .pcell__shine::before { animation: pbox-shine 6s ease-in-out infinite; }
+
+/* Badge next to a name */
+.pbadge { display: inline-block; flex: none; vertical-align: middle; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pbox *, .pbox::before, .pbox::after, .pring::before, .pcell__shine::before { animation: none !important; }
+}

@@ -6,6 +6,7 @@ import "./globals.css";
 import "@/ui/editor.css";
 // "Grafito" (2026-11-28): the social panels' look (Feed, Explorar, viewer, phone tabs) — gf-* classes only.
 import "@/styles/grafito.css";
+import "@/styles/pro.css";
 import { uiCssVarsStylesheet } from "@/ui/tokens";
 import { DEFAULT_EDITOR_THEME, editorThemeBootScript } from "@/lib/editorTheme";
 import { AppErrorBoundary } from "@/components/error/AppErrorBoundary";

@@ -1,3 +1,4 @@
+import { gothicCss } from "@/lib/gothicFonts";
 export type FontEntry = { key: string; label: string; style: string };
 
 // All fonts sorted A-Z by key.
@@ -61,5 +62,5 @@ export const CANVAS_FONTS: FontEntry[] = [
 
 export function getFontStyle(font: string | undefined, fallback = "'DM Sans', sans-serif"): string {
   if (!font) return fallback;
-  return CANVAS_FONTS.find(f => f.key === font)?.style ?? `'${font}', sans-serif`;
+  return CANVAS_FONTS.find(f => f.key === font)?.style ?? gothicCss(font) ?? `'${font}', sans-serif`;
 }
