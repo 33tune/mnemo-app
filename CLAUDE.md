@@ -48,7 +48,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Quién es Pro lo decide SOLO la base: `pro_members` (tier, serial de Fundador, `until`, `prefs`, `source`).
   `source = 'manual'` (p. ej. @nico Fundador #0001) nunca lo toca un pago.
 - Límites en `src/lib/proCore.ts` › `LIMITS`; lo que se ve en `src/components/pro/` y `src/styles/pro.css`.
-- **Pagos (2026-11-30, en Sandbox):**
+- **Pagos con Paddle: EN REAL (Live) desde el 2026-12-01.** Probado de punta a punta con una compra real (cancelada y reembolsada).
   - `/pro` (`ProPricing.tsx`) abre el checkout de Paddle.js (`src/lib/paddle.ts`) con `customData.user_id` y espera
     a que `pro_members` muestre el Pro.
   - Webhook = edge function **`paddle-webhook`** (Supabase, `verify_jwt` apagado; valida `Paddle-Signature` con el
@@ -62,7 +62,9 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   - Páginas legales que pide Paddle: `/terminos`, `/privacidad`, `/reembolsos` (`LegalPage.tsx`, español e inglés con selector ES/EN, garantía de 14 días;
     vendedor en `src/lib/legal.ts`). `/pro` también en los dos idiomas.
   - Precio mostrado en `src/lib/paddle.ts` › `PRICE_USD`: si cambia en Paddle, cambiarlo ahí también.
-- Falta: probar una compra en Sandbox de punta a punta; pasar a producción.
+  - Vercel Production = token `live_…` + `NEXT_PUBLIC_PADDLE_ENV=production`; Preview = las de Sandbox. El secreto del webhook
+    en Supabase es el de Live (Sandbox ya no le llega).
+  - Un reembolso en Paddle NO saca el Pro: hay que cancelar también la suscripción (Immediately) en Paddle.
 
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).
