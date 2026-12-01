@@ -3,6 +3,7 @@ import { hydratePosts, type PostRow } from "@/lib/wallPosts";
 import { wallAuthors, unknownAuthor } from "@/lib/wallAuthors";
 import { capPerActor, type FeedItem, type SuggestedPost } from "@/lib/feed";
 import type { WallPost } from "@/lib/wall";
+import { isOfficial } from "@/lib/official";
 
 const PAGE = 30;
 
@@ -61,10 +62,15 @@ export async function loadFeed(supabase: SupabaseClient, userId: string, before:
   const posts = new Map((await hydratePosts(supabase, (postRows ?? []) as PostRow[], true)).map(p => [p.id, p]));
   const author = (id: string | null) => (id ? who.get(id) ?? unknownAuthor(id) : undefined);
   const items: FeedItem[] = [];
+  // 2026-12-01: @nico's announcements on top; a boosted Pro post goes 3rd, among the rest (not forced on top).
+  const proBoost: FeedItem[] = [];
   for (const id of boostIds) {
     const post = posts.get(id);
-    if (post) items.push({ kind: "post", at: post.createdAt, actor: post.author, post });
+    if (!post) continue;
+    const it: FeedItem = { kind: "post", at: post.createdAt, actor: post.author, post };
+    if (isOfficial(post.author.handle)) items.push(it); else proBoost.push(it);
   }
+  const nTop = items.length;
   for (const r of page) {
     if ((r.kind === "post") && r.post_id && boostIds.includes(r.post_id)) continue;
     const base = { kind: r.kind, at: r.at, actor: author(r.actor)!, ...(r.back ? { back: true } : {}) };
@@ -75,6 +81,7 @@ export async function loadFeed(supabase: SupabaseClient, userId: string, before:
       items.push({ ...base, resource: { ownerId: r.owner_id, ownerHandle: who.get(r.owner_id)?.handle ?? "", key: r.rkey, src: r.src, owner: who.get(r.owner_id), ...(r.ok === false ? { gone: true } : {}) } });
     }
   }
+  if (proBoost.length) items.splice(Math.min(items.length, nTop + 2), 0, ...proBoost);
   const favs = count ?? 0;
   const suggested: SuggestedPost[] = sgRows.flatMap(r => { const post = posts.get(r.id); return post ? [{ post, likedByFavs: Number(r.liked_by_favs), kind: r.kind, ...(r.back ? { back: true } : {}) }] : []; });
   const pinned: WallPost[] = pinIds.flatMap(id => { const p = posts.get(id); return p ? [p] : []; });
