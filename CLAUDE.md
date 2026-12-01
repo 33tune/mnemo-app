@@ -75,6 +75,12 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   la sala manda una al azar a ese punto (`Pet.tsx`).
 - Blinkies del post: hasta 12 (`MAX_DECO`). Uno solo = Normal/Grande/Enorme; más de uno = grilla que se achica con la
   cantidad (`decoCols`: largos de a 2 de punta a punta, botoncitos 4→5→6 columnas).
+- Paywall (2026-12-01, opción A): cuentas gratis creadas desde 2026-11-30 17:00 UTC (`NEW_FREE_FROM`) = 3 imágenes,
+  3 stickers, sin música de sala ni efectos de texto en posts nuevos (`NEW_FREE_LIMITS`, `myNewFreeAccount`). Lo que
+  tenían de más quedó 3 días en `pro_locked` (migración `20261201140000_pro_locked.sql`, cron `pro-locked-gc`; la limpieza
+  de archivos lo respeta); el editor recorta en vivo (`lock_extras`) y, si pagan, lo devuelve. `Paywall.tsx`: paywall por
+  límite (`openPaywall`), anuncio personalizado (`ProPitch`: poster = 5+ posts, decorator = 5+ stickers o 3+ imágenes) y
+  `LockedNotice`. Las demás cuentas siguen con 10 / 10 / música.
 - Retención (2026-12-01): las cuentas que postean vuelven 62% vs 14% las que solo hacen su card. Al terminar la card
   (celular: al cerrar el festejo; compu y cuentas viejas: 2,5 s después de entrar) sale una vez "Ahora saluda a la
   comunidad" (`FirstPostSheet` en `PhoneGuide.tsx`) si nunca escribió. Registro: aviso "¿Quisiste decir …@gmail.com?"

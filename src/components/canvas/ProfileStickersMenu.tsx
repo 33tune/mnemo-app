@@ -1,5 +1,6 @@
 "use client";
-import { myLimits } from "@/lib/pro";
+import { myLimits, myProNow } from "@/lib/pro";
+import { openPaywall } from "@/components/pro/Paywall";
 import React, { useEffect, useRef, useState } from "react";
 import type { CardSticker, ProfileCardData } from "@/types";
 import { uploadToStorage } from "@/lib/storage";
@@ -137,8 +138,15 @@ export default function ProfileStickersMenu({ card, onChange }: Props) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <MenuSection label="Stickers" pinned summary={summary}>
-        <UploadField kind="logo" value={null} label={full ? `Máximo ${myLimits().stickers} stickers` : busy ? "Subiendo…" : "Agregar sticker"}
-          caption="PNG, GIF o WebP" accept="image/*" onFile={add} disabled={full || busy} />
+        {full && !myProNow() ? (
+          // 2026-12-01: at the free limit the field opens the paywall.
+          <button type="button" className="gf-btn gf-btn--lima" onClick={() => openPaywall("stickers")} style={{ height: 44, borderRadius: 999, justifyContent: "center" }}>
+            Más stickers con Pro
+          </button>
+        ) : (
+          <UploadField kind="logo" value={null} label={full ? `Máximo ${myLimits().stickers} stickers` : busy ? "Subiendo…" : "Agregar sticker"}
+            caption="PNG, GIF o WebP" accept="image/*" onFile={add} disabled={full || busy} />
+        )}
         {stickers.length === 0 && (
           <ExampleStrip label="Stickers de ejemplo" onPick={addSample}
             examples={SAMPLE_STICKERS.map(s => ({ id: s.id, label: s.label, image: `${ASSET}/editor/stickers/${s.id}.webp` }))} />

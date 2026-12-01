@@ -73,7 +73,7 @@ export function DecoRow({ deco, live }: { deco: PostDeco; live: boolean }) {
   }
   return (
     <span className="pdeco pdeco--grid" style={{ gridTemplateColumns: `repeat(${decoCols(deco.items)}, minmax(0, 1fr))`,
-      ...(deco.items.some(b => b.kind !== "button") ? { width: "100%", minWidth: decoWidth(deco.items) } : { width: decoWidth(deco.items) }) }}>
+      ...(deco.items.some(b => b.kind !== "button") ? { width: "100%", minWidth: `min(${decoWidth(deco.items)}px, 100%)` } : { width: decoWidth(deco.items), maxWidth: "100%" }) }}>
       {deco.items.map((b, i) => <Blinkie key={b.id + i} b={b} live={live} style={{ width: "100%" }} />)}
     </span>
   );

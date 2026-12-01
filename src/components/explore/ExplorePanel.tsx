@@ -224,7 +224,7 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
         {onClose && <button type="button" className="gf-btn gf-btn--round" onClick={onClose} aria-label="Cerrar Explorar" title="Cerrar"><CloseGlyph /></button>}
       </div>
 
-      <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", padding: `0 ${pad}px 24px`, WebkitOverflowScrolling: "touch" }}>
+      <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", overflowX: "hidden", touchAction: "pan-y", padding: `0 ${pad}px 24px`, WebkitOverflowScrolling: "touch" }}>
         <div style={{ height: 14 }} />
         <label className="gf-search">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m16.5 16.5 4.5 4.5" /></svg>

@@ -270,7 +270,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
       </div>
       <style>{`@keyframes mnemo-feed-spin{to{transform:rotate(360deg)}}`}</style>
 
-      <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", padding: `0 ${pad}px 24px`, WebkitOverflowScrolling: "touch", overscrollBehavior: "contain" }}>
+      <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", overflowX: "hidden", touchAction: "pan-y", overscrollBehaviorX: "none", padding: `0 ${pad}px 24px`, WebkitOverflowScrolling: "touch", overscrollBehavior: "contain" }}>
         <div style={{ height: 14 }} />
         {/* Pull to refresh */}
         <div aria-hidden={!pull && !refreshing} style={{ height: refreshing ? 40 : pull, overflow: "hidden", display: "grid", placeItems: "center", transition: pull ? "none" : "height .2s",

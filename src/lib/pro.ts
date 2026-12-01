@@ -7,11 +7,13 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { sessionUser } from "@/lib/supabase/sessionUser";
-import { cleanPrefs, limitsOf, proOf, type ProInfo, type ProPrefs, type ProTier } from "@/lib/proCore";
+import { cleanPrefs, freeLimitsFor, isNewFreeAccount, limitsOf, proOf, type ProInfo, type ProPrefs, type ProTier } from "@/lib/proCore";
 export * from "@/lib/proCore";
 
 // ── My own Pro (one read per page, shared) ─────────────────────────────────────
 let mine: ProInfo | null | undefined;
+/** When my account was created (the starter limits of new accounts depend on it). */
+let myCreatedAt: string | null = null;
 let inflight: Promise<ProInfo | null> | null = null;
 const subs = new Set<(p: ProInfo | null) => void>();
 
@@ -23,6 +25,7 @@ export function loadMyPro(force = false): Promise<ProInfo | null> {
       const sb = createClient();
       const user = await sessionUser(sb);
       if (!user) return null;
+      myCreatedAt = (user as { created_at?: string }).created_at ?? null;
       const { data } = await sb.from("pro_members").select("tier, serial, prefs, until").eq("user_id", user.id).maybeSingle();
       const until = (data as { until?: string | null } | null)?.until;
       return data && (!until || Date.parse(until) > Date.now()) ? proOf(data) : null;
@@ -32,7 +35,13 @@ export function loadMyPro(force = false): Promise<ProInfo | null> {
 }
 /** Current value without waiting (null until loaded / not Pro). */
 export const myProNow = () => mine ?? null;
-export const myLimits = () => limitsOf(mine?.tier);
+export const myLimits = () => (mine?.tier ? limitsOf(mine.tier) : freeLimitsFor(myCreatedAt));
+/** A free account created after the paywall (2026-12-01): room music is Pro. */
+export const musicLockedForMe = () => !mine?.tier && isNewFreeAccount(myCreatedAt);
+/** Same accounts: text effects (animations) on new posts are Pro. */
+export const effectsLockedForMe = musicLockedForMe;
+/** A free account under the starter limits (3 / 3, no music). */
+export const myNewFreeAccount = musicLockedForMe;
 
 export function useMyPro(): ProInfo | null | undefined {
   const [p, setP] = useState<ProInfo | null | undefined>(mine);

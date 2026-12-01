@@ -112,6 +112,12 @@ export const LIMITS: Record<ProTier, ProLimits> = {
   founder: { postChars: 650, images: 25, stickers: 20, spaceMb: 250, songs: 3, songMb: 8 },
 };
 export const limitsOf = (tier: ProTier | null | undefined): ProLimits => (tier ? LIMITS[tier] : FREE_LIMITS);
+/** 2026-12-01 (paywall): accounts created from this moment start with 3 images and 3 stickers and no room music;
+ * older free accounts keep FREE_LIMITS. The cutoff is 24 h before the paywall went live (decided with the user). */
+export const NEW_FREE_FROM = Date.parse("2026-11-30T17:00:00Z");
+export const NEW_FREE_LIMITS: ProLimits = { ...FREE_LIMITS, images: 3, stickers: 3 };
+export const isNewFreeAccount = (createdAt: string | null | undefined) => !!createdAt && Date.parse(createdAt) >= NEW_FREE_FROM;
+export const freeLimitsFor = (createdAt: string | null | undefined): ProLimits => (isNewFreeAccount(createdAt) ? NEW_FREE_LIMITS : FREE_LIMITS);
 export const MAX_PRESETS = 8;
 export const MAX_BLINKIES = 24;
 /** Blinkies on a post (2026-12-01: 12; with more than one they shrink into a grid, see DecoRow). */

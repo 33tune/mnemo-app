@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanBlinkie, cleanLook, cleanPrefs, roomPetsOf, postPetsOf, MAX_DECO } from "./proCore";
+import { cleanBlinkie, cleanLook, cleanPrefs, roomPetsOf, postPetsOf, freeLimitsFor, isNewFreeAccount, MAX_DECO } from "./proCore";
 
 test("cleanBlinkie keeps only safe values", () => {
   const b = cleanBlinkie({ id: "abc", kind: "nope", text: "<b>hola</b>\n", font: "pixel", ink: "red", bg: { kind: "stars", a: "#112233", b: "#zzz" }, border: { style: "glow", color: "#ffffff" }, anim: "blink", l: "♥", r: "x" })!;
@@ -48,4 +48,13 @@ test("post pets: up to 3, one of each, the first format still works", () => {
   assert.equal(l.pets?.[1].mode, "sit");
   assert.deepEqual(postPetsOf(cleanLook({ pet: { kind: "fox", mode: "roam" } })).map(p => p.kind), ["fox"]);
   assert.deepEqual(postPetsOf(cleanLook({})), []);
+});
+
+test("new free accounts start with 3 images / 3 stickers; older ones keep 10", () => {
+  assert.equal(freeLimitsFor("2026-12-01T18:00:00Z").images, 3);
+  assert.equal(freeLimitsFor("2026-12-01T18:00:00Z").stickers, 3);
+  assert.equal(freeLimitsFor("2026-11-20T10:00:00Z").images, 10);
+  assert.equal(freeLimitsFor(null).images, 10);
+  assert.equal(isNewFreeAccount("2026-12-02T00:00:00Z"), true);
+  assert.equal(isNewFreeAccount("2026-11-30T00:00:00Z"), false);
 });

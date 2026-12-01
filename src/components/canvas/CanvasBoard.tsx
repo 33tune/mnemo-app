@@ -45,7 +45,9 @@ import { useIsMobile } from "@/hooks/useIsMobile";
 import { mobileView, cardViewRect, phoneScreenRect, onPhoneScreen, type MobileFit } from "@/lib/mobileFit";
 import { desktopViewFit, dropOutsideRoomElements } from "@/lib/roomBounds";
 import { imageSlots, withinImageLimit } from "@/lib/canvasLimits";
-import { myLimits, loadMyPro, useMyPro } from "@/lib/pro";
+import { myLimits, myProNow, musicLockedForMe, myNewFreeAccount, loadMyPro, useMyPro } from "@/lib/pro";
+import { loadMyLocked, lockExtras, clearMyLocked, type LockedRow } from "@/lib/proLocked";
+import { PaywallHost, openPaywall, LockedNotice, type ProSegment } from "@/components/pro/Paywall";
 import { useProOf } from "@/components/pro/ProBits";
 import RetroPlayer, { PAUSE_ROOM_MUSIC } from "@/components/pro/RetroPlayer";
 import { OPEN_PRO_STUDIO } from "@/components/pro/DesignPicker";
@@ -1481,6 +1483,52 @@ export default function CanvasBoard({
     if (doneAtLoad.current === null) { doneAtLoad.current = allDone; return; }
     if (allDone && !doneAtLoad.current && !guideSeen("ready")) { guideMarkSeen("ready"); doneAtLoad.current = true; setReadyOpen(true); }
   }, [phoneEdit, isLoading, visProfiles.length, allDone]);
+  // Paywall de cuentas nuevas (2026-12-01): a new free account keeps 3 images / 3 stickers / no music — the rest waits
+  // 3 days in pro_locked (and a notice says so); once Pro, everything comes back. Runs once per editor load.
+  const [lockedRow, setLockedRow] = useState<LockedRow | null>(null);
+  const lockedDone = useRef(false);
+  useEffect(() => {
+    if (!canEdit || isLoading || myPro === undefined || !currentUserId || !visProfiles[0] || lockedDone.current) return;
+    lockedDone.current = true;
+    const prof = visProfiles[0];
+    void (async () => {
+      const row = await loadMyLocked(currentUserId);
+      if (myPro) {
+        if (!row) return;
+        for (const im of row.images) enqueueOp({ type: "add_image", image: im as CanvasImageType });
+        if (row.stickers.length) updateProfile(prof.id, { stickers: [...(prof.stickers ?? []), ...(row.stickers as import("@/types").CardSticker[])] });
+        if (row.music?.url && !spaceMusic?.url) enqueueOp({ type: "set_space_music", value: row.music as import("@/types").SpaceMusic });
+        window.setTimeout(() => { void clearMyLocked(currentUserId); }, 15000);
+        return;
+      }
+      if (!myNewFreeAccount()) { if (row) setLockedRow(row); return; }
+      const lim = myLimits();
+      const extraImages = images.slice(lim.images).map(({ elementType: _e, ...im }) => im);
+      const stickers = prof.stickers ?? [];
+      const extraStickers = stickers.slice(lim.stickers);
+      const music = spaceMusic?.url ? spaceMusic : null;
+      if (extraImages.length || extraStickers.length || music) {
+        if (await lockExtras(extraImages, extraStickers, music)) {
+          for (const im of extraImages) enqueueOp({ type: "delete_image", id: im.id });
+          if (extraStickers.length) updateProfile(prof.id, { stickers: stickers.slice(0, lim.stickers) });
+          if (music) enqueueOp({ type: "set_space_music", value: undefined });
+        }
+        const again = await loadMyLocked(currentUserId);
+        if (again) setLockedRow(again);
+      } else if (row) setLockedRow(row);
+    })();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canEdit, isLoading, myPro, currentUserId, visProfiles.length]);
+  // The personal Pro ad (NewsDialog): who posts a lot hears about reach and post decoration; who decorates a lot,
+  // about more stickers / images / music.
+  const [adSegment, setAdSegment] = useState<ProSegment>("general");
+  useEffect(() => {
+    if (!newsOpen || !currentUserId) return;
+    const stickers = visProfiles[0]?.stickers?.length ?? 0;
+    void createClient().from("comments").select("id", { count: "exact", head: true }).eq("author_user_id", currentUserId)
+      .then(({ count }) => setAdSegment((count ?? 0) >= 5 ? "poster" : stickers >= 5 || images.length >= 3 ? "decorator" : "general"), () => {});
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [newsOpen, currentUserId]);
   // Primer post (2026-12-01): who finished the card and never wrote is asked once to say hi (posting = 4× more return).
   const [firstPostOpen, setFirstPostOpen] = useState(false);
   const firstPostAsked = useRef(false);
@@ -1751,6 +1799,8 @@ export default function CanvasBoard({
   const loadingImagesRef = useRef(0);
   const imageCount = () => elementsRef.current.filter(e => e.elementType === "image").length + loadingImagesRef.current;
   const sayImageLimit = () => {
+    // 2026-12-01: a free account at its limit sees the paywall (Pro accounts keep the plain note).
+    if (!myProNow()) { openPaywall("images"); return; }
     const msg = `Tu sala puede tener hasta ${myLimits().images} imágenes. Borra alguna para agregar otra.`;
     announceRef.current?.(msg);
     if (typeof window !== "undefined") window.alert(msg);
@@ -4210,6 +4260,8 @@ export default function CanvasBoard({
         <CardReadySheet handle={(userHandle || "").replace(/^@/, "")} onShare={visProfiles.length ? openShare : undefined}
           onClose={() => { setReadyOpen(false); void askFirstPost().then(asked => { if (!asked && !guideSeen("desk")) window.setTimeout(() => setDeskTipOpen(true), 400); }); }} />
       )}
+      {canEdit && <PaywallHost />}
+      {canEdit && lockedRow && !myPro && <LockedNotice row={lockedRow} onClose={() => setLockedRow(null)} />}
       {firstPostOpen && <FirstPostSheet onPost={postFirst} onClose={() => setFirstPostOpen(false)} />}
       {phoneEdit && deskTipOpen && !readyOpen && !firstPostOpen && <DesktopTipSheet onClose={() => { guideMarkSeen("desk"); setDeskTipOpen(false); }} />}
       {phoneEdit && !phonePreview && (
@@ -5075,7 +5127,7 @@ export default function CanvasBoard({
             // The SAME ops the old "Ajustes de MyLand" submenu sent.
             enqueue: (op: RoomOp) => enqueueOp(op as CanvasOp),
             pickWallpaper: () => wallpaperRef.current?.click(),
-            pickMusic: () => spaceMusicRef.current?.click(),
+            pickMusic: () => { if (musicLockedForMe()) { openPaywall("music"); return; } spaceMusicRef.current?.click(); },
             pickFont: () => spaceFontRef.current?.click(),
             pickCursor: () => spaceCursorRef.current?.click(),
             grid: gridOn, onGrid: setGridOn,
@@ -5286,7 +5338,7 @@ export default function CanvasBoard({
       )}
 
       {/* ── Novedades (once per browser, NewsDialog.tsx) ── */}
-      {newsOpen && myPro === null && (railShown || (phoneEdit && !isLoading)) && !tourStep && <NewsDialog onClose={closeNews} onOpenFragments={visProfiles[0] && wallOn ? () => openWall("resources") : undefined} />}
+      {newsOpen && myPro === null && !lockedRow && (railShown || (phoneEdit && !isLoading)) && !tourStep && <NewsDialog segment={adSegment} onClose={closeNews} onOpenFragments={visProfiles[0] && wallOn ? () => openWall("resources") : undefined} />}
 
       {/* ── SpaceMusic global player ── */}
       {spaceMusic?.url && (

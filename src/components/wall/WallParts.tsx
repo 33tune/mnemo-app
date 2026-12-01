@@ -12,6 +12,8 @@ import DesignPicker, { Popover, designState, saveIntoPreset, saveAsNewPreset, un
 import { ensureFont, isGothic, GOTHIC_FONTS } from "@/lib/gothicFonts";
 import { useMyPro, limitsOf } from "@/lib/pro";
 import { cleanLook, postPetsOf } from "@/lib/proCore";
+import { effectsLockedForMe } from "@/lib/pro";
+import { openPaywall } from "@/components/pro/Paywall";
 import { isOfficial } from "@/lib/official";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -459,7 +461,7 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
                       background: st.size === sz ? "rgba(255,255,255,.2)" : "rgba(255,255,255,.06)" }}>Aa</button>
                 ))}
               </div>
-            ) : <FxGrid value={st.fx} color={st.color} onPick={f => ps.setStyle(cleanPostStyle({ ...ps.style, fx: f }))} />}
+            ) : <FxGrid value={st.fx} color={st.color} onPick={f => { if (f && effectsLockedForMe()) { openPaywall("effects"); return; } ps.setStyle(cleanPostStyle({ ...ps.style, fx: f })); }} />}
           {ds?.modified && <p style={{ margin: "10px 2px 0", font: `500 12px ${UI_FONT}`, color: "#aaa" }}>Cambiaste {ds.name}: vale para este post. Guárdalo o deshazlo abajo.</p>}
         </Popover>
       )}
@@ -489,7 +491,7 @@ export function WallBody({ w, ink, accent, wallBg, ownerHandle, newTab, loginHre
   };
   return (
     <>
-      <div style={{ flex: 1, overflowY: "auto", padding: "4px 14px 8px", overscrollBehavior: "contain" }}>
+      <div style={{ flex: 1, overflowY: "auto", overflowX: "hidden", touchAction: "pan-y", padding: "4px 14px 8px", overscrollBehavior: "contain" }}>
         {!w.loaded && <div aria-label="Cargando" style={{ display: "grid", placeItems: "center", padding: 40, color: dim }}><WallIcon size={26} /></div>}
         {w.loaded && w.posts.length === 0 && (
           <div aria-label="Todavía no hay posts" style={{ display: "grid", placeItems: "center", gap: 10, padding: "56px 16px", color: dim }}>

@@ -13,7 +13,8 @@
  * clampProfileCardSize, the sticker store), so undo, the hover preview and
  * auto-publish behave exactly the same.
  */
-import { myLimits } from "@/lib/pro";
+import { myLimits, myProNow } from "@/lib/pro";
+import { openPaywall } from "@/components/pro/Paywall";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { CardEffects, CardSticker, ProfileCardData, TextFont } from "@/types";
 import type { ObjectId } from "@/lib/inspectorObjects";
@@ -332,7 +333,8 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
     const setStickers = (next: CardSticker[]) => onChange({ stickers: next });
     const addSample = (id: string) => {
       const x = SAMPLE_STICKERS.find(s => s.id === id);
-      if (!x || full) return;
+      if (!x) return;
+      if (full) { if (!myProNow()) openPaywall("stickers"); return; }
       const st = newSticker(crypto.randomUUID(), `${ASSET}/editor/stickers/${x.id}.webp`, x.w, x.h, card.w, card.h);
       setStickers([...list, st]); stickerEditing.start(card.id, [st.id]);
     };
@@ -364,7 +366,7 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
           </div>
         )}
         <Row>
-          <Opt label={busy ? "Subiendo…" : "Subir"} accent onClick={() => !full && !busy && fileRef.current?.click()}><Glyph d={<path d="M12 5v14M5 12h14" />} /></Opt>
+          <Opt label={busy ? "Subiendo…" : "Subir"} accent onClick={() => { if (full && !myProNow()) { openPaywall("stickers"); return; } if (!full && !busy) fileRef.current?.click(); }}><Glyph d={<path d="M12 5v14M5 12h14" />} /></Opt>
           {SAMPLE_STICKERS.map(s => (
             <Opt key={s.id} label="" aria={s.label} onClick={() => addSample(s.id)}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
