@@ -136,7 +136,7 @@ export function useWall(owner: string | undefined, open: boolean): WallState {
     const st = cleanPostStyle(style);
     const { error } = attach && !parent
       ? await createClient().rpc("post_wall_v2", { p_owner: owner, p_body: body, p_parent: null, p_style: Object.keys(st).length ? st : null, p_attach: { o: attach.ownerId, k: attach.key, s: attach.src } })
-      : await createClient().rpc("post_wall", { p_owner: owner, p_body: body, p_parent: parent ?? null, p_style: Object.keys(st).length ? st : null });
+      : await createClient().rpc("post_wall_v2", { p_owner: owner, p_body: body, p_parent: parent ?? null, p_style: Object.keys(st).length ? st : null, p_attach: null });
     if (error) { if (isVerifyError(error)) requestVerify(); return wallError(error.message); }
     track("wall_post", { owner, reply: !!parent, fx: st.fx ?? null, attach: !!attach });
     if (parent) {
@@ -275,23 +275,36 @@ export function useMe(): PostAuthor | null | undefined {
   return viewer === null ? null : me;
 }
 
-/** Notices since I last opened Avisos (wall posts, replies, likes) — on load, live and on focus. */
+/** Notices since I last opened Avisos (wall posts, replies, likes) — on load, on focus and every 2 min.
+ * 2026-12-01 (load: my_unread_activity was the database's heaviest call): ONE shared poller for the whole page, however
+ * many screens show the dot, and never twice within 30 s. */
+let unreadIv: number | null = null;
+let unreadAt = 0;
+let unreadUser: string | null = null;
+const unreadRefresh = (force?: boolean) => {
+  if (!unreadUser || document.visibilityState !== "visible") return;
+  if (!force && Date.now() - unreadAt < 30_000) return;
+  unreadAt = Date.now();
+  createClient().rpc("my_unread_activity").then(({ data }) => setUnread(Number(data ?? 0)), () => {});
+};
+const unreadOnVis = () => unreadRefresh();
 export function useUnreadActivity(enabled: boolean): number {
   const viewer = useViewerId();
   const [n, setN] = useState(unreadNow);
   useEffect(() => {
     if (!enabled || !viewer) return;
     unreadSubs.add(setN);
-    const sb = createClient();
-    const refresh = () => sb.rpc("my_unread_activity").then(({ data }) => setUnread(Number(data ?? 0)));
-    refresh();
-    // No live channel here (2026-11-27, load): every signed-in page held one,
-    // and the database polls its changes for each. The dot updates on focus
-    // and every 90 s; an open wall is still live (useWall).
-    const iv = window.setInterval(() => { if (document.visibilityState === "visible") refresh(); }, 90_000);
-    const onVis = () => { if (document.visibilityState === "visible") refresh(); };
-    document.addEventListener("visibilitychange", onVis);
-    return () => { window.clearInterval(iv); unreadSubs.delete(setN); document.removeEventListener("visibilitychange", onVis); };
+    setN(unreadNow);
+    if (unreadUser !== viewer) { unreadUser = viewer; unreadAt = 0; }
+    unreadRefresh();
+    if (unreadIv === null) {
+      unreadIv = window.setInterval(() => unreadRefresh(true), 120_000);
+      document.addEventListener("visibilitychange", unreadOnVis);
+    }
+    return () => {
+      unreadSubs.delete(setN);
+      if (!unreadSubs.size && unreadIv !== null) { window.clearInterval(unreadIv); unreadIv = null; document.removeEventListener("visibilitychange", unreadOnVis); }
+    };
   }, [enabled, viewer]);
   return n;
 }

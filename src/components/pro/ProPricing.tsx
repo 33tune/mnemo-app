@@ -8,45 +8,40 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { sessionUser } from "@/lib/supabase/sessionUser";
-import { LIMITS, FREE_LIMITS, PRO_BADGE, FOUNDER_BADGE, serialLabel, type ProTier } from "@/lib/proCore";
+import { LIMITS, PRO_BADGE, FOUNDER_BADGE, serialLabel, type ProTier } from "@/lib/proCore";
 import { PADDLE_TOKEN, priceLabel, loadPaddle, openCheckout } from "@/lib/paddle";
 import { useLang } from "@/lib/i18n/useLang";
 import type { Lang } from "@/lib/i18n/lang";
 import { LangSwitch, LegalLinks } from "@/components/site/LegalPage";
+import { Badges, SamplePost } from "./ProShowcase";
 
 type Me = { tier: ProTier; serial: number | null; until: string | null; source: string } | null;
 type SubRow = { tier: ProTier; status: string; period_end: string | null; cancel_at: string | null; cancel_url: string | null; update_url: string | null };
 
-const P = LIMITS.pro, F = LIMITS.founder, G = FREE_LIMITS;
+const P = LIMITS.pro, F = LIMITS.founder;
 
 const TXT = {
   es: {
     name: { pro: "Pro", founder: "Fundador" },
-    lead: { pro: "Todo lo de myLand, con más lugar y tu estilo en cada post.", founder: "Todo lo de Pro, más lo que solo tienen los primeros." },
+    lead: { pro: "Tu estilo en cada post.", founder: "Para los primeros de myLand." },
     perks: {
       pro: [
-        `Posts de hasta ${P.postChars} caracteres (gratis: ${G.postChars})`,
-        `${P.images} imágenes y ${P.stickers} stickers por sala (gratis: ${G.images} y ${G.stickers})`,
-        `${P.spaceMb} MB para tus archivos (gratis: ${G.spaceMb})`,
-        "Insignia Pro al lado de tu @",
-        "Estudio Pro: cajas, blinkies, mascota y diseños guardados para tus posts",
-        "Fuentes góticas al escribir",
-        `Reproductor retro con hasta ${P.songs} canciones`,
-        "Tus posts llegan a más gente en el Feed",
+        "Estudio Pro: cajas, blinkies y mascota para tus posts",
+        `Posts de hasta ${P.postChars} caracteres`,
+        `${P.images} imágenes, ${P.stickers} stickers y ${P.spaceMb} MB`,
+        "Insignia Pro, fuentes góticas y reproductor retro",
+        "Tus posts llegan a más gente",
       ],
       founder: [
         "Todo lo de Pro",
         `Posts de hasta ${F.postChars} caracteres`,
-        `${F.images} imágenes y ${F.stickers} stickers por sala`,
-        `${F.spaceMb} MB para tus archivos`,
-        "Insignia Fundador con tu número (#0002, #0003…)",
-        "Tu @ con la fuente y el degradé de tu card",
-        "Anillo animado en tu foto",
-        "Marco de luz en Explorar",
+        `${F.images} imágenes, ${F.stickers} stickers y ${F.spaceMb} MB`,
+        "Insignia Fundador con tu número",
+        "Tu @ con el estilo de tu card y anillo animado",
       ],
     },
     enter: "Entrar", myCard: "Ir a mi card",
-    heroSub: "Tu card ya es tuya. Con Pro tienes más lugar, más estilo y apoyas a que myLand siga creciendo.",
+    heroSub: "Cajas, blinkies y una mascota para tus posts, más lugar en tu sala y tu insignia al lado de tu @.",
     already: (t: string) => `Ya eres ${t}`,
     ends: (d: string) => `Se termina el ${d}. No se te va a volver a cobrar.`,
     pastDue: "No pudimos cobrar la renovación. Actualiza tu tarjeta para no perder Pro.",
@@ -56,43 +51,38 @@ const TXT = {
     activating: "¡Gracias! Activando tu Pro…",
     slow: "El pago salió bien. Tu Pro puede tardar unos minutos en activarse: recarga esta página en un rato.",
     failed: "No se pudo abrir el pago. Revisa tu conexión (o el bloqueador de anuncios) y prueba de nuevo.",
-    month: "/mes", tax: "Más impuestos según tu país. Cancelas cuando quieras.",
+    month: "al mes", tax: "+ impuestos de tu país",
     yours: "Tu plan", soon: "Muy pronto", opening: "Abriendo…", hasPlan: "Ya tienes un plan",
     enterBuy: (n: string) => `Entrar y hacerme ${n}`, buy: (n: string) => `Hacerme ${n}`,
     change: "¿Quieres cambiar de plan? Cancela el que tienes (sigue hasta el final del mes pago) y después elige el otro.",
+    seePlans: "Ver planes", from: (x: string) => `Desde ${x} USD al mes`, sample: "Así se ven los posts Pro",
     howTitle: "Cómo funciona",
-    how1: <>El pago lo procesa <b>Paddle</b>, nuestro revendedor oficial (Merchant of Record): aparece en tu resumen y se encarga de los impuestos y las facturas.</>,
-    how2: "Es una suscripción mensual. Se renueva sola cada mes y la puedes cancelar cuando quieras: sigues con Pro hasta el final del mes que ya pagaste.",
-    how3: <>Si no te convence, te devolvemos el dinero dentro de los 14 días del primer pago. Mira la <a href="/reembolsos">política de reembolsos</a>.</>,
+    how1: <>Pagas con <b>Paddle</b>, nuestro revendedor oficial: se encarga de los impuestos y las facturas.</>,
+    how2: "Se renueva cada mes y la cancelas cuando quieras: sigues con Pro hasta el final del mes pagado.",
+    how3: <>¿No te convence? Te devolvemos el dinero en los primeros 14 días (<a href="/reembolsos">reembolsos</a>).</>,
     locale: "es",
   },
   en: {
     name: { pro: "Pro", founder: "Founder" },
-    lead: { pro: "Everything in myLand, with more room and your style in every post.", founder: "Everything in Pro, plus what only the first ones get." },
+    lead: { pro: "Your style in every post.", founder: "For myLand's first ones." },
     perks: {
       pro: [
-        `Posts up to ${P.postChars} characters (free: ${G.postChars})`,
-        `${P.images} images and ${P.stickers} stickers per room (free: ${G.images} and ${G.stickers})`,
-        `${P.spaceMb} MB for your files (free: ${G.spaceMb})`,
-        "Pro badge next to your @",
-        "Pro Studio: boxes, blinkies, a pet and saved designs for your posts",
-        "Gothic fonts when you write",
-        `Retro player with up to ${P.songs} songs`,
-        "Your posts reach more people in the Feed",
+        "Pro Studio: boxes, blinkies and a pet for your posts",
+        `Posts up to ${P.postChars} characters`,
+        `${P.images} images, ${P.stickers} stickers and ${P.spaceMb} MB`,
+        "Pro badge, gothic fonts and a retro player",
+        "Your posts reach more people",
       ],
       founder: [
         "Everything in Pro",
         `Posts up to ${F.postChars} characters`,
-        `${F.images} images and ${F.stickers} stickers per room`,
-        `${F.spaceMb} MB for your files`,
-        "Founder badge with your number (#0002, #0003…)",
-        "Your @ in your card's font and gradient",
-        "Animated ring around your photo",
-        "Light frame in Explore",
+        `${F.images} images, ${F.stickers} stickers and ${F.spaceMb} MB`,
+        "Founder badge with your number",
+        "Your @ in your card's style and an animated ring",
       ],
     },
     enter: "Log in", myCard: "Go to my card",
-    heroSub: "Your card is already yours. With Pro you get more room, more style, and you help myLand keep growing.",
+    heroSub: "Boxes, blinkies and a pet for your posts, more room in your space and a badge next to your @.",
     already: (t: string) => `You're ${t}`,
     ends: (d: string) => `Ends on ${d}. You won't be charged again.`,
     pastDue: "We couldn't charge your renewal. Update your card to keep Pro.",
@@ -102,19 +92,21 @@ const TXT = {
     activating: "Thank you! Activating your Pro…",
     slow: "Your payment went through. Pro can take a few minutes to activate: reload this page in a bit.",
     failed: "Couldn't open the checkout. Check your connection (or ad blocker) and try again.",
-    month: "/month", tax: "Plus taxes depending on your country. Cancel anytime.",
+    month: "a month", tax: "+ your country's taxes",
     yours: "Your plan", soon: "Coming soon", opening: "Opening…", hasPlan: "You already have a plan",
     enterBuy: (n: string) => `Log in and get ${n}`, buy: (n: string) => `Get ${n}`,
     change: "Want to switch plans? Cancel the one you have (it lasts until the end of the paid month) and then pick the other.",
+    seePlans: "See plans", from: (x: string) => `From ${x} USD a month`, sample: "This is what Pro posts look like",
     howTitle: "How it works",
-    how1: <>Payments are processed by <b>Paddle</b>, our official reseller (Merchant of Record): it shows on your statement and handles taxes and invoices.</>,
-    how2: "It's a monthly subscription. It renews automatically every month and you can cancel anytime: you keep Pro until the end of the month you already paid for.",
-    how3: <>If you're not happy, we refund you within 14 days of your first payment. See the <a href="/reembolsos">refund policy</a>.</>,
+    how1: <>You pay through <b>Paddle</b>, our official reseller: it handles taxes and invoices.</>,
+    how2: "It renews every month and you can cancel anytime: you keep Pro until the end of the paid month.",
+    how3: <>Not happy? We refund you within the first 14 days (<a href="/reembolsos">refunds</a>).</>,
     locale: "en",
   },
 };
 
 const BADGE: Record<ProTier, string> = { pro: PRO_BADGE, founder: FOUNDER_BADGE };
+
 const fmtDate = (s: string | null, lang: Lang) => (s ? new Date(s).toLocaleDateString(lang, { day: "numeric", month: "long", year: "numeric" }) : "");
 
 export function ProPricing() {
@@ -174,6 +166,10 @@ export function ProPricing() {
   const hasSub = !!live;
   const open = !!PADDLE_TOKEN;
 
+  const Bar = ({ title }: { title: string }) => (
+    <div className="ml-pro__bar" aria-hidden><i /><i /><i /><span>{title}</span></div>
+  );
+
   return (
     <main className="ml-pro" data-no-i18n lang={lang}>
       <style>{CSS}</style>
@@ -181,17 +177,32 @@ export function ProPricing() {
         <a href="/" className="ml-pro__brand">myLand</a>
         <div className="ml-pro__topr">
           <LangSwitch lang={lang} />
-          {user ? <a href="/dashboard" className="ml-pro__ghost">{t.myCard}</a> : user === null ? <a href="/login?mode=login&next=%2Fpro" className="ml-pro__ghost">{t.enter}</a> : null}
+          {user ? <a href="/dashboard" className="gf-btn">{t.myCard}</a> : user === null ? <a href="/login?mode=login&next=%2Fpro" className="gf-btn">{t.enter}</a> : null}
         </div>
       </header>
 
-      <section className="ml-pro__hero">
-        <h1>myLand <span>Pro</span></h1>
-        <p>{t.heroSub}</p>
+      <section className="ml-pro__win ml-pro__hero">
+        <Bar title="myLand Pro" />
+        <div className="ml-pro__herobody">
+          <div className="ml-pro__herotext">
+            <Badges size={72} />
+            <h1>myLand <span>PRO</span></h1>
+            <p>{t.heroSub}</p>
+            <div className="ml-pro__ctas">
+              <a href="#planes" className="gf-btn gf-btn--lima ml-pro__cta">{t.seePlans}</a>
+              <span>{t.from(priceLabel("pro", lang))}</span>
+            </div>
+          </div>
+          <div className="ml-pro__screen" aria-label={t.sample}>
+            <div className="ml-pro__s ml-pro__s--0"><SamplePost i={0} /></div>
+            <div className="ml-pro__s ml-pro__s--1"><SamplePost i={1} /></div>
+            <div className="ml-pro__s ml-pro__s--2"><SamplePost i={2} /></div>
+          </div>
+        </div>
       </section>
 
       {me && (
-        <div className="ml-pro__status" role="status">
+        <div className="gf-group ml-pro__status" role="status">
           <img src={BADGE[me.tier]} alt="" width={28} height={28} />
           <div>
             <strong>{t.already(me.tier === "founder" ? `${t.name.founder} ${serialLabel(me.serial)}` : t.name.pro)}</strong>
@@ -208,27 +219,32 @@ export function ProPricing() {
           )}
         </div>
       )}
-      {waiting && <div className="ml-pro__status" role="status"><span className="ml-pro__spin" aria-hidden /> <div><strong>{t.activating}</strong></div></div>}
-      {msg && <div className="ml-pro__msg" role="alert">{t[msg]}</div>}
+      {waiting && <div className="gf-group ml-pro__status" role="status"><span className="ml-pro__spin" aria-hidden /> <div><strong>{t.activating}</strong></div></div>}
+      {msg && <div className="gf-group ml-pro__status ml-pro__status--warn" role="alert">{t[msg]}</div>}
 
-      <section className="ml-pro__plans">
+      <section className="ml-pro__plans" id="planes">
         {(["pro", "founder"] as ProTier[]).map(tier => {
           const name = t.name[tier];
           const mine = me?.tier === tier;
           const disabled = !open || user === undefined || (!!user && (hasSub || !!me || busy !== null || waiting));
+          const gold = tier === "founder";
           return (
-            <article key={tier} className={`ml-pro__plan${tier === "founder" ? " ml-pro__plan--gold" : ""}`}>
-              <div className="ml-pro__planhead">
-                <img src={BADGE[tier]} alt="" width={40} height={40} />
-                <h2>{name}</h2>
+            <article key={tier} className={`ml-pro__win ml-pro__plan${gold ? " ml-pro__plan--gold" : ""}`}>
+              <Bar title={name} />
+              <div className="ml-pro__planbody">
+                <div className="ml-pro__planhead">
+                  <img src={BADGE[tier]} alt="" width={56} height={56} />
+                  <div>
+                    <h2>{name}</h2>
+                    <p>{t.lead[tier]}</p>
+                  </div>
+                </div>
+                <p className="ml-pro__price"><b>{priceLabel(tier, lang)}</b> USD {t.month}<small>{t.tax}</small></p>
+                <ul>{t.perks[tier].map(x => <li key={x}>{x}</li>)}</ul>
+                <button type="button" className={`gf-btn ${gold ? "ml-pro__gold" : "gf-btn--lima"} ml-pro__buy`} disabled={disabled} onClick={() => buy(tier)}>
+                  {mine ? t.yours : !open ? t.soon : !user ? t.enterBuy(name) : busy === tier ? t.opening : (hasSub || me) ? t.hasPlan : t.buy(name)}
+                </button>
               </div>
-              <p className="ml-pro__price"><b>{priceLabel(tier, lang)}</b> USD<small>{t.month}</small></p>
-              <p className="ml-pro__tax">{t.tax}</p>
-              <p className="ml-pro__lead">{t.lead[tier]}</p>
-              <ul>{t.perks[tier].map(x => <li key={x}>{x}</li>)}</ul>
-              <button type="button" className="ml-pro__buy" disabled={disabled} onClick={() => buy(tier)}>
-                {mine ? t.yours : !open ? t.soon : !user ? t.enterBuy(name) : busy === tier ? t.opening : (hasSub || me) ? t.hasPlan : t.buy(name)}
-              </button>
             </article>
           );
         })}
@@ -236,7 +252,7 @@ export function ProPricing() {
 
       {hasSub && <p className="ml-pro__note">{t.change}</p>}
 
-      <section className="ml-pro__faq">
+      <section className="gf-group ml-pro__faq">
         <h3>{t.howTitle}</h3>
         <p>{t.how1}</p>
         <p>{t.how2}</p>
@@ -248,44 +264,89 @@ export function ProPricing() {
   );
 }
 
+/* Grafito (the app's own look, 2026-12-01): Mac OS X / iPhone 2000s — pinstripes, windows with a title bar, gel buttons. */
 const CSS = `
-.ml-pro{min-height:100dvh;background:#0d0e10;color:#ececec;font-family:var(--font-gf),Inter,system-ui,sans-serif;padding:0 16px 40px;box-sizing:border-box}
+.ml-pro{--gf-gel:linear-gradient(180deg,#fdfdfd,#e4e6e9 50%,#d8dbde 51%,#e8eaec);--gf-gel-edge:inset 0 1px 0 #fff,0 0 0 .5px rgba(0,0,0,.3),0 1px 2px rgba(0,0,0,.08);--gf-gel-ink:#2c2f33;--gf-gel-shadow:0 1px 0 #fff;--gf-group:#fff;--gf-group-edge:0 0 0 .5px rgba(0,0,0,.14),0 1px 2px rgba(0,0,0,.05);--gf-ink:#15171a;min-height:100dvh;color:#15171a;font:400 15px/1.45 var(--gf-font);letter-spacing:-.01em;padding:0 16px 40px;box-sizing:border-box;
+  background:repeating-linear-gradient(180deg,rgba(255,255,255,.55) 0 1px,transparent 1px 3px),radial-gradient(80% 50% at 50% 0%,rgba(198,244,50,.25),transparent 70%),linear-gradient(180deg,#eef0f2,#dfe2e6)}
 .ml-pro *{box-sizing:border-box}
 .ml-pro a{color:inherit}
-.ml-pro__top{max-width:960px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;padding:18px 0;gap:12px}
+.ml-pro__top{max-width:1000px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;padding:16px 0;gap:12px}
 .ml-pro__topr{display:flex;align-items:center;gap:10px}
-.ml-pro__brand{font-weight:700;font-size:18px;text-decoration:none;letter-spacing:-.02em}
-.ml-pro__ghost{font-size:14px;text-decoration:none;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.18)}
-.ml-pro__hero{max-width:640px;margin:24px auto 28px;text-align:center}
-.ml-pro__hero h1{font-size:clamp(36px,8vw,56px);font-weight:300;letter-spacing:-.03em;margin:0 0 10px}
-.ml-pro__hero h1 span{color:#C6F432;font-weight:600}
-.ml-pro__hero p{color:rgba(236,236,236,.72);font-size:16px;line-height:1.5;margin:0}
-.ml-pro__status,.ml-pro__msg{max-width:960px;margin:0 auto 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 16px;border-radius:16px;background:rgba(198,244,50,.08);border:1px solid rgba(198,244,50,.35)}
-.ml-pro__status div{display:flex;flex-direction:column;gap:2px;font-size:14px}
-.ml-pro__status span{color:rgba(236,236,236,.72)}
-.ml-pro__manage{margin-left:auto;display:flex;gap:12px;font-size:14px}
-.ml-pro__msg{background:rgba(255,180,80,.08);border-color:rgba(255,180,80,.4);font-size:14px}
-.ml-pro__spin{width:18px;height:18px;border-radius:50%;border:2px solid rgba(198,244,50,.3);border-top-color:#C6F432;animation:mlprospin .8s linear infinite}
+.ml-pro__topr .gf-btn{text-decoration:none;height:32px;padding:0 14px;border-radius:999px}
+.ml-pro__brand{font-weight:800;font-size:19px;text-decoration:none;letter-spacing:-.03em;text-shadow:0 1px 0 #fff}
+.ml-pro__win{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 0 0 .5px rgba(0,0,0,.28),0 22px 50px -12px rgba(0,0,0,.35)}
+.ml-pro__bar{height:30px;display:flex;align-items:center;gap:7px;padding:0 12px;background:linear-gradient(180deg,#f7f8f9,#dfe2e5 50%,#d3d6da 51%,#e3e5e8);border-bottom:.5px solid rgba(0,0,0,.25);position:relative}
+.ml-pro__bar i{width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 50% 30%,#fff9 0 2px,transparent 3px),linear-gradient(#ff8a80,#ff3b30);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.35)}
+.ml-pro__bar i:nth-child(2){background:radial-gradient(circle at 50% 30%,#fff9 0 2px,transparent 3px),linear-gradient(#ffe08a,#ffb300)}
+.ml-pro__bar i:nth-child(3){background:radial-gradient(circle at 50% 30%,#fff9 0 2px,transparent 3px),linear-gradient(#d6fb5e,#8fc400)}
+.ml-pro__bar span{position:absolute;left:0;right:0;text-align:center;font-size:13px;font-weight:600;color:#3a3d42;text-shadow:0 1px 0 #fff;pointer-events:none}
+.ml-pro__hero{max-width:1000px;margin:4px auto 26px}
+.ml-pro__herobody{display:grid;grid-template-columns:1.05fr 1fr;gap:28px;padding:34px 34px 34px 40px;align-items:center}
+.ml-pro__herotext h1{font-size:clamp(44px,7vw,68px);font-weight:300;letter-spacing:-.045em;line-height:1;margin:14px 0 12px}
+.ml-pro__herotext h1 span{display:inline-block;font-weight:800;letter-spacing:-.02em;padding:0 .22em .04em;border-radius:.28em;color:#2b3a00;text-shadow:0 1px 0 rgba(255,255,255,.6);
+  background:var(--gf-gel-lima);box-shadow:var(--gf-gel-lima-edge)}
+.ml-pro__herotext p{margin:0;color:rgba(21,23,26,.66);font-size:16.5px;max-width:420px}
+.ml-pro__ctas{display:flex;align-items:center;gap:14px;margin-top:22px;flex-wrap:wrap}
+.ml-pro__ctas span{font-size:13.5px;color:rgba(21,23,26,.55)}
+.ml-pro__cta{height:44px;padding:0 24px;border-radius:999px;text-decoration:none;font-size:15px}
+.ml-pro__screen{position:relative;height:340px;border-radius:18px;background:linear-gradient(180deg,#232429,#141519);box-shadow:inset 0 2px 8px rgba(0,0,0,.6),0 0 0 .5px rgba(0,0,0,.5);overflow:hidden}
+.ml-pro__s{position:absolute;width:300px}
+.ml-pro__s--0{left:22px;top:22px;transform:rotate(-2deg)}
+.ml-pro__s--1{right:18px;top:120px;transform:rotate(2deg);width:280px}
+.ml-pro__s--2{left:40px;bottom:16px;width:270px}
+.ml-pro__plans{max-width:860px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:20px}
+.ml-pro__planbody{padding:22px 22px 20px;display:flex;flex-direction:column;height:calc(100% - 30px)}
+.ml-pro__planhead{display:flex;align-items:center;gap:12px}
+.ml-pro__planhead h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
+.ml-pro__planhead p{margin:0;font-size:13.5px;color:rgba(21,23,26,.58)}
+.ml-pro__price{margin:18px 0 14px;font-size:14px;color:rgba(21,23,26,.6)}
+.ml-pro__price b{font-size:40px;font-weight:700;color:#15171a;letter-spacing:-.03em}
+.ml-pro__price small{display:block;font-size:12px;color:rgba(21,23,26,.45)}
+.ml-pro__plan ul{list-style:none;margin:0 0 20px;padding:12px 14px;display:flex;flex-direction:column;gap:9px;font-size:14px;line-height:1.35;flex:1;
+  border-radius:12px;background:#f4f5f7;box-shadow:inset 0 1px 2px rgba(0,0,0,.08)}
+.ml-pro__plan li{padding-left:24px;position:relative}
+.ml-pro__plan li::before{content:"";position:absolute;left:0;top:1px;width:16px;height:16px;border-radius:50%;background:var(--gf-gel-lima);box-shadow:var(--gf-gel-lima-edge)}
+.ml-pro__plan li::after{content:"";position:absolute;left:5px;top:5px;width:6px;height:3.5px;border-left:2px solid #2b3a00;border-bottom:2px solid #2b3a00;transform:rotate(-45deg)}
+.ml-pro__plan--gold li::before{background:linear-gradient(180deg,#fff3c4,#f2cf5b 50%,#e0b43a 52%,#f1d06a);box-shadow:inset 0 1px 0 #fff,0 0 0 .5px rgba(120,80,0,.6)}
+.ml-pro__plan--gold li::after{border-color:#4a3300}
+.ml-pro__buy{height:46px;border-radius:999px;font-size:15px;justify-content:center;width:100%}
+.ml-pro__gold{color:#3f2c00;font-weight:600;text-shadow:0 1px 0 rgba(255,255,255,.5);background:linear-gradient(180deg,#fff3c4 0%,#f6d872 45%,#e8bd3f 52%,#f3d36b 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 0 0 .5px rgba(120,80,0,.6),0 2px 8px rgba(220,170,0,.25)}
+.ml-pro__buy:disabled{opacity:.55;cursor:default;filter:saturate(.4)}
+.ml-pro__buy:focus-visible,.ml-pro a:focus-visible,.ml-pro button:focus-visible{outline:2px solid #8fc400;outline-offset:3px}
+.ml-pro__status{max-width:860px;margin:0 auto 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 16px;font-size:14px}
+.ml-pro__status div{display:flex;flex-direction:column;gap:2px}
+.ml-pro__status span{color:rgba(21,23,26,.6)}
+.ml-pro__status--warn{box-shadow:0 0 0 1px rgba(255,150,0,.5)}
+.ml-pro__manage{margin-left:auto;display:flex;gap:12px}
+.ml-pro__manage a{color:#4b6a00;font-weight:600}
+.ml-pro__spin{width:18px;height:18px;border-radius:50%;border:2px solid rgba(140,190,0,.3);border-top-color:#8fc400;animation:mlprospin .8s linear infinite}
 @keyframes mlprospin{to{transform:rotate(360deg)}}
+.ml-pro__note{max-width:860px;margin:14px auto 0;font-size:13px;color:rgba(21,23,26,.55);text-align:center}
+.ml-pro__faq{max-width:860px;margin:24px auto 0;padding:16px 20px;font-size:13.5px;color:rgba(21,23,26,.68)}
+.ml-pro__faq h3{margin:0 0 6px;font-size:14px;font-weight:700;color:#15171a}
+.ml-pro__faq p{margin:0 0 4px}
+.ml-pro__faq a{color:#4b6a00;font-weight:600}
+@media (max-width:760px){
+  .ml-pro__herobody{grid-template-columns:1fr;padding:24px 18px;gap:22px;text-align:center}
+  .ml-pro__herotext p{margin:0 auto}
+  .ml-pro__ctas{justify-content:center}
+  .ml-pro__screen{height:auto;display:grid;gap:12px;padding:14px;text-align:left}
+  .ml-pro__s{position:static;width:auto;transform:none!important}
+  .ml-pro__s--2{display:none}
+  .ml-pro__plans{grid-template-columns:1fr 1fr;gap:10px}
+  .ml-pro__bar span{font-size:12px}
+  .ml-pro__planbody{padding:14px 12px 12px}
+  .ml-pro__planhead{flex-direction:column;align-items:flex-start;gap:6px}
+  .ml-pro__planhead img{width:40px;height:40px}
+  .ml-pro__planhead h2{font-size:18px}
+  .ml-pro__planhead p{font-size:12px}
+  .ml-pro__price{margin:10px 0 10px;font-size:12px}
+  .ml-pro__price b{font-size:28px}
+  .ml-pro__plan ul{padding:10px 8px;gap:7px;font-size:12px}
+  .ml-pro__plan li{padding-left:20px}
+  .ml-pro__plan li::before{width:14px;height:14px}
+  .ml-pro__plan li::after{left:4px;top:4px;width:5px;height:3px}
+  .ml-pro__buy{height:40px;font-size:13px;padding:0 6px}
+}
 @media (prefers-reduced-motion:reduce){.ml-pro__spin{animation:none}}
-.ml-pro__plans{max-width:960px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
-.ml-pro__plan{background:#16181b;border:1px solid rgba(255,255,255,.1);border-radius:24px;padding:24px;display:flex;flex-direction:column}
-.ml-pro__plan--gold{border-color:rgba(232,196,104,.55);background:linear-gradient(180deg,rgba(232,196,104,.08),#16181b 40%)}
-.ml-pro__planhead{display:flex;align-items:center;gap:10px}
-.ml-pro__planhead h2{margin:0;font-size:22px;font-weight:600}
-.ml-pro__price{margin:16px 0 2px;font-size:15px;color:rgba(236,236,236,.8)}
-.ml-pro__price b{font-size:40px;font-weight:600;color:#fff;letter-spacing:-.02em;margin-right:4px}
-.ml-pro__tax{margin:0 0 12px;font-size:12px;color:rgba(236,236,236,.55)}
-.ml-pro__lead{margin:0 0 12px;font-size:14px;color:rgba(236,236,236,.8);line-height:1.45}
-.ml-pro__plan ul{list-style:none;margin:0 0 20px;padding:0;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.4;flex:1}
-.ml-pro__plan li{padding-left:22px;position:relative}
-.ml-pro__plan li::before{content:"";position:absolute;left:2px;top:5px;width:10px;height:6px;border-left:2px solid #C6F432;border-bottom:2px solid #C6F432;transform:rotate(-45deg)}
-.ml-pro__buy{appearance:none;border:0;border-radius:999px;padding:14px 18px;font:inherit;font-weight:600;font-size:15px;cursor:pointer;background:#C6F432;color:#111;box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
-.ml-pro__buy:disabled{background:rgba(255,255,255,.1);color:rgba(236,236,236,.6);box-shadow:none;cursor:default}
-.ml-pro__buy:focus-visible,.ml-pro a:focus-visible,.ml-pro button:focus-visible{outline:2px solid #C6F432;outline-offset:3px}
-.ml-pro__note{max-width:960px;margin:14px auto 0;font-size:13px;color:rgba(236,236,236,.6);text-align:center}
-.ml-pro__faq{max-width:640px;margin:40px auto 0;font-size:14px;line-height:1.55;color:rgba(236,236,236,.75)}
-.ml-pro__faq h3{color:#fff;font-size:16px;font-weight:600;margin:0 0 8px}
-.ml-pro__faq p{margin:0 0 10px}
-.ml-pro__faq a{color:#C6F432}
 `;

@@ -18,7 +18,7 @@ import { PostView, Composer } from "./WallParts";
 
 export async function replyToPost(post: Pick<WallPost, "id" | "wallOwner">, body: string, style: PostStyle): Promise<string | null> {
   const st = cleanPostStyle(style);
-  const { error } = await createClient().rpc("post_wall", { p_owner: post.wallOwner, p_body: body, p_parent: post.id, p_style: Object.keys(st).length ? st : null });
+  const { error } = await createClient().rpc("post_wall_v2", { p_owner: post.wallOwner, p_body: body, p_parent: post.id, p_style: Object.keys(st).length ? st : null, p_attach: null });
   if (error) { if (isVerifyError(error)) requestVerify(); return wallError(error.message); }
   track("feed_reply");
   return null;
@@ -34,6 +34,7 @@ export function PostThread({ post, viewer, ink, accent, wallBg, newTab, onReplie
   // Responder a una respuesta (2026-11-29, pedido del usuario: "que se pueda responder a los comentarios, para que la
   // gente discuta"): same thread (one level), the text starts with @who.
   const [to, setTo] = useState<WallPost["author"] | null>(null);
+  const [focusKey, setFocusKey] = useState(0);
   const load = useCallback(() => {
     apiJson<{ posts?: WallPost[] }>(`/api/wall?parent=${post.id}`)
       .then(d => setList(d?.posts ?? []), () => setList([]));
@@ -48,11 +49,11 @@ export function PostThread({ post, viewer, ink, accent, wallBg, newTab, onReplie
     <div style={{ marginLeft: 38, paddingLeft: 10, borderLeft: `2px solid ${hexAlpha(ink, 0.14)}` }}>
       {list === null && <div style={{ padding: "6px 0", color: hexAlpha(ink, 0.5), fontSize: 12 }}>…</div>}
       {list?.map(r => (
-        <PostView key={r.id} post={r} compact ink={ink} accent={accent} wallBg={wallBg} viewer={viewer} newTab={newTab} onLike={() => like(r.id)} onReply={viewer ? () => setTo(r.author) : undefined} />
+        <PostView key={r.id} post={r} compact ink={ink} accent={accent} wallBg={wallBg} viewer={viewer} newTab={newTab} onLike={() => like(r.id)} onReply={viewer ? () => { setTo(r.author); setFocusKey(k => k + 1); } : undefined} />
       ))}
       {viewer && (
         <div style={{ padding: "6px 0 4px" }}>
-          <Composer ink={ink} accent={accent} wallBg={wallBg} lima={lima} autoFocus placeholder={`Responder a @${(to ?? post.author).handle || "?"}`}
+          <Composer ink={ink} accent={accent} wallBg={wallBg} lima={lima} isReply focusKey={focusKey} placeholder={`Responder a @${(to ?? post.author).handle || "?"}`}
             replyTo={to} onCancelReply={() => setTo(null)}
             onSend={async (body, style) => {
               const text = to?.handle && !body.trimStart().toLowerCase().startsWith(`@${to.handle.toLowerCase()}`) ? `@${to.handle} ${body}` : body;

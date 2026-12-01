@@ -29,7 +29,7 @@ function flush() {
   if (!shownAt) return;
   const sec = Math.round((Date.now() - shownAt) / 1000);
   shownAt = 0;
-  if (sec < 5) { used = []; last = []; n = 0; return; }
+  if (sec < 30) { used = []; last = []; n = 0; return; }
   const props = { sec, n, used, last, phone: /iPhone|Android/i.test(navigator.userAgent) || matchMedia("(pointer: coarse)").matches };
   used = []; last = []; n = 0;
   try {

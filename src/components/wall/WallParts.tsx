@@ -311,7 +311,7 @@ function FxGrid({ value, onPick, color }: { value?: PostFx; onPick: (f?: PostFx)
 }
 
 // ── Composer (write with a style) ────────────────────────────────────────────
-export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelReply, autoFocus, wallBg, lima, attachFor }: {
+export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelReply, autoFocus, wallBg, lima, attachFor, isReply, focusKey }: {
   ink: string; accent: string; wallBg: string;
   /** Grafito panels (Feed): the send button in lime gel. */
   lima?: boolean;
@@ -322,6 +322,10 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
   replyTo?: PostAuthor | null;
   onCancelReply?: () => void;
   autoFocus?: boolean;
+  /** Writing a reply (2026-12-01): plain, no design picker and no "así va a salir" preview. */
+  isReply?: boolean;
+  /** Focus the box each time this changes (a tap on "responder"); opening a thread alone does not (the phone keyboard hid the replies). */
+  focusKey?: number;
 }) {
   // Pro (2026-11-30): 280 free, 450 Pro, 650 Founder (the database checks it again).
   const pro = useMyPro();
@@ -338,21 +342,22 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
   const [aaOpen, setAaOpen] = useState<HTMLElement | null>(null);
   const [aaTab, setAaTab] = useState<"Letra" | "Color" | "Globo" | "Tamaño" | "Animación">("Letra");
   const me = useMe();
-  const ds = pro && !replyTo ? designState(pro.prefs, ps.style) : null;
+  const reply = !!replyTo || !!isReply;
+  const ds = pro && !reply ? designState(pro.prefs, ps.style) : null;
   // The active design brings its letter and colors when the writer opens (changes after that = "modificado").
   const activeStyle = pro && !pro.prefs.plain ? pro.prefs.presets?.find(x => x.id === pro.prefs.active)?.look.style : undefined;
   const styleKey = JSON.stringify(activeStyle ?? null);
   useEffect(() => {
-    if (activeStyle && !replyTo) ps.setStyle(cleanPostStyle(activeStyle as PostStyle));
+    if (activeStyle && !reply) ps.setStyle(cleanPostStyle(activeStyle as PostStyle));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [styleKey, replyTo]);
+  }, [styleKey, reply]);
   const box = useRef<HTMLFormElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const st = resolvePostStyle(ps.style);
   const len = postLength(text);
   const set = (patch: PostStyle) => ps.setStyle(cleanPostStyle({ ...ps.style, ...patch }));
 
-  useEffect(() => { if (autoFocus || replyTo) input.current?.focus({ preventScroll: true }); }, [autoFocus, replyTo]);
+  useEffect(() => { if (autoFocus || focusKey) input.current?.focus({ preventScroll: true }); }, [autoFocus, focusKey]);
 
   const send = async () => {
     const body = text.trim();
@@ -401,7 +406,7 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
             onFocus={() => setOpen(true)}
             onChange={e => { setText(e.target.value.replace(/\n{3,}/g, "\n\n")); setErr(null); }}
             onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !("ontouchstart" in window)) { e.preventDefault(); send(); } }}
-            style={{ width: "100%", boxSizing: "border-box", resize: "none", minHeight: 42, maxHeight: 120, padding: "10px 14px", paddingRight: len > postMax - 40 ? 44 : 14,
+            style={{ width: "100%", boxSizing: "border-box", resize: "none", minHeight: 42, maxHeight: 220, overflowY: "auto", padding: "10px 14px", paddingRight: len > postMax - 40 ? 44 : 14,
               borderRadius: 18, borderTopLeftRadius: 6, border: `1px solid ${hexAlpha(ink, bubbleNeedsEdge(st.bg, wallBg) ? 0.35 : 0.14)}`, background: st.bg, color: st.color,
               fontFamily: postFontFamily(st.font), fontSize: Math.max(16, st.size), lineHeight: 1.3, outline: "none", fieldSizing: "content",
               ["--ph" as string]: hexAlpha(st.color, 0.5) } as React.CSSProperties} />
@@ -419,7 +424,7 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
       </div>
       {open && (
         <div role="toolbar" aria-label="Estilo" style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", color: ink }}>
-          {pro && !replyTo && <DesignPicker prefs={pro.prefs} text={text} style={ps.style} setStyle={ps.setStyle} onBusy={setLookBusy} handle={me?.handle ?? "tu"} />}
+          {pro && !reply && <DesignPicker prefs={pro.prefs} text={text} style={ps.style} setStyle={ps.setStyle} onBusy={setLookBusy} handle={me?.handle ?? "tu"} />}
           <button type="button" aria-label="Letra, colores, tamaño y animación" aria-expanded={!!aaOpen} onClick={e => { const el = e.currentTarget; setAaOpen(o => (o ? null : el)); }}
             style={{ ...tool(!!aaOpen), minWidth: 40, fontFamily: postFontFamily(st.font), fontSize: 15, gap: 5 }}>
             <span aria-hidden style={{ color: st.color, background: st.bg, borderRadius: 6, padding: "1px 5px", boxShadow: `0 0 0 1px ${hexAlpha(ink, 0.25)}` }}>Aa</span>
@@ -473,6 +478,7 @@ export function WallBody({ w, ink, accent, wallBg, ownerHandle, newTab, loginHre
   // Responder a una respuesta (2026-11-29): still the post's thread, the text starts with @who.
   const [replyAt, setReplyAt] = useState<PostAuthor | null>(null);
   const [frag, setFrag] = useState<PostAttach | null>(null);
+  const [focusKey, setFocusKey] = useState(0);
   const dim = hexAlpha(ink, 0.58);
   const toggleThread = (post: WallPost) => {
     const opening = thread !== post.id;
@@ -514,7 +520,7 @@ export function WallBody({ w, ink, accent, wallBg, ownerHandle, newTab, loginHre
                 {(w.replies[post.id] ?? []).map(r => (
                   <PostView key={r.id} post={r} compact ink={ink} accent={accent} wallBg={wallBg} viewer={w.viewer} wallOwner={w.isOwner} newTab={newTab}
                     onLike={() => w.like(r.id)} onDelete={() => w.remove(r.id)} onReport={() => w.report(r.id)} onBlock={() => w.block(r.author.id)}
-                    onReply={w.canWrite ? () => { setReplyTo(post); setReplyAt(r.author); } : undefined} />
+                    onReply={w.canWrite ? () => { setReplyTo(post); setReplyAt(r.author); setFocusKey(k => k + 1); } : undefined} />
                 ))}
               </div>
             )}
@@ -537,7 +543,7 @@ export function WallBody({ w, ink, accent, wallBg, ownerHandle, newTab, loginHre
         ) : w.viewer ? (
           <Composer ink={ink} accent={accent} wallBg={wallBg} attachFor={w.isOwner ? w.viewer : null}
             placeholder={replyTo ? `Responder a @${(replyAt ?? replyTo.author).handle}` : w.isOwner ? "¿Qué estás pensando?" : `Escríbele a @${ownerHandle ?? ""}`}
-            replyTo={replyTo ? replyAt ?? replyTo.author : null} onCancelReply={() => { setReplyTo(null); setReplyAt(null); }}
+            replyTo={replyTo ? replyAt ?? replyTo.author : null} focusKey={focusKey} onCancelReply={() => { setReplyTo(null); setReplyAt(null); }}
             onSend={async (body, style, attach) => {
               const at = replyTo && replyAt?.handle && !body.trimStart().toLowerCase().startsWith(`@${replyAt.handle.toLowerCase()}`) ? `@${replyAt.handle} ${body}` : body;
               const e = await w.post(at, style, replyTo?.id ?? null, attach ?? null);

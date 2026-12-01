@@ -189,7 +189,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
     const st = Object.keys(s).length ? s : null;
     const { error } = attach
       ? await createClient().rpc("post_wall_v2", { p_owner: viewer, p_body: body, p_parent: null, p_style: st, p_attach: { o: attach.ownerId, k: attach.key, s: attach.src } })
-      : await createClient().rpc("post_wall", { p_owner: viewer, p_body: body, p_parent: null, p_style: st });
+      : await createClient().rpc("post_wall_v2", { p_owner: viewer, p_body: body, p_parent: null, p_style: st, p_attach: null });
     if (error) { if (isVerifyError(error)) requestVerify(); return wallError(error.message); }
     track("feed_post", { attach: !!attach });
     void refresh("post");

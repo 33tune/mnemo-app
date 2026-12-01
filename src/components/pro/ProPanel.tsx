@@ -20,6 +20,8 @@ import Blinkie, { BLINKIE_TEMPLATES } from "./Blinkie";
 import BlinkieMaker, { fromTemplate } from "./BlinkieMaker";
 import { Tile } from "./Maker";
 import BoxMaker, { BoxSample, boxFromTemplate } from "./BoxMaker";
+import { SamplePost, PRO_PERKS_SHORT } from "./ProShowcase";
+import { priceLabel } from "@/lib/paddle";
 
 export const PRO_PANEL_ID = "mnemo-pro-panel";
 export const PRO_DOCK_W = 460;
@@ -442,15 +444,38 @@ function PlayerSection({ player, onPlayer, onUploadSong, maxSongs, songMb }: {
   );
 }
 
+/** Not Pro yet (2026-12-01): the subscription — what you get, the two plans, and a button to /pro. */
 function NotPro() {
-  return (
-    <div className="gf-group" style={{ padding: 18, textAlign: "center" }}>
+  const plan = (tier: "pro" | "founder", name: string, gold?: boolean) => (
+    <a href="/pro#planes" style={{ flex: 1, textDecoration: "none", color: "var(--gf-ink)", padding: "12px 10px", borderRadius: 14, textAlign: "center",
+      border: `1.5px solid ${gold ? "#e8c468" : "#C6F432"}`, background: gold ? "rgba(232,196,104,.08)" : "rgba(198,244,50,.08)" }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={PRO_BADGE} alt="" width={96} height={96} />
-      <div style={{ font: `700 18px ${font}`, marginTop: 8 }}>myLand Pro</div>
-      <div style={{ font: `500 13px ${font}`, color: "var(--gf-ink2)", marginTop: 6, lineHeight: 1.5 }}>
-        Tu caja del post con marcos y efectos, fuentes góticas, posts más largos, más imágenes y stickers, reproductor retro y una mascota. Muy pronto.
+      <img src={gold ? FOUNDER_BADGE : PRO_BADGE} alt="" width={40} height={40} />
+      <div style={{ font: `700 14px ${font}`, marginTop: 4 }}>{name}</div>
+      <div style={{ font: `500 12px ${font}`, color: "var(--gf-ink2)" }}>{priceLabel(tier, "es")} USD/mes</div>
+    </a>
+  );
+  return (
+    <div style={{ display: "grid", gap: 12 }}>
+      <div className="gf-group" style={{ padding: 14, textAlign: "center", background: "radial-gradient(100% 80% at 50% 0%, rgba(198,244,50,.22), transparent 70%), #121316", color: "#f5f3f7" }}>
+        <div style={{ font: `300 28px ${font}`, letterSpacing: "-.03em" }}>myLand <b style={{ fontWeight: 800, color: "#C6F432" }}>PRO</b></div>
+        <div style={{ font: `500 12.5px ${font}`, color: "rgba(245,243,247,.7)", margin: "2px 0 12px" }}>Así pueden verse tus posts</div>
+        <div style={{ textAlign: "left" }}><SamplePost i={0} /></div>
       </div>
+      <div className="gf-group" style={{ padding: 14 }}>
+        <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 7 }}>
+          {PRO_PERKS_SHORT.map(x => (
+            <li key={x.es} style={{ display: "flex", gap: 9, alignItems: "center", font: `500 13px ${font}`, color: "var(--gf-ink)" }}>
+              <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden style={{ flex: "0 0 auto" }}><circle cx="9" cy="9" r="9" fill="#C6F432" /><path d="M5 9.3l2.6 2.5L13 6.4" fill="none" stroke="#1b2400" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              {x.es}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div style={{ display: "flex", gap: 8 }}>{plan("pro", "Pro")}{plan("founder", "Fundador", true)}</div>
+      <a href="/pro" className="gf-btn" style={{ height: 46, justifyContent: "center", background: "#C6F432", color: "#1b2400", font: `800 15px ${font}`, textDecoration: "none", borderRadius: 999 }}>
+        Hazte Pro
+      </a>
     </div>
   );
 }

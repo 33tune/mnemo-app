@@ -36,7 +36,7 @@ import { splitPlacementPatch, mergeMobileState, filterHiddenDesktop, SHARED_WIDG
 import { WidgetBoundary } from "@/components/error/WidgetBoundary";
 import { trackRender } from "@/lib/perfDebug";
 import EditorTour, { TOUR_KEY, type TourStep } from "./EditorTour";
-import NewsDialog, { NEWS_KEY } from "./NewsDialog";
+import NewsDialog, { proAdDue } from "./NewsDialog";
 import PhoneEditorBar from "./PhoneEditorBar";
 import PublicBrandPill from "./PublicBrandPill";
 import { PresencePill } from "@/components/presence/Presence";
@@ -1372,12 +1372,12 @@ export default function CanvasBoard({
     if (phoneEdit) return;
     try {
       if (!localStorage.getItem(TOUR_KEY)) setTourStep("card");
-      // Novedades 2026-11-28: everyone gets them, newcomers too (shown once
-      // the tour is over — the dialog waits while tourStep is set).
-      if (!localStorage.getItem(NEWS_KEY)) setNewsOpen(true);
+      // Anuncio Pro (2026-12-01): first entry and every third one after, only for non-Pro (render gate below);
+      // it waits while the tour runs.
+      if (proAdDue()) setNewsOpen(true);
     } catch { /* storage blocked: no tour, no news */ }
   }, [authResolved, canEdit]);
-  const closeNews = useCallback(() => { try { localStorage.setItem(NEWS_KEY, "1"); } catch { /* ignore */ } setNewsOpen(false); }, []);
+  const closeNews = useCallback(() => setNewsOpen(false), []);
   const endTour = () => { try { localStorage.setItem(TOUR_KEY, "1"); } catch { /* ignore */ } setTourStep(null); };
 
   // ── Elementos visibles (en space/space_mobile, solo isPublic:true) ──────────
@@ -1452,8 +1452,8 @@ export default function CanvasBoard({
     if (!phoneEdit || isLoading || phoneTabDecided.current || !visProfiles.length) return;
     phoneTabDecided.current = true;
     if (cardIsFinished(visProfiles[0], { images, texts, wallpaper } as unknown as CanvasState)) setPhoneTab("inicio");
-    // Novedades 2026-11-28: on phones too, for everyone (new cards included).
-    try { if (!localStorage.getItem(NEWS_KEY)) setNewsOpen(true); } catch { /* storage blocked: no news */ }
+    // Anuncio Pro: on phones too (every third entry).
+    if (proAdDue()) setNewsOpen(true);
   }, [phoneEdit, isLoading, visProfiles, images, texts, wallpaper]);
   // Explorar over the whole phone screen: the room behind sleeps (hidden +
   // effects paused), so the phone only draws the grid — the same reason the
@@ -2694,14 +2694,15 @@ export default function CanvasBoard({
   // seconds, the card's picture + ranking numbers are refreshed
   // (lib/export/exploreThumb.ts) — at most once a minute, only with the card
   // on screen as visitors see it (not flipped, not mid-arrange / sticker edit).
-  const exploreThumbRef = useRef<{ timer: number | null; last: number; state: CanvasState | null; busy: boolean }>({ timer: null, last: 0, state: null, busy: false });
+  const exploreThumbRef = useRef<{ timer: number | null; last: number; state: CanvasState | null; busy: boolean; sig: string }>({ timer: null, last: 0, state: null, busy: false, sig: "" });
   const thumbEnvRef = useRef({ bgColor, wallpaper, blur: 0, brightness: 100, vignette: 0, wallOpen: false, hidden: false });
   thumbEnvRef.current = { bgColor, wallpaper, blur: wallpaperBlur, brightness: wallpaperBrightness, vignette: wallpaperVignette, wallOpen, hidden: phoneExploreShown || (phoneEdit && phoneTab !== "editar" && phoneTab !== "inicio") };
   function scheduleExploreThumb(state: CanvasState) {
     const t = exploreThumbRef.current;
     t.state = state;
     if (t.timer !== null) clearTimeout(t.timer);
-    const wait = Math.max(6000, 60_000 - (Date.now() - t.last));
+    // 2026-12-01 (load: ~14 uploads a day per person): at most every 10 min, and only when the card changed (runExploreThumb).
+    const wait = Math.max(6000, 600_000 - (Date.now() - t.last));
     t.timer = window.setTimeout(runExploreThumb, wait);
   }
   async function runExploreThumb() {
@@ -2716,9 +2717,13 @@ export default function CanvasBoard({
     const card = publicCardOf(state);
     const el = card ? document.querySelector<HTMLElement>(`[data-profile-card][data-card-id="${card.id}"]`) : null;
     if (!card || !el || el.getBoundingClientRect().width < 10) return;
+    const bg = { color: env.bgColor, imageUrl: env.wallpaper || undefined, blur: env.blur, brightness: env.brightness, vignette: env.vignette };
+    let sig = "";
+    try { sig = JSON.stringify([card, state.images, state.texts, bg]); } catch { /* ignore */ }
+    if (sig && sig === t.sig) return;
     t.busy = true;
     try {
-      await publishExploreThumb(uid, el, card, state, { color: env.bgColor, imageUrl: env.wallpaper || undefined, blur: env.blur, brightness: env.brightness, vignette: env.vignette });
+      if (await publishExploreThumb(uid, el, card, state, bg)) t.sig = sig;
       t.last = Date.now();
     } finally { t.busy = false; }
   }
@@ -4155,12 +4160,12 @@ export default function CanvasBoard({
       )}
       {phoneEdit && phoneTab === "explorar" && <ExplorePanel mode="screen" bottom={PHONE_TABS_H} />}
       {phoneEdit && phoneTab === "feed" && <FeedPanel mode="screen" bottom={PHONE_TABS_H} />}
-      {phoneEdit && phoneTab === "pro" && myPro && (
+      {phoneEdit && phoneTab === "pro" && (
         <ProPanel mode="screen" bottom={PHONE_TABS_H} player={visProfiles[0]?.proPlayer}
           onPlayer={next => { if (visProfiles[0]) updateProfile(visProfiles[0].id, { proPlayer: next }); }} onUploadSong={uploadSong} />
       )}
       {phoneEdit && phoneTab !== "editar" && !shareOpen && !isLoading && !wallOpen && (
-        <PhoneTabs tab={phoneTab} feedCount={feedCount} showPro={!!myPro} onTab={t => { setPhoneZoom(null); if (t !== "editar") setWallOpen(false); goPhoneTab(t); }} />
+        <PhoneTabs tab={phoneTab} feedCount={feedCount} showPro onTab={t => { if (t === "pro" && myPro === null) { window.location.href = "/pro"; return; } setPhoneZoom(null); if (t !== "editar") setWallOpen(false); goPhoneTab(t); }} />
       )}
       {phoneEdit && <input ref={phonePhotoInputRef} type="file" accept="image/*" hidden onChange={onPhonePhotoPicked} />}
       {phoneEdit && phoneTab === "editar" && !phoneSheetOpen && !isLoading && !shareOpen && !wallOpen && !readyOpen && visProfiles[0] && (
@@ -4929,12 +4934,12 @@ export default function CanvasBoard({
               <ExploreButton inline open={exploreOpen} onToggle={() => { if (!exploreOpen) { closeInspector(); setMenuOpen(false); setProOpen(false); } toggleExplore(); }} />
               <FeedButton open={feedOpen} count={feedCount} onToggle={() => { if (!feedOpen) { closeInspector(); setMenuOpen(false); setProOpen(false); } toggleFeed(); }} />
             </div>
-            {/* myLand Pro (2026-11-30): its own pill, only for Pro members for now. */}
-            {myPro && <ProButton open={proOpen} onToggle={() => { if (!proOpen) { closeInspector(); setMenuOpen(false); setExploreOpen(false); setFeedOpen(false); } setProOpen(o => !o); }} />}
+            {/* myLand Pro: its own pill, for everyone (2026-12-01: who is not Pro sees the subscription). */}
+            {<ProButton open={proOpen} onToggle={() => { if (myPro === null) { window.location.href = "/pro"; return; } if (!proOpen) { closeInspector(); setMenuOpen(false); setExploreOpen(false); setFeedOpen(false); } setProOpen(o => !o); }} />}
           </div>
         );
       })()}
-      {railShown && !tourStep && proOpen && myPro && (
+      {railShown && !tourStep && proOpen && (
         <ProPanel mode="dock" top={sheetMode ? UIT.ui.size.editorTopbarH + UIT.ui.size.dockMargin : UIT.ui.size.dockMargin} onClose={() => setProOpen(false)}
           player={visProfiles[0]?.proPlayer} onPlayer={next => { if (visProfiles[0]) updateProfile(visProfiles[0].id, { proPlayer: next }); }} onUploadSong={uploadSong} />
       )}
@@ -5251,7 +5256,7 @@ export default function CanvasBoard({
       )}
 
       {/* ── Novedades (once per browser, NewsDialog.tsx) ── */}
-      {newsOpen && (railShown || (phoneEdit && !isLoading)) && !tourStep && <NewsDialog onClose={closeNews} onOpenFragments={visProfiles[0] && wallOn ? () => openWall("resources") : undefined} />}
+      {newsOpen && myPro === null && (railShown || (phoneEdit && !isLoading)) && !tourStep && <NewsDialog onClose={closeNews} onOpenFragments={visProfiles[0] && wallOn ? () => openWall("resources") : undefined} />}
 
       {/* ── SpaceMusic global player ── */}
       {spaceMusic?.url && (

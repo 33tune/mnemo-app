@@ -62,7 +62,15 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   - Páginas legales que pide Paddle: `/terminos`, `/privacidad`, `/reembolsos` (`LegalPage.tsx`, español e inglés con selector ES/EN, garantía de 14 días;
     vendedor en `src/lib/legal.ts`). `/pro` también en los dos idiomas.
   - Precio mostrado en `src/lib/paddle.ts` › `PRICE_USD`: si cambia en Paddle, cambiarlo ahí también.
-- Falta: probar una compra en Sandbox de punta a punta; pasar a producción.
+- Pagos en vivo (2026-12-01: @toto pagó Pro). Pro a mano (`source = 'manual'`): @nico #0001, @esqueletomatero #0002,
+  @theodoro #0003 (Fundador); @geral, @drakovin (Pro).
+- `/pro` con el look Grafito (ventanas Mac OS X, gel lima), 2 planes lado a lado también en celular. Anuncio
+  "MYLAND PRO" (`NewsDialog.tsx`) solo para no-Pro: 1.ª entrada y cada 3 (`proAdDue`). El botón/pestaña PRO de un
+  no-Pro va directo a `/pro`.
+- Visibilidad: `boost_unseen` = arriba del Feed lo no visto: posts de @nico (3 días, hasta 8) + Pro/Fundador
+  (36 h, 2 por carga, hasta 250/400 vistas). Publicar usa siempre `post_wall_v2` (límite Pro con `post_max`).
+- Rendimiento (2026-12-01): `feed_post_stats` (cron cada 2 min) alimenta `feed_discover_v6`; puntito de avisos con un
+  solo sondeo compartido (2 min); foto de Explorar cada 10 min y solo si cambió; `admin_users_v2` cuenta solo la página.
 
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).
