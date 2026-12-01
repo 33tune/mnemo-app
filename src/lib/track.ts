@@ -18,7 +18,7 @@ export type TrackEvent =
   | "arrive" | "explore_open" | "explore_tab" | "explore_card" | "wall_flip" | "wall_post" | "wall_like"
   | "repost" | "resource_open" | "resource_download" | "resource_like" | "resource_comment" | "feed_open"
   | "feed_post" | "feed_refresh" | "feed_reply" | "live_open" | "sticker_tab" | "sticker_repost"
-  | "explore_salas" | "chatroom_open" | "chatroom_join" | "chatroom_share";
+  | "explore_salas" | "chatroom_open" | "chatroom_join" | "chatroom_share" | "chatroom_paywall";
 
 function send(name: string, props?: Record<string, unknown>) {
   try {

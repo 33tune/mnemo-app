@@ -15,6 +15,7 @@ import {
   pingRoom, roomDetail, roomLink, roomsChanged, sendMsg, type ChatMember, type ChatMsg, type ChatRules, type LiveRoom, type RoomDetail,
 } from "@/lib/chatRooms";
 import { nameColor, RAv, RI, RIco, SalaCard, TimeBar, useFaces, useNow } from "./RoomBits";
+import { priceLabel } from "@/lib/paddle";
 
 type Phase = "loading" | "login" | "in" | "requested" | "full" | "blocked" | "ended" | "kicked" | "gone" | "error";
 type Line = { kind: "msg"; m: ChatMsg } | { kind: "sys"; id: string; text: string };
@@ -353,11 +354,12 @@ export function CreateRoom({ phone, onClose }: { phone: boolean; onClose: () => 
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => { void chatRules().then(r => { setRules(r); if (r && r.minutes.includes(60)) setMinutes(60); }); }, []);
   const free = rules ? rules.tier === null : false;
-  const handle = "tú";
+  const meFace = useFaces(viewer ? [viewer] : []).get(viewer ?? "");
+  const handle = meFace?.handle || "tu_usuario";
   const preview: LiveRoom = useMemo(() => ({
     id: "preview", owner: viewer ?? "x", handle, topic: topic.trim() || "Tu tema de conversación", private: priv, max_members: rules?.max_members ?? 20, seated: 1,
     created_at: new Date().toISOString(), ends_at: new Date(Date.now() + minutes * 60_000).toISOString(), my_state: "in", faces: viewer ? [viewer] : [], tier: rules?.tier ?? null,
-  }), [viewer, topic, priv, rules, minutes]);
+  }), [viewer, topic, priv, rules, minutes, handle]);
 
   const submit = async () => {
     setErr(null);
@@ -383,9 +385,29 @@ export function CreateRoom({ phone, onClose }: { phone: boolean; onClose: () => 
           <button type="button" className="gf-btn gf-btn--round" onClick={onClose} aria-label="Cerrar"><RIco d={RI.close} s={14} /></button>
         </div>
         <div style={{ flex: 1, overflowY: "auto", padding: "0 16px 18px" }}>
-          <div style={{ display: "grid", placeItems: "center", padding: "16px 0 4px" }}><SalaCard room={preview} style={{ width: "min(320px, 100%)", pointerEvents: "none" }} /></div>
+          {!(rules && rules.tier === null && rules.trials_left === 0) && <div style={{ display: "grid", placeItems: "center", padding: "16px 0 4px" }}><SalaCard room={preview} style={{ width: "min(320px, 100%)", pointerEvents: "none" }} /></div>}
           {rules === undefined ? <p style={{ color: "var(--gf-ink3)" }}>Cargando…</p> : rules === null ? <p>No se pudo cargar. Prueba de nuevo.</p> : rules.beta_closed ? (
             <p className="gf-group" style={{ padding: 14, marginTop: 14 }}>Las salas están en prueba. Muy pronto podrás abrir la tuya.</p>
+          ) : free && rules.trials_left === 0 ? (
+            // Paywall (2026-12-01): the 2 free trial rooms are used up.
+            <div style={{ marginTop: 14 }}>
+              <div className="gf-group" style={{ padding: 16 }}>
+                <b style={{ display: "block", font: "800 18px var(--gf-font)" }}>Usaste tus 2 salas de prueba</b>
+                <p style={{ margin: "6px 0 12px", font: "500 13.5px/1.45 var(--gf-font)", color: "var(--gf-ink2)" }}>Con myLand Pro abres salas cuando quieras y hablas más tiempo.</p>
+                {[["Pro", `${priceLabel("pro", "es")} USD/mes`, "1 sala abierta a la vez · 30 min, 1 h o 3 h · hasta 20 personas"],
+                  ["Fundador", `${priceLabel("founder", "es")} USD/mes`, "2 salas abiertas a la vez · 30 min, 1 h o 3 h · hasta 30 personas"]].map(([n, pr, d]) => (
+                  <div key={n} style={{ display: "flex", gap: 10, alignItems: "flex-start", padding: "9px 0", borderTop: "0.5px solid var(--gf-hair)" }}>
+                    <span style={{ color: "var(--gf-lima-text)", marginTop: 1 }}><RIco d={RI.check} s={16} /></span>
+                    <div style={{ flex: 1 }}><b style={{ font: "700 14.5px var(--gf-font)" }}>{n}</b> <span style={{ font: "600 12.5px var(--gf-font)", color: "var(--gf-ink3)" }}>{pr}</span>
+                      <small style={{ display: "block", font: "500 12.5px/1.4 var(--gf-font)", color: "var(--gf-ink2)" }}>{d}</small></div>
+                  </div>
+                ))}
+              </div>
+              <a href="/pro" className="gf-btn gf-btn--lima" onClick={() => track("chatroom_paywall")}
+                style={{ width: "100%", justifyContent: "center", height: 46, borderRadius: 999, marginTop: 14, fontSize: 15.5, textDecoration: "none", boxSizing: "border-box" }}>Hazte Pro</a>
+              <button type="button" className="gf-btn" onClick={onClose} style={{ width: "100%", justifyContent: "center", height: 42, borderRadius: 999, marginTop: 8 }}>Ahora no</button>
+              <p style={{ margin: "10px 4px 0", font: "500 12.5px/1.45 var(--gf-font)", color: "var(--gf-ink3)", textAlign: "center" }}>Puedes seguir uniéndote gratis a las salas de los demás.</p>
+            </div>
           ) : (<>
             {free && (
               <div className="gf-group" style={{ display: "flex", gap: 12, alignItems: "center", padding: 12, marginTop: 14 }}>

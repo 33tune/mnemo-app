@@ -92,7 +92,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   Mascotas e insignias con caché de 1 semana (`next.config.ts`): si cambia una imagen, cambiarle el nombre. Juntar los
   cambios en pocas subidas a `main` (cada subida es un build). Perfiles públicos: ISR 60 s, el usuario no quiere tocarlo.
 
-## Salas de chat (2026-12-01, SIN subir a main todavía)
+## Salas de chat (2026-12-01, en main; solo admins abren)
 - Sala efímera con tema (= título): 30 min / 1 h / 3 h; al terminar se borran todos los mensajes (la fila queda 1 día
   para la pantalla "La sala terminó"). Pro: 1 abierta a la vez, hasta 20; Fundador: 2 a la vez, hasta 30; gratis
   verificadas: 2 salas de prueba de 30 min (`chat_trials`). Unirse: cualquier cuenta verificada. Privada = entran con el
@@ -106,6 +106,8 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - UI: `src/lib/chatRooms.ts`, `src/components/rooms/` (`ChatRoomHost` montado en `CanvasBoard`, ventana estilo
   Messenger / Frutiger Aero, `src/styles/rooms.css`), Explorar › Salas, franja arriba del Feed, sala del dueño flotando
   en su perfil público.
+- Paywall: una cuenta gratis que usó sus 2 salas de prueba ve, al tocar "Abrir una sala", "Usaste tus 2 salas de prueba"
+  con Pro / Fundador y "Hazte Pro" (→ `/pro`); 1 h y 3 h con candado llevan a `/pro`; al terminar su 2.ª sala, lo mismo.
 - Falta: avisar a los favoritos cuando alguien abre una sala; reportar mensajes.
 
 ## Pendientes conocidos (no arrancar sin OK)
