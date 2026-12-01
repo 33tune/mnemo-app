@@ -48,6 +48,8 @@ import { imageSlots, withinImageLimit } from "@/lib/canvasLimits";
 import { myLimits, myProNow, musicLockedForMe, myNewFreeAccount, loadMyPro, useMyPro } from "@/lib/pro";
 import { loadMyLocked, lockExtras, clearMyLocked, type LockedRow } from "@/lib/proLocked";
 import { PaywallHost, openPaywall, LockedNotice, type ProSegment } from "@/components/pro/Paywall";
+import { ChatRoomHost } from "@/components/rooms/ChatRoom";
+import { ProfileRoom } from "@/components/rooms/RoomLists";
 import { useProOf } from "@/components/pro/ProBits";
 import RetroPlayer, { PAUSE_ROOM_MUSIC } from "@/components/pro/RetroPlayer";
 import { OPEN_PRO_STUDIO } from "@/components/pro/DesignPicker";
@@ -4261,6 +4263,8 @@ export default function CanvasBoard({
           onClose={() => { setReadyOpen(false); void askFirstPost().then(asked => { if (!asked && !guideSeen("desk")) window.setTimeout(() => setDeskTipOpen(true), 400); }); }} />
       )}
       {canEdit && <PaywallHost />}
+      <ChatRoomHost />
+      {!canEdit && <ProfileRoom ownerId={ownerUserId} phone={isMobile} />}
       {canEdit && lockedRow && !myPro && <LockedNotice row={lockedRow} onClose={() => setLockedRow(null)} />}
       {firstPostOpen && <FirstPostSheet onPost={postFirst} onClose={() => setFirstPostOpen(false)} />}
       {phoneEdit && deskTipOpen && !readyOpen && !firstPostOpen && <DesktopTipSheet onClose={() => { guideMarkSeen("desk"); setDeskTipOpen(false); }} />}

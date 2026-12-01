@@ -12,6 +12,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import ExploreThumb, { type ExploreItem } from "./ExploreThumb";
 import HRow from "./HRow";
 import StickerWall from "./StickerWall";
+import { SalasTab } from "@/components/rooms/RoomLists";
 import { VerifyExploreNotice } from "@/components/verify/Verify";
 import { isVerifyError, requestVerify } from "@/lib/verify";
 import { EXPLORE_TABS, type ExploreTab } from "@/lib/explore";
@@ -77,7 +78,8 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
   // (The Feed has its own panel since 2026-11-28; Explorar = the cards.)
   const section = "cards" as const;
   // Explorar › Stickers (2026-11-28): Cards | Stickers.
-  const [part, setPart] = useState<"cards" | "stickers">(() => { try { return sessionStorage.getItem("ml_explore_part") === "stickers" ? "stickers" : "cards"; } catch { return "cards"; } });
+  // Salas de chat (2026-12-01): Cards | Salas | Stickers.
+  const [part, setPart] = useState<"cards" | "salas" | "stickers">(() => { try { const v = sessionStorage.getItem("ml_explore_part"); return v === "stickers" || v === "salas" ? v : "cards"; } catch { return "cards"; } });
   useEffect(() => { try { sessionStorage.setItem("ml_explore_part", part); } catch { /* private mode */ } }, [part]);
   const [items, setItems] = useState<ExploreItem[] | null>(mem?.items ?? null);
   const [more, setMore] = useState(mem?.more ?? false);
@@ -250,11 +252,11 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
         ) : (
           <>
             <div role="tablist" aria-label="Qué explorar" className="gf-seg" style={{ margin: "12px 0 4px" }}>
-              {([["cards", "Cards"], ["stickers", "Stickers"]] as const).map(([k, l]) => (
-                <button key={k} type="button" role="tab" aria-selected={part === k} onClick={() => setPart(k)} style={{ flex: 1, height: 32, font: `600 14px ${font}` }}>{l}</button>
+              {([["cards", "Cards"], ["salas", "Salas"], ["stickers", "Stickers"]] as const).map(([k, l]) => (
+                <button key={k} type="button" role="tab" aria-selected={part === k} onClick={() => { setPart(k); if (k === "salas") track("explore_salas"); }} style={{ flex: 1, height: 32, font: `600 14px ${font}` }}>{l}</button>
               ))}
             </div>
-            {part === "stickers" ? <div style={{ marginTop: 12 }}><StickerWall dock={dock} /></div> : <>
+            {part === "salas" ? <SalasTab /> : part === "stickers" ? <div style={{ marginTop: 12 }}><StickerWall dock={dock} /></div> : <>
             {viewer && sc.list && (
               <>
                 <Label action={favs.length > 0 && (

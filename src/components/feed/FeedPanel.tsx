@@ -30,6 +30,7 @@ import { track } from "@/lib/track";
 import { markFeedSeen } from "./feedBadge";
 import { useGfTheme, gfInk } from "@/lib/gfTheme";
 import GfThemeButton, { CloseGlyph } from "@/components/gf/GfThemeButton";
+import { FeedRooms } from "@/components/rooms/RoomLists";
 
 export const FEED_PANEL_ID = "mnemo-feed";
 export const FEED_DOCK_W = 560;
@@ -291,6 +292,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
                 <Composer ink={INK} accent={ACC} wallBg={BG} lima attachFor={viewer} placeholder="¿Qué estás pensando?" onSend={postMine} />
               </div>
             )}
+            <FeedRooms />
             {items === null && <div style={{ display: "grid", gap: 10 }}>{[0, 1, 2].map(i => <div key={i} className="gf-skel" style={{ height: 96, borderRadius: 12 }} />)}</div>}
             {items && entries.length === 0 && !failed && (
               <div style={{ display: "grid", placeItems: "center", gap: 10, padding: "48px 12px", color: "var(--gf-ink2)", textAlign: "center" }}>
