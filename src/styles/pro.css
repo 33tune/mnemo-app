@@ -114,7 +114,7 @@
 .pth--angel { background: linear-gradient(#ffffff, #eef1ff); border: 2px solid #e8d48a; border-radius: 18px; box-shadow: 0 0 14px rgba(232,212,138,.45); color: #d8b94a; }
 
 /* ── Pet roaming inside a post (only while on screen) ─────────────────────── */
-.ppet { position: absolute; z-index: 1; inset: 4px; pointer-events: none; }
+.ppet { position: absolute; z-index: 4; inset: 4px; pointer-events: none; }
 .ppet__x { position: absolute; left: 0; top: 0; bottom: 0; width: calc(100% - var(--ps)); }
 .ppet__y { position: absolute; left: 0; top: 0; width: var(--ps); height: calc(100% - var(--ps)); }
 .ppet__s { position: absolute; left: 0; top: 0; width: var(--ps); height: var(--ps); image-rendering: pixelated; background-repeat: no-repeat; }
@@ -126,6 +126,8 @@
 @keyframes ppet-y { 0%, 15% { transform: translateY(100%); } 50% { transform: translateY(20%); } 85%, 100% { transform: translateY(70%); } }
 @keyframes ppet-f { to { background-position-x: var(--pfx); } }
 @keyframes ppet-face { 0% { transform: scaleX(-1); } 50% { transform: scaleX(1); } }
+.ppet--rf[data-pa] .ppet__s--walk { animation-name: ppet-f, ppet-face-r; }
+@keyframes ppet-face-r { 0% { transform: scaleX(1); } 50% { transform: scaleX(-1); } }
 .ppet--sit .ppet__x, .ppet--sleep .ppet__x { transform: translateX(100%) !important; animation: none !important; }
 .ppet--sit .ppet__y, .ppet--sleep .ppet__y { transform: translateY(100%) !important; animation: none !important; }
 .ppet__z { position: absolute; right: -2px; top: -10px; font: 700 10px 'Press Start 2P', monospace; color: #8a7bff; opacity: .8; }

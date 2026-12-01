@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanBlinkie, cleanLook, cleanPrefs, MAX_DECO } from "./proCore";
+import { cleanBlinkie, cleanLook, cleanPrefs, roomPetsOf, MAX_DECO } from "./proCore";
 
 test("cleanBlinkie keeps only safe values", () => {
   const b = cleanBlinkie({ id: "abc", kind: "nope", text: "<b>hola</b>\n", font: "pixel", ink: "red", bg: { kind: "stars", a: "#112233", b: "#zzz" }, border: { style: "glow", color: "#ffffff" }, anim: "blink", l: "♥", r: "x" })!;
@@ -31,4 +31,13 @@ test("cleanPrefs moves v1 keys into the look and keeps the room pet", () => {
   assert.equal(p.roomPet?.kind, "fox");
   assert.equal(p.presets?.length, 1);
   assert.equal(p.presets?.[0].look.theme, "gothic");
+});
+
+test("room pets: up to 3, no repeats, the first format still works", () => {
+  const p = cleanPrefs({ roomPets: ["fox", "bat", "bat", "crow", "fairy", "BAD!", 4] });
+  assert.deepEqual(p.roomPets, ["fox", "bat", "crow"]);
+  assert.equal(p.roomPet, undefined);
+  assert.deepEqual(roomPetsOf(p), ["fox", "bat", "crow"]);
+  assert.deepEqual(roomPetsOf(cleanPrefs({ roomPet: { kind: "fox", on: true } })), ["fox"]);
+  assert.deepEqual(roomPetsOf(cleanPrefs({ roomPets: [] })), []);
 });

@@ -21,14 +21,14 @@ export const THEME_INFO: Record<ThemeId, { label: string; ink: string; corner?: 
   angel: { label: "Ángel", ink: "#6d6aa8", corner: "✧" },
 };
 
-/** The pet inside a post: roams everywhere (behind the text), or sits / sleeps in a corner. */
+/** The pet inside a post: roams over the whole box (over the text too, 2026-12-01), or sits / sleeps in a corner. */
 export function PetRoam({ pet, live, size = 26 }: { pet: NonNullable<PostLook["pet"]>; live: boolean; size?: number }) {
   const sheet = petById(pet.kind);
   if (!sheet) return null;
   const mode = pet.mode ?? "roam";
   const a = mode === "roam" ? sheet.anims.walk : mode === "sit" ? sheet.anims.sit : sheet.anims.sleep;
   return (
-    <span className={`ppet ppet--${mode}`} data-pa={live && mode === "roam" ? "" : undefined} aria-hidden
+    <span className={`ppet ppet--${mode}${sheet.facesRight ? " ppet--rf" : ""}`} data-pa={live && mode === "roam" ? "" : undefined} aria-hidden
       style={{ ["--ps" as string]: `${size}px` }}>
       <span className="ppet__x"><span className="ppet__y">
         <span className={`ppet__s${mode === "roam" ? " ppet__s--walk" : ""}`}

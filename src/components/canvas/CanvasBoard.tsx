@@ -50,6 +50,7 @@ import { useProOf } from "@/components/pro/ProBits";
 import RetroPlayer, { PAUSE_ROOM_MUSIC } from "@/components/pro/RetroPlayer";
 import { OPEN_PRO_STUDIO } from "@/components/pro/DesignPicker";
 import ProPanel, { ProButton, PRO_DOCK_W } from "@/components/pro/ProPanel";
+import { roomPetsOf } from "@/lib/proCore";
 import Pet from "@/components/pro/Pet";
 import { safeTextHtml, storedTextToPlain } from "@/lib/safeText";
 import { withPublished, hasUnpublishedChanges } from "@/lib/publishedState";
@@ -1423,7 +1424,9 @@ export default function CanvasBoard({
   const [playerDrag, setPlayerDrag] = useState<{ x: number; y: number } | null>(null);
   const roomPlayer = roomPro && cardPlayer?.on && (canEdit || cardPlayer.tracks.length > 0)
     ? (playerDrag ? { ...cardPlayer, ...playerDrag } : cardPlayer) : null;
-  const roomPet = roomPro?.prefs.roomPet?.on ? roomPro.prefs.roomPet.kind : null;
+  // 2026-12-01: up to 3 pets in a room (roomPets; the first format had one: roomPet).
+  const roomPets = roomPro ? roomPetsOf(roomPro.prefs) : [];
+  const roomPet = roomPets.length > 0;
   function dragPlayer(e: React.PointerEvent) {
     const card = visProfiles[0], pl = card?.proPlayer;
     if (!card || !pl || e.button !== 0) return;
@@ -4142,7 +4145,7 @@ export default function CanvasBoard({
         const busy = shareOpen || wallOpen || isLoading || !!tourStep;
         const bottomBar = phoneHome ? PHONE_TABS_H + 70 : phonePublic ? 70 : 78;
         return (<>
-          {roomPet && !busy && (phoneHome || phonePublic || desktop) && <Pet kind={roomPet} scale={phoneHome || phonePublic ? 1 : 1.5} bottom={bottomBar} />}
+          {roomPet && !busy && (phoneHome || phonePublic || desktop) && roomPets.map((k, i) => <Pet key={k + i} kind={k} scale={phoneHome || phonePublic ? 1 : 1.5} bottom={bottomBar} />)}
           {roomPlayer && !busy && (phoneHome || (phonePublic && roomPlayer.tracks.length > 0)) && (
             <div data-export-skip="" style={{ position: "fixed", left: "50%", transform: "translateX(-50%)", zIndex: 2147480950,
               ...(roomPlayer.phone === "top" ? { top: "calc(52px + env(safe-area-inset-top, 0px))" } : { bottom: bottomBar + (roomPet ? 52 : 4) }) }}>

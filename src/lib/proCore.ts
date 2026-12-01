@@ -77,8 +77,10 @@ export interface ProPrefs {
   ring?: AvatarRing;
   /** Founder: the name in posts uses the card's name font / gradient. */
   nameFx?: boolean;
-  /** The pet walking in MY room. */
+  /** The pet walking in MY room (first format: one pet). */
   roomPet?: { kind: string; on?: boolean };
+  /** The pets walking in MY room (2026-12-01: up to 3; replaces roomPet). */
+  roomPets?: string[];
   badgeHidden?: boolean;
 }
 export interface ProInfo { tier: ProTier; serial: number | null; prefs: ProPrefs }
@@ -256,9 +258,21 @@ export function cleanPrefs(raw: unknown): ProPrefs {
   // The room pet (v1: `pet` at the top did both).
   const rp = obj(p.roomPet) ?? (!p.look ? obj(p.pet) : undefined);
   if (rp && typeof rp.kind === "string" && /^[a-z]{2,16}$/.test(rp.kind) && rp.on !== false) out.roomPet = { kind: rp.kind, on: true };
+  if (Array.isArray(p.roomPets)) {
+    const list = [...new Set(p.roomPets.filter((k): k is string => typeof k === "string" && /^[a-z]{2,16}$/.test(k)))].slice(0, 3);
+    out.roomPets = list;
+    delete out.roomPet;
+  }
   if (p.badgeHidden === true) out.badgeHidden = true;
   return out;
 }
 
 /** A short random id for blinkies / presets. */
 export const newId = () => Math.random().toString(36).slice(2, 10);
+
+/** The pets of a room: the list (2026-12-01) or the one pet of the first format. */
+export function roomPetsOf(p: ProPrefs | undefined | null): string[] {
+  if (!p) return [];
+  if (Array.isArray(p.roomPets)) return p.roomPets.slice(0, 3);
+  return p.roomPet?.on !== false && p.roomPet?.kind ? [p.roomPet.kind] : [];
+}

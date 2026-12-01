@@ -69,6 +69,9 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   no-Pro va directo a `/pro`.
 - Visibilidad: `boost_unseen` = arriba del Feed lo no visto: posts de @nico (3 días, hasta 8) + Pro/Fundador
   (solo el post más nuevo de cada uno en 24 h, 1 por carga en el 3.er lugar, el mismo autor 1 vez por día por persona, hasta 250/400 vistas). Publicar usa siempre `post_wall_v2` (límite Pro con `post_max`).
+- Mascotas (`src/lib/pets.ts`, hojas 6×6 de 48 px en `public/pets/`): zorrito, hada, murciélago, cuervo (los 3 nuevos
+  de Gemini, recortados con fondo verde). En el post: una, pasea por toda la caja por encima del texto. En la sala:
+  hasta 3 (`prefs.roomPets`, antes `roomPet`); un clic/toque en la sala manda una al azar a ese punto (`Pet.tsx`).
 - Rendimiento (2026-12-01): `feed_post_stats` (cron cada 2 min) alimenta `feed_discover_v6`; puntito de avisos con un
   solo sondeo compartido (2 min); foto de Explorar cada 10 min y solo si cambió; `admin_users_v2` cuenta solo la página.
 

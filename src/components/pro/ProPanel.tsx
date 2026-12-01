@@ -6,6 +6,7 @@
  */
 import React, { useEffect, useRef, useState } from "react";
 import { useDragWindow } from "@/lib/useDragWindow";
+import { roomPetsOf } from "@/lib/proCore";
 import { useMyPro, saveMyProPrefs, limitsOf, FOUNDER_BADGE, PRO_BADGE, serialLabel, MAX_BOXES, MAX_BLINKIES, MAX_DECO, MAX_PRESETS, newId, lookIsEmpty,
   type AvatarRing, type PostBox as Box, type ProPrefs, type PostLook, type PostDeco, type Blinkie as BlinkieT, type BoxDesign } from "@/lib/pro";
 import type { ProPlayer } from "@/types";
@@ -14,7 +15,7 @@ import { useMe, usePostStyle } from "@/hooks/useWall";
 import { cleanPostStyle, type PostStyle } from "@/lib/wall";
 import { Avatar } from "@/components/wall/WallParts";
 import GfThemeButton, { CloseGlyph } from "@/components/gf/GfThemeButton";
-import { PETS } from "@/lib/pets";
+import { PETS, MAX_ROOM_PETS } from "@/lib/pets";
 import { LookFrame, DecoRow, lookInk, BOX_TEMPLATES } from "./Look";
 import Blinkie, { BLINKIE_TEMPLATES } from "./Blinkie";
 import BlinkieMaker, { fromTemplate } from "./BlinkieMaker";
@@ -266,9 +267,23 @@ export default function ProPanel(p: ProPanelProps) {
                   );
                 }))}
               </div>
-              <Note>Pasea por toda la caja del post, por detrás del texto. Solo se mueve mientras el post está en pantalla.</Note>
-              <Toggle label="También en mi sala (camina por abajo de la pantalla)" on={!!prefs.roomPet}
-                onChange={v => change({ ...prefs, roomPet: v ? { kind: look.pet?.kind ?? "fox", on: true } : undefined })} />
+              <Note>Pasea por toda la caja del post, también por encima del texto. Solo se mueve mientras el post está en pantalla.</Note>
+              <Label>En mi sala (hasta {MAX_ROOM_PETS})</Label>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                {PETS.map(pet => {
+                  const mine = roomPetsOf(prefs);
+                  const on = mine.includes(pet.id);
+                  const full = !on && mine.length >= MAX_ROOM_PETS;
+                  return (
+                    <Tile key={pet.id} on={on} label={pet.label}
+                      onClick={() => { if (full) return; change({ ...prefs, roomPet: undefined, roomPets: on ? mine.filter(k => k !== pet.id) : [...mine, pet.id] }); }}>
+                      <span aria-hidden style={{ width: 32, height: 32, display: "block", opacity: full ? 0.35 : 1, imageRendering: "pixelated",
+                        background: `url(${pet.sheet}) 0 ${-pet.anims.idle.row * 32}px / ${pet.cols * 32}px auto no-repeat` }} />
+                    </Tile>
+                  );
+                })}
+              </div>
+              <Note>Caminan por abajo de tu sala. Toca o haz clic en cualquier parte de la sala y una de ellas va hacia ahí.</Note>
             </>
           ) : tab === "presets" ? (
             <Presets prefs={prefs} look={look} change={change} />
