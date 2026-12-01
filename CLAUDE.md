@@ -120,6 +120,9 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   Pro elige hasta 3 por mensaje (botón al lado del campo de texto); se puede mandar solo blinkies. Solo Pro/Fundador.
 - Las salas privadas también aparecen listadas en Explorar (el tema se ve; los mensajes no).
 - Paywall: gratis sin salas de prueba → "Usaste tus 2 salas de prueba" + Hazte Pro; 1 h / 3 h con candado → `/pro`.
+- Anuncio de novedades "Salas de chat" (`RoomsNews.tsx`, clave `mnemo_news_2026_12_01_salas`): 3 pasos dibujados con
+  los componentes reales; una vez por navegador, para todos; esa visita reemplaza al anuncio Pro. El último paso abre
+  "Abrir una sala".
 - Falta: avisar a los favoritos cuando alguien abre una sala; reportar mensajes.
 
 ## Widgets y Mis salas (2026-12-01, solo admins los ven: `app_flags.widgets_visible_all = false`)

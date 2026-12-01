@@ -37,6 +37,7 @@ import { WidgetBoundary } from "@/components/error/WidgetBoundary";
 import { trackRender } from "@/lib/perfDebug";
 import EditorTour, { TOUR_KEY, type TourStep } from "./EditorTour";
 import NewsDialog, { proAdDue } from "./NewsDialog";
+import RoomsNews, { roomsNewsDue } from "@/components/rooms/RoomsNews";
 import PhoneEditorBar from "./PhoneEditorBar";
 import PublicBrandPill from "./PublicBrandPill";
 import { PresencePill } from "@/components/presence/Presence";
@@ -1140,6 +1141,8 @@ export default function CanvasBoard({
   // First-visit tour (EditorTour.tsx): its step follows what the user does.
   const [tourStep, setTourStep] = useState<TourStep | null>(null);
   const [newsOpen, setNewsOpen] = useState(false);
+  // Novedades: Salas de chat (2026-12-01): once per browser, instead of the Pro ad that visit.
+  const [roomsNewsOpen, setRoomsNewsOpen] = useState(false);
   // Auto-publish: ~2.5 s after the last edit (and right away when the tab is
   // hidden or the page is left), whatever is pending goes live.
   useEffect(() => {
@@ -1382,7 +1385,8 @@ export default function CanvasBoard({
       if (!localStorage.getItem(TOUR_KEY)) setTourStep("card");
       // Anuncio Pro (2026-12-01): first entry and every third one after, only for non-Pro (render gate below);
       // it waits while the tour runs.
-      if (proAdDue()) setNewsOpen(true);
+      if (roomsNewsDue()) setRoomsNewsOpen(true);
+      else if (proAdDue()) setNewsOpen(true);
     } catch { /* storage blocked: no tour, no news */ }
   }, [authResolved, canEdit]);
   const closeNews = useCallback(() => setNewsOpen(false), []);
@@ -1465,8 +1469,9 @@ export default function CanvasBoard({
     if (!phoneEdit || isLoading || phoneTabDecided.current || !visProfiles.length) return;
     phoneTabDecided.current = true;
     if (cardIsFinished(visProfiles[0], { images, texts, wallpaper } as unknown as CanvasState)) setPhoneTab("inicio");
-    // Anuncio Pro: on phones too (every third entry).
-    if (proAdDue()) setNewsOpen(true);
+    // Anuncio Pro: on phones too (every third entry). The rooms news first, once.
+    if (roomsNewsDue()) setRoomsNewsOpen(true);
+    else if (proAdDue()) setNewsOpen(true);
   }, [phoneEdit, isLoading, visProfiles, images, texts, wallpaper]);
   // Explorar over the whole phone screen: the room behind sleeps (hidden +
   // effects paused), so the phone only draws the grid — the same reason the
@@ -1550,10 +1555,10 @@ export default function CanvasBoard({
   }, [canEdit, currentUserId]);
   const cardDone = !!visProfiles[0] && cardIsFinished(visProfiles[0], { images, texts, wallpaper } as unknown as CanvasState);
   useEffect(() => {
-    if (!canEdit || isLoading || !cardDone || readyOpen || newsOpen || tourStep || shareOpen || firstPostAsked.current || firstPostSeen()) return;
+    if (!canEdit || isLoading || !cardDone || readyOpen || newsOpen || roomsNewsOpen || tourStep || shareOpen || firstPostAsked.current || firstPostSeen()) return;
     const t = window.setTimeout(() => { void askFirstPost(); }, 2500);
     return () => window.clearTimeout(t);
-  }, [canEdit, isLoading, cardDone, readyOpen, newsOpen, tourStep, shareOpen, askFirstPost]);
+  }, [canEdit, isLoading, cardDone, readyOpen, newsOpen, roomsNewsOpen, tourStep, shareOpen, askFirstPost]);
   const postFirst = async (text: string) => {
     if (!currentUserId) return "Inicia sesión para escribir.";
     const { error } = await createClient().rpc("post_wall_v2", { p_owner: currentUserId, p_body: text, p_parent: null, p_style: null, p_attach: null });
@@ -5388,6 +5393,7 @@ export default function CanvasBoard({
       )}
 
       {/* ── Novedades (once per browser, NewsDialog.tsx) ── */}
+      {roomsNewsOpen && (railShown || (phoneEdit && !isLoading)) && !tourStep && <RoomsNews onClose={() => setRoomsNewsOpen(false)} />}
       {newsOpen && myPro === null && !lockedRow && (railShown || (phoneEdit && !isLoading)) && !tourStep && <NewsDialog segment={adSegment} onClose={closeNews} onOpenFragments={visProfiles[0] && wallOn ? () => openWall("resources") : undefined} />}
 
       {/* ── SpaceMusic global player ── */}
