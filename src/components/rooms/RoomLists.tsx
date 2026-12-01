@@ -1,7 +1,8 @@
 "use client";
 /** Salas de chat (2026-12-01): where rooms are found — Explorar › Salas, the strip at the top of the Feed, and the
  * owner's live room floating in their profile. */
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 import { chatRules, minutesLeft, openCreateRoom, useLiveRooms, useUiFlags, type ChatRules, type LiveRoom } from "@/lib/chatRooms";
 import { timeAgo } from "@/lib/comments";
 import { openRoomLook } from "./RoomLook";
@@ -65,15 +66,48 @@ export function SalasTab() {
   );
 }
 
-/** Feed (2026-12-01): rooms shared to the Feed show up like any post, where they belong by time (not pinned). */
+/** Feed (2026-12-01): a room behaves like a post — the owner's favorites see it, everyone else only while it is active
+ * (3+ people; chat_live_feed). Seen once (on screen for a moment), it does not come back on the next load. */
+const SEEN_KEY = "ml_feed_rooms_seen";
+function readSeen(): Record<string, number> { try { return JSON.parse(localStorage.getItem(SEEN_KEY) || "{}") as Record<string, number>; } catch { return {}; } }
+export function markRoomSeen(id: string) {
+  try {
+    const now = Date.now();
+    const all = Object.fromEntries(Object.entries(readSeen()).filter(([, t]) => now - t < 2 * 86_400_000));
+    if (all[id]) return;
+    all[id] = now;
+    localStorage.setItem(SEEN_KEY, JSON.stringify(all));
+  } catch { /* storage blocked */ }
+}
 export function useFeedRooms(): LiveRoom[] {
   const flags = useUiFlags();
-  const rooms = useLiveRooms({ feed: true, enabled: !!flags?.salas });
-  return flags?.salas ? rooms ?? [] : [];
+  const [rooms, setRooms] = useState<LiveRoom[]>([]);
+  const [seenAtLoad] = useState(() => new Set(Object.keys(readSeen())));
+  useEffect(() => {
+    if (!flags?.salas) return;
+    let alive = true;
+    const read = () => Promise.resolve(createClient().rpc("chat_live_feed")).then(({ data }) => { if (alive && Array.isArray(data)) setRooms(data as LiveRoom[]); }, () => undefined);
+    void read();
+    const iv = window.setInterval(() => { if (document.visibilityState === "visible") void read(); }, 60_000);
+    return () => { alive = false; window.clearInterval(iv); };
+  }, [flags?.salas]);
+  return flags?.salas ? rooms.filter(r => !seenAtLoad.has(r.id)) : [];
 }
 export function FeedRoomPost({ room }: { room: LiveRoom }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    let t = 0;
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) t = window.setTimeout(() => { markRoomSeen(room.id); io.disconnect(); }, 1200);
+      else if (t) { window.clearTimeout(t); t = 0; }
+    }, { threshold: 0.5 });
+    io.observe(el);
+    return () => { io.disconnect(); if (t) window.clearTimeout(t); };
+  }, [room.id]);
   return (
-    <div className="gf-group" style={{ padding: "10px 14px 14px", marginBottom: 12 }}>
+    <div ref={ref} className="gf-group" style={{ padding: "10px 14px 14px", marginBottom: 12 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 6, margin: "0 0 10px", font: "500 12.5px var(--gf-font)", color: "var(--gf-ink2)" }}>
         <RIco d={RI.chat} s={13} />
         <span data-no-i18n="" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>@{room.handle} abrió una sala de chat</span>

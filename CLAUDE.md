@@ -92,14 +92,15 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   Mascotas e insignias con caché de 1 semana (`next.config.ts`): si cambia una imagen, cambiarle el nombre. Juntar los
   cambios en pocas subidas a `main` (cada subida es un build). Perfiles públicos: ISR 60 s, el usuario no quiere tocarlo.
 
-## Salas de chat (2026-12-01, en main; solo admins abren)
+## Salas de chat (2026-12-01, en main; todos abren desde el 2026-12-01)
 - Sala efímera con tema (= título): 30 min / 1 h / 3 h; al terminar se borran todos los mensajes (la fila queda 1 día
-  para la pantalla "La sala terminó"). Pro: 1 abierta a la vez, hasta 20; Fundador: 2 a la vez, hasta 30; gratis
-  verificadas: 2 salas de prueba de 30 min (`chat_trials`). Unirse: cualquier cuenta verificada. Privada = entran con el
-  link (`?sala=<id>&k=<invite>`) o si la dueña acepta el pedido.
-- **Abrir salas: solo admins** (`app_flags.chat_open_all = false`; abrir a todos: `update public.app_flags set enabled =
-  true where key = 'chat_open_all';`). **Ver salas: todos** (`salas_visible_all = true` desde 2026-12-01 porque había
-  una sala de @nico con 22 personas adentro).
+  para la pantalla "La sala terminó"). **Gratis verificadas: 3 salas de 30 min en total (`chat_trials`), después
+  paywall. Pro / Fundador: todas las que quieran** (hasta 5 abiertas a la vez como tope de seguridad); Pro hasta 20
+  personas, Fundador hasta 30. Unirse: cualquier cuenta verificada. Privada = entran con el link (`?sala=<id>&k=<invite>`)
+  o si la dueña acepta el pedido. Migración `20261201200000_chat_rooms_open_all.sql` (`chat_open_all = true`).
+- **Feed = como un post** (`chat_live_feed`): la ven quienes tienen a la dueña en favoritos; el resto solo si está activa
+  (3+ personas); vista una vez (en pantalla ~1 s) no vuelve a salir (`localStorage ml_feed_rooms_seen`). Ubicada por hora
+  entre los posts. Las privadas no salen en el Feed. Explorar › Salas las lista todas.
 - Base: `20261201150000_chat_rooms.sql` + `20261201160000_chat_rooms_style.sql` (aplicadas): `chat_rooms` (+ `style`,
   `rules`), `chat_members` (asiento ocupado si hizo ping en 2 min), `chat_messages`, `chat_blocks`, `chat_prefs` (estilo
   y reglas por defecto de cada persona), RPCs `chat_*` (`chat_open_v2`, `chat_live_v2`, `chat_save_look`), cron

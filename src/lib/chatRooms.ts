@@ -160,7 +160,7 @@ export function fmtClock(ms: number): string {
 export function chatError(code: string | undefined | null): string {
   const c = code ?? "";
   if (c.includes("chat_beta")) return "Las salas están en prueba. Muy pronto podrás abrir la tuya.";
-  if (c.includes("chat_trials_used")) return "Usaste tus 2 salas de prueba. Con Pro abres salas cuando quieras.";
+  if (c.includes("chat_trials_used")) return "Usaste tus 3 salas de prueba. Con Pro abres salas cuando quieras.";
   if (c.includes("chat_live_limit")) return "Ya tienes el máximo de salas abiertas a la vez.";
   if (c.includes("bad_topic")) return "El tema debe tener entre 3 y 80 caracteres.";
   if (c.includes("muted")) return "Te silenciaron en esta sala.";

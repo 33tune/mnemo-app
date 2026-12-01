@@ -259,7 +259,7 @@ export function ChatWindow({ id, code, phone, onClose }: { id: string; code: str
         <p className="cr-p">Los mensajes ya se borraron. No quedan en ningún lado.</p>
         <div className="cr-cta">
           {trialsDone ? (<>
-            <p className="cr-p" style={{ margin: 0 }}><b style={{ color: "var(--cr-ink)" }}>Usaste tus 2 salas de prueba.</b> Con Pro abres salas de 1 h o 3 h cuando quieras.</p>
+            <p className="cr-p" style={{ margin: 0 }}><b style={{ color: "var(--cr-ink)" }}>Usaste tus 3 salas de prueba.</b> Con Pro abres salas de 1 h o 3 h cuando quieras.</p>
             <a className="cr-btn" href="/pro" style={{ display: "grid", placeItems: "center", textDecoration: "none" }}>Hazte Pro</a>
           </>) : mine && rules?.can_open ? (
             <button type="button" className="cr-btn" onClick={() => { onClose(); window.setTimeout(() => window.dispatchEvent(new Event(OPEN_CREATE)), 50); }}>Abrir otra sala</button>
@@ -448,10 +448,10 @@ export function CreateRoom({ phone, onClose }: { phone: boolean; onClose: () => 
             // Paywall (2026-12-01): the 2 free trial rooms are used up.
             <div style={{ marginTop: 14 }}>
               <div className="gf-group" style={{ padding: 16 }}>
-                <b style={{ display: "block", font: "800 18px var(--gf-font)" }}>Usaste tus 2 salas de prueba</b>
+                <b style={{ display: "block", font: "800 18px var(--gf-font)" }}>Usaste tus 3 salas de prueba</b>
                 <p style={{ margin: "6px 0 12px", font: "500 13.5px/1.45 var(--gf-font)", color: "var(--gf-ink2)" }}>Con myLand Pro abres salas cuando quieras y hablas más tiempo.</p>
-                {[["Pro", `${priceLabel("pro", "es")} USD/mes`, "1 sala abierta a la vez · 30 min, 1 h o 3 h · hasta 20 personas"],
-                  ["Fundador", `${priceLabel("founder", "es")} USD/mes`, "2 salas abiertas a la vez · 30 min, 1 h o 3 h · hasta 30 personas"]].map(([n, pr, d]) => (
+                {[["Pro", `${priceLabel("pro", "es")} USD/mes`, "Salas sin límite · 30 min, 1 h o 3 h · hasta 20 personas"],
+                  ["Fundador", `${priceLabel("founder", "es")} USD/mes`, "Salas sin límite · 30 min, 1 h o 3 h · hasta 30 personas"]].map(([n, pr, d]) => (
                   <div key={n} style={{ display: "flex", gap: 10, alignItems: "flex-start", padding: "9px 0", borderTop: "0.5px solid var(--gf-hair)" }}>
                     <span style={{ color: "var(--gf-lima-text)", marginTop: 1 }}><RIco d={RI.check} s={16} /></span>
                     <div style={{ flex: 1 }}><b style={{ font: "700 14.5px var(--gf-font)" }}>{n}</b> <span style={{ font: "600 12.5px var(--gf-font)", color: "var(--gf-ink3)" }}>{pr}</span>
