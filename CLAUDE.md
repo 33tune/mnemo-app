@@ -81,6 +81,10 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   (`emailTypoFix` en `AuthPage.tsx`; un typo dejó a @logo sin poder entrar: su correo real termina en @gmai.com).
 - Rendimiento (2026-12-01): `feed_post_stats` (cron cada 2 min) alimenta `feed_discover_v6`; puntito de avisos con un
   solo sondeo compartido (2 min); foto de Explorar cada 10 min y solo si cambió; `admin_users_v2` cuenta solo la página.
+- Vercel (2026-12-01): muro, respuestas, Avisos, "me" y Fragmentos ya se leen directo de Supabase (`src/lib/api/direct.ts`;
+  la ruta es solo respaldo). Búsqueda y atajos quedan en Vercel (leen salas enteras: en el navegador sería más lento).
+  Mascotas e insignias con caché de 1 semana (`next.config.ts`): si cambia una imagen, cambiarle el nombre. Juntar los
+  cambios en pocas subidas a `main` (cada subida es un build). Perfiles públicos: ISR 60 s, el usuario no quiere tocarlo.
 
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).

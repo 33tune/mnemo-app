@@ -27,6 +27,8 @@ const nextConfig: NextConfig = {
       { source: "/logo.webp", headers: week },
       // Only the badge pictures: the /pro page itself must not be cached.
       { source: "/pro/:file(.+\\.webp)", headers: week },
+      // 2026-12-01: the pet sprite sheets (each visitor of a Pro room / post asked them again).
+      { source: "/pets/:file(.+\\.png)", headers: week },
     ];
   },
 };
