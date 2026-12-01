@@ -2,7 +2,10 @@
 /** Salas de chat (2026-12-01): where rooms are found — Explorar › Salas, the strip at the top of the Feed, and the
  * owner's live room floating in their profile. */
 import React, { useEffect, useMemo, useState } from "react";
-import { chatRules, minutesLeft, openCreateRoom, useLiveRooms, type ChatRules, type LiveRoom } from "@/lib/chatRooms";
+import { chatRules, minutesLeft, openCreateRoom, useLiveRooms, useUiFlags, type ChatRules, type LiveRoom } from "@/lib/chatRooms";
+import { timeAgo } from "@/lib/comments";
+import { openRoomLook } from "./RoomLook";
+import { usePhone } from "./ChatRoom";
 import { useViewerId } from "@/lib/viewer";
 import { RI, RIco, SalaCard } from "./RoomBits";
 
@@ -18,6 +21,7 @@ const FILTERS: [Filter, string][] = [["all", "Todas"], ["room", "Con lugar"], ["
 
 export function SalasTab() {
   const rooms = useLiveRooms();
+  const phone = usePhone();
   const rules = useRules();
   const [f, setF] = useState<Filter>("all");
   const list = useMemo(() => {
@@ -34,15 +38,20 @@ export function SalasTab() {
           <b style={{ display: "block", font: "700 16px var(--gf-font)", color: "var(--gf-ink)" }}>{rooms === null ? "Salas de chat" : rooms.length === 1 ? "1 sala abierta" : `${rooms.length} salas abiertas`}</b>
           <small style={{ font: "500 12.5px var(--gf-font)", color: "var(--gf-ink3)" }}>Hablan de un tema y se borran solas al terminar</small>
         </div>
-        {canCreate && <button type="button" className="gf-btn gf-btn--lima" onClick={openCreateRoom} style={{ display: "inline-flex", alignItems: "center", gap: 5, whiteSpace: "nowrap" }}><RIco d={RI.plus} s={14} />Abrir una sala</button>}
       </div>
+      {canCreate && (
+        <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+          <button type="button" className="gf-btn gf-btn--lima" onClick={openCreateRoom} style={{ flex: 1, justifyContent: "center", display: "inline-flex", alignItems: "center", gap: 5, whiteSpace: "nowrap", height: 38 }}><RIco d={RI.plus} s={14} />Abrir una sala</button>
+          <button type="button" className="gf-btn" onClick={() => openRoomLook(null)} style={{ flex: 1, justifyContent: "center", display: "inline-flex", alignItems: "center", gap: 5, whiteSpace: "nowrap", height: 38 }}><RIco d={RI.brush} s={14} />Personalizar mis salas</button>
+        </div>
+      )}
       {rooms && rooms.length > 2 && (
         <div style={{ display: "flex", gap: 6, marginBottom: 12, overflowX: "auto" }}>
           {FILTERS.map(([k, l]) => <button key={k} type="button" className="gf-chip" aria-pressed={f === k} onClick={() => setF(k)}>{l}</button>)}
         </div>
       )}
       {rooms === null ? (
-        <div className="cr-grid">{[0, 1].map(i => <div key={i} className="gf-skel" style={{ height: 160, borderRadius: 10 }} />)}</div>
+        <div className={`cr-grid ${phone ? "cr-grid--two" : ""}`}>{[0, 1].map(i => <div key={i} className="gf-skel" style={{ height: 160, borderRadius: 10 }} />)}</div>
       ) : list.length === 0 ? (
         <div className="gf-group" style={{ padding: "26px 16px", textAlign: "center", color: "var(--gf-ink2)" }}>
           <RIco d={RI.chat} s={26} />
@@ -50,20 +59,27 @@ export function SalasTab() {
           <p style={{ margin: "4px 0 0", font: "500 13px var(--gf-font)" }}>{canCreate ? "Abre una y propone un tema." : "Vuelve en un rato."}</p>
         </div>
       ) : (
-        <div className="cr-grid">{list.map(r => <SalaCard key={r.id} room={r} />)}</div>
+        <div className={`cr-grid ${phone ? "cr-grid--two" : ""}`}>{list.map(r => <SalaCard key={r.id} room={r} compact={phone} />)}</div>
       )}
     </div>
   );
 }
 
-/** Top of the Feed: rooms shared to the Feed while they are open. Nothing when there are none. */
-export function FeedRooms() {
-  const rooms = useLiveRooms({ feed: true });
-  if (!rooms || !rooms.length) return null;
+/** Feed (2026-12-01): rooms shared to the Feed show up like any post, where they belong by time (not pinned). */
+export function useFeedRooms(): LiveRoom[] {
+  const flags = useUiFlags();
+  const rooms = useLiveRooms({ feed: true, enabled: !!flags?.salas });
+  return flags?.salas ? rooms ?? [] : [];
+}
+export function FeedRoomPost({ room }: { room: LiveRoom }) {
   return (
-    <div aria-label="Salas de chat abiertas" style={{ marginBottom: 12 }}>
-      <p className="gf-foot" style={{ margin: "0 4px 8px" }}>SALAS DE CHAT ABIERTAS</p>
-      <div className="cr-strip">{rooms.map(r => <SalaCard key={r.id} room={r} />)}</div>
+    <div className="gf-group" style={{ padding: "10px 14px 14px", marginBottom: 12 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, margin: "0 0 10px", font: "500 12.5px var(--gf-font)", color: "var(--gf-ink2)" }}>
+        <RIco d={RI.chat} s={13} />
+        <span data-no-i18n="" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>@{room.handle} abrió una sala de chat</span>
+        <span style={{ marginLeft: "auto", flex: "none", color: "var(--gf-ink3)" }}>{timeAgo(room.created_at)}</span>
+      </div>
+      <SalaCard room={room} />
     </div>
   );
 }

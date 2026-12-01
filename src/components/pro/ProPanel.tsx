@@ -23,6 +23,7 @@ import { Tile } from "./Maker";
 import BoxMaker, { BoxSample, boxFromTemplate } from "./BoxMaker";
 import { SamplePost, PRO_PERKS_SHORT } from "./ProShowcase";
 import { priceLabel } from "@/lib/paddle";
+import { MisSalas, type PresetActions } from "./MisSalas";
 
 export const PRO_PANEL_ID = "mnemo-pro-panel";
 export const PRO_DOCK_W = 460;
@@ -48,9 +49,13 @@ export interface ProPanelProps {
   player?: ProPlayer;
   onPlayer?: (next: ProPlayer | undefined) => void;
   onUploadSong?: (file: File) => Promise<{ src: string; title: string } | null>;
+  /** Widgets (2026-12-01): the player and the room pets live in the Widgets menu instead of here. */
+  widgetsOn?: boolean;
+  /** Mis salas (2026-12-01): save / put a whole room (editor only). */
+  presets?: PresetActions;
 }
 
-type Tab = "caja" | "globo" | "blinkies" | "mascota" | "presets" | "perfil" | "musica";
+type Tab = "caja" | "globo" | "blinkies" | "mascota" | "presets" | "perfil" | "musica" | "salas";
 
 export default function ProPanel(p: ProPanelProps) {
   const pro = useMyPro();
@@ -115,8 +120,10 @@ export default function ProPanel(p: ProPanelProps) {
 
   const TABS: { id: Tab; label: string }[] = [
     { id: "caja", label: "Caja" }, { id: "globo", label: "Globo" }, { id: "blinkies", label: "Blinkies" },
-    { id: "mascota", label: "Mascota" }, { id: "presets", label: "Presets" }, { id: "perfil", label: "Insignia" },
-    ...(p.onPlayer ? [{ id: "musica" as Tab, label: "Música" }] : []),
+    { id: "mascota", label: "Mascota" }, { id: "presets", label: "Presets" },
+    ...(p.widgetsOn ? [{ id: "salas" as Tab, label: "Mis salas" }] : []),
+    { id: "perfil", label: "Insignia" },
+    ...(p.onPlayer && !p.widgetsOn ? [{ id: "musica" as Tab, label: "Música" }] : []),
   ];
 
   return (
@@ -132,7 +139,7 @@ export default function ProPanel(p: ProPanelProps) {
         {p.onClose && <button type="button" className="gf-btn gf-btn--round" onClick={p.onClose} aria-label="Cerrar Pro" title="Cerrar"><CloseGlyph /></button>}
       </div>
 
-      {!pro ? <div style={{ padding: 16 }}><NotPro /></div> : <>
+      {!pro ? <div style={{ padding: 16, overflowY: "auto" }}><NotPro />{p.widgetsOn && <div style={{ marginTop: 16 }}><Label>Mis salas</Label><MisSalas locked /></div>}</div> : <>
         {/* The post, live, always in view */}
         <div style={{ padding: `10px ${dock ? 16 : 12}px 0` }}>
           <div style={{ padding: "14px 12px", borderRadius: 16, background: "#16141c", maxHeight: 260, overflowY: "auto", display: making || boxing ? "none" : undefined }}>
@@ -280,6 +287,7 @@ export default function ProPanel(p: ProPanelProps) {
                 }))}
               </div>
               <Note>Pasea por toda la caja del post, también por encima del texto. Solo se mueve mientras el post está en pantalla.</Note>
+              {p.widgetsOn ? <Note>Las mascotas de tu sala ahora están en Widgets.</Note> : <>
               <Label>En mi sala (hasta {MAX_ROOM_PETS})</Label>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                 {PETS.map(pet => {
@@ -296,6 +304,7 @@ export default function ProPanel(p: ProPanelProps) {
                 })}
               </div>
               <Note>Caminan por abajo de tu sala. Toca o haz clic en cualquier parte de la sala y una de ellas va hacia ahí.</Note>
+              </>}
             </>
           ) : tab === "presets" ? (
             <Presets prefs={prefs} look={look} change={change} />
@@ -330,6 +339,8 @@ export default function ProPanel(p: ProPanelProps) {
                 </>}
               </div>
             </>
+          ) : tab === "salas" ? (
+            <MisSalas actions={p.presets} />
           ) : p.onPlayer ? (
             <PlayerSection player={p.player} onPlayer={p.onPlayer} onUploadSong={p.onUploadSong} maxSongs={lim.songs} songMb={lim.songMb} />
           ) : null}
@@ -418,7 +429,7 @@ function Pencil() {
   return <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M4 20l4-1 11-11-3-3L5 16l-1 4z" /></svg>;
 }
 
-function PlayerSection({ player, onPlayer, onUploadSong, maxSongs, songMb }: {
+export function PlayerSection({ player, onPlayer, onUploadSong, maxSongs, songMb }: {
   player?: ProPlayer; onPlayer: (n: ProPlayer | undefined) => void; onUploadSong?: (f: File) => Promise<{ src: string; title: string } | null>; maxSongs: number; songMb: number;
 }) {
   const pl: ProPlayer = player ?? { on: false, skin: "wmp", tracks: [] };

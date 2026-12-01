@@ -97,18 +97,31 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   para la pantalla "La sala terminó"). Pro: 1 abierta a la vez, hasta 20; Fundador: 2 a la vez, hasta 30; gratis
   verificadas: 2 salas de prueba de 30 min (`chat_trials`). Unirse: cualquier cuenta verificada. Privada = entran con el
   link (`?sala=<id>&k=<invite>`) o si la dueña acepta el pedido.
-- **Por ahora solo admins abren salas** (`app_flags.chat_open_all = false`). Abrir a todos:
-  `update public.app_flags set enabled = true where key = 'chat_open_all';`
-- Base: migración `20261201150000_chat_rooms.sql` (aplicada): `chat_rooms`, `chat_members` (asiento ocupado si hizo ping
-  en 2 min), `chat_messages`, `chat_blocks`, RPCs `chat_*`, cron `chat-rooms-tick` cada minuto. Todo directo a Supabase
-  (RPC + canal privado de Realtime `chatroom:<id>` enviado desde la base con `realtime.send`; RLS en `realtime.messages`
-  solo para miembros adentro). Nada pasa por Vercel.
-- UI: `src/lib/chatRooms.ts`, `src/components/rooms/` (`ChatRoomHost` montado en `CanvasBoard`, ventana estilo
-  Messenger / Frutiger Aero, `src/styles/rooms.css`), Explorar › Salas, franja arriba del Feed, sala del dueño flotando
-  en su perfil público.
-- Paywall: una cuenta gratis que usó sus 2 salas de prueba ve, al tocar "Abrir una sala", "Usaste tus 2 salas de prueba"
-  con Pro / Fundador y "Hazte Pro" (→ `/pro`); 1 h y 3 h con candado llevan a `/pro`; al terminar su 2.ª sala, lo mismo.
+- **Abrir salas: solo admins** (`app_flags.chat_open_all = false`; abrir a todos: `update public.app_flags set enabled =
+  true where key = 'chat_open_all';`). **Ver salas: todos** (`salas_visible_all = true` desde 2026-12-01 porque había
+  una sala de @nico con 22 personas adentro).
+- Base: `20261201150000_chat_rooms.sql` + `20261201160000_chat_rooms_style.sql` (aplicadas): `chat_rooms` (+ `style`,
+  `rules`), `chat_members` (asiento ocupado si hizo ping en 2 min), `chat_messages`, `chat_blocks`, `chat_prefs` (estilo
+  y reglas por defecto de cada persona), RPCs `chat_*` (`chat_open_v2`, `chat_live_v2`, `chat_save_look`), cron
+  `chat-rooms-tick` cada minuto, `ui_flags()`. Todo directo a Supabase (RPC + canal privado de Realtime `chatroom:<id>`
+  con `realtime.send`; RLS en `realtime.messages` solo para miembros adentro). Nada pasa por Vercel.
+- UI: `src/lib/chatRooms.ts`, `src/components/rooms/` (`ChatRoomHost` en `CanvasBoard`, ventana estilo Messenger /
+  Frutiger Aero, `src/styles/rooms.css`). Explorar › Salas (2 columnas en el celular; "Abrir una sala" y "Personalizar
+  mis salas"), en el Feed como un post más según su hora (no fijas), sala del dueño flotando en su perfil público.
+- Personalizar (`RoomLook.tsx`): tema (Aero, Aqua, Rosa, Lima, Grafito, Noche), color, marco (Vidrio, Gel, Fino, Sin
+  marco), fondo y **reglas/descripción fijadas arriba del chat** (como el fijado de WhatsApp). Desde Explorar (por
+  defecto + salas abiertas) o desde la sala (botón Personalizar de la dueña).
+- Paywall: gratis sin salas de prueba → "Usaste tus 2 salas de prueba" + Hazte Pro; 1 h / 3 h con candado → `/pro`.
 - Falta: avisar a los favoritos cuando alguien abre una sala; reportar mensajes.
+
+## Widgets y Mis salas (2026-12-01, solo admins los ven: `app_flags.widgets_visible_all = false`)
+- **Widgets** (`src/components/pro/WidgetsPanel.tsx`): botón junto a Explorar · Feed (compu) / botón en Inicio
+  (celular). Reproductor de música (WMP/iPod/Cassette, canciones, arriba/abajo en el celular) y mascotas de la sala salen
+  de Estudio Pro. Todos lo ven; sin Pro, con candado "Hazte Pro para activarlo". Las mascotas de los posts siguen en Pro.
+- **Mis salas** (`MisSalas.tsx`, Estudio Pro › Mis salas; migración `20261201170000_room_presets.sql`): guarda la sala
+  completa (card + sala) y la pone de nuevo (borrador y publicada; recarga el editor). Pro 3, Fundador 5; sin Pro quedan
+  guardadas con candado. La limpieza de archivos (cron y `runStorageCleanup`) respeta `room_presets` y `pro_locked`.
+- Mostrar a todos: `update public.app_flags set enabled = true where key = 'widgets_visible_all';`
 
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).

@@ -14,13 +14,15 @@ import {
   chatError, chatRules, deleteMsg, endRoom, fmtClock, joinRoom, leaveRoom, moderate, OPEN_CREATE, OPEN_ROOM, openChatRoom, openRoom,
   pingRoom, roomDetail, roomLink, roomsChanged, sendMsg, type ChatMember, type ChatMsg, type ChatRules, type LiveRoom, type RoomDetail,
 } from "@/lib/chatRooms";
-import { nameColor, RAv, RI, RIco, SalaCard, TimeBar, useFaces, useNow } from "./RoomBits";
+import { nameColor, RAv, RI, RIco, roomLook, SalaCard, TimeBar, useFaces, useNow } from "./RoomBits";
+import { OPEN_LOOK, openRoomLook, RoomLookEditor } from "./RoomLook";
+import { myChatPrefs, type ChatPrefs, type RoomStyle } from "@/lib/chatRooms";
 import { priceLabel } from "@/lib/paddle";
 
 type Phase = "loading" | "login" | "in" | "requested" | "full" | "blocked" | "ended" | "kicked" | "gone" | "error";
 type Line = { kind: "msg"; m: ChatMsg } | { kind: "sys"; id: string; text: string };
 
-function usePhone(): boolean {
+export function usePhone(): boolean {
   const [p, setP] = useState(false);
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 700px)");
@@ -45,6 +47,7 @@ export function ChatWindow({ id, code, phone, onClose }: { id: string; code: str
   const [copied, setCopied] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [rules, setRules] = useState<ChatRules | null>(null);
+  const [pinOpen, setPinOpen] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   const chan = useRef<RealtimeChannel | null>(null);
@@ -88,6 +91,10 @@ export function ChatWindow({ id, code, phone, onClose }: { id: string; code: str
         if (p.kind === "mute" || p.kind === "unmute") setMembers(ms => ms.map(m => m.user_id === p.user_id ? { ...m, muted: p.kind === "mute" } : m));
       })
       .on("broadcast", { event: "end" }, () => { setPhase("ended"); void loadDetail(); roomsChanged(); })
+      .on("broadcast", { event: "look" }, ({ payload }) => {
+        const p = payload as { style: RoomStyle | null; rules: string | null };
+        setRoom(r => (r ? { ...r, style: p.style, rules: p.rules } : r));
+      })
       .subscribe();
     chan.current = ch;
   }, [id, addMsg, addSys, loadDetail, viewer]);
@@ -192,6 +199,7 @@ export function ChatWindow({ id, code, phone, onClose }: { id: string; code: str
   const mine = !!room?.mine;
   const myMuted = members.find(m => m.user_id === viewer)?.muted;
   const title = room?.topic ?? "Sala de chat";
+  const look = roomLook(room?.style);
 
   const head = (
     <div className="cr-head">
@@ -312,16 +320,23 @@ export function ChatWindow({ id, code, phone, onClose }: { id: string; code: str
   }
 
   return (
-    <section className={`cr-win ${phone ? "cr-win--phone" : "cr-win--dock"}`} data-mnemo-ui="" data-export-skip="" role="dialog" aria-label={`Sala de chat: ${title}`}
+    <section className={`cr-win ${phone ? "cr-win--phone" : "cr-win--dock"} ${look.cls}`} style={look.vars} data-mnemo-ui="" data-export-skip="" role="dialog" aria-label={`Sala de chat: ${title}`}
       onMouseDown={e => e.stopPropagation()} onKeyDown={e => { if (e.key !== "Escape") e.stopPropagation(); }} onWheel={e => e.stopPropagation()}>
       {head}
       {room && phase === "in" && <div className="cr-line"><TimeBar startsAt={room.created_at} endsAt={room.ends_at} now={now} /></div>}
+      {room?.rules && (phase === "in" || phase === "requested" || phase === "full") && (
+        <button type="button" className="cr-pinned" aria-expanded={pinOpen} onClick={() => setPinOpen(v => !v)} aria-label="Mensaje fijado">
+          <span className="cr-pinned__i" /><RIco d={RI.pin} s={14} />
+          <div style={{ minWidth: 0, flex: 1 }}><b>Fijado por <span data-no-i18n="">@{room.handle}</span></b><p data-no-i18n="">{room.rules}</p></div>
+        </button>
+      )}
       {phase === "in" && (
         <div className="cr-tools">
           <button type="button" className="cr-tool" onClick={share}><RIco d={RI.link} s={13} />{copied ? "Link copiado" : "Compartir"}</button>
           <button type="button" className="cr-tool" aria-pressed={panel === "people"} onClick={() => setPanel(p => p ? null : "people")}>
             <RIco d={RI.users} s={13} />{panel ? "Volver al chat" : `${online.length} personas`}{mine && requests.length > 0 && !panel && <span style={{ background: "#ff3d8b", color: "#fff", borderRadius: 8, padding: "0 5px", fontSize: 10.5 }}>{requests.length}</span>}
           </button>
+          {mine && !confirmEnd && room && <button type="button" className="cr-tool" onClick={() => openRoomLook(id, { style: room.style, rules: room.rules })}><RIco d={RI.brush} s={13} />Personalizar</button>}
           {mine && (confirmEnd
             ? <><span className="cr-tool" style={{ cursor: "default", marginLeft: "auto" }}>¿Terminar ahora?</span>
                 <button type="button" className="cr-tool cr-tool--end" style={{ marginLeft: 0 }} onClick={async () => { setConfirmEnd(false); if (await endRoom(id)) { setPhase("ended"); void loadDetail(); roomsChanged(); } }}>Sí, terminar</button>
@@ -347,6 +362,10 @@ export function CreateRoom({ phone, onClose }: { phone: boolean; onClose: () => 
   const viewer = useViewerId();
   const [rules, setRules] = useState<ChatRules | null | undefined>(undefined);
   const [topic, setTopic] = useState("");
+  const [prefs, setPrefs] = useState<ChatPrefs | null>(null);
+  const [pinned, setPinned] = useState("");
+  useEffect(() => { void myChatPrefs().then(p => { setPrefs(p); setPinned(p?.rules ?? ""); }); }, []);
+  useEffect(() => { const again = () => void myChatPrefs().then(p => { setPrefs(p); }); window.addEventListener("ml-chatrooms-changed", again); return () => window.removeEventListener("ml-chatrooms-changed", again); }, []);
   const [minutes, setMinutes] = useState(30);
   const [priv, setPriv] = useState(false);
   const [feed, setFeed] = useState(true);
@@ -358,14 +377,14 @@ export function CreateRoom({ phone, onClose }: { phone: boolean; onClose: () => 
   const handle = meFace?.handle || "tu_usuario";
   const preview: LiveRoom = useMemo(() => ({
     id: "preview", owner: viewer ?? "x", handle, topic: topic.trim() || "Tu tema de conversación", private: priv, max_members: rules?.max_members ?? 20, seated: 1,
-    created_at: new Date().toISOString(), ends_at: new Date(Date.now() + minutes * 60_000).toISOString(), my_state: "in", faces: viewer ? [viewer] : [], tier: rules?.tier ?? null,
-  }), [viewer, topic, priv, rules, minutes, handle]);
+    created_at: new Date().toISOString(), ends_at: new Date(Date.now() + minutes * 60_000).toISOString(), my_state: "in", faces: viewer ? [viewer] : [], tier: rules?.tier ?? null, style: prefs?.style,
+  }), [viewer, topic, priv, rules, minutes, handle, prefs]);
 
   const submit = async () => {
     setErr(null);
     if (topic.trim().length < 3) { setErr("Escribe el tema (mínimo 3 caracteres)."); return; }
     setBusy(true);
-    const r = await openRoom(topic, minutes, priv, feed);
+    const r = await openRoom(topic, minutes, priv, feed, pinned.trim() || null);
     setBusy(false);
     if (r.error) { if (isVerifyError({ message: r.error })) requestVerify(); setErr(chatError(r.error)); return; }
     track("chatroom_open", { minutes, private: priv });
@@ -420,6 +439,10 @@ export function CreateRoom({ phone, onClose }: { phone: boolean; onClose: () => 
             <input className="gf-field" value={topic} maxLength={80} autoFocus={!phone} placeholder="¿De qué quieres hablar?" aria-label="Tema de la conversación"
               onChange={e => setTopic(e.target.value)} style={{ width: "100%", boxSizing: "border-box", height: 42, fontSize: 16 }} />
             <p style={{ margin: "6px 4px 0", font: "500 12px var(--gf-font)", color: "var(--gf-ink3)" }}>{topic.trim().length} / 80 · Es el título de la sala</p>
+            <p className="gf-foot" style={{ margin: "16px 2px 7px" }}>REGLAS O DESCRIPCIÓN (QUEDA FIJADA ARRIBA)</p>
+            <textarea className="gf-field" value={pinned} maxLength={300} rows={2} placeholder="Ej.: Hablamos de música de los 2000. Sin spam." aria-label="Reglas o descripción"
+              onChange={e => setPinned(e.target.value)} style={{ width: "100%", boxSizing: "border-box", resize: "vertical", minHeight: 60, padding: "10px 12px", font: "500 15px/1.4 var(--gf-font)", borderRadius: 12 }} />
+            <button type="button" className="gf-btn" onClick={() => openRoomLook(null)} style={{ marginTop: 10, display: "inline-flex", alignItems: "center", gap: 6 }}><RIco d={RI.brush} s={14} />Personalizar el estilo</button>
             <p className="gf-foot" style={{ margin: "16px 2px 7px" }}>DURACIÓN</p>
             <div className="gf-seg" role="radiogroup" aria-label="Duración">
               {opts.map(m => {
@@ -458,6 +481,12 @@ export function ChatRoomHost() {
   const phone = usePhone();
   const [open, setOpen] = useState<{ id: string; code: string | null } | null>(null);
   const [creating, setCreating] = useState(false);
+  const [looking, setLooking] = useState<{ room: string | null; start?: { style: RoomStyle | null; rules: string | null } } | null>(null);
+  useEffect(() => {
+    const onLook = (e: Event) => setLooking((e as CustomEvent<{ room: string | null; start?: { style: RoomStyle | null; rules: string | null } }>).detail);
+    window.addEventListener(OPEN_LOOK, onLook);
+    return () => window.removeEventListener(OPEN_LOOK, onLook);
+  }, []);
   useEffect(() => {
     const onOpen = (e: Event) => { const d = (e as CustomEvent<{ id: string; code: string | null }>).detail; setCreating(false); setOpen(d); };
     const onCreate = () => { setOpen(null); setCreating(true); };
@@ -479,6 +508,7 @@ export function ChatRoomHost() {
     <>
       {open && <ChatWindow key={open.id} id={open.id} code={open.code} phone={phone} onClose={() => setOpen(null)} />}
       {creating && <CreateRoom phone={phone} onClose={() => setCreating(false)} />}
+      {looking && <RoomLookEditor room={looking.room} start={looking.start} phone={phone} onClose={() => setLooking(null)} />}
     </>
   );
 }

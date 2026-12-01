@@ -10,7 +10,13 @@ import { createClient } from "@/lib/supabase/client";
 export interface LiveRoom {
   id: string; owner: string; handle: string; topic: string; private: boolean; max_members: number; seated: number;
   created_at: string; ends_at: string; my_state: MemberState | null; faces: string[]; tier: "pro" | "founder" | null;
+  style?: RoomStyle | null; rules?: string | null;
 }
+/** Personalizar (2026-12-01): the room's look. Everything optional: missing = Aero. */
+export interface RoomStyle { theme?: RoomTheme; accent?: string; frame?: "vidrio" | "gel" | "fino" | "none"; bg?: RoomBg }
+export type RoomTheme = "aero" | "aqua" | "rosa" | "noche" | "lima" | "grafito";
+export type RoomBg = "tema" | "cielo" | "nubes" | "blanco" | "noche" | "cuadros" | "puntos" | "rayas";
+export interface ChatPrefs { style: RoomStyle; rules: string | null }
 export type MemberState = "in" | "left" | "requested" | "kicked";
 export interface ChatMsg { id: number; user_id: string; handle: string; body: string; at: string }
 export interface ChatMember { user_id: string; handle: string; state: MemberState; muted: boolean; online: boolean }
@@ -18,6 +24,7 @@ export interface RoomDetail {
   id: string; owner: string; handle: string; topic: string; private: boolean; in_feed: boolean; max_members: number;
   created_at: string; ends_at: string; ended_at: string | null; msg_count: number; people: number; seated: number;
   my_state: MemberState | null; mine: boolean; invite: string | null; tier: "pro" | "founder" | null;
+  style: RoomStyle | null; rules: string | null;
   members: ChatMember[]; messages: ChatMsg[];
 }
 export interface ChatRules {
@@ -29,7 +36,7 @@ export type JoinResult = "in" | "requested" | "full" | "ended" | "blocked";
 const db = () => createClient();
 
 export async function liveRooms(opts: { owner?: string; feed?: boolean; limit?: number } = {}): Promise<LiveRoom[] | null> {
-  const { data, error } = await db().rpc("chat_live", { p_owner: opts.owner ?? null, p_feed: !!opts.feed, p_limit: opts.limit ?? 40 });
+  const { data, error } = await db().rpc("chat_live_v2", { p_owner: opts.owner ?? null, p_feed: !!opts.feed, p_limit: opts.limit ?? 40 });
   if (error) return null;
   return (data ?? []) as LiveRoom[];
 }
@@ -41,8 +48,8 @@ export async function roomDetail(id: string): Promise<RoomDetail | null> {
   const { data, error } = await db().rpc("chat_room", { p_room: id });
   return error || !data ? null : (data as RoomDetail);
 }
-export async function openRoom(topic: string, minutes: number, priv: boolean, inFeed: boolean): Promise<{ id?: string; error?: string }> {
-  const { data, error } = await db().rpc("chat_open", { p_topic: topic, p_minutes: minutes, p_private: priv, p_in_feed: inFeed });
+export async function openRoom(topic: string, minutes: number, priv: boolean, inFeed: boolean, rules?: string | null): Promise<{ id?: string; error?: string }> {
+  const { data, error } = await db().rpc("chat_open_v2", { p_topic: topic, p_minutes: minutes, p_private: priv, p_in_feed: inFeed, p_rules: rules ?? null });
   return error ? { error: error.message } : { id: data as string };
 }
 export async function joinRoom(id: string, code?: string | null): Promise<{ state?: JoinResult; error?: string }> {
@@ -58,6 +65,33 @@ export async function sendMsg(id: string, body: string): Promise<string | null> 
 export const deleteMsg = (msg: number) => db().rpc("chat_delete", { p_msg: msg }).then(({ error }) => !error, () => false);
 export const moderate = (room: string, user: string, action: "kick" | "block" | "mute" | "unmute" | "accept" | "reject") =>
   db().rpc("chat_moderate", { p_room: room, p_user: user, p_action: action }).then(({ error }) => (error ? error.message : null), () => "error");
+export async function myChatPrefs(): Promise<ChatPrefs | null> {
+  const { data, error } = await db().rpc("chat_my_prefs");
+  if (error || !data) return null;
+  const d = data as { style?: RoomStyle | null; rules?: string | null };
+  return { style: d.style ?? {}, rules: d.rules ?? null };
+}
+/** room null = my default look + all my open rooms. */
+export async function saveLook(room: string | null, style: RoomStyle, rules: string | null): Promise<boolean> {
+  const { error } = await db().rpc("chat_save_look", { p_room: room, p_style: style, p_rules: rules });
+  if (!error) roomsChanged();
+  return !error;
+}
+
+/** Who sees what while things are being tried (2026-12-01): ui_flags() — admins see Salas and Widgets first. */
+export interface UiFlags { admin: boolean; salas: boolean; widgets: boolean }
+let flagsP: Promise<UiFlags> | null = null;
+let flagsV: UiFlags | null = null;
+export function loadUiFlags(): Promise<UiFlags> {
+  if (!flagsP) flagsP = Promise.resolve(db().rpc("ui_flags")).then(({ data }) => (flagsV = { admin: false, salas: false, widgets: false, ...((data ?? {}) as Partial<UiFlags>) }), () => (flagsV = { admin: false, salas: false, widgets: false }));
+  return flagsP;
+}
+export function useUiFlags(): UiFlags | null {
+  const [f, setF] = useState<UiFlags | null>(flagsV);
+  useEffect(() => { let alive = true; void loadUiFlags().then(v => { if (alive) setF(v); }); return () => { alive = false; }; }, []);
+  return f;
+}
+
 export const endRoom = (id: string) => db().rpc("chat_end", { p_room: id }).then(({ error }) => !error, () => false);
 
 /** Live rooms, re-read every 30 s while the tab is visible. */

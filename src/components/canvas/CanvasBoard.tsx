@@ -50,6 +50,8 @@ import { loadMyLocked, lockExtras, clearMyLocked, type LockedRow } from "@/lib/p
 import { PaywallHost, openPaywall, LockedNotice, type ProSegment } from "@/components/pro/Paywall";
 import { ChatRoomHost } from "@/components/rooms/ChatRoom";
 import { ProfileRoom } from "@/components/rooms/RoomLists";
+import { useUiFlags } from "@/lib/chatRooms";
+import WidgetsPanel, { WidgetsButton, WIDGETS_DOCK_W } from "@/components/pro/WidgetsPanel";
 import { useProOf } from "@/components/pro/ProBits";
 import RetroPlayer, { PAUSE_ROOM_MUSIC } from "@/components/pro/RetroPlayer";
 import { OPEN_PRO_STUDIO } from "@/components/pro/DesignPicker";
@@ -1416,6 +1418,9 @@ export default function CanvasBoard({
   const ownerPro = useProOf(canEdit ? null : ownerUserId);
   const roomPro = canEdit ? myPro : ownerPro;
   const [proOpen, setProOpen] = useState(false);
+  // Widgets (2026-12-01): music player + room pets, out of Estudio Pro (only admins see it for now: ui_flags).
+  const [widgetsOpen, setWidgetsOpen] = useState(false);
+  const uiFlags = useUiFlags();
   // "Abrir Estudio" from the post writer's design menu.
   useEffect(() => {
     const open = () => {
@@ -2724,6 +2729,32 @@ export default function CanvasBoard({
   }
 
   flushOpsRef.current = flushOps;
+
+  // Mis salas (2026-12-01): save the room as it is now / put a saved one (draft + published), then reload.
+  async function saveRoomPreset(name: string, id?: string | null): Promise<string | null> {
+    if (canvasModeRef.current !== "space") return "error";
+    const state = await buildSaveState(elements);
+    const { error } = await createClient().rpc("room_preset_save", { p_id: id ?? null, p_name: name, p_data: state });
+    return error ? error.message : null;
+  }
+  async function applyRoomPreset(id: string): Promise<string | null> {
+    const userId = currentUserIdRef.current;
+    if (!userId || canvasModeRef.current !== "space") return "error";
+    await flushOpsRef.current().catch(() => undefined);
+    const sb = createClient();
+    const { data, error } = await sb.rpc("room_preset_take", { p_id: id });
+    if (error || !data) return error?.message ?? "error";
+    const state = data as CanvasState;
+    sessionIdRef.current++;
+    opsQueueRef.current = [];
+    const { error: e2 } = await sb.from("canvases").upsert(
+      { user_id: userId, type: "space", data: withPublished(state, state), updated_at: new Date().toISOString() },
+      { onConflict: "user_id,type" });
+    if (e2) return e2.message;
+    await sb.from("canvas_ops").delete().eq("user_id", userId).eq("canvas_type", "space");
+    window.location.reload();
+    return null;
+  }
 
   async function compactOps() {
     const mode    = canvasModeRef.current;
@@ -4219,7 +4250,7 @@ export default function CanvasBoard({
       {(() => {
         const phoneHome = phoneEdit && phoneTab === "inicio";
         const phonePublic = !canEdit && !!mobileFit && !exploreOpen && !feedOpen;
-        const desktop = !phoneEdit && !mobileFit && !exploreOpen && !feedOpen && !proOpen;
+        const desktop = !phoneEdit && !mobileFit && !exploreOpen && !feedOpen && !proOpen && !widgetsOpen;
         const busy = shareOpen || wallOpen || isLoading || !!tourStep;
         const bottomBar = phoneHome ? PHONE_TABS_H + 70 : phonePublic ? 70 : 78;
         return (<>
@@ -4242,7 +4273,16 @@ export default function CanvasBoard({
       {phoneEdit && phoneTab === "explorar" && <ExplorePanel mode="screen" bottom={PHONE_TABS_H} />}
       {phoneEdit && phoneTab === "feed" && <FeedPanel mode="screen" bottom={PHONE_TABS_H} />}
       {phoneEdit && phoneTab === "pro" && (
-        <ProPanel mode="screen" bottom={PHONE_TABS_H} player={visProfiles[0]?.proPlayer}
+        <ProPanel mode="screen" bottom={PHONE_TABS_H} player={visProfiles[0]?.proPlayer} widgetsOn={!!uiFlags?.widgets} presets={{ save: saveRoomPreset, apply: applyRoomPreset }}
+          onPlayer={next => { if (visProfiles[0]) updateProfile(visProfiles[0].id, { proPlayer: next }); }} onUploadSong={uploadSong} />
+      )}
+      {phoneEdit && uiFlags?.widgets && phoneTab === "inicio" && !shareOpen && !wallOpen && !isLoading && !widgetsOpen && (
+        <div style={{ position: "fixed", top: "calc(env(safe-area-inset-top, 0px) + 66px)", left: 14, zIndex: 2147481100 }}>
+          <WidgetsButton compact open={widgetsOpen} onToggle={() => setWidgetsOpen(true)} />
+        </div>
+      )}
+      {phoneEdit && widgetsOpen && phoneTab === "inicio" && (
+        <WidgetsPanel mode="screen" bottom={PHONE_TABS_H} onClose={() => setWidgetsOpen(false)} player={visProfiles[0]?.proPlayer}
           onPlayer={next => { if (visProfiles[0]) updateProfile(visProfiles[0].id, { proPlayer: next }); }} onUploadSong={uploadSong} />
       )}
       {phoneEdit && phoneTab !== "editar" && !shareOpen && !isLoading && !wallOpen && (
@@ -4263,8 +4303,8 @@ export default function CanvasBoard({
           onClose={() => { setReadyOpen(false); void askFirstPost().then(asked => { if (!asked && !guideSeen("desk")) window.setTimeout(() => setDeskTipOpen(true), 400); }); }} />
       )}
       {canEdit && <PaywallHost />}
-      <ChatRoomHost />
-      {!canEdit && <ProfileRoom ownerId={ownerUserId} phone={isMobile} />}
+      {uiFlags?.salas && <ChatRoomHost />}
+      {uiFlags?.salas && !canEdit && <ProfileRoom ownerId={ownerUserId} phone={isMobile} />}
       {canEdit && lockedRow && !myPro && <LockedNotice row={lockedRow} onClose={() => setLockedRow(null)} />}
       {firstPostOpen && <FirstPostSheet onPost={postFirst} onClose={() => setFirstPostOpen(false)} />}
       {phoneEdit && deskTipOpen && !readyOpen && !firstPostOpen && <DesktopTipSheet onClose={() => { guideMarkSeen("desk"); setDeskTipOpen(false); }} />}
@@ -5013,20 +5053,26 @@ export default function CanvasBoard({
           people's profiles while signed in (computer). */}
       {/* Explorar + Feed (2026-11-28): two buttons side by side, centered in what the dock leaves free. */}
       {railShown && !tourStep && (() => {
-        const right = exploreOpen ? EXPLORE_DOCK_W + 14 : feedOpen ? FEED_DOCK_W + 14 : proOpen ? PRO_DOCK_W + 14 : inspectorShown ? (inspectorCollapsed ? INSPECTOR_COLLAPSED_W : inspLayout.width + UIT.ui.size.dockMargin) : 0;
+        const right = exploreOpen ? EXPLORE_DOCK_W + 14 : feedOpen ? FEED_DOCK_W + 14 : proOpen ? PRO_DOCK_W + 14 : widgetsOpen ? WIDGETS_DOCK_W + 14 : inspectorShown ? (inspectorCollapsed ? INSPECTOR_COLLAPSED_W : inspLayout.width + UIT.ui.size.dockMargin) : 0;
         return (
           <div data-export-skip="" style={{ position: "fixed", bottom: 16, left: `calc((100vw - ${right}px) / 2)`, transform: "translateX(-50%)", zIndex: 2147480900, display: "flex", alignItems: "center", gap: 10 }}>
             <div className="gf-glass" style={{ display: "flex", gap: 2, padding: 4, borderRadius: 999 }}>
-              <ExploreButton inline open={exploreOpen} onToggle={() => { if (!exploreOpen) { closeInspector(); setMenuOpen(false); setProOpen(false); } toggleExplore(); }} />
-              <FeedButton open={feedOpen} count={feedCount} onToggle={() => { if (!feedOpen) { closeInspector(); setMenuOpen(false); setProOpen(false); } toggleFeed(); }} />
+              <ExploreButton inline open={exploreOpen} onToggle={() => { if (!exploreOpen) { closeInspector(); setMenuOpen(false); setProOpen(false); setWidgetsOpen(false); } toggleExplore(); }} />
+              <FeedButton open={feedOpen} count={feedCount} onToggle={() => { if (!feedOpen) { closeInspector(); setMenuOpen(false); setProOpen(false); setWidgetsOpen(false); } toggleFeed(); }} />
             </div>
+            {uiFlags?.widgets && <WidgetsButton open={widgetsOpen} onToggle={() => { if (!widgetsOpen) { closeInspector(); setMenuOpen(false); setExploreOpen(false); setFeedOpen(false); setProOpen(false); } setWidgetsOpen(o => !o); }} />}
             {/* myLand Pro: its own pill, for everyone (2026-12-01: who is not Pro sees the subscription). */}
-            {<ProButton open={proOpen} onToggle={() => { if (myPro === null) { window.location.href = "/pro"; return; } if (!proOpen) { closeInspector(); setMenuOpen(false); setExploreOpen(false); setFeedOpen(false); } setProOpen(o => !o); }} />}
+            {<ProButton open={proOpen} onToggle={() => { if (myPro === null && !uiFlags?.widgets) { window.location.href = "/pro"; return; } if (!proOpen) { closeInspector(); setMenuOpen(false); setExploreOpen(false); setFeedOpen(false); setWidgetsOpen(false); } setProOpen(o => !o); }} />}
           </div>
         );
       })()}
       {railShown && !tourStep && proOpen && (
         <ProPanel mode="dock" top={sheetMode ? UIT.ui.size.editorTopbarH + UIT.ui.size.dockMargin : UIT.ui.size.dockMargin} onClose={() => setProOpen(false)}
+          widgetsOn={!!uiFlags?.widgets} presets={{ save: saveRoomPreset, apply: applyRoomPreset }}
+          player={visProfiles[0]?.proPlayer} onPlayer={next => { if (visProfiles[0]) updateProfile(visProfiles[0].id, { proPlayer: next }); }} onUploadSong={uploadSong} />
+      )}
+      {railShown && !tourStep && widgetsOpen && (
+        <WidgetsPanel mode="dock" top={sheetMode ? UIT.ui.size.editorTopbarH + UIT.ui.size.dockMargin : UIT.ui.size.dockMargin} onClose={() => setWidgetsOpen(false)}
           player={visProfiles[0]?.proPlayer} onPlayer={next => { if (visProfiles[0]) updateProfile(visProfiles[0].id, { proPlayer: next }); }} onUploadSong={uploadSong} />
       )}
       {railShown && !tourStep && exploreOpen && (

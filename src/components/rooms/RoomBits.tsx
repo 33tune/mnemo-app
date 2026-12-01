@@ -4,7 +4,52 @@ import React, { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { wallAuthors } from "@/lib/wallAuthors";
 import type { PostAuthor } from "@/lib/wall";
-import { fmtLeft, minutesLeft, openChatRoom, type LiveRoom } from "@/lib/chatRooms";
+import { fmtLeft, minutesLeft, openChatRoom, type LiveRoom, type RoomBg, type RoomStyle, type RoomTheme } from "@/lib/chatRooms";
+
+/** Personalizar (2026-12-01): themes, backgrounds and frames of a room. */
+export const ROOM_THEMES: Record<RoomTheme, { name: string; bar: string; body: string; ink: string; ink2: string; ac: string; dark?: boolean }> = {
+  aero: { name: "Aero", bar: "linear-gradient(180deg,#e8f6ff 0%,#9fd6ff 48%,#5ab4f0 52%,#8fd0ff 100%)", body: "radial-gradient(120% 80% at 20% 0%,#ffffff 0%,#e3f3ff 40%,#bfe3fb 100%)", ink: "#0b3354", ink2: "#4b6a8a", ac: "#1f8be0" },
+  aqua: { name: "Aqua", bar: "linear-gradient(180deg,#eaffef 0%,#a6efbf 48%,#45c98a 52%,#8fe6b0 100%)", body: "radial-gradient(120% 80% at 20% 0%,#ffffff 0%,#e6fbef 40%,#c4f0d6 100%)", ink: "#0d3d26", ink2: "#3d6b55", ac: "#1fa86a" },
+  rosa: { name: "Rosa", bar: "linear-gradient(180deg,#fff0f8 0%,#ffc2e2 48%,#ff7fbf 52%,#ffb3d9 100%)", body: "radial-gradient(120% 80% at 20% 0%,#ffffff 0%,#fff0f7 40%,#ffd6ea 100%)", ink: "#5a1238", ink2: "#8a4a6a", ac: "#e8459a" },
+  lima: { name: "Lima", bar: "linear-gradient(180deg,#f6ffd9 0%,#dcff7a 48%,#b4e61e 52%,#d4f76a 100%)", body: "radial-gradient(120% 80% at 20% 0%,#ffffff 0%,#f6ffe0 40%,#e4f7b8 100%)", ink: "#263300", ink2: "#5a6b2a", ac: "#7fb800" },
+  grafito: { name: "Grafito", bar: "repeating-linear-gradient(180deg,#f7f7f7 0 2px,#ececec 2px 4px)", body: "linear-gradient(180deg,#fafafa,#ececee)", ink: "#1d1d1f", ink2: "#6e6e73", ac: "#3a3a3c" },
+  noche: { name: "Noche", bar: "linear-gradient(180deg,#5d6b85 0%,#2d3a55 48%,#1a2440 52%,#2c3a5c 100%)", body: "radial-gradient(120% 80% at 20% 0%,#2e3b5c 0%,#1a2338 60%,#121828 100%)", ink: "#e6efff", ink2: "#9fb0cc", ac: "#7fb6ff", dark: true },
+};
+export const ROOM_BGS: { id: RoomBg; name: string }[] = [
+  { id: "tema", name: "Del tema" }, { id: "cielo", name: "Cielo" }, { id: "nubes", name: "Nubes" }, { id: "blanco", name: "Blanco" },
+  { id: "cuadros", name: "Cuadros" }, { id: "puntos", name: "Puntos" }, { id: "rayas", name: "Rayas" }, { id: "noche", name: "Noche" },
+];
+export const ROOM_ACCENTS = ["#1f8be0", "#1fa86a", "#e8459a", "#8a5cf0", "#f08a1f", "#e5484d", "#7fb800", "#3a3a3c"];
+export const ROOM_FRAMES: { id: NonNullable<RoomStyle["frame"]>; name: string }[] = [{ id: "vidrio", name: "Vidrio" }, { id: "gel", name: "Gel" }, { id: "fino", name: "Fino" }, { id: "none", name: "Sin marco" }];
+
+function bgOf(bg: RoomBg | undefined, themeBody: string): { bg: string; dark?: boolean } {
+  switch (bg) {
+    case "cielo": return { bg: "linear-gradient(180deg,#bfe3fb 0%,#e6f5ff 55%,#ffffff 100%)" };
+    case "nubes": return { bg: "radial-gradient(closed-side,rgba(255,255,255,.95) 55%,transparent 100%) 0 0/90px 38px,radial-gradient(closed-side,rgba(255,255,255,.85) 55%,transparent 100%) 45px 22px/70px 28px,linear-gradient(180deg,#9fd6ff,#dff2ff)" };
+    case "blanco": return { bg: "#ffffff" };
+    case "cuadros": return { bg: "conic-gradient(#eef4fb 25%,#ffffff 0 50%,#eef4fb 0 75%,#ffffff 0) 0 0/28px 28px" };
+    case "puntos": return { bg: "radial-gradient(circle,rgba(31,139,224,.18) 1.6px,transparent 1.8px) 0 0/16px 16px,#f7fbff" };
+    case "rayas": return { bg: "repeating-linear-gradient(180deg,#ffffff 0 3px,#f1f4f8 3px 6px)" };
+    case "noche": return { bg: "radial-gradient(1px 1px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 70% 60%,#fff,transparent),radial-gradient(1.5px 1.5px at 40% 80%,#cfe0ff,transparent),linear-gradient(180deg,#141b30,#0b1020)", dark: true };
+    default: return { bg: themeBody };
+  }
+}
+
+/** CSS variables + frame class for a room look (cards and the window). */
+export function roomLook(style: RoomStyle | null | undefined): { vars: React.CSSProperties; cls: string } {
+  const st = style ?? {};
+  const t = ROOM_THEMES[st.theme ?? "aero"] ?? ROOM_THEMES.aero;
+  const b = bgOf(st.bg, t.body);
+  const dark = st.bg && st.bg !== "tema" ? !!b.dark : !!t.dark;
+  const vars = {
+    "--cr-bar": t.bar, "--cr-body": b.bg, "--cr-ink": t.ink, "--cr-ink2": t.ink2, "--cr-ac": st.accent ?? t.ac,
+    "--cr-text": dark ? "#eef3ff" : "#15233a", "--cr-sub": dark ? "#a9b6cf" : "#6b8299",
+    "--cr-chip": dark ? "rgba(255,255,255,.12)" : "rgba(255,255,255,.7)", "--cr-hover": dark ? "rgba(255,255,255,.08)" : "rgba(255,255,255,.55)",
+    "--cr-panel": t.dark ? "linear-gradient(180deg,#26314d,#1c253d)" : "linear-gradient(180deg,#f7fbff,#e6f0fa)",
+    "--cr-side": t.dark ? "#1a2238" : "linear-gradient(180deg,#fbfdff,#eef5fc)", "--cr-sideink": t.dark ? "#e6efff" : "#15233a",
+  } as React.CSSProperties;
+  return { vars, cls: `cr-frame--${st.frame ?? "vidrio"}` };
+}
 
 export const RI = {
   chat: <path d="M4 5h16v11H9l-5 4z" />,
@@ -17,6 +62,8 @@ export const RI = {
   link: <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />,
   trash: <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />,
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  pin: <><path d="M9 4h6l-1 6 3 3H7l3-3z" /><path d="M12 13v7" /></>,
+  brush: <><path d="M14 4l6 6-8 8H6v-6z" /><path d="M12 6l6 6" /></>,
 };
 export const RIco = ({ d, s = 15 }: { d: React.ReactNode; s?: number }) => (
   <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{d}</svg>
@@ -84,7 +131,7 @@ const ProTag = ({ tier }: { tier: LiveRoom["tier"] }) => tier ? (
 ) : null;
 
 /** A live room as a small messenger window. */
-export function SalaCard({ room, style }: { room: LiveRoom; style?: React.CSSProperties }) {
+export function SalaCard({ room, style, compact }: { room: LiveRoom; style?: React.CSSProperties; compact?: boolean }) {
   const now = useNow(15_000);
   const faces = useFaces([room.owner, ...room.faces]);
   const left = minutesLeft(room.ends_at, now);
@@ -93,12 +140,13 @@ export function SalaCard({ room, style }: { room: LiveRoom; style?: React.CSSPro
   const ending = left <= 5;
   const inside = room.my_state === "in";
   const label = inside ? "Volver" : room.my_state === "requested" ? "Pedido enviado" : full ? "Llena" : room.private ? "Pedir entrar" : "Unirme";
+  const look = roomLook(room.style);
   return (
-    <div className="cr-card" style={style} data-no-i18n-skip="">
+    <div className={`cr-card ${look.cls} ${compact ? "cr-card--compact" : ""}`} style={{ ...look.vars, ...style }}>
       <div className="cr-bar">
         <span className="cr-ico"><RIco d={RI.chat} s={11} /></span>
         <b>Sala de chat</b>
-        <span className={`cr-pill ${ending ? "cr-pill--warn" : ""}`}>{room.private && <RIco d={RI.lock} s={10} />}{ending ? `Termina en ${left} min` : `Quedan ${fmtLeft(left)}`}</span>
+        <span className={`cr-pill ${ending ? "cr-pill--warn" : ""}`}>{room.private && <RIco d={RI.lock} s={10} />}{ending ? (compact ? `${left} min` : `Termina en ${left} min`) : compact ? fmtLeft(left) : `Quedan ${fmtLeft(left)}`}</span>
       </div>
       <div className="cr-body">
         <h3 className="cr-topic" data-no-i18n="">{room.topic}</h3>
@@ -106,8 +154,8 @@ export function SalaCard({ room, style }: { room: LiveRoom; style?: React.CSSPro
         <TimeBar startsAt={room.created_at} endsAt={room.ends_at} now={now} />
         <div className="cr-foot">
           <div className="cr-people">
-            <span className="cr-faces">{room.faces.map(id => <RAv key={id} id={id} size={20} face={faces.get(id)} />)}</span>
-            <span className={full ? "cr-full" : few ? "cr-few" : ""}>{room.seated} / {room.max_members}{full ? " · llena" : few ? ` · quedan ${room.max_members - room.seated}` : ""}</span>
+            {!compact && <span className="cr-faces">{room.faces.map(id => <RAv key={id} id={id} size={20} face={faces.get(id)} />)}</span>}
+            <span className={full ? "cr-full" : few ? "cr-few" : ""}>{room.seated}/{room.max_members}{compact ? "" : full ? " · llena" : few ? ` · quedan ${room.max_members - room.seated}` : ""}</span>
           </div>
           <button type="button" className={`cr-btn ${full && !inside ? "cr-btn--ghost" : ""}`} disabled={room.my_state === "requested"}
             onClick={() => openChatRoom(room.id)}>{label}</button>

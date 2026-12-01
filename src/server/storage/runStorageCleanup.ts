@@ -34,6 +34,14 @@ export async function runUserStorageCleanup(sb: SupabaseClient, userId: string, 
   if (profile.error) return { deleted: 0, aborted: "profiles" };
   collectStoragePaths(profile.data, used);
 
+  // Mis salas (2026-12-01) and what the new-account paywall keeps aside (pro_locked): their files stay.
+  const presets = await sb.from("room_presets").select("data").eq("user_id", userId);
+  if (presets.error) return { deleted: 0, aborted: "room_presets" };
+  for (const row of presets.data ?? []) collectStoragePaths(row.data, used);
+  const locked = await sb.from("pro_locked").select("images, stickers, music").eq("user_id", userId);
+  if (locked.error) return { deleted: 0, aborted: "pro_locked" };
+  collectStoragePaths(locked.data, used);
+
   // ── Candidates ───────────────────────────────────────────────────────────
   const queueRes = await sb.from("storage_cleanup_queue").select("id, path, created_at").eq("user_id", userId);
   const queue: QueuedFile[] = queueRes.error ? [] : (queueRes.data ?? []) as QueuedFile[];
