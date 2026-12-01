@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanBlinkie, cleanLook, cleanPrefs, roomPetsOf, MAX_DECO } from "./proCore";
+import { cleanBlinkie, cleanLook, cleanPrefs, roomPetsOf, postPetsOf, MAX_DECO } from "./proCore";
 
 test("cleanBlinkie keeps only safe values", () => {
   const b = cleanBlinkie({ id: "abc", kind: "nope", text: "<b>hola</b>\n", font: "pixel", ink: "red", bg: { kind: "stars", a: "#112233", b: "#zzz" }, border: { style: "glow", color: "#ffffff" }, anim: "blink", l: "♥", r: "x" })!;
@@ -16,7 +16,7 @@ test("cleanLook reads the v1 format and caps the decoration", () => {
   const v1 = cleanLook({ box: { frame: "neon" }, pet: { kind: "fox", on: true } });
   assert.equal(v1.pet?.mode, "roam");
   assert.equal(v1.box?.frame, "neon");
-  const many = Array.from({ length: 10 }, (_, i) => ({ id: "b" + i, text: "x" }));
+  const many = Array.from({ length: 20 }, (_, i) => ({ id: "b" + i, text: "x" }));
   const l = cleanLook({ theme: "gothic", deco: { items: many, size: 9, place: "above" } });
   assert.equal(l.theme, "gothic");
   assert.equal(l.deco?.items.length, MAX_DECO);
@@ -40,4 +40,12 @@ test("room pets: up to 3, no repeats, the first format still works", () => {
   assert.deepEqual(roomPetsOf(p), ["fox", "bat", "crow"]);
   assert.deepEqual(roomPetsOf(cleanPrefs({ roomPet: { kind: "fox", on: true } })), ["fox"]);
   assert.deepEqual(roomPetsOf(cleanPrefs({ roomPets: [] })), []);
+});
+
+test("post pets: up to 3, one of each, the first format still works", () => {
+  const l = cleanLook({ pets: [{ kind: "fox" }, { kind: "bat", mode: "sit" }, { kind: "fox", mode: "sleep" }, { kind: "crow" }, { kind: "mochi" }] });
+  assert.deepEqual(l.pets?.map(p => p.kind), ["fox", "bat", "crow"]);
+  assert.equal(l.pets?.[1].mode, "sit");
+  assert.deepEqual(postPetsOf(cleanLook({ pet: { kind: "fox", mode: "roam" } })).map(p => p.kind), ["fox"]);
+  assert.deepEqual(postPetsOf(cleanLook({})), []);
 });

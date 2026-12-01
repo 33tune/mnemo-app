@@ -136,3 +136,7 @@
   .blk *, .blk .blk__scan::after, .ppet *,
   .pbox *, .pbox::before, .pbox::after, .pring::before, .pcell__shine::before { animation: none !important; }
 }
+/* 2026-12-01: more than one blinkie = a grid that shrinks with the count (DecoRow / decoCols). */
+.pdeco--grid { display: grid; gap: 3px; max-width: 100%; align-items: center; }
+.pdeco--grid .blkw { display: block; }
+.ppet[data-pa] .ppet__x, .ppet[data-pa] .ppet__y, .ppet[data-pa] .ppet__s--walk { animation-delay: var(--pd, 0s); }

@@ -5,6 +5,7 @@
  */
 import React from "react";
 import type { BoxDesign, PostDeco, PostLook, ThemeId } from "@/lib/proCore";
+import { postPetsOf } from "@/lib/proCore";
 import { petById } from "@/lib/pets";
 import { PostBox } from "./ProBits";
 import Blinkie from "./Blinkie";
@@ -22,14 +23,15 @@ export const THEME_INFO: Record<ThemeId, { label: string; ink: string; corner?: 
 };
 
 /** The pet inside a post: roams over the whole box (over the text too, 2026-12-01), or sits / sleeps in a corner. */
-export function PetRoam({ pet, live, size = 26 }: { pet: NonNullable<PostLook["pet"]>; live: boolean; size?: number }) {
+export function PetRoam({ pet, live, size = 26, i = 0 }: { pet: NonNullable<PostLook["pet"]>; live: boolean; size?: number; i?: number }) {
   const sheet = petById(pet.kind);
   if (!sheet) return null;
   const mode = pet.mode ?? "roam";
   const a = mode === "roam" ? sheet.anims.walk : mode === "sit" ? sheet.anims.sit : sheet.anims.sleep;
   return (
     <span className={`ppet ppet--${mode}${sheet.facesRight ? " ppet--rf" : ""}`} data-pa={live && mode === "roam" ? "" : undefined} aria-hidden
-      style={{ ["--ps" as string]: `${size}px` }}>
+      // Several pets (2026-12-01): each one starts its walk at another moment; sitting / sleeping ones line up.
+      style={{ ["--ps" as string]: `${size}px`, ["--pd" as string]: `${-i * 4.7}s`, ...(mode !== "roam" && i ? { right: 4 + i * (size + 2) } : {}) }}>
       <span className="ppet__x"><span className="ppet__y">
         <span className={`ppet__s${mode === "roam" ? " ppet__s--walk" : ""}`}
           style={{ backgroundImage: `url(${sheet.sheet})`, backgroundSize: `${sheet.cols * size}px auto`, backgroundPosition: `0 ${-a.row * size}px`,
@@ -40,11 +42,37 @@ export function PetRoam({ pet, live, size = 26 }: { pet: NonNullable<PostLook["p
   );
 }
 
+/** How many columns the blinkies of a post take (2026-12-01): one blinkie keeps its size (normal / big / huge);
+ * more than one always shrink into a grid that gets tighter the more there are — long ones (150 / 234) 3 → 4 → 5
+ * across, buttons (88) 4 → 5 → 6. */
+export function decoCols(items: PostDeco["items"]): number {
+  const n = items.length;
+  if (n <= 1) return 1;
+  const long = items.some(b => b.kind !== "button");
+  return long ? (n <= 3 ? 3 : n <= 6 ? 4 : 5) : (n <= 4 ? 4 : n <= 8 ? 5 : 6);
+}
+
+/** The grid's width: each cell a little smaller the more columns there are (a post shrinks to its content, so it
+ * needs a real width). */
+function decoWidth(items: PostDeco["items"]): number {
+  const cols = decoCols(items);
+  const long = items.some(b => b.kind !== "button");
+  const cell = long ? ({ 3: 96, 4: 78, 5: 64 } as Record<number, number>)[cols] ?? 64 : ({ 4: 66, 5: 56, 6: 48 } as Record<number, number>)[cols] ?? 48;
+  return cols * cell + (cols - 1) * 3;
+}
+
 /** Blinkies decorating a post. */
 export function DecoRow({ deco, live }: { deco: PostDeco; live: boolean }) {
+  if (deco.items.length <= 1) {
+    return (
+      <span className={`pdeco pdeco--${deco.size}`}>
+        {deco.items.map((b, i) => <Blinkie key={b.id + i} b={b} scale={deco.size} live={live} />)}
+      </span>
+    );
+  }
   return (
-    <span className={`pdeco pdeco--${deco.size}`}>
-      {deco.items.map((b, i) => <Blinkie key={b.id + i} b={b} scale={deco.size} live={live} />)}
+    <span className="pdeco pdeco--grid" style={{ gridTemplateColumns: `repeat(${decoCols(deco.items)}, minmax(0, 1fr))`, width: decoWidth(deco.items) }}>
+      {deco.items.map((b, i) => <Blinkie key={b.id + i} b={b} live={live} style={{ width: "100%" }} />)}
     </span>
   );
 }
@@ -124,7 +152,8 @@ export function BoxFrame({ box, handle, live, compact, pet, children }: { box: B
 
 /** The whole post's frame: a theme, a custom box, or nothing. `handle` names the window of Win98 / Aero. */
 export function LookFrame({ look, handle, live, children, compact }: { look: PostLook; handle: string; live: boolean; children: React.ReactNode; compact?: boolean }) {
-  const pet = look.pet ? <PetRoam pet={look.pet} live={live} size={compact ? 22 : 26} /> : null;
+  const list = postPetsOf(look);
+  const pet = list.length ? <>{list.map((p, i) => <PetRoam key={p.kind + i} pet={p} live={live} size={compact ? 22 : 26} i={i} />)}</> : null;
   if (look.frame) return <BoxFrame box={look.frame} handle={handle} live={live} compact={compact} pet={pet}>{children}</BoxFrame>;
   if (look.theme) {
     const t = THEME_INFO[look.theme];

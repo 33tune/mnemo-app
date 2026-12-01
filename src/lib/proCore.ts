@@ -55,6 +55,8 @@ export interface PostLook {
   /** Pro v2.1: a box made in the box maker (wins over theme / card). */
   frame?: BoxDesign;
   pet?: { kind: string; mode?: "roam" | "sit" | "sleep" };
+  /** 2026-12-01: up to 3 pets in a post (replaces `pet`). */
+  pets?: { kind: string; mode?: "roam" | "sit" | "sleep" }[];
   deco?: PostDeco;
   /** The text style that goes with this design (letter, colors, size, animation) — part of a preset. */
   style?: { font?: string; color?: string; bg?: string; size?: number; fx?: string };
@@ -112,7 +114,10 @@ export const LIMITS: Record<ProTier, ProLimits> = {
 export const limitsOf = (tier: ProTier | null | undefined): ProLimits => (tier ? LIMITS[tier] : FREE_LIMITS);
 export const MAX_PRESETS = 8;
 export const MAX_BLINKIES = 24;
-export const MAX_DECO = 6;
+/** Blinkies on a post (2026-12-01: 12; with more than one they shrink into a grid, see DecoRow). */
+export const MAX_DECO = 12;
+/** Pets on a post. */
+export const MAX_POST_PETS = 3;
 
 export const PRO_BADGE = "/pro/badge-pro.webp";
 export const FOUNDER_BADGE = "/pro/badge-founder.webp";
@@ -198,9 +203,18 @@ export function cleanLook(raw: unknown): PostLook {
   if (theme) out.theme = theme;
   const frame = cleanBoxDesign(l.frame);
   if (frame) out.frame = frame;
-  const pet = obj(l.pet);
-  if (pet && typeof pet.kind === "string" && /^[a-z]{2,16}$/.test(pet.kind) && pet.on !== false) {
-    out.pet = { kind: pet.kind, mode: oneOf(pet.mode, ["roam", "sit", "sleep"] as const) ?? "roam" };
+  const onePet = (raw: unknown) => {
+    const pet = obj(raw);
+    return pet && typeof pet.kind === "string" && /^[a-z]{2,16}$/.test(pet.kind) && pet.on !== false
+      ? { kind: pet.kind, mode: oneOf(pet.mode, ["roam", "sit", "sleep"] as const) ?? "roam" } : null;
+  };
+  if (Array.isArray(l.pets)) {
+    const seen = new Set<string>();
+    const pets = l.pets.map(onePet).filter((x): x is NonNullable<ReturnType<typeof onePet>> => !!x && !seen.has(x.kind) && !!seen.add(x.kind)).slice(0, MAX_POST_PETS);
+    if (pets.length) out.pets = pets;
+  } else {
+    const pet = onePet(l.pet);
+    if (pet) out.pet = pet;
   }
   const st = obj(l.style);
   if (st) {
@@ -275,4 +289,11 @@ export function roomPetsOf(p: ProPrefs | undefined | null): string[] {
   if (!p) return [];
   if (Array.isArray(p.roomPets)) return p.roomPets.slice(0, 3);
   return p.roomPet?.on !== false && p.roomPet?.kind ? [p.roomPet.kind] : [];
+}
+
+/** The pets of a post: the list (2026-12-01) or the one pet of the first format. */
+export function postPetsOf(look: PostLook | undefined | null): NonNullable<PostLook["pets"]> {
+  if (!look) return [];
+  if (look.pets) return look.pets.slice(0, MAX_POST_PETS);
+  return look.pet ? [look.pet] : [];
 }

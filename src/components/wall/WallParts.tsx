@@ -11,7 +11,7 @@ import { LookFrame, DecoRow, lookInk } from "@/components/pro/Look";
 import DesignPicker, { Popover, designState, saveIntoPreset, saveAsNewPreset, undoToPreset, LookSample } from "@/components/pro/DesignPicker";
 import { ensureFont, isGothic, GOTHIC_FONTS } from "@/lib/gothicFonts";
 import { useMyPro, limitsOf } from "@/lib/pro";
-import { cleanLook } from "@/lib/proCore";
+import { cleanLook, postPetsOf } from "@/lib/proCore";
 import { isOfficial } from "@/lib/official";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -103,7 +103,7 @@ export function PostView(p: PostViewProps) {
   const cardUnder = card?.bg?.kind === "color" || card?.bg?.kind === "gradient" ? card.bg.color : undefined;
   const ink = lookInk(look) ?? (cardUnder && /^#[0-9a-fA-F]{6}$/.test(p.ink) ? readableOn(p.ink, cardUnder) : p.ink);
   const cardRef = useRef<HTMLDivElement>(null);
-  const moving = (look.pet?.mode ?? "roam") === "roam" && !!look.pet || !!look.deco?.items.some(b => b.anim !== "none");
+  const moving = postPetsOf(look).some(x => (x.mode ?? "roam") === "roam") || !!look.deco?.items.some(b => b.anim !== "none");
   const live = useBoxAnim(cardRef, moving);
   const framed = !!(look.theme || look.card);
   const st = resolvePostStyle(post.style, post.author);

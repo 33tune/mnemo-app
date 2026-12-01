@@ -6,7 +6,7 @@
  */
 import React, { useEffect, useRef, useState } from "react";
 import { useDragWindow } from "@/lib/useDragWindow";
-import { roomPetsOf } from "@/lib/proCore";
+import { roomPetsOf, postPetsOf, MAX_POST_PETS } from "@/lib/proCore";
 import { useMyPro, saveMyProPrefs, limitsOf, FOUNDER_BADGE, PRO_BADGE, serialLabel, MAX_BOXES, MAX_BLINKIES, MAX_DECO, MAX_PRESETS, newId, lookIsEmpty,
   type AvatarRing, type PostBox as Box, type ProPrefs, type PostLook, type PostDeco, type Blinkie as BlinkieT, type BoxDesign } from "@/lib/pro";
 import type { ProPlayer } from "@/types";
@@ -220,14 +220,16 @@ export default function ProPanel(p: ProPanelProps) {
                     </button>
                   ))}
                 </div>
-                <Label>Tamaño</Label>
-                <div style={{ display: "flex", gap: 6 }}>
-                  {([1, 2, 3] as const).map(sz => (
-                    <Tile key={sz} on={deco.size === sz} label={sz === 1 ? "Normal" : sz === 2 ? "Grande" : "Enorme"} onClick={() => setDeco({ size: sz })}>
-                      <span style={{ display: "block", width: 16 * sz + 8, height: 4 * sz + 3, borderRadius: 2, background: "currentColor" }} />
-                    </Tile>
-                  ))}
-                </div>
+                {deco.items.length === 1 ? <>
+                  <Label>Tamaño</Label>
+                  <div style={{ display: "flex", gap: 6 }}>
+                    {([1, 2, 3] as const).map(sz => (
+                      <Tile key={sz} on={deco.size === sz} label={sz === 1 ? "Normal" : sz === 2 ? "Grande" : "Enorme"} onClick={() => setDeco({ size: sz })}>
+                        <span style={{ display: "block", width: 16 * sz + 8, height: 4 * sz + 3, borderRadius: 2, background: "currentColor" }} />
+                      </Tile>
+                    ))}
+                  </div>
+                </> : <Note>Con más de uno se acomodan solos en filas y se achican a medida que agregas más: así no ocupan lugar.</Note>}
                 <Label>Dónde</Label>
                 <Chips items={[{ id: "above", label: "Arriba del texto" }, { id: "below", label: "Abajo del texto" }]} value={deco.place} onPick={id => setDeco({ place: id as PostDeco["place"] })} />
               </>}
@@ -254,15 +256,25 @@ export default function ProPanel(p: ProPanelProps) {
             </>
           ) : tab === "mascota" ? (
             <>
-              <Label>En tus posts</Label>
+              <Label>En tus posts (hasta {MAX_POST_PETS})</Label>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                <Tile on={!look.pet} label="Ninguna" onClick={() => setLook({ pet: undefined })}><span style={{ fontSize: 18 }}>—</span></Tile>
+                <Tile on={!postPetsOf(look).length} label="Ninguna" onClick={() => setLook({ pet: undefined, pets: undefined })}><span style={{ fontSize: 18 }}>—</span></Tile>
                 {PETS.map(pet => (["roam", "sit", "sleep"] as const).map(mode => {
                   const a = mode === "roam" ? pet.anims.walk : mode === "sit" ? pet.anims.sit : pet.anims.sleep;
+                  const mine = postPetsOf(look);
+                  const on = mine.some(x => x.kind === pet.id && (x.mode ?? "roam") === mode);
+                  const has = mine.some(x => x.kind === pet.id);
+                  const full = !has && mine.length >= MAX_POST_PETS;
+                  const pick = () => {
+                    if (full) return;
+                    const next = on ? mine.filter(x => x.kind !== pet.id)
+                      : has ? mine.map(x => (x.kind === pet.id ? { kind: pet.id, mode } : x))
+                      : [...mine, { kind: pet.id, mode }];
+                    setLook({ pet: undefined, pets: next.length ? next : undefined });
+                  };
                   return (
-                    <Tile key={pet.id + mode} on={look.pet?.kind === pet.id && (look.pet.mode ?? "roam") === mode}
-                      label={mode === "roam" ? "Pasea" : mode === "sit" ? "Sentada" : "Dormida"} onClick={() => setLook({ pet: { kind: pet.id, mode } })}>
-                      <span aria-hidden style={{ width: 32, height: 32, display: "block", imageRendering: "pixelated", background: `url(${pet.sheet}) 0 ${-a.row * 32}px / ${pet.cols * 32}px auto no-repeat` }} />
+                    <Tile key={pet.id + mode} on={on} label={mode === "roam" ? "Pasea" : mode === "sit" ? "Sentada" : "Dormida"} onClick={pick}>
+                      <span aria-hidden style={{ width: 32, height: 32, display: "block", opacity: full ? 0.35 : 1, imageRendering: "pixelated", background: `url(${pet.sheet}) 0 ${-a.row * 32}px / ${pet.cols * 32}px auto no-repeat` }} />
                     </Tile>
                   );
                 }))}

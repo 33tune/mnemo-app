@@ -57,6 +57,17 @@ export const PETS: PetSheet[] = [
       sleep: { row: 5, frames: 4, fps: 2 },
     },
   },
+  // 2026-12-01: Mochi (original myLand character, Gemini; 8-frame walk, no "look" row: uses two idle frames).
+  { id: "mochi", label: "Mochi", sheet: "/pets/mochi.png", cell: 48, cols: 8, facesRight: true,
+    anims: {
+      walk: { row: 0, frames: 8, fps: 10 },
+      idle: { row: 1, frames: 3, fps: 3 },
+      look: { row: 2, frames: 2, fps: 2 },
+      sit: { row: 3, frames: 3, fps: 3 },
+      yawn: { row: 4, frames: 3, fps: 3 },
+      sleep: { row: 5, frames: 3, fps: 2 },
+    },
+  },
 ];
 /** Up to this many pets walk in a room at once. */
 export const MAX_ROOM_PETS = 3;

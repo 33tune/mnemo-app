@@ -4145,10 +4145,10 @@ export default function CanvasBoard({
         const busy = shareOpen || wallOpen || isLoading || !!tourStep;
         const bottomBar = phoneHome ? PHONE_TABS_H + 70 : phonePublic ? 70 : 78;
         return (<>
-          {roomPet && !busy && (phoneHome || phonePublic || desktop) && roomPets.map((k, i) => <Pet key={k + i} kind={k} scale={phoneHome || phonePublic ? 1 : 1.5} bottom={bottomBar} />)}
+          {roomPet && !busy && (phoneHome || phonePublic || desktop) && roomPets.map((k, i) => <Pet key={k + i} kind={k} scale={phoneHome || phonePublic ? 0.75 : 1} bottom={bottomBar} />)}
           {roomPlayer && !busy && (phoneHome || (phonePublic && roomPlayer.tracks.length > 0)) && (
             <div data-export-skip="" style={{ position: "fixed", left: "50%", transform: "translateX(-50%)", zIndex: 2147480950,
-              ...(roomPlayer.phone === "top" ? { top: "calc(52px + env(safe-area-inset-top, 0px))" } : { bottom: bottomBar + (roomPet ? 52 : 4) }) }}>
+              ...(roomPlayer.phone === "top" ? { top: "calc(52px + env(safe-area-inset-top, 0px))" } : { bottom: bottomBar + (roomPet ? 40 : 4) }) }}>
               <RetroPlayer player={roomPlayer} owner={(userHandle || "").replace(/^@/, "")} fixedCompact />
             </div>
           )}
