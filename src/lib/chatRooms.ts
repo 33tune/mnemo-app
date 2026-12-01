@@ -6,6 +6,7 @@
  */
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import type { Blinkie } from "@/lib/proCore";
 
 export interface LiveRoom {
   id: string; owner: string; handle: string; topic: string; private: boolean; max_members: number; seated: number;
@@ -13,12 +14,19 @@ export interface LiveRoom {
   style?: RoomStyle | null; rules?: string | null;
 }
 /** Personalizar (2026-12-01): the room's look. Everything optional: missing = Aero. */
-export interface RoomStyle { theme?: RoomTheme; accent?: string; frame?: "vidrio" | "gel" | "fino" | "none"; bg?: RoomBg }
+export interface RoomStyle {
+  theme?: RoomTheme; accent?: string; frame?: "vidrio" | "gel" | "fino" | "none"; bg?: RoomBg;
+  /** 2026-12-01 (estilos como las cajas): any bar / background color, font, message bubbles, corners, own blinkies. */
+  bar?: string; body?: string; font?: RoomFont; round?: "rectas" | "suaves" | "redondas"; bubbles?: boolean; blinkies?: Blinkie[];
+}
+export type RoomFont = "sistema" | "tahoma" | "redonda" | "mono" | "serif";
+/** A saved room style (Personalizar › Tus estilos). */
+export interface RoomDesign extends RoomStyle { id: string; name: string }
 export type RoomTheme = "aero" | "aqua" | "rosa" | "noche" | "lima" | "grafito";
-export type RoomBg = "tema" | "cielo" | "nubes" | "blanco" | "noche" | "cuadros" | "puntos" | "rayas";
-export interface ChatPrefs { style: RoomStyle; rules: string | null }
+export type RoomBg = "tema" | "cielo" | "nubes" | "blanco" | "noche" | "cuadros" | "puntos" | "rayas" | "color";
+export interface ChatPrefs { style: RoomStyle; rules: string | null; designs: RoomDesign[] }
 export type MemberState = "in" | "left" | "requested" | "kicked";
-export interface ChatMsg { id: number; user_id: string; handle: string; body: string; at: string }
+export interface ChatMsg { id: number; user_id: string; handle: string; body: string; at: string; deco?: Blinkie[] | null }
 export interface ChatMember { user_id: string; handle: string; state: MemberState; muted: boolean; online: boolean }
 export interface RoomDetail {
   id: string; owner: string; handle: string; topic: string; private: boolean; in_feed: boolean; max_members: number;
@@ -58,8 +66,8 @@ export async function joinRoom(id: string, code?: string | null): Promise<{ stat
 }
 export const pingRoom = (id: string) => db().rpc("chat_ping", { p_room: id }).then(() => undefined, () => undefined);
 export const leaveRoom = (id: string) => db().rpc("chat_leave", { p_room: id }).then(() => undefined, () => undefined);
-export async function sendMsg(id: string, body: string): Promise<string | null> {
-  const { error } = await db().rpc("chat_send", { p_room: id, p_body: body });
+export async function sendMsg(id: string, body: string, deco?: Blinkie[] | null): Promise<string | null> {
+  const { error } = await db().rpc("chat_send_v2", { p_room: id, p_body: body, p_deco: deco?.length ? deco : null });
   return error ? error.message : null;
 }
 export const deleteMsg = (msg: number) => db().rpc("chat_delete", { p_msg: msg }).then(({ error }) => !error, () => false);
@@ -68,8 +76,8 @@ export const moderate = (room: string, user: string, action: "kick" | "block" | 
 export async function myChatPrefs(): Promise<ChatPrefs | null> {
   const { data, error } = await db().rpc("chat_my_prefs");
   if (error || !data) return null;
-  const d = data as { style?: RoomStyle | null; rules?: string | null };
-  return { style: d.style ?? {}, rules: d.rules ?? null };
+  const d = data as { style?: RoomStyle | null; rules?: string | null; designs?: RoomDesign[] | null };
+  return { style: d.style ?? {}, rules: d.rules ?? null, designs: Array.isArray(d.designs) ? d.designs : [] };
 }
 /** room null = my default look + all my open rooms. */
 export async function saveLook(room: string | null, style: RoomStyle, rules: string | null): Promise<boolean> {
@@ -77,6 +85,13 @@ export async function saveLook(room: string | null, style: RoomStyle, rules: str
   if (!error) roomsChanged();
   return !error;
 }
+
+export async function saveDesigns(designs: RoomDesign[]): Promise<RoomDesign[] | null> {
+  const { data, error } = await db().rpc("chat_save_designs", { p_designs: designs });
+  return error ? null : ((data ?? []) as RoomDesign[]);
+}
+export const MAX_ROOM_DESIGNS = 8;
+export const MAX_ROOM_BLINKIES = 4;
 
 /** Who sees what while things are being tried (2026-12-01): ui_flags() — admins see Salas and Widgets first. */
 export interface UiFlags { admin: boolean; salas: boolean; widgets: boolean }

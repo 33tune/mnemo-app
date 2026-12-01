@@ -4,7 +4,9 @@ import React, { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { wallAuthors } from "@/lib/wallAuthors";
 import type { PostAuthor } from "@/lib/wall";
-import { fmtLeft, minutesLeft, openChatRoom, type LiveRoom, type RoomBg, type RoomStyle, type RoomTheme } from "@/lib/chatRooms";
+import { fmtLeft, minutesLeft, openChatRoom, type LiveRoom, type RoomBg, type RoomFont, type RoomStyle, type RoomTheme } from "@/lib/chatRooms";
+import Blinkie from "@/components/pro/Blinkie";
+import { cleanBlinkie, BLINKIE_SIZE, type Blinkie as BlinkieT } from "@/lib/proCore";
 
 /** Personalizar (2026-12-01): themes, backgrounds and frames of a room. */
 export const ROOM_THEMES: Record<RoomTheme, { name: string; bar: string; body: string; ink: string; ink2: string; ac: string; dark?: boolean }> = {
@@ -15,6 +17,26 @@ export const ROOM_THEMES: Record<RoomTheme, { name: string; bar: string; body: s
   grafito: { name: "Grafito", bar: "repeating-linear-gradient(180deg,#f7f7f7 0 2px,#ececec 2px 4px)", body: "linear-gradient(180deg,#fafafa,#ececee)", ink: "#1d1d1f", ink2: "#6e6e73", ac: "#3a3a3c" },
   noche: { name: "Noche", bar: "linear-gradient(180deg,#5d6b85 0%,#2d3a55 48%,#1a2440 52%,#2c3a5c 100%)", body: "radial-gradient(120% 80% at 20% 0%,#2e3b5c 0%,#1a2338 60%,#121828 100%)", ink: "#e6efff", ink2: "#9fb0cc", ac: "#7fb6ff", dark: true },
 };
+export const ROOM_FONTS: { id: RoomFont; name: string; css: string }[] = [
+  { id: "sistema", name: "myLand", css: "var(--gf-font)" },
+  { id: "tahoma", name: "Messenger", css: "Tahoma, Verdana, Segoe UI, sans-serif" },
+  { id: "redonda", name: "Redonda", css: "ui-rounded, 'Arial Rounded MT Bold', 'Nunito', system-ui, sans-serif" },
+  { id: "mono", name: "Terminal", css: "ui-monospace, 'SF Mono', Menlo, Consolas, monospace" },
+  { id: "serif", name: "Clásica", css: "Georgia, 'Times New Roman', serif" },
+];
+/** Ready-made room styles (like the box templates): tap to use, pencil to make it yours. */
+export const ROOM_TEMPLATES: (RoomStyle & { name: string })[] = [
+  { name: "Messenger 2005", theme: "aero", frame: "vidrio", font: "tahoma", round: "suaves" },
+  { name: "Burbujas Aqua", theme: "aqua", bg: "cielo", bubbles: true, round: "redondas", font: "redonda", frame: "gel" },
+  { name: "Bubblegum", theme: "rosa", bg: "puntos", accent: "#e8459a", frame: "gel", bubbles: true, round: "redondas", font: "redonda" },
+  { name: "Noche estrellada", theme: "noche", bg: "noche", accent: "#7fb6ff", frame: "fino" },
+  { name: "Lima myLand", theme: "lima", bg: "rayas", accent: "#7fb800", frame: "gel", bubbles: true },
+  { name: "Grafito Mac", theme: "grafito", bg: "rayas", frame: "fino", round: "suaves" },
+  { name: "Terminal", bar: "#0f3d12", bg: "color", body: "#04140a", accent: "#39d353", font: "mono", frame: "fino", round: "rectas" },
+  { name: "Vampiro", bar: "#5a0a1e", bg: "color", body: "#160609", accent: "#e5484d", font: "serif", frame: "gel" },
+  { name: "Cielo", theme: "aero", bg: "nubes", bubbles: true, font: "redonda", round: "redondas" },
+  { name: "Cuaderno", theme: "grafito", bg: "cuadros", accent: "#e5484d", font: "serif", round: "rectas", frame: "fino" },
+];
 export const ROOM_BGS: { id: RoomBg; name: string }[] = [
   { id: "tema", name: "Del tema" }, { id: "cielo", name: "Cielo" }, { id: "nubes", name: "Nubes" }, { id: "blanco", name: "Blanco" },
   { id: "cuadros", name: "Cuadros" }, { id: "puntos", name: "Puntos" }, { id: "rayas", name: "Rayas" }, { id: "noche", name: "Noche" },
@@ -35,20 +57,46 @@ function bgOf(bg: RoomBg | undefined, themeBody: string): { bg: string; dark?: b
   }
 }
 
-/** CSS variables + frame class for a room look (cards and the window). */
+const lum = (hex: string) => { const n = parseInt(hex.slice(1), 16); const c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { const x = v / 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+const isHex = (v: unknown): v is string => typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v);
+
+/** CSS variables + classes for a room look (cards and the window). */
 export function roomLook(style: RoomStyle | null | undefined): { vars: React.CSSProperties; cls: string } {
   const st = style ?? {};
   const t = ROOM_THEMES[st.theme ?? "aero"] ?? ROOM_THEMES.aero;
-  const b = bgOf(st.bg, t.body);
+  // Bar: the theme's, or any color as a glossy gel.
+  const bar = isHex(st.bar)
+    ? `linear-gradient(180deg,color-mix(in srgb,#fff 78%,${st.bar}) 0%,color-mix(in srgb,#fff 35%,${st.bar}) 48%,${st.bar} 52%,color-mix(in srgb,#fff 22%,${st.bar}) 100%)` : t.bar;
+  const barDark = isHex(st.bar) ? lum(st.bar) < .22 : !!t.dark;
+  const ink = isHex(st.bar) ? (barDark ? "#f2f6ff" : "#14202e") : t.ink;
+  const ink2 = isHex(st.bar) ? (barDark ? "rgba(242,246,255,.72)" : "rgba(20,32,46,.62)") : t.ink2;
+  // Background: preset, or any color.
+  const b = st.bg === "color" && isHex(st.body)
+    ? { bg: `linear-gradient(180deg,color-mix(in srgb,#fff 10%,${st.body}),${st.body})`, dark: lum(st.body) < .25 }
+    : bgOf(st.bg, t.body);
   const dark = st.bg && st.bg !== "tema" ? !!b.dark : !!t.dark;
+  const panelDark = barDark || dark;
+  const font = ROOM_FONTS.find(f => f.id === st.font)?.css ?? "var(--gf-font)";
+  const radius = st.round === "rectas" ? "4px" : st.round === "redondas" ? "18px" : "10px";
   const vars = {
-    "--cr-bar": t.bar, "--cr-body": b.bg, "--cr-ink": t.ink, "--cr-ink2": t.ink2, "--cr-ac": st.accent ?? t.ac,
+    "--cr-bar": bar, "--cr-body": b.bg, "--cr-ink": ink, "--cr-ink2": ink2, "--cr-ac": isHex(st.accent) ? st.accent : t.ac, "--cr-font": font, "--cr-radius": radius,
     "--cr-text": dark ? "#eef3ff" : "#15233a", "--cr-sub": dark ? "#a9b6cf" : "#6b8299",
-    "--cr-chip": dark ? "rgba(255,255,255,.12)" : "rgba(255,255,255,.7)", "--cr-hover": dark ? "rgba(255,255,255,.08)" : "rgba(255,255,255,.55)",
-    "--cr-panel": t.dark ? "linear-gradient(180deg,#26314d,#1c253d)" : "linear-gradient(180deg,#f7fbff,#e6f0fa)",
-    "--cr-side": t.dark ? "#1a2238" : "linear-gradient(180deg,#fbfdff,#eef5fc)", "--cr-sideink": t.dark ? "#e6efff" : "#15233a",
+    "--cr-chip": dark ? "rgba(255,255,255,.12)" : "rgba(255,255,255,.75)", "--cr-hover": dark ? "rgba(255,255,255,.08)" : "rgba(255,255,255,.55)",
+    "--cr-panel": panelDark ? "linear-gradient(180deg,#26314d,#1c253d)" : "linear-gradient(180deg,#f7fbff,#e6f0fa)",
+    "--cr-side": panelDark ? "#1a2238" : "linear-gradient(180deg,#fbfdff,#eef5fc)", "--cr-sideink": panelDark ? "#e6efff" : "#15233a",
   } as React.CSSProperties;
-  return { vars, cls: `cr-frame--${st.frame ?? "vidrio"}` };
+  return { vars, cls: `cr-frame--${st.frame ?? "vidrio"}${st.bubbles ? " cr-bubbles" : ""}` };
+}
+
+/** Blinkies under a chat message (made in Estudio Pro). */
+export function MsgBlinkies({ items }: { items: unknown[] | null | undefined }) {
+  const list = (items ?? []).map(cleanBlinkie).filter(Boolean) as BlinkieT[];
+  if (!list.length) return null;
+  return (
+    <div className="cr-blinkies">
+      {list.map((b, i) => { const [w] = BLINKIE_SIZE[b.kind]; return <Blinkie key={`${b.id}${i}`} b={b} live scale={w > 200 ? .62 : 1} />; })}
+    </div>
+  );
 }
 
 export const RI = {

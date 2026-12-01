@@ -111,6 +111,13 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Personalizar (`RoomLook.tsx`): tema (Aero, Aqua, Rosa, Lima, Grafito, Noche), color, marco (Vidrio, Gel, Fino, Sin
   marco), fondo y **reglas/descripción fijadas arriba del chat** (como el fijado de WhatsApp). Desde Explorar (por
   defecto + salas abiertas) o desde la sala (botón Personalizar de la dueña).
+- Estilos como las cajas (2026-12-01, `20261201180000_chat_room_designs.sql`): "Para empezar" (`ROOM_TEMPLATES`: Messenger
+  2005, Burbujas Aqua, Bubblegum, Noche estrellada, Lima myLand, Grafito Mac, Terminal, Vampiro, Cielo, Cuaderno) y "Tus
+  estilos" (hasta 8, `chat_prefs.designs`, lápiz para editar). Opciones: tema, color de barra y de fondo (cualquiera),
+  color de botones, letra (myLand, Messenger, Redonda, Terminal, Clásica), mensajes planos o en burbujas, esquinas, marco.
+- Blinkies en los mensajes (`20261201190000_chat_message_blinkies.sql`, `chat_send_v2`): quien armó blinkies en Estudio
+  Pro elige hasta 3 por mensaje (botón al lado del campo de texto); se puede mandar solo blinkies. Solo Pro/Fundador.
+- Las salas privadas también aparecen listadas en Explorar (el tema se ve; los mensajes no).
 - Paywall: gratis sin salas de prueba → "Usaste tus 2 salas de prueba" + Hazte Pro; 1 h / 3 h con candado → `/pro`.
 - Falta: avisar a los favoritos cuando alguien abre una sala; reportar mensajes.
 

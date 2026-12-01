@@ -14,7 +14,10 @@ import {
   chatError, chatRules, deleteMsg, endRoom, fmtClock, joinRoom, leaveRoom, moderate, OPEN_CREATE, OPEN_ROOM, openChatRoom, openRoom,
   pingRoom, roomDetail, roomLink, roomsChanged, sendMsg, type ChatMember, type ChatMsg, type ChatRules, type LiveRoom, type RoomDetail,
 } from "@/lib/chatRooms";
-import { nameColor, RAv, RI, RIco, roomLook, SalaCard, TimeBar, useFaces, useNow } from "./RoomBits";
+import { MsgBlinkies, nameColor, RAv, RI, RIco, roomLook, SalaCard, TimeBar, useFaces, useNow } from "./RoomBits";
+import { useMyPro } from "@/lib/pro";
+import Blinkie from "@/components/pro/Blinkie";
+import { BLINKIE_SIZE, type Blinkie as BlinkieT } from "@/lib/proCore";
 import { OPEN_LOOK, openRoomLook, RoomLookEditor } from "./RoomLook";
 import { myChatPrefs, type ChatPrefs, type RoomStyle } from "@/lib/chatRooms";
 import { priceLabel } from "@/lib/paddle";
@@ -48,6 +51,11 @@ export function ChatWindow({ id, code, phone, onClose }: { id: string; code: str
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [rules, setRules] = useState<ChatRules | null>(null);
   const [pinOpen, setPinOpen] = useState(false);
+  // Blinkies in messages (2026-12-01): the ones I made in Estudio Pro, up to 3 per message.
+  const myPro = useMyPro();
+  const library = (myPro?.prefs.blinkies ?? []) as BlinkieT[];
+  const [deco, setDeco] = useState<BlinkieT[]>([]);
+  const [picking, setPicking] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   const chan = useRef<RealtimeChannel | null>(null);
@@ -170,11 +178,12 @@ export function ChatWindow({ id, code, phone, onClose }: { id: string; code: str
 
   const send = async () => {
     const body = text.trim();
-    if (!body || !viewer) return;
-    setText("");
+    const withDeco = deco;
+    if ((!body && !withDeco.length) || !viewer) return;
+    setText(""); setDeco([]); setPicking(false);
     stick.current = true;
-    const err = await sendMsg(id, body);
-    if (err) { setText(body); setNote(chatError(err)); if (err.includes("ended")) setPhase("ended"); window.setTimeout(() => setNote(null), 3500); }
+    const err = await sendMsg(id, body, withDeco);
+    if (err) { setText(body); setDeco(withDeco); setNote(chatError(err)); if (err.includes("ended")) setPhase("ended"); window.setTimeout(() => setNote(null), 3500); }
   };
 
   const share = async () => {
@@ -299,7 +308,8 @@ export function ChatWindow({ id, code, phone, onClose }: { id: string; code: str
               <div className="cr-m__t">
                 <b style={{ color: x.m.user_id === viewer ? "var(--cr-ac)" : nameColor(x.m.user_id) }} data-no-i18n="">{x.m.user_id === viewer ? "tú" : x.m.handle}</b>
                 <time>{hhmm(x.m.at)}</time>
-                <p data-no-i18n="">{x.m.body}</p>
+                {x.m.body && <p data-no-i18n="">{x.m.body}</p>}
+                <MsgBlinkies items={x.m.deco} />
               </div>
               {(mine || x.m.user_id === viewer) && <button type="button" className="cr-m__del" onClick={() => void deleteMsg(x.m.id)} aria-label="Borrar mensaje"><RIco d={RI.trash} s={12} />Borrar</button>}
             </div>
@@ -334,7 +344,7 @@ export function ChatWindow({ id, code, phone, onClose }: { id: string; code: str
         <div className="cr-tools">
           <button type="button" className="cr-tool" onClick={share}><RIco d={RI.link} s={13} />{copied ? "Link copiado" : "Compartir"}</button>
           <button type="button" className="cr-tool" aria-pressed={panel === "people"} onClick={() => setPanel(p => p ? null : "people")}>
-            <RIco d={RI.users} s={13} />{panel ? "Volver al chat" : `${online.length} personas`}{mine && requests.length > 0 && !panel && <span style={{ background: "#ff3d8b", color: "#fff", borderRadius: 8, padding: "0 5px", fontSize: 10.5 }}>{requests.length}</span>}
+            <RIco d={RI.users} s={13} />{panel ? "Volver al chat" : (online.length === 1 ? "1 persona" : `${online.length} personas`)}{mine && requests.length > 0 && !panel && <span style={{ background: "#ff3d8b", color: "#fff", borderRadius: 8, padding: "0 5px", fontSize: 10.5 }}>{requests.length}</span>}
           </button>
           {mine && !confirmEnd && room && <button type="button" className="cr-tool" onClick={() => openRoomLook(id, { style: room.style, rules: room.rules })}><RIco d={RI.brush} s={13} />Personalizar</button>}
           {mine && (confirmEnd
@@ -346,11 +356,38 @@ export function ChatWindow({ id, code, phone, onClose }: { id: string; code: str
       )}
       {bodyEl}
       {note && phase === "in" && <div className="cr-note" role="status">{note}</div>}
+      {phase === "in" && !panel && picking && library.length > 0 && (
+        <div className="cr-deco-pick" role="group" aria-label="Tus blinkies">
+          <p>Tus blinkies · elige hasta 3 para tu mensaje</p>
+          <div className="cr-deco-grid">
+            {library.map(b => {
+              const on = deco.some(d => d.id === b.id);
+              const [w] = BLINKIE_SIZE[b.kind];
+              return (
+                <button key={b.id} type="button" aria-pressed={on} aria-label={b.text || "Blinkie"}
+                  onClick={() => setDeco(d => (on ? d.filter(x => x.id !== b.id) : d.length >= 3 ? d : [...d, b]))}>
+                  <Blinkie b={b} scale={w > 200 ? .5 : .85} />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      {phase === "in" && !panel && deco.length > 0 && (
+        <div className="cr-deco-sel" aria-label="Blinkies de tu mensaje">
+          {deco.map(b => { const [w] = BLINKIE_SIZE[b.kind]; return <button key={b.id} type="button" onClick={() => setDeco(d => d.filter(x => x.id !== b.id))} aria-label="Sacar blinkie" style={{ border: 0, padding: 0, background: "none", cursor: "pointer", lineHeight: 0 }}><Blinkie b={b} live scale={w > 200 ? .5 : .85} /></button>; })}
+        </div>
+      )}
       {phase === "in" && !panel && (
         <form className="cr-compose" onSubmit={e => { e.preventDefault(); void send(); }}>
+          {library.length > 0 && !myMuted && (
+            <button type="button" className="cr-deco-btn" aria-pressed={picking} aria-label="Poner blinkies" title="Tus blinkies" onClick={() => setPicking(v => !v)}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden><rect x="2.5" y="7" width="19" height="10" rx="2" /><path d="M7 12h.01M12 12h.01M17 12h.01" strokeWidth="3" strokeLinecap="round" /></svg>
+            </button>
+          )}
           <textarea value={text} maxLength={500} rows={1} disabled={!!myMuted} placeholder={myMuted ? "Te silenciaron en esta sala" : "Escribe sobre el tema…"} aria-label="Mensaje"
             onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !phone) { e.preventDefault(); void send(); } }} />
-          <button type="submit" className="cr-btn cr-btn--icon" aria-label="Enviar" disabled={!text.trim() || !!myMuted}><RIco d={RI.send} s={16} /></button>
+          <button type="submit" className="cr-btn cr-btn--icon" aria-label="Enviar" disabled={(!text.trim() && !deco.length) || !!myMuted}><RIco d={RI.send} s={16} /></button>
         </form>
       )}
     </section>
