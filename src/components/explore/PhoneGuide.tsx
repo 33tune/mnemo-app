@@ -118,3 +118,63 @@ const READY_KEY = "mnemo_card_ready_v1";
 const DESK_KEY = "mnemo_desktop_tip_v1";
 export const seen = (k: "ready" | "desk") => { try { return !!localStorage.getItem(k === "ready" ? READY_KEY : DESK_KEY); } catch { return true; } };
 export const markSeen = (k: "ready" | "desk") => { try { localStorage.setItem(k === "ready" ? READY_KEY : DESK_KEY, "1"); } catch { /* ignore */ } };
+
+const FIRST_POST_KEY = "mnemo_first_post_v1";
+export const firstPostSeen = () => { try { return !!localStorage.getItem(FIRST_POST_KEY); } catch { return true; } };
+export const markFirstPostSeen = () => { try { localStorage.setItem(FIRST_POST_KEY, "1"); } catch { /* ignore */ } };
+const IDEAS = ["¡Hola! Soy nueva/o en myLand", "¿Qué música están escuchando?", "Miren mi card", "Busco amigos por acá"];
+
+/**
+ * Primer post (2026-12-01, pedido del usuario: las cuentas que postean vuelven 4 veces más que las que solo hacen su
+ * card). Once, when the card is done and the person never wrote: a text box with ideas, one tap to publish on their
+ * own wall (it shows in the Feed).
+ */
+export function FirstPostSheet({ onPost, onClose }: { onPost: (text: string) => Promise<string | null>; onClose: () => void }) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  const send = async () => {
+    const t = text.trim();
+    if (!t || busy) return;
+    setBusy(true); setErr(null);
+    const e = await onPost(t);
+    setBusy(false);
+    if (e) setErr(e); else setDone(true);
+  };
+  return (
+    <Sheet label="Tu primer post" onClose={onClose}>
+      <div style={{ maxWidth: 460, margin: "0 auto" }}>
+        {done ? <>
+          <div style={{ textAlign: "center", font: `800 22px ${font}` }}>¡Listo! Ya estás en el Feed</div>
+          <p style={{ textAlign: "center", color: "rgba(246,243,248,.65)", margin: "8px 0 18px", lineHeight: 1.5 }}>
+            Cuando alguien te deje un like o te responda, te va a aparecer en Avisos.
+          </p>
+          <button type="button" style={btn(true)} onClick={onClose}>Genial</button>
+        </> : <>
+          <div style={{ font: `800 22px ${font}` }}>Ahora saluda a la comunidad</div>
+          <p style={{ margin: "6px 0 14px", color: "rgba(246,243,248,.65)", lineHeight: 1.45 }}>
+            Tu primer post aparece en el Feed: así la gente conoce tu card y te deja likes.
+          </p>
+          <textarea value={text} onChange={e => { setText(e.target.value); setErr(null); }} rows={3} maxLength={280} autoFocus
+            placeholder="Escribe algo…" aria-label="Tu primer post"
+            style={{ width: "100%", boxSizing: "border-box", resize: "none", borderRadius: 16, border: "1px solid rgba(255,255,255,.16)",
+              background: "rgba(255,255,255,.07)", color: INK, padding: "12px 14px", font: `500 16px/1.4 ${font}`, outline: "none" }} />
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6, margin: "10px 0 14px" }}>
+            {IDEAS.map(i => (
+              <button key={i} type="button" onClick={() => setText(i)}
+                style={{ border: "1px solid rgba(255,255,255,.16)", background: "rgba(255,255,255,.06)", color: INK, borderRadius: 999, padding: "7px 12px", font: `600 13px ${font}`, cursor: "pointer" }}>
+                {i}
+              </button>
+            ))}
+          </div>
+          {err && <div role="alert" style={{ color: "#ff8a80", font: `600 13px ${font}`, marginBottom: 10 }}>{err}</div>}
+          <button type="button" style={{ ...btn(true), opacity: text.trim() && !busy ? 1 : 0.5 }} disabled={!text.trim() || busy} onClick={send}>
+            {busy ? "Publicando…" : "Publicar mi primer post"}
+          </button>
+          <button type="button" onClick={onClose} style={{ width: "100%", marginTop: 12, border: "none", background: "transparent", color: "rgba(246,243,248,.6)", font: `600 14px ${font}`, cursor: "pointer" }}>Ahora no</button>
+        </>}
+      </div>
+    </Sheet>
+  );
+}

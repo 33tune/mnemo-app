@@ -99,7 +99,8 @@ import { stickerEditing } from "@/lib/stickerEditing";
 import { VerifyPill } from "@/components/verify/Verify";
 import { PHONE_STUDIO_H, studioCovers } from "./PhoneStudio";
 import type { ObjectId } from "@/lib/inspectorObjects";
-import { guideSteps, PhoneGuidePill, CardReadySheet, DesktopTipSheet, seen as guideSeen, markSeen as guideMarkSeen } from "@/components/explore/PhoneGuide";
+import { guideSteps, PhoneGuidePill, CardReadySheet, DesktopTipSheet, FirstPostSheet, firstPostSeen, markFirstPostSeen, seen as guideSeen, markSeen as guideMarkSeen } from "@/components/explore/PhoneGuide";
+import { wallError } from "@/lib/wall";
 import { track, trackOnce, markVisit } from "@/lib/track";
 import { crumb } from "@/lib/crashProbe";
 import {
@@ -1480,6 +1481,31 @@ export default function CanvasBoard({
     if (doneAtLoad.current === null) { doneAtLoad.current = allDone; return; }
     if (allDone && !doneAtLoad.current && !guideSeen("ready")) { guideMarkSeen("ready"); doneAtLoad.current = true; setReadyOpen(true); }
   }, [phoneEdit, isLoading, visProfiles.length, allDone]);
+  // Primer post (2026-12-01): who finished the card and never wrote is asked once to say hi (posting = 4× more return).
+  const [firstPostOpen, setFirstPostOpen] = useState(false);
+  const firstPostAsked = useRef(false);
+  const askFirstPost = useCallback(async (): Promise<boolean> => {
+    if (firstPostAsked.current || firstPostSeen() || !canEdit || !currentUserId) return false;
+    firstPostAsked.current = true;
+    const { count, error } = await createClient().from("comments").select("id", { count: "exact", head: true }).eq("author_user_id", currentUserId);
+    if (error || (count ?? 0) > 0) { if (!error) markFirstPostSeen(); return false; }
+    markFirstPostSeen();
+    setFirstPostOpen(true);
+    return true;
+  }, [canEdit, currentUserId]);
+  const cardDone = !!visProfiles[0] && cardIsFinished(visProfiles[0], { images, texts, wallpaper } as unknown as CanvasState);
+  useEffect(() => {
+    if (!canEdit || isLoading || !cardDone || readyOpen || newsOpen || tourStep || shareOpen || firstPostAsked.current || firstPostSeen()) return;
+    const t = window.setTimeout(() => { void askFirstPost(); }, 2500);
+    return () => window.clearTimeout(t);
+  }, [canEdit, isLoading, cardDone, readyOpen, newsOpen, tourStep, shareOpen, askFirstPost]);
+  const postFirst = async (text: string) => {
+    if (!currentUserId) return "Inicia sesión para escribir.";
+    const { error } = await createClient().rpc("post_wall_v2", { p_owner: currentUserId, p_body: text, p_parent: null, p_style: null, p_attach: null });
+    if (error) return wallError(error.message);
+    track("wall_post", { first: true });
+    return null;
+  };
   useEffect(() => {
     if (!phoneEdit || isLoading || phoneTab !== "inicio" || readyOpen || newsOpen || guideSeen("desk")) return;
     const t = window.setTimeout(() => setDeskTipOpen(true), 1500);
@@ -4182,9 +4208,10 @@ export default function CanvasBoard({
       )}
       {phoneEdit && readyOpen && (
         <CardReadySheet handle={(userHandle || "").replace(/^@/, "")} onShare={visProfiles.length ? openShare : undefined}
-          onClose={() => { setReadyOpen(false); if (!guideSeen("desk")) window.setTimeout(() => setDeskTipOpen(true), 400); }} />
+          onClose={() => { setReadyOpen(false); void askFirstPost().then(asked => { if (!asked && !guideSeen("desk")) window.setTimeout(() => setDeskTipOpen(true), 400); }); }} />
       )}
-      {phoneEdit && deskTipOpen && !readyOpen && <DesktopTipSheet onClose={() => { guideMarkSeen("desk"); setDeskTipOpen(false); }} />}
+      {firstPostOpen && <FirstPostSheet onPost={postFirst} onClose={() => setFirstPostOpen(false)} />}
+      {phoneEdit && deskTipOpen && !readyOpen && !firstPostOpen && <DesktopTipSheet onClose={() => { guideMarkSeen("desk"); setDeskTipOpen(false); }} />}
       {phoneEdit && !phonePreview && (
         <PhoneEditorBar handle={userHandle}
           onPreview={() => { setPhoneZoom(null); setPhonePreview(true); }}

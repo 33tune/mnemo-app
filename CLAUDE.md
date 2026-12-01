@@ -75,6 +75,10 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   la sala manda una al azar a ese punto (`Pet.tsx`).
 - Blinkies del post: hasta 12 (`MAX_DECO`). Uno solo = Normal/Grande/Enorme; más de uno = grilla que se achica con la
   cantidad (`decoCols`: largos de a 2 de punta a punta, botoncitos 4→5→6 columnas).
+- Retención (2026-12-01): las cuentas que postean vuelven 62% vs 14% las que solo hacen su card. Al terminar la card
+  (celular: al cerrar el festejo; compu y cuentas viejas: 2,5 s después de entrar) sale una vez "Ahora saluda a la
+  comunidad" (`FirstPostSheet` en `PhoneGuide.tsx`) si nunca escribió. Registro: aviso "¿Quisiste decir …@gmail.com?"
+  (`emailTypoFix` en `AuthPage.tsx`; un typo dejó a @logo sin poder entrar: su correo real termina en @gmai.com).
 - Rendimiento (2026-12-01): `feed_post_stats` (cron cada 2 min) alimenta `feed_discover_v6`; puntito de avisos con un
   solo sondeo compartido (2 min); foto de Explorar cada 10 min y solo si cambió; `admin_users_v2` cuenta solo la página.
 
