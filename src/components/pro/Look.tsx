@@ -43,13 +43,14 @@ export function PetRoam({ pet, live, size = 26, i = 0 }: { pet: NonNullable<Post
 }
 
 /** How many columns the blinkies of a post take (2026-12-01): one blinkie keeps its size (normal / big / huge);
- * more than one always shrink into a grid that gets tighter the more there are — long ones (150 / 234) 3 → 4 → 5
- * across, buttons (88) 4 → 5 → 6. */
+ * more than one go in a grid — long ones (150 / 234) 2 across, edge to edge of the post; buttons (88) 4 → 5 → 6
+ * across, tighter the more there are. */
 export function decoCols(items: PostDeco["items"]): number {
   const n = items.length;
   if (n <= 1) return 1;
   const long = items.some(b => b.kind !== "button");
-  return long ? (n <= 3 ? 3 : n <= 6 ? 4 : 5) : (n <= 4 ? 4 : n <= 8 ? 5 : 6);
+  // 2026-12-01 v2 (pedido del usuario: "se achican mucho"): long ones always 2 across, edge to edge of the post.
+  return long ? 2 : (n <= 4 ? 4 : n <= 8 ? 5 : 6);
 }
 
 /** The grid's width: each cell a little smaller the more columns there are (a post shrinks to its content, so it
@@ -57,7 +58,7 @@ export function decoCols(items: PostDeco["items"]): number {
 function decoWidth(items: PostDeco["items"]): number {
   const cols = decoCols(items);
   const long = items.some(b => b.kind !== "button");
-  const cell = long ? ({ 3: 96, 4: 78, 5: 64 } as Record<number, number>)[cols] ?? 64 : ({ 4: 66, 5: 56, 6: 48 } as Record<number, number>)[cols] ?? 48;
+  const cell = long ? 120 : ({ 4: 66, 5: 56, 6: 48 } as Record<number, number>)[cols] ?? 48;
   return cols * cell + (cols - 1) * 3;
 }
 
@@ -71,7 +72,8 @@ export function DecoRow({ deco, live }: { deco: PostDeco; live: boolean }) {
     );
   }
   return (
-    <span className="pdeco pdeco--grid" style={{ gridTemplateColumns: `repeat(${decoCols(deco.items)}, minmax(0, 1fr))`, width: decoWidth(deco.items) }}>
+    <span className="pdeco pdeco--grid" style={{ gridTemplateColumns: `repeat(${decoCols(deco.items)}, minmax(0, 1fr))`,
+      ...(deco.items.some(b => b.kind !== "button") ? { width: "100%", minWidth: decoWidth(deco.items) } : { width: decoWidth(deco.items) }) }}>
       {deco.items.map((b, i) => <Blinkie key={b.id + i} b={b} live={live} style={{ width: "100%" }} />)}
     </span>
   );
