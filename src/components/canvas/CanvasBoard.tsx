@@ -38,6 +38,7 @@ import { trackRender } from "@/lib/perfDebug";
 import EditorTour, { TOUR_KEY, type TourStep } from "./EditorTour";
 import NewsDialog, { proAdDue } from "./NewsDialog";
 import RoomsNews, { roomsNewsDue } from "@/components/rooms/RoomsNews";
+import DiscordNews, { discordNewsDue } from "./DiscordNews";
 import PhoneEditorBar from "./PhoneEditorBar";
 import PublicBrandPill from "./PublicBrandPill";
 import { PresencePill } from "@/components/presence/Presence";
@@ -1143,6 +1144,13 @@ export default function CanvasBoard({
   const [newsOpen, setNewsOpen] = useState(false);
   // Novedades: Salas de chat (2026-12-01): once per browser, instead of the Pro ad that visit.
   const [roomsNewsOpen, setRoomsNewsOpen] = useState(false);
+  // Comunidad en Discord (2026-12-03): once per browser for everyone (own room or any profile); that visit no other news.
+  const [discordOpen, setDiscordOpen] = useState(false);
+  useEffect(() => {
+    if (!discordNewsDue()) return;
+    const t = window.setTimeout(() => setDiscordOpen(true), 1200);
+    return () => window.clearTimeout(t);
+  }, []);
   // Auto-publish: ~2.5 s after the last edit (and right away when the tab is
   // hidden or the page is left), whatever is pending goes live.
   useEffect(() => {
@@ -1385,7 +1393,8 @@ export default function CanvasBoard({
       if (!localStorage.getItem(TOUR_KEY)) setTourStep("card");
       // Anuncio Pro (2026-12-01): first entry and every third one after, only for non-Pro (render gate below);
       // it waits while the tour runs.
-      if (roomsNewsDue()) setRoomsNewsOpen(true);
+      if (discordNewsDue()) { /* the Discord invitation shows instead */ }
+      else if (roomsNewsDue()) setRoomsNewsOpen(true);
       else if (proAdDue()) setNewsOpen(true);
     } catch { /* storage blocked: no tour, no news */ }
   }, [authResolved, canEdit]);
@@ -1470,7 +1479,8 @@ export default function CanvasBoard({
     phoneTabDecided.current = true;
     if (cardIsFinished(visProfiles[0], { images, texts, wallpaper } as unknown as CanvasState)) setPhoneTab("inicio");
     // Anuncio Pro: on phones too (every third entry). The rooms news first, once.
-    if (roomsNewsDue()) setRoomsNewsOpen(true);
+    if (discordNewsDue()) { /* the Discord invitation shows instead */ }
+    else if (roomsNewsDue()) setRoomsNewsOpen(true);
     else if (proAdDue()) setNewsOpen(true);
   }, [phoneEdit, isLoading, visProfiles, images, texts, wallpaper]);
   // Explorar over the whole phone screen: the room behind sleeps (hidden +
@@ -5393,6 +5403,7 @@ export default function CanvasBoard({
       )}
 
       {/* ── Novedades (once per browser, NewsDialog.tsx) ── */}
+      {discordOpen && !tourStep && !(phoneEdit && isLoading) && !shareOpen && <DiscordNews onClose={() => setDiscordOpen(false)} />}
       {roomsNewsOpen && (railShown || (phoneEdit && !isLoading)) && !tourStep && <RoomsNews onClose={() => setRoomsNewsOpen(false)} />}
       {newsOpen && myPro === null && !lockedRow && (railShown || (phoneEdit && !isLoading)) && !tourStep && <NewsDialog segment={adSegment} onClose={closeNews} onOpenFragments={visProfiles[0] && wallOn ? () => openWall("resources") : undefined} />}
 

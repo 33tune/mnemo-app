@@ -125,6 +125,11 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   "Abrir una sala".
 - Falta: avisar a los favoritos cuando alguien abre una sala; reportar mensajes.
 
+## Comunidad en Discord (2026-12-03)
+- `DiscordNews.tsx`: invitación al servidor de Discord (https://discord.gg/jDknjJWbv) con botón "Unirme" y el logo; una
+  vez por navegador (clave `mnemo_news_2026_12_03_discord`) para todos los que entran (su sala o un perfil, con o sin
+  cuenta). Esa visita no sale ningún otro anuncio. Post fijado de @nico = "Hola, métanse a discord".
+
 ## Widgets y Mis salas (2026-12-01, solo admins los ven: `app_flags.widgets_visible_all = false`)
 - **Widgets** (`src/components/pro/WidgetsPanel.tsx`): botón junto a Explorar · Feed (compu) / botón en Inicio
   (celular). Reproductor de música (WMP/iPod/Cassette, canciones, arriba/abajo en el celular) y mascotas de la sala salen
