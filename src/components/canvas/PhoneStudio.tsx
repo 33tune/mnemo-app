@@ -41,6 +41,7 @@ import { uploadToStorage } from "@/lib/storage";
 import { detectPlatform, PlatformIcon } from "./SocialIcons";
 import { crumb } from "@/lib/crashProbe";
 import { ASSET } from "@/lib/siteAsset";
+import { V6Icon, type V6IconName } from "@/components/v6/icons";
 
 export const PHONE_STUDIO_H = 252;
 
@@ -55,6 +56,26 @@ const OBJ_OF: Record<Tool, ObjectId> = {
 };
 /** The parts the Estudio edits itself; any other part opens the full sheet. */
 export function studioCovers(id: ObjectId): boolean { return id in TOOL_OF; }
+
+/** myLand v6 (2026-12-07, handoff 3a): five categories at the bottom, the tools of each as chips above. */
+type Cat = "card" | "text" | "photo" | "fx" | "add";
+const CATS: { id: Cat; label: string; icon: V6IconName }[] = [
+  { id: "card", label: "Card", icon: "card" }, { id: "text", label: "Texto", icon: "type" }, { id: "photo", label: "Foto", icon: "photo" },
+  { id: "fx", label: "Efectos", icon: "sparkles" }, { id: "add", label: "Agregar", icon: "plus" },
+];
+const CAT_OF: Record<Tool, Cat> = {
+  bg: "card", border: "card", size: "card", move: "card", text: "text", photo: "photo", fx: "fx", anim: "fx",
+  stickers: "add", links: "add", buttons: "add",
+};
+const CAT_TOOLS: Record<Cat, { id: Tool; label: string }[]> = {
+  card: [{ id: "bg", label: "Fondo" }, { id: "border", label: "Borde" }, { id: "size", label: "Tamaño" }, { id: "move", label: "Acomodar" }],
+  text: [], photo: [],
+  fx: [{ id: "fx", label: "Brillos" }, { id: "anim", label: "Movimiento" }],
+  add: [{ id: "stickers", label: "Stickers" }, { id: "links", label: "Redes" }, { id: "buttons", label: "Botones" }],
+};
+const WALL_PARTS: { id: ObjectId; label: string }[] = [
+  { id: "wallButton", label: "Botón" }, { id: "wallBg", label: "Fondo" }, { id: "wallText", label: "Textos" }, { id: "wallFx", label: "Efectos" },
+];
 
 const P = (d: React.ReactNode) => d;
 const TOOLS: { id: Tool; label: string; icon: React.ReactNode }[] = [
@@ -100,10 +121,19 @@ interface Props {
   /** "Todo": the full sheet at this part. */
   onMore: (id: ObjectId) => void;
   onPickPhoto?: () => void;
+  /** Card › Sala: the room's background and images (the old «Más › Fondo de la sala»). */
+  onRoom?: () => void;
+  /** Agregar › Widgets (only while the widgets flag is on). */
+  onWidgets?: () => void;
 }
 
-export default function PhoneStudio({ card, effective, baseColor, object, onSelectObject, onChange, onMore, onPickPhoto }: Props) {
-  const [tool, setTool] = useState<Tool>(TOOL_OF[object] ?? "fx");
+export default function PhoneStudio({ card, effective, baseColor, object, onSelectObject, onChange, onMore, onPickPhoto, onRoom, onWidgets }: Props) {
+  const [tool, setTool] = useState<Tool>(TOOL_OF[object] ?? "bg");
+  // The last tool used in each category (going back to it opens where you were).
+  const lastOf = useRef<Partial<Record<Cat, Tool>>>({});
+  lastOf.current[CAT_OF[tool]] = tool;
+  const cat = CAT_OF[tool];
+  const wallMode = object.startsWith("wall");
   const [detail, setDetail] = useState<FxId | null>(null);
   const [role, setRole] = useState<Role>(object in ROLE_KEYS ? (object as Role) : "name");
   const [pop, setPop] = useState<"font" | "role" | null>(null);
@@ -111,7 +141,9 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
   const fxa = useCardEffectActions({ effective, raw, onChange: effects => onChange({ effects }) });
 
   // A tap on a part of the card moves to its tool (not while arranging).
+  const skipSync = useRef(false);
   useEffect(() => {
+    if (skipSync.current) { skipSync.current = false; return; }
     const t = TOOL_OF[object];
     if (!t || tool === "move" || tool === "stickers") return;
     setTool(t); setDetail(null); setPop(null);
@@ -147,7 +179,11 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
   const OWN: Tool[] = ["fx", "bg", "text", "photo", "stickers", "links", "buttons"];
   const pickTool = (t: Tool) => {
     setTool(t); setDetail(null); setPop(null); crumb(`tool:${t}`);
-    if (!OWN.includes(t)) return;
+    if (!OWN.includes(t)) {
+      // Leaving the Muro for a tool that is not a part (Borde, Tamaño…): select the card without moving the strip.
+      if (wallMode) { skipSync.current = true; onSelectObject("cardBg"); }
+      return;
+    }
     const o = t === "text" ? role : OBJ_OF[t];
     if (o !== object) onSelectObject(o);
   };
@@ -257,7 +293,6 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
     body = (
       <>
         <div className="mn-studio__chips">
-          <Chip on drop onClick={() => setPop(p => (p === "role" ? null : "role"))}>{ROLES.find(r => r.id === role)!.label}</Chip>
           <Chip drop onClick={() => setPop(p => (p === "font" ? null : "font"))}><span style={{ fontFamily: CANVAS_FONTS.find(f => f.key === roleFont)?.style }}>Aa</span> {CANVAS_FONTS.find(f => f.key === roleFont)?.label ?? roleFont}</Chip>
           <Chip onClick={() => onMore(role)}>Efectos del texto</Chip>
         </div>
@@ -463,36 +498,63 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
     );
   }
 
+  const pickCat = (c: Cat) => {
+    pickTool(lastOf.current[c] ?? (c === "text" ? "text" : c === "photo" ? "photo" : CAT_TOOLS[c][0].id));
+  };
+  const moreOf: ObjectId = tool === "text" ? role : tool === "bg" ? "cardBg" : OBJ_OF[tool];
+  const chips: React.ReactNode = wallMode ? (
+    <>
+      {WALL_PARTS.map(w => <Chip key={w.id} on={object === w.id} onClick={() => onMore(w.id)}>{w.label}</Chip>)}
+      <Chip onClick={() => onMore("wallMain")}><V6Icon name="settings" size={15} /> Ajustes del muro</Chip>
+    </>
+  ) : (
+    <>
+      {cat === "text" && ROLES.map(r => (
+        <Chip key={r.id} on={role === r.id} onClick={() => { setRole(r.id); setPop(null); if (object !== r.id) onSelectObject(r.id); }}>{r.label}</Chip>
+      ))}
+      {CAT_TOOLS[cat].map(t => <Chip key={t.id} on={tool === t.id} onClick={() => pickTool(t.id)}>{t.label}</Chip>)}
+      {cat === "card" && onRoom && <Chip onClick={onRoom}><V6Icon name="room" size={15} /> Sala</Chip>}
+      {cat === "fx" && <Chip onClick={() => onMore(role)}>Texto</Chip>}
+      {cat === "add" && onWidgets && <Chip onClick={onWidgets}><V6Icon name="widgets" size={15} /> Widgets</Chip>}
+      <Chip onClick={() => onMore(moreOf)}><V6Icon name="sliders" size={15} /> Todos los ajustes</Chip>
+    </>
+  );
+
   return (
-    <div data-mnemo-editor="" className="mn-studio" role="region" aria-label="Editar la card" data-tool={tool}
+    <div data-mnemo-editor="" className="mn-studio v6-studio" role="region" aria-label="Editar la card" data-tool={tool} data-wall={wallMode || undefined}
       onMouseDown={e => e.stopPropagation()} onClick={e => e.stopPropagation()}>
-      {pop === "font" && tool === "text" && (
+      {/* Card · Muro (handoff 3a): what you are editing, above the studio. */}
+      <div className="v6-studio__switch v6" role="tablist" aria-label="Qué editas">
+        <button type="button" role="tab" aria-selected={!wallMode} onClick={() => { if (wallMode) pickTool(tool); }}>
+          <V6Icon name="card" size={15} />Card
+        </button>
+        <button type="button" role="tab" aria-selected={wallMode} onClick={() => { if (!wallMode) onSelectObject("wallMain"); }}>
+          <V6Icon name="wall" size={15} />Muro
+        </button>
+      </div>
+      {pop === "font" && tool === "text" && !wallMode && (
         <FontList value={roleFont} sample={roleText} label={`Fuente: ${ROLES.find(r => r.id === role)!.label}`}
           onPick={k => { onChange({ [rk.font]: k as TextFont } as Partial<ProfileCardData>); }} onClose={() => setPop(null)} />
       )}
-      {pop === "role" && tool === "text" && (
-        <div className="mn-studio__pop" role="listbox" aria-label="Qué texto">
-          {ROLES.map(r => (
-            <button key={r.id} type="button" role="option" aria-selected={role === r.id} className="mn-studio__popitem"
-              onClick={() => { setRole(r.id); setPop(null); if (object !== r.id) onSelectObject(r.id); }}>{r.label}</button>
-          ))}
-        </div>
-      )}
+      <div className="mn-studio__chips v6-studio__subs" role="toolbar" aria-label={wallMode ? "Partes del muro" : "Herramientas"}>{chips}</div>
       <div className="mn-studio__body">
-        {slider && !(tool === "fx" && detail) && <SliderRow s={slider} />}
-        {body}
+        {wallMode ? (
+          <div className="mn-studio__info">
+            <V6Icon name="wall" size={26} />
+            <div><b>Tu muro</b><span>Elige arriba qué parte cambiar: el botón para girar la card, el fondo, los textos o los efectos.</span></div>
+          </div>
+        ) : (<>
+          {slider && !(tool === "fx" && detail) && <SliderRow s={slider} />}
+          {body}
+        </>)}
       </div>
-      <nav className="mn-studio__cats" aria-label="Herramientas">
-        {TOOLS.map(t => (
-          <button key={t.id} type="button" aria-current={tool === t.id ? "true" : undefined} onClick={() => pickTool(t.id)}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{t.icon}</svg>
-            {t.label}
+      <nav className="mn-studio__cats v6-studio__cats" aria-label="Categorías">
+        {CATS.map(c => (
+          <button key={c.id} type="button" aria-current={!wallMode && cat === c.id ? "true" : undefined} onClick={() => pickCat(c.id)}>
+            <span className="v6-studio__cicon"><V6Icon name={c.icon} size={21} /></span>
+            {c.label}
           </button>
         ))}
-        <button type="button" onClick={() => onMore(tool === "text" ? role : OBJ_OF[tool])}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>
-          Todo
-        </button>
       </nav>
     </div>
   );
@@ -500,6 +562,10 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
 
 const FX_LABEL: Record<FxId, string> = { holo: "Holo", glare: "Reflejo", glitter: "Glitter", strass: "Strass", aura: "Aura", dust: "Polvo", edge: "Canto metálico" };
 
+function fmtVal(s: Slider): string {
+  if (s.max <= 1 && s.min >= 0) return `${Math.round(s.value * 100)}%`;
+  return s.step < 1 ? String(Math.round(s.value * 10) / 10) : String(Math.round(s.value));
+}
 interface Slider { label: string; min: number; max: number; step: number; value: number; set: (v: number) => void }
 function SliderRow({ s }: { s: Slider }) {
   const p = Math.max(0, Math.min(100, ((s.value - s.min) / (s.max - s.min || 1)) * 100));
@@ -508,6 +574,7 @@ function SliderRow({ s }: { s: Slider }) {
       <span>{s.label}</span>
       <input type="range" className="mn-studio__range" min={s.min} max={s.max} step={s.step} value={s.value}
         style={{ ["--p" as string]: `${p}%` }} onChange={e => s.set(Number(e.target.value))} aria-label={s.label} />
+      <output className="v6-studio__val" aria-hidden>{fmtVal(s)}</output>
     </label>
   );
 }

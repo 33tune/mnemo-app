@@ -32,7 +32,7 @@ const TOOL: Record<string, string> = { fx: "Efectos", bg: "Fondo", text: "Texto"
 export function crumbLabel(c: string): string {
   const [k, ...rest] = c.split(":"); const v = rest.join(":");
   if (k === "go") return v === "/dashboard" ? "Editor" : v === "/" ? "Landing" : v === "/login" ? "Login" : v === "/setup" ? "Elegir nombre" : v === "/admin" ? "Admin" : v === "/crear" ? "/crear" : "Un perfil";
-  if (k === "tab") return `Celular › ${v === "editar" ? "Editar" : v === "inicio" ? "Inicio" : v === "explorar" ? "Explorar" : v}`;
+  if (k === "tab") return `Celular › ${v === "editar" ? "Editar" : v === "inicio" ? "Inicio" : v === "explorar" ? "Explorar" : v === "descubrir" ? "Descubrir" : v === "tu" ? "Tú" : v === "feed" ? "Feed" : v}`;
   if (k === "sheet") return v === "open" ? "Abrió el menú completo" : "Cerró el menú";
   if (k === "part") return `Parte › ${PART[v] ?? v}`;
   if (k === "tool") return `Estudio › ${TOOL[v] ?? v}`;

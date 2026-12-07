@@ -8,6 +8,9 @@ import "@/ui/editor.css";
 import "@/styles/grafito.css";
 import "@/styles/pro.css";
 import "@/styles/rooms.css";
+// myLand v6 (2026-12-07): the one visual system (gel, bars, Dock, sheets) — v6-* classes only.
+import "@/styles/v6.css";
+import { GF_THEME_BOOT } from "@/lib/gfThemeBoot";
 import { uiCssVarsStylesheet } from "@/ui/tokens";
 import { DEFAULT_EDITOR_THEME, editorThemeBootScript } from "@/lib/editorTheme";
 import { AppErrorBoundary } from "@/components/error/AppErrorBoundary";
@@ -61,8 +64,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             from src/ui/tokens.ts — the single source. editor.css only
             references them. */}
         <style id="mnemo-ui-tokens" dangerouslySetInnerHTML={{ __html: uiCssVarsStylesheet() }} />
-        {/* Grafito (2026-11-28): Feed / Explorar claro u oscuro (lib/gfTheme.ts), before paint. */}
-        <script id="myland-gf-theme" dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem("myland.gfTheme")==="dark")document.documentElement.setAttribute("data-gf-theme","dark")}catch(e){}` }} />
+        {/* Grafito / v6: the app's claro / oscuro / auto (lib/gfTheme.ts), before paint. */}
+        <script id="myland-gf-theme" dangerouslySetInnerHTML={{ __html: GF_THEME_BOOT }} />
       </head>
       <body>
         <AppErrorBoundary>{children}</AppErrorBoundary>

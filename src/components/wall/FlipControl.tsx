@@ -6,7 +6,7 @@
  * in the editor. Its look is the owner's: a standard "feed" icon (or three
  * others), their own image / GIF, round or loose, size and color.
  */
-import React from "react";
+import React, { useEffect, useState } from "react";
 import type { CommentsBoxStyle, WallButtonIcon } from "@/types";
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -39,7 +39,9 @@ function luma(hex: string): number {
   return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
 }
 
-export default function FlipControl({ style, rect, light, onFlip, editing, active, down }: {
+const HINT_KEY = "ml_wall_hint_seen";
+
+export default function FlipControl({ style, rect, light, onFlip, editing, active, down, handle, hint }: {
   style?: CommentsBoxStyle;
   /** Its place on the card (px, card coordinates) — from the engine. */
   rect: { x: number; y: number; w: number; h: number };
@@ -50,19 +52,34 @@ export default function FlipControl({ style, rect, light, onFlip, editing, activ
   /** Editor, Muro › Botón: dashed outline. */
   active?: boolean;
   down?: React.DOMAttributes<HTMLButtonElement>;
+  /** v6 (7a): whose wall it is (for the button's name). */
+  handle?: string;
+  /** v6 (7a): a visitor's first time — a white bubble «su muro · N» next to the button (once per browser). */
+  hint?: number;
 }) {
+  const [bubble, setBubble] = useState(false);
+  useEffect(() => {
+    if (hint === undefined || editing) return;
+    try { if (localStorage.getItem(HINT_KEY)) return; } catch { return; }
+    const show = window.setTimeout(() => setBubble(true), 900);
+    const hide = window.setTimeout(() => setBubble(false), 7900);
+    return () => { window.clearTimeout(show); window.clearTimeout(hide); };
+  }, [hint, editing]);
+  const seen = () => { setBubble(false); try { localStorage.setItem(HINT_KEY, "1"); } catch { /* private mode */ } };
   const b = flipButtonOf(style);
   const round = b.shape === "circle";
   const ink = b.color ? (luma(b.color) > 0.6 ? "#111114" : "#ffffff") : light ? "#111114" : "#ffffff";
   const fill = b.color ?? (light ? "rgba(255,255,255,0.62)" : "rgba(14,14,18,0.52)");
   return (
-    <button type="button" data-flip-control="" data-export-skip="" aria-label="Ver el muro" title="Muro"
+    <>
+    <button type="button" data-flip-control="" data-export-skip="" aria-label={handle ? `Ver el muro de @${handle}` : "Ver el muro"} title="Muro"
+      className={editing ? undefined : "v6-flipbtn"}
       {...down}
       onTouchStart={e => e.stopPropagation()}
-      onClick={e => { e.stopPropagation(); e.preventDefault(); onFlip(); }}
+      onClick={e => { e.stopPropagation(); e.preventDefault(); if (hint !== undefined) seen(); onFlip(); }}
       style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, padding: 0, zIndex: 60,
         display: "grid", placeItems: "center", overflow: "hidden", color: ink, cursor: editing ? "grab" : "pointer",
-        pointerEvents: "auto", touchAction: editing ? "none" : "manipulation", transition: "left .18s ease, top .18s ease",
+        pointerEvents: "auto", touchAction: editing ? "none" : "manipulation", transition: "left .18s ease, top .18s ease, transform .22s cubic-bezier(.3,1.5,.5,1)",
         borderRadius: round ? 999 : 8,
         background: round && !b.image ? fill : "transparent",
         border: round && !b.image ? `1px solid ${light ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.22)"}` : "none",
@@ -73,5 +90,12 @@ export default function FlipControl({ style, rect, light, onFlip, editing, activ
         ? <img src={b.image} alt="" draggable={false} style={{ width: "100%", height: "100%", objectFit: round ? "cover" : "contain", display: "block", pointerEvents: "none" }} />
         : <span style={{ color: round ? ink : (b.color ?? ink), filter: round ? undefined : "drop-shadow(0 1px 2px rgba(0,0,0,.45))" }}><WallButtonGlyph icon={b.icon} size={Math.round(rect.w * (round ? 0.52 : 0.9))} /></span>}
     </button>
+    {bubble && (
+      <span data-export-skip="" role="status" className="v6-flipbubble" onClick={seen}
+        style={{ left: rect.x + rect.w / 2, top: rect.y + rect.h + 9 }}>
+        su muro{hint ? <span data-no-i18n="">{` · ${hint}`}</span> : null}
+      </span>
+    )}
+    </>
   );
 }

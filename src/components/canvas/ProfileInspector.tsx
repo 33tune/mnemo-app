@@ -39,7 +39,7 @@ interface ProfileInspectorProps {
   collapsed:  boolean;
   onExpand:   () => void;
   /** Editor de celular: folded = the Estudio (PhoneStudio.tsx), not a bar. */
-  studio?:    { onPickPhoto: () => void };
+  studio?:    { onPickPhoto: () => void; onRoom?: () => void; onWidgets?: () => void };
 }
 
 // The ProfileCard inspector = InspectorShell (docked aside or bottom sheet,
@@ -93,7 +93,7 @@ export default function ProfileInspector({
     return (
       <CardPaletteProvider value={cardPalette(card, effective)}>
         <PhoneStudio card={card} effective={effective} baseColor={baseColor} object={object} onSelectObject={onSelectObject} onChange={onChange}
-          onMore={o => { if (o !== object) onSelectObject(o); onExpand(); }} onPickPhoto={studio.onPickPhoto} />
+          onMore={o => { if (o !== object) onSelectObject(o); onExpand(); }} onPickPhoto={studio.onPickPhoto} onRoom={studio.onRoom} onWidgets={studio.onWidgets} />
       </CardPaletteProvider>
     );
   }

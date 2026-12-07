@@ -1298,6 +1298,7 @@ function ProfileCard({
   const wallDraggable = layout !== "free" && (phoneEditor || isPfpAnchorDraggable(canInteract, layout, isSel));
   const wallButtonEl = wallButton && wallRect ? (
     <FlipControl style={card.commentsBox} rect={wallRect} light={isLight} active={wallButton.active}
+      handle={(card.handle || "").replace(/^@/, "") || undefined} hint={canInteract || phoneEditor ? undefined : commentCount}
       editing={wallDraggable}
       down={wallDraggable ? (phoneEditor
         ? { onPointerDown: e => startPartDrag(e, "wall", true), onMouseDown: e => e.stopPropagation() }

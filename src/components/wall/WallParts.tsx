@@ -30,6 +30,9 @@ import { PostText, FX_LABEL, useCss as usePostCss } from "./PostText";
 import { PostThread } from "./PostThread";
 import { AttachPicker, AttachChip, AttachView, type AttachChoice } from "@/components/feed/Fragments";
 import { ResourceViewer } from "./Resources";
+import { Sheet } from "@/components/v6/ui";
+import { V6Icon } from "@/components/v6/icons";
+import { copyText } from "@/components/nav/Home";
 
 export const UI_FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 
@@ -95,6 +98,8 @@ export interface PostViewProps {
   onColor?: string;
   /** Feed v3: open the post's fragment in the resource viewer. */
   onOpenAttach?: (a: PostAttach) => void;
+  /** v6 (7a): the wall's owner wrote it — a small «dueño» tag next to the name. */
+  ownerTag?: boolean;
 }
 
 export function PostView(p: PostViewProps) {
@@ -112,13 +117,7 @@ export function PostView(p: PostViewProps) {
   const dim = hexAlpha(ink, 0.62);
   const [menu, setMenu] = useState(false);
   const [done, setDone] = useState<null | "report" | "block">(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!menu) return;
-    const off = (e: PointerEvent) => { if (!menuRef.current?.contains(e.target as Node)) setMenu(false); };
-    window.addEventListener("pointerdown", off, true);
-    return () => window.removeEventListener("pointerdown", off, true);
-  }, [menu]);
+  const [copied, setCopied] = useState(false);
   const who = post.author.handle ? `@${post.author.handle}` : "alguien";
   const href = post.author.handle ? `/${post.author.handle}` : undefined;
   const mine = !!p.viewer && p.viewer === post.author.id;
@@ -154,6 +153,7 @@ export function PostView(p: PostViewProps) {
             {founder && pro?.prefs.nameFx ? <ProName text={who} look={post.author.nameStyle} fallback={{ color: ink }} /> : who}
           </a>
           <ProBadge pro={pro} size={p.compact ? 17 : 20} />
+          {p.ownerTag && <span style={{ flex: "none", padding: "1px 6px", borderRadius: 5, fontSize: 10.5, fontWeight: 700, letterSpacing: ".02em", color: on, background: hexAlpha(on, 0.14) }}>dueño</span>}
           {isOfficial(post.author.handle) && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src="/logo.webp" alt="myLand" title="myLand" width={15} height={15} draggable={false} style={{ flex: "none", display: "block", borderRadius: 4 }} />
@@ -186,9 +186,9 @@ export function PostView(p: PostViewProps) {
           </button>
           {(p.onThread || p.onReply) && (
             <button type="button" onClick={p.onThread ?? p.onReply} aria-expanded={p.onThread ? !!p.threadOpen : undefined}
-              aria-label={`Respuestas (${post.replies})`}
+              aria-label={`Responder (${post.replies})`}
               style={{ ...roundBtn, width: "auto", height: 28, padding: "0 6px", gap: 4, display: "flex", color: p.threadOpen ? ink : dim }}>
-              <CommentIcon size={15} />{post.replies > 0 && <span>{formatViewCount(post.replies)}</span>}
+              <CommentIcon size={15} />{!p.compact && <span>Responder</span>}{post.replies > 0 && <span>{p.compact ? "" : "· "}{formatViewCount(post.replies)}</span>}
             </button>
           )}
           {p.onRepost && p.viewer && (
@@ -198,22 +198,37 @@ export function PostView(p: PostViewProps) {
               <RepostGlyph size={15} />{(post.reposts ?? 0) > 0 && <span>{formatViewCount(post.reposts ?? 0)}</span>}
             </button>
           )}
-          {(canDelete || canReport || canPin) && (
-            <div ref={menuRef} style={{ position: "relative" }}>
-              <button type="button" onClick={() => setMenu(m => !m)} aria-expanded={menu} aria-label="Más" style={{ ...roundBtn, width: 28, height: 28, color: dim }}>
-                <MoreIcon />
+          <button type="button" onClick={() => setMenu(true)} aria-haspopup="dialog" aria-expanded={menu} aria-label="Más opciones del post" style={{ ...roundBtn, width: 28, height: 28, color: dim }}>
+            <MoreIcon />
+          </button>
+          {/* v6 (7a): the post's actions in a sheet from the bottom (was a floating pill). */}
+          <Sheet open={menu} onClose={() => setMenu(false)} title={who} label="Opciones del post">
+            {canPin && (
+              <button type="button" className="v6-sheet__row" onClick={() => { setMenu(false); p.onPin?.(); }}>
+                <V6Icon name="pin" size={18} /><span style={{ flex: 1 }}>{post.pinned ? "Soltar del muro" : "Fijar arriba"}</span>
               </button>
-              {menu && (
-                <div role="menu" style={{ position: "absolute", left: 0, bottom: 30, zIndex: 5, display: "flex", gap: 2, padding: 3, borderRadius: 999,
-                  background: "#111114", color: "#fff", boxShadow: "0 8px 24px rgba(0,0,0,.4)", border: "1px solid rgba(255,255,255,.12)" }}>
-                  {canPin && <button type="button" role="menuitem" aria-label={post.pinned ? "Soltar" : "Fijar arriba"} title={post.pinned ? "Soltar" : "Fijar"} onClick={() => { setMenu(false); p.onPin?.(); }} style={{ ...roundBtn, width: 32, height: 32, color: post.pinned ? p.accent : "#fff" }}><PinIcon /></button>}
-                  {canDelete && <button type="button" role="menuitem" aria-label="Borrar" title="Borrar" onClick={() => { setMenu(false); p.onDelete?.(); }} style={{ ...roundBtn, width: 32, height: 32 }}><TrashIcon /></button>}
-                  {canReport && <button type="button" role="menuitem" aria-label="Reportar" title="Reportar" onClick={() => { setMenu(false); p.onReport?.(); setDone("report"); }} style={{ ...roundBtn, width: 32, height: 32 }}><FlagIcon /></button>}
-                  {canBlock && <button type="button" role="menuitem" aria-label={`Bloquear a ${who} en mi muro`} title="Bloquear" onClick={() => { setMenu(false); p.onBlock?.(); setDone("block"); }} style={{ ...roundBtn, width: 32, height: 32 }}><BlockIcon /></button>}
-                </div>
-              )}
-            </div>
-          )}
+            )}
+            {post.body.trim() && (
+              <button type="button" className="v6-sheet__row" onClick={() => { void copyText(post.body).then(() => { setCopied(true); window.setTimeout(() => { setCopied(false); setMenu(false); }, 700); }); }}>
+                <V6Icon name={copied ? "check" : "copy"} size={18} /><span style={{ flex: 1 }}>{copied ? "Copiado" : "Copiar texto"}</span>
+              </button>
+            )}
+            {canReport && (
+              <button type="button" className="v6-sheet__row" onClick={() => { setMenu(false); p.onReport?.(); setDone("report"); }}>
+                <V6Icon name="flag" size={18} /><span style={{ flex: 1 }}>Denunciar</span>
+              </button>
+            )}
+            {canBlock && (
+              <button type="button" className="v6-sheet__row" onClick={() => { setMenu(false); p.onBlock?.(); setDone("block"); }}>
+                <V6Icon name="ban" size={18} /><span style={{ flex: 1 }}>Bloquear a {who} en mi muro</span>
+              </button>
+            )}
+            {canDelete && (
+              <button type="button" className="v6-sheet__row" style={{ color: "var(--v6-danger)" }} onClick={() => { setMenu(false); p.onDelete?.(); }}>
+                <V6Icon name="trash" size={18} /><span style={{ flex: 1 }}>Borrar</span>
+              </button>
+            )}
+          </Sheet>
           {done && <span role="status" aria-label={done === "report" ? "Reportado" : "Bloqueado"} style={{ display: "inline-flex", alignItems: "center", gap: 4, color: p.accent }}>{done === "report" ? <FlagIcon size={12} /> : <BlockIcon size={12} />}</span>}
         </div>
       </div>
@@ -482,52 +497,134 @@ export function WallBody({ w, ink, accent, wallBg, ownerHandle, newTab, loginHre
   const [frag, setFrag] = useState<PostAttach | null>(null);
   const [focusKey, setFocusKey] = useState(0);
   const dim = hexAlpha(ink, 0.58);
-  const toggleThread = (post: WallPost) => {
-    const opening = thread !== post.id;
-    setThread(opening ? post.id : null);
-    if (opening && !w.replies[post.id]) w.loadReplies(post.id);
-    setReplyTo(opening && w.canWrite ? post : null);
+  const openThread = (post: WallPost) => {
+    setThread(post.id);
+    if (!w.replies[post.id]) w.loadReplies(post.id);
+    setReplyTo(w.canWrite ? post : null);
     setReplyAt(null);
   };
+  const closeThread = () => { setThread(null); setReplyTo(null); setReplyAt(null); };
+  // v6 (7b): a thread opens as its own view (back = «Muro»), the writer fixed at the bottom.
+  const open = thread ? w.posts.find(x => x.id === thread && !x.repost) ?? null : null;
+
+  const composer = (
+    w.viewer === null ? (
+      <a href={loginHref} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "11px", borderRadius: 999, background: accent, color: "#fff", fontWeight: 650, textDecoration: "none" }}>
+        <WallIcon size={16} /> Inicia sesión para escribir
+      </a>
+    ) : w.viewer && !w.canWrite ? (
+      <p aria-label="Muro cerrado" style={{ margin: 4, display: "flex", justifyContent: "center", alignItems: "center", gap: 6, color: dim, fontSize: 12.5 }}><BlockIcon size={16} /> Solo la dueña o el dueño escribe acá</p>
+    ) : w.viewer ? (
+      <Composer ink={ink} accent={accent} wallBg={wallBg} attachFor={w.isOwner && !open ? w.viewer : null}
+        placeholder={replyTo ? `Responder a @${(replyAt ?? replyTo.author).handle}` : w.isOwner ? "¿Qué estás pensando?" : `Escríbele a @${ownerHandle ?? ""}`}
+        replyTo={replyTo ? replyAt ?? replyTo.author : null} focusKey={focusKey}
+        onCancelReply={() => { if (open) setReplyAt(null); else { setReplyTo(null); setReplyAt(null); } }}
+        onSend={async (body, style, attach) => {
+          const at = replyTo && replyAt?.handle && !body.trimStart().toLowerCase().startsWith(`@${replyAt.handle.toLowerCase()}`) ? `@${replyAt.handle} ${body}` : body;
+          const e = await w.post(at, style, replyTo?.id ?? null, attach ?? null);
+          if (!e && replyTo) { setReplyAt(null); if (!open) openThread(replyTo); }
+          return e;
+        }} />
+    ) : null
+  );
+
+  if (open) {
+    const replies = w.replies[open.id];
+    return (
+      <>
+        <div style={{ flex: "none", display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", borderBottom: `1px solid ${hexAlpha(ink, 0.12)}` }}>
+          <button type="button" className="v6-back v6-press" onClick={closeThread} aria-label="Volver al muro">Muro</button>
+          <span style={{ flex: 1, textAlign: "center", fontWeight: 700, fontSize: 14, marginRight: 56 }}>Hilo</span>
+        </div>
+        <div style={{ flex: 1, overflowY: "auto", overflowX: "hidden", touchAction: "pan-y", padding: "6px 14px 10px", overscrollBehavior: "contain" }}>
+          <PostView post={open} ink={ink} accent={accent} wallBg={wallBg} viewer={w.viewer} wallOwner={w.isOwner} newTab={newTab}
+            ownerTag={open.author.id === open.wallOwner}
+            onRepost={w.viewer && open.wallOwner !== w.viewer ? () => w.repost(open.id) : undefined}
+            onLike={() => w.like(open.id)}
+            onReply={w.canWrite ? () => { setReplyTo(open); setReplyAt(null); setFocusKey(k => k + 1); } : undefined}
+            onDelete={() => { w.remove(open.id); closeThread(); }} onReport={() => w.report(open.id)} onBlock={() => w.block(open.author.id)}
+            onPin={() => w.pin(open.id, !open.pinned)} onOpenAttach={setFrag} />
+          <div style={{ margin: "10px 0 4px", font: `600 11px ${UI_FONT}`, letterSpacing: ".08em", textTransform: "uppercase", color: dim }}>
+            {open.replies === 1 ? "1 respuesta" : `${formatViewCount(open.replies)} respuestas`}
+          </div>
+          {replies === undefined && <div aria-label="Cargando" style={{ display: "grid", placeItems: "center", padding: 24, color: dim }}><WallIcon size={22} /></div>}
+          <div style={{ marginLeft: 14, paddingLeft: 12, borderLeft: `2px solid ${hexAlpha(ink, 0.14)}` }}>
+            {(replies ?? []).map(r => {
+              const to = /^@([a-z0-9_.]+)/i.exec(r.body)?.[1];
+              return (
+                <div key={r.id}>
+                  {to && <div style={{ fontSize: 11.5, color: dim, margin: "6px 0 -4px 33px" }} data-no-i18n="">respondiendo a @{to}</div>}
+                  <PostView post={r} compact ink={ink} accent={accent} wallBg={wallBg} viewer={w.viewer} wallOwner={w.isOwner} newTab={newTab}
+                    ownerTag={r.author.id === open.wallOwner}
+                    onLike={() => w.like(r.id)} onDelete={() => w.remove(r.id)} onReport={() => w.report(r.id)} onBlock={() => w.block(r.author.id)}
+                    onReply={w.canWrite ? () => { setReplyTo(open); setReplyAt(r.author); setFocusKey(k => k + 1); } : undefined} />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        <div style={{ borderTop: `1px solid ${hexAlpha(ink, 0.12)}`, padding: "8px 12px calc(12px + env(safe-area-inset-bottom, 0px))" }}>
+          {w.canWrite && w.viewer && <QuickReplies ink={ink} onSend={t => w.post(t, {}, open.id, null)} />}
+          {composer}
+        </div>
+        {frag && <ResourceViewer target={{ ownerId: frag.ownerId, ownerHandle: frag.ownerHandle ?? "", key: frag.key, src: frag.src }} accent={accent} newTab={newTab} onClose={() => setFrag(null)} />}
+      </>
+    );
+  }
+
   return (
     <>
-      <div style={{ flex: 1, overflowY: "auto", overflowX: "hidden", touchAction: "pan-y", padding: "4px 14px 8px", overscrollBehavior: "contain" }}>
+      {/* v6 (7a): the writer on top of the wall. */}
+      <div style={{ flex: "none", borderBottom: `1px solid ${hexAlpha(ink, 0.12)}`, padding: "10px 12px" }}>{composer}</div>
+      <div style={{ flex: 1, overflowY: "auto", overflowX: "hidden", touchAction: "pan-y", padding: "4px 14px calc(10px + env(safe-area-inset-bottom, 0px))", overscrollBehavior: "contain" }}>
         {!w.loaded && <div aria-label="Cargando" style={{ display: "grid", placeItems: "center", padding: 40, color: dim }}><WallIcon size={26} /></div>}
         {w.loaded && w.posts.length === 0 && (
-          <div aria-label="Todavía no hay posts" style={{ display: "grid", placeItems: "center", gap: 10, padding: "56px 16px", color: dim }}>
-            <span style={{ display: "flex", gap: 6, opacity: 0.8 }}>
+          <div style={{ display: "grid", placeItems: "center", gap: 10, padding: "48px 16px", color: dim, textAlign: "center" }}>
+            <span style={{ display: "flex", gap: 6, opacity: 0.8 }} aria-hidden>
               <span style={{ width: 54, height: 22, borderRadius: 11, borderTopLeftRadius: 4, background: hexAlpha(ink, 0.14) }} />
               <span style={{ width: 30, height: 22, borderRadius: 11, borderTopLeftRadius: 4, background: hexAlpha(ink, 0.1) }} />
             </span>
-            <span style={{ width: 80, height: 22, borderRadius: 11, borderTopLeftRadius: 4, background: hexAlpha(ink, 0.08) }} />
+            <span style={{ fontWeight: 650, fontSize: 14, color: ink }}>Todavía no hay posts</span>
+            <span style={{ fontSize: 12.5 }}>{w.isOwner ? "Escribe el primero arriba." : "Sé la primera persona en escribir."}</span>
           </div>
         )}
-        {w.posts.map(post => (
-          <div key={postKey(post)}>
+        {w.posts.map(post => {
+          const pinned = !!post.pinned && !post.repost;
+          const item = (
             <PostView post={post} ink={ink} accent={accent} wallBg={wallBg} viewer={w.viewer} wallOwner={w.isOwner && !post.repost} newTab={newTab}
+              ownerTag={!post.repost && post.author.id === post.wallOwner}
               repostedBy={post.repost ? ownerHandle : undefined}
               onRepost={w.viewer && post.wallOwner !== w.viewer ? () => w.repost(post.id) : undefined}
               onLike={() => w.like(post.id)}
               threadOpen={thread === postKey(post)}
-              onThread={post.repost ? () => setThread(t => (t === postKey(post) ? null : postKey(post))) : () => toggleThread(post)}
+              onThread={post.repost ? () => setThread(t => (t === postKey(post) ? null : postKey(post))) : () => openThread(post)}
               onDelete={() => w.remove(post.id)} onReport={() => w.report(post.id)} onBlock={() => w.block(post.author.id)}
               onPin={post.repost ? undefined : () => w.pin(post.id, !post.pinned)}
               onOpenAttach={setFrag} />
-            {/* A repost answers on the post's own wall, right here (PostThread). */}
-            {post.repost && thread === postKey(post) && (
-              <PostThread post={post} viewer={w.viewer} ink={ink} accent={accent} wallBg={wallBg} newTab={newTab} />
-            )}
-            {thread === post.id && !post.repost && (
-              <div style={{ marginLeft: 38, paddingLeft: 10, borderLeft: `2px solid ${hexAlpha(ink, 0.14)}` }}>
-                {(w.replies[post.id] ?? []).map(r => (
-                  <PostView key={r.id} post={r} compact ink={ink} accent={accent} wallBg={wallBg} viewer={w.viewer} wallOwner={w.isOwner} newTab={newTab}
-                    onLike={() => w.like(r.id)} onDelete={() => w.remove(r.id)} onReport={() => w.report(r.id)} onBlock={() => w.block(r.author.id)}
-                    onReply={w.canWrite ? () => { setReplyTo(post); setReplyAt(r.author); setFocusKey(k => k + 1); } : undefined} />
-                ))}
-              </div>
-            )}
-          </div>
-        ))}
+          );
+          return (
+            <div key={postKey(post)}>
+              {pinned ? (
+                <div style={{ margin: "6px -8px", padding: "6px 8px 2px", borderRadius: 12, background: "rgba(59,130,246,.08)" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 11.5, fontWeight: 650, color: dim }}>
+                    <PinIcon size={12} /><span data-no-i18n="">Fijado por @{ownerHandle}</span>
+                  </div>
+                  {item}
+                </div>
+              ) : item}
+              {!post.repost && post.replies > 0 && (
+                <button type="button" onClick={() => openThread(post)}
+                  style={{ margin: "-2px 0 6px 39px", padding: "2px 0", border: "none", background: "none", color: accent, font: `600 12.5px ${UI_FONT}`, cursor: "pointer" }}>
+                  {post.replies === 1 ? "Ver 1 respuesta" : `Ver ${formatViewCount(post.replies)} respuestas`}
+                </button>
+              )}
+              {/* A repost answers on the post's own wall, right here (PostThread). */}
+              {post.repost && thread === postKey(post) && (
+                <PostThread post={post} viewer={w.viewer} ink={ink} accent={accent} wallBg={wallBg} newTab={newTab} />
+              )}
+            </div>
+          );
+        })}
         {w.more && (
           <button type="button" onClick={w.loadMore} aria-label="Ver más"
             style={{ display: "block", margin: "6px auto 10px", padding: "6px 18px", borderRadius: 999, border: `1px solid ${hexAlpha(ink, 0.16)}`, background: "transparent", color: dim, cursor: "pointer" }}>
@@ -535,26 +632,33 @@ export function WallBody({ w, ink, accent, wallBg, ownerHandle, newTab, loginHre
           </button>
         )}
       </div>
-      <div style={{ borderTop: `1px solid ${hexAlpha(ink, 0.12)}`, padding: "10px 12px calc(12px + env(safe-area-inset-bottom, 0px))" }}>
-        {w.viewer === null ? (
-          <a href={loginHref} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "11px", borderRadius: 999, background: accent, color: "#fff", fontWeight: 650, textDecoration: "none" }}>
-            <WallIcon size={16} /> Inicia sesión para escribir
-          </a>
-        ) : w.viewer && !w.canWrite ? (
-          <p aria-label="Muro cerrado" style={{ margin: 4, display: "flex", justifyContent: "center", color: dim }}><BlockIcon size={18} /></p>
-        ) : w.viewer ? (
-          <Composer ink={ink} accent={accent} wallBg={wallBg} attachFor={w.isOwner ? w.viewer : null}
-            placeholder={replyTo ? `Responder a @${(replyAt ?? replyTo.author).handle}` : w.isOwner ? "¿Qué estás pensando?" : `Escríbele a @${ownerHandle ?? ""}`}
-            replyTo={replyTo ? replyAt ?? replyTo.author : null} focusKey={focusKey} onCancelReply={() => { setReplyTo(null); setReplyAt(null); }}
-            onSend={async (body, style, attach) => {
-              const at = replyTo && replyAt?.handle && !body.trimStart().toLowerCase().startsWith(`@${replyAt.handle.toLowerCase()}`) ? `@${replyAt.handle} ${body}` : body;
-              const e = await w.post(at, style, replyTo?.id ?? null, attach ?? null);
-              if (!e && replyTo) { setThread(replyTo.id); setReplyTo(null); setReplyAt(null); }
-              return e;
-            }} />
-        ) : null}
-      </div>
       {frag && <ResourceViewer target={{ ownerId: frag.ownerId, ownerHandle: frag.ownerHandle ?? "", key: frag.key, src: frag.src }} accent={accent} newTab={newTab} onClose={() => setFrag(null)} />}
     </>
+  );
+}
+
+/** v6 (7b): one-tap answers in a thread (sent at once). Text symbols, no emojis. */
+const QUICK = ["♥", "✿", "☆", "jaja", "+1"];
+function QuickReplies({ ink, onSend }: { ink: string; onSend: (t: string) => Promise<string | null> }) {
+  const [state, setState] = useState<{ t: string; s: "sending" | "error" } | null>(null);
+  const send = async (t: string) => {
+    if (state?.s === "sending") return;
+    setState({ t, s: "sending" });
+    const e = await onSend(t);
+    setState(e ? { t, s: "error" } : null);
+  };
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 6, overflowX: "auto", scrollbarWidth: "none", paddingBottom: 8 }}>
+      {QUICK.map(t => (
+        <button key={t} type="button" data-no-i18n="" onClick={() => void send(t)} disabled={state?.s === "sending"} aria-label={`Responder ${t}`}
+          style={{ flex: "none", height: 30, padding: "0 12px", borderRadius: 15, border: `1px solid ${hexAlpha(ink, 0.18)}`, background: hexAlpha(ink, 0.06), color: ink,
+            font: `600 13px ${UI_FONT}`, cursor: "pointer", opacity: state?.s === "sending" && state.t !== t ? 0.5 : 1 }}>{t}</button>
+      ))}
+      {state?.s === "error" && (
+        <button type="button" onClick={() => void send(state.t)} style={{ flex: "none", border: "none", background: "none", color: "#FF5A5F", font: `600 12px ${UI_FONT}`, cursor: "pointer" }}>
+          No se envió · Reintentar
+        </button>
+      )}
+    </div>
   );
 }

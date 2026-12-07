@@ -11,43 +11,59 @@
  * your own card — Avisos. (The Feed moved to Explorar, 2026-11-28.)
  */
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { CardEffects, ProfileCardData } from "@/types";
+import type { ProfileCardData } from "@/types";
 import CardLayers from "@/components/canvas/CardLayers";
-import { HeartIcon, CommentIcon } from "@/components/canvas/StatsRow";
 import { useCardInteractions } from "@/hooks/useCardInteractions";
-import { useWall, useActivity, useUnreadActivity } from "@/hooks/useWall";
+import { useWall, useUnreadActivity } from "@/hooks/useWall";
 import { useCommentCount } from "@/hooks/useComments";
 import { getProfileCardEffects } from "@/lib/profileCardEffects";
 import { cardIsLight } from "@/lib/cardColors";
 import { fxCardColors } from "@/lib/cardPalette";
-import { hexAlpha, timeAgo } from "@/lib/comments";
+import { hexAlpha } from "@/lib/comments";
 import { resolveWallLook, readableOn, postFontFamily, wallBackEffects, WALL_W, WALL_H } from "@/lib/wall";
 import { formatViewCount } from "@/lib/profileCardLayout";
-import { WallBody, Avatar, BackIcon, WallIcon, BellIcon, ReplyArrow, roundBtn, UI_FONT } from "./WallParts";
-import { ResourcesTab, ResourcesIcon, RepostIcon, thumbOf } from "./Resources";
+import { WallBody, Avatar, UI_FONT } from "./WallParts";
+import { ResourcesTab } from "./Resources";
 import type { Resource } from "@/lib/resources";
-import { useViewerId } from "@/lib/viewer";
-import { createClient } from "@/lib/supabase/client";
-import { track } from "@/lib/track";
-import { isVerifyError, requestVerify } from "@/lib/verify";
+import { gelOf } from "@/components/v6/ui";
+import { V6Icon } from "@/components/v6/icons";
+import { NoticesList } from "./Notices";
 
-const TURN_MS = 230;
 const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Turn an element by `from`→`to` degrees on Y, added to its own transform. */
-export function turn(el: HTMLElement, from: number, to: number, ms: number, easing: string, keep: boolean): Animation | null {
-  const kf = [{ transform: `perspective(1600px) rotateY(${from}deg)` }, { transform: `perspective(1600px) rotateY(${to}deg)` }];
+/**
+ * v6 (2026-12-07, handoff 7a): ONE turn — the card goes 0→180° while the back comes -180→0° at the same time,
+ * 640 ms with a soft overshoot. Each face shows only while it faces you: the switch happens at the moment the eased
+ * angle crosses 90° (solved from the curve, so the swap never shows an edge).
+ */
+const FLIP_MS = 640;
+const FLIP = [0.3, 1.25, 0.5, 1] as const;
+const FLIP_EASE = `cubic-bezier(${FLIP.join(",")})`;
+/** Time (0..1) at which cubic-bezier(FLIP) first reaches 0.5. */
+export const FLIP_HALF = (() => {
+  const [x1, y1, x2, y2] = FLIP;
+  const bz = (s: number, a: number, b: number) => 3 * (1 - s) * (1 - s) * s * a + 3 * (1 - s) * s * s * b + s * s * s;
+  let lo = 0, hi = 0.6;
+  for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (bz(m, y1, y2) < 0.5) lo = m; else hi = m; }
+  return bz((lo + hi) / 2, x1, x2);
+})();
+function flipFace(el: HTMLElement, from: number, to: number, show: boolean, keep: boolean, add: boolean): Animation | null {
+  const h = Math.min(0.98, Math.max(0.02, FLIP_HALF));
+  const op = show
+    ? [{ opacity: 0, offset: 0 }, { opacity: 0, offset: h }, { opacity: 1, offset: Math.min(1, h + 0.001) }, { opacity: 1, offset: 1 }]
+    : [{ opacity: 1, offset: 0 }, { opacity: 1, offset: h }, { opacity: 0, offset: Math.min(1, h + 0.001) }, { opacity: 0, offset: 1 }];
   try {
-    const a = el.animate(kf, { duration: ms, easing, fill: keep ? "forwards" : "none", composite: "add" } as KeyframeAnimationOptions);
-    // Turned away = gone (its edge never peeks out); the fade rides on the same animation's lifetime.
-    if (keep && Math.abs(to) === 90) {
-      const fade = el.animate([{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.85 }, { opacity: 0, offset: 1 }], { duration: ms, fill: "forwards" });
-      const cancel = a.cancel.bind(a);
-      a.cancel = () => { fade.cancel(); cancel(); };
+    if (reduced()) {
+      return el.animate([{ opacity: show ? 0 : 1 }, { opacity: show ? 1 : 0 }], { duration: 120, easing: "ease-out", fill: keep ? "forwards" : "none" });
     }
+    const a = el.animate([{ transform: `perspective(1600px) rotateY(${from}deg)` }, { transform: `perspective(1600px) rotateY(${to}deg)` }],
+      { duration: FLIP_MS, easing: FLIP_EASE, fill: keep ? "forwards" : "none", ...(add ? { composite: "add" } : {}) } as KeyframeAnimationOptions);
+    const f = el.animate(op, { duration: FLIP_MS, fill: keep ? "forwards" : "none" });
+    const cancel = a.cancel.bind(a);
+    a.cancel = () => { f.cancel(); cancel(); };
     return a;
   } catch {
-    return el.animate([{ opacity: from === 0 ? 1 : 0 }, { opacity: to === 0 ? 1 : 0 }], { duration: ms, easing, fill: keep ? "forwards" : "none" });
+    return null;
   }
 }
 
@@ -89,7 +105,7 @@ export default function WallPanel(p: WallPanelProps) {
   const shell = useRef<HTMLDivElement>(null);
   const face = useRef<HTMLDivElement>(null);
   const cardAnim = useRef<Animation | null>(null);
-  const [box, setBox] = useState<{ left: number; top: number; scale: number } | null>(null);
+  const [box, setBox] = useState<{ left: number; top: number; scale: number; w: number; h: number } | null>(null);
   const [phase, setPhase] = useState<"in" | "shown" | "out">("in");
   const closingRef = useRef(false);
 
@@ -106,14 +122,19 @@ export default function WallPanel(p: WallPanelProps) {
     const place = () => {
       const top0 = p.top ?? 0;
       const vw = window.innerWidth - (p.right ?? 0), vh = window.innerHeight - (p.bottom ?? 0) - top0;
+      const phone = window.innerWidth < 700;
+      // v6 (7a): on phones the back fills the free screen (no scaling: its text stays at its real size).
+      if (phone) {
+        const w = Math.min(520, Math.max(260, vw - 16)), h = Math.max(320, vh - 16);
+        setBox({ scale: 1, w, h, left: Math.round((vw - w) / 2), top: top0 + 8 });
+        return;
+      }
       const scale = Math.min(1, (vw - 24) / WALL_W, (vh - 32) / WALL_H);
       const width = WALL_W * scale, height = WALL_H * scale;
       const r = p.getCard()?.getBoundingClientRect();
-      // Phones: centered on the free screen (the same size and place on every card, mine included); computers: on the card.
-      const phone = window.innerWidth < 700;
       const cx = r && !phone ? r.left + r.width / 2 : vw / 2, cy = r && !phone ? r.top + r.height / 2 : top0 + vh / 2;
       setBox({
-        scale,
+        scale, w: WALL_W, h: WALL_H,
         left: Math.max(12, Math.min(vw - width - 12, cx - width / 2)),
         top: top0 + Math.max(16, Math.min(vh - height - 16, cy - top0 - height / 2)),
       });
@@ -124,21 +145,21 @@ export default function WallPanel(p: WallPanelProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.right, p.bottom, p.top]);
 
-  // Open: the card turns away, then the back turns in.
+  // Open: one turn — the card goes away while the back comes in (see flipFace).
+  const started = useRef(false);
   useEffect(() => {
+    if (!box || started.current) return;
+    started.current = true;
     const el = p.getCard();
-    const ms = reduced() ? 1 : TURN_MS;
-    cardAnim.current = el ? turn(el, 0, 90, ms, "cubic-bezier(.55,0,.9,.45)", true) : null;
+    cardAnim.current = el ? flipFace(el, 0, 180, false, true, true) : null;
+    if (shell.current) flipFace(shell.current, -180, 0, true, false, false);
+    setPhase("shown");
+    shell.current?.focus({ preventScroll: true });
     // Turned away = asleep: no animations, nothing drawn (frees the GPU on phones).
-    if (el) window.setTimeout(() => { if (!closingRef.current) { el.setAttribute("data-fx-paused", ""); el.style.visibility = "hidden"; } }, ms + 20);
-    const t = window.setTimeout(() => {
-      setPhase("shown");
-      if (shell.current) turn(shell.current, -90, 0, reduced() ? 1 : TURN_MS + 60, "cubic-bezier(.12,.6,.3,1)", false);
-      shell.current?.focus({ preventScroll: true });
-    }, ms);
-    return () => { window.clearTimeout(t); };
+    const t = window.setTimeout(() => { if (el && !closingRef.current) { el.setAttribute("data-fx-paused", ""); el.style.visibility = "hidden"; } }, (reduced() ? 120 : FLIP_MS) + 20);
+    return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [box]);
   useEffect(() => () => {
     cardAnim.current?.cancel();
     const el = p.getCard();
@@ -150,17 +171,13 @@ export default function WallPanel(p: WallPanelProps) {
     if (closingRef.current) return;
     closingRef.current = true;
     setPhase("out");
-    const ms = reduced() ? 1 : TURN_MS;
-    const a = shell.current ? turn(shell.current, 0, -90, ms, "cubic-bezier(.55,0,.9,.45)", true) : null;
-    const back = () => {
-      const el = p.getCard();
-      if (el) { el.style.visibility = ""; el.removeAttribute("data-fx-paused"); }
-      cardAnim.current?.cancel();
-      cardAnim.current = null;
-      if (el) turn(el, 90, 0, reduced() ? 1 : TURN_MS + 60, "cubic-bezier(.12,.6,.3,1)", false);
-      p.onClosed();
-    };
-    if (a) a.onfinish = back; else back();
+    const el = p.getCard();
+    if (el) { el.style.visibility = ""; el.removeAttribute("data-fx-paused"); }
+    cardAnim.current?.cancel();
+    cardAnim.current = null;
+    if (el) flipFace(el, -180, 0, true, false, true);
+    const a = shell.current ? flipFace(shell.current, 0, 180, false, true, false) : null;
+    if (a) a.onfinish = () => p.onClosed(); else p.onClosed();
   };
   useEffect(() => { if (p.closing) close(); });
   useEffect(() => {
@@ -173,52 +190,61 @@ export default function WallPanel(p: WallPanelProps) {
   });
 
   if (!box) return null;
-  const tabs: { id: Tab; label: string; icon: React.ReactNode; dot?: boolean }[] = [
-    { id: "wall", label: "Muro", icon: <WallIcon size={17} /> },
-    { id: "resources", label: "Fragmentos", icon: <ResourcesIcon size={17} /> },
-    ...(own ? [{ id: "news" as const, label: "Avisos", icon: <BellIcon size={17} />, dot: unread > 0 }] : []),
+  const tabs: { id: Tab; label: string; n?: number; dot?: boolean }[] = [
+    { id: "wall", label: "Muro", n: count > 0 ? count : undefined },
+    { id: "resources", label: "Fragmentos" },
+    ...(own ? [{ id: "news" as const, label: "Avisos", dot: unread > 0 }] : []),
   ];
   const owner = { handle: p.ownerHandle, photo: typeof p.card.photo === "string" && /^https?:\/\//.test(p.card.photo) ? p.card.photo : null,
     pfpRadius: `${Math.max(0, Math.min(100, p.card.pfpRadius ?? 100)) / 2}%`, bg: look.bg, nameColor: ink };
+  // v6 (7a): the chosen tab in the owner's accent, as gel.
+  const gel = gelOf(look.accent);
 
   return (
     <div ref={shell} tabIndex={-1} data-mnemo-ui="" data-export-skip="" data-wall-panel="" role="dialog" aria-label={`Muro de @${p.ownerHandle}`}
       onMouseDown={e => e.stopPropagation()} onPointerDown={e => e.stopPropagation()} onKeyDown={e => { if (e.key !== "Escape") e.stopPropagation(); }}
       onWheel={e => e.stopPropagation()}
-      style={{ position: "fixed", zIndex: 2147481500, left: box.left, top: box.top, width: WALL_W * box.scale, height: WALL_H * box.scale, outline: "none",
-        visibility: phase === "in" ? "hidden" : "visible" }}>
+      style={{ position: "fixed", zIndex: 2147481500, left: box.left, top: box.top, width: box.w * box.scale, height: box.h * box.scale, outline: "none",
+        visibility: phase === "in" ? "hidden" : "visible", backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}>
       <div ref={face}
         onMouseMove={ix.onMouseMove} onMouseEnter={ix.onMouseEnter} onMouseLeave={ix.onMouseLeave}
-        style={{ position: "absolute", left: 0, top: 0, width: WALL_W, height: WALL_H, transform: `scale(${box.scale})`, transformOrigin: "0 0" }}>
-        <CardLayers cardId={`${p.card.id}-wall`} effects={fx} borderRadius={look.radius} lightCard={light} cardW={WALL_W} cardH={WALL_H} cardColors={colors} entering={false}>
+        style={{ position: "absolute", left: 0, top: 0, width: box.w, height: box.h, transform: `scale(${box.scale})`, transformOrigin: "0 0" }}>
+        <CardLayers cardId={`${p.card.id}-wall`} effects={fx} borderRadius={look.radius} lightCard={light} cardW={box.w} cardH={box.h} cardColors={colors} entering={false}>
           <div style={{ position: "absolute", inset: 0, borderRadius: look.radius, overflow: "hidden", display: "flex", flexDirection: "column",
             color: ink, font: `500 14px ${UI_FONT}` }}>
             {look.bgImage && (
               <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none",
                 background: light ? "linear-gradient(rgba(255,255,255,.35), rgba(255,255,255,.6))" : "linear-gradient(rgba(0,0,0,.35), rgba(0,0,0,.62))" }} />
             )}
-            <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8, padding: "12px 10px 10px 14px", borderBottom: `1px solid ${hexAlpha(ink, 0.12)}` }}>
-              <Avatar a={owner} size={28} ink={ink} />
-              <span style={{ fontFamily: postFontFamily(look.font), fontWeight: 700, fontSize: 15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>@{p.ownerHandle}</span>
-              {count > 0 && <span style={{ color: hexAlpha(ink, 0.6), fontWeight: 600 }}>{formatViewCount(count)}</span>}
-              <span style={{ flex: 1 }} />
-              {(
-                // Grafito (2026-11-28): an Aqua segmented control, the chosen tab in lime gel.
-                <div role="tablist" aria-label="Dorso de la card" className="gf-seg" style={{ flex: "none" }}>
-                  {tabs.map(t => (
-                    <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} aria-label={t.label} title={t.label} onClick={() => setTab(t.id)}
-                      style={{ width: 40, padding: 0 }}>
-                      {t.icon}
-                      {t.dot && tab !== t.id && <span aria-hidden className="gf-gem" style={{ position: "absolute", top: 3, right: 5, width: 7, height: 7 }} />}
-                    </button>
-                  ))}
-                </div>
-              )}
-              <button type="button" className="gf-btn gf-btn--round" onClick={close} aria-label="Volver al frente" title="Volver al frente" style={{ flex: "none" }}>
-                <BackIcon />
+            <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8, padding: "12px 10px 8px 14px" }}>
+              <Avatar a={owner} size={30} ink={ink} />
+              <span style={{ minWidth: 0, flex: 1, display: "flex", alignItems: "baseline", gap: 5, overflow: "hidden", whiteSpace: "nowrap" }}>
+                <span data-no-i18n="" style={{ fontFamily: postFontFamily(look.font), fontWeight: 700, fontSize: 15, overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>@{p.ownerHandle}</span>
+                <span style={{ color: hexAlpha(ink, 0.6), fontWeight: 600, fontSize: 13, flex: "none" }}>· {own ? "tu muro" : "su muro"}</span>
+              </span>
+              <button type="button" onClick={close} aria-label="Volver al frente de la card" title="Volver al frente"
+                style={{ flex: "none", height: 30, padding: "0 11px 0 8px", borderRadius: 15, border: "none", display: "inline-flex", alignItems: "center", gap: 4, cursor: "pointer",
+                  background: hexAlpha(ink, 0.12), color: ink, font: `650 13px ${UI_FONT}` }}>
+                <V6Icon name="repeat" size={14} />Card
               </button>
             </div>
-            <div style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+            <div role="tablist" aria-label="Dorso de la card" style={{ position: "relative", display: "flex", gap: 4, margin: "0 12px 8px", padding: 3, borderRadius: 10,
+              background: hexAlpha(ink, 0.08), boxShadow: `inset 0 0 0 0.5px ${hexAlpha(ink, 0.12)}` }}>
+              {tabs.map(t => {
+                const on = tab === t.id;
+                return (
+                  <button key={t.id} type="button" role="tab" aria-selected={on} onClick={() => setTab(t.id)}
+                    style={{ position: "relative", flex: 1, minWidth: 0, height: 30, border: "none", borderRadius: 8, cursor: "pointer", padding: "0 6px",
+                      display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5, font: `650 13px ${UI_FONT}`, whiteSpace: "nowrap",
+                      ...(on ? gel : { background: "transparent", color: hexAlpha(ink, 0.72) }) }}>
+                    {t.label}
+                    {t.n != null && <span data-no-i18n="" style={{ fontSize: 11.5, opacity: 0.75 }}>{formatViewCount(t.n)}</span>}
+                    {t.dot && !on && <span aria-label="nuevos" style={{ width: 7, height: 7, borderRadius: 4, background: "#E2367F", flex: "none" }} />}
+                  </button>
+                );
+              })}
+            </div>
+            <div style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column", borderTop: `1px solid ${hexAlpha(ink, 0.12)}` }}>
               {tab === "wall" && (
                 <WallBody w={w} ink={ink} accent={look.accent} wallBg={look.bg} ownerHandle={p.ownerHandle} newTab={p.newTab}
                   loginHref={`/login?next=${typeof location !== "undefined" ? encodeURIComponent(location.pathname + "?muro=1") : "/"}`} />
@@ -227,7 +253,7 @@ export default function WallPanel(p: WallPanelProps) {
                 <ResourcesTab ownerId={p.ownerUserId} ownerHandle={p.ownerHandle} owner={{ id: p.ownerUserId, name: p.ownerHandle, ...owner }} resources={p.resources ?? []}
                   ink={ink} accent={look.accent} own={own} newTab={p.newTab} onDeleteResource={p.onDeleteResource} />
               )}
-              {tab === "news" && own && <NewsTab ink={ink} accent={look.accent} newTab={p.newTab} onResources={() => setTab("resources")} />}
+              {tab === "news" && own && <NoticesList ink={ink} newTab={p.newTab} unread={unread} onResources={() => setTab("resources")} />}
             </div>
           </div>
         </CardLayers>
@@ -236,55 +262,3 @@ export default function WallPanel(p: WallPanelProps) {
   );
 }
 
-function Empty({ icon, ink }: { icon: React.ReactNode; ink: string }) {
-  return <div style={{ display: "grid", placeItems: "center", padding: "64px 16px", color: hexAlpha(ink, 0.4) }}>{icon}</div>;
-}
-
-/** Avisos: posts on my wall, replies to me, likes on my posts. */
-function FavBack({ userId, accent, mutual }: { userId: string; accent: string; mutual?: boolean }) {
-  const viewer = useViewerId();
-  const [done, setDone] = useState(!!mutual);
-  if (!viewer || !userId) return null;
-  return (
-    <button type="button" disabled={done} aria-pressed={done}
-      onClick={e => {
-        e.preventDefault(); e.stopPropagation(); setDone(true); track("favorite_add", { from: "notice" });
-        createClient().from("favorites").insert({ user_id: viewer, target_user_id: userId }).then(({ error }) => { if (error && error.code !== "23505") { setDone(false); if (isVerifyError(error)) requestVerify(); } });
-      }}
-      className={done ? "gf-btn" : "gf-btn gf-btn--lima"} style={{ flex: "none", borderRadius: 999, height: 28, padding: "0 12px", fontSize: 12.5, cursor: done ? "default" : "pointer" }}>
-      {done ? "Agregado" : "Agregar"}
-    </button>
-  );
-}
-
-function NewsTab({ ink, accent, newTab, onResources }: { ink: string; accent: string; newTab?: boolean; onResources: () => void }) {
-  const a = useActivity(true);
-  const kindIcon = (k: string) => (k === "like" || k === "favorite" || k === "rlike" ? <HeartIcon size={11} filled /> : k === "reply" ? <ReplyArrow size={11} /> : k === "repost" ? <RepostIcon size={11} /> : <CommentIcon size={11} />);
-  const hot = (k: string) => k === "like" || k === "favorite" || k === "rlike" || k === "repost";
-  return (
-    <div style={{ flex: 1, overflowY: "auto", padding: "4px 8px 10px", overscrollBehavior: "contain" }}>
-      {!a.loaded && <Empty ink={ink} icon={<BellIcon size={28} />} />}
-      {a.loaded && a.items.length === 0 && <Empty ink={ink} icon={<BellIcon size={30} />} />}
-      {a.items.map((it, i) => (
-        <a key={`${it.postId}-${it.kind}-${i}`} href={it.kind === "favorite" ? (it.actor.handle ? `/${it.actor.handle}` : undefined) : it.src ? (it.wallHandle ? `/${it.wallHandle}?muro=recursos` : undefined) : it.wallHandle ? `/${it.wallHandle}?muro=1` : undefined} target={newTab && !it.src ? "_blank" : undefined} rel="noreferrer"
-          onClick={it.src ? e => { e.preventDefault(); onResources(); } : undefined}
-          aria-label={`${it.actor.handle ? "@" + it.actor.handle : "alguien"} · ${it.body}`}
-          style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 8px", borderRadius: 14, color: ink, textDecoration: "none" }}>
-          <span style={{ position: "relative", flex: "none" }}>
-            <Avatar a={it.actor} size={36} />
-            <span aria-hidden style={{ position: "absolute", right: -4, bottom: -4, width: 19, height: 19, borderRadius: 99, display: "grid", placeItems: "center",
-              background: hot(it.kind) ? accent : "#2c2b33", color: "#fff", boxShadow: "0 0 0 2px rgba(0,0,0,.4)" }}>{kindIcon(it.kind)}</span>
-          </span>
-          <span style={{ flex: 1, minWidth: 0 }}>
-            <span style={{ display: "block", fontWeight: 650, fontSize: 13 }}>@{it.actor.handle || "?"}</span>
-            <span style={{ display: "block", color: hexAlpha(ink, 0.65), fontSize: 12.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} data-no-i18n={it.kind === "favorite" || it.kind === "rlike" || (it.kind === "repost" && it.src) ? undefined : ""}>{it.kind === "repost" && !it.src ? `reposteó: ${it.body}` : it.body}</span>
-          </span>
-          {it.src && <img src={thumbOf(it.src, 96)} alt="" width={36} height={36} draggable={false} style={{ flex: "none", width: 36, height: 36, borderRadius: 8, objectFit: "cover" }} />}
-          {it.kind === "favorite"
-            ? <FavBack userId={it.actor.id} accent={accent} mutual={it.mutual} />
-            : <span style={{ color: hexAlpha(ink, 0.5), fontSize: 11.5, flex: "none" }}>{timeAgo(it.at)}</span>}
-        </a>
-      ))}
-    </div>
-  );
-}

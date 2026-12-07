@@ -100,7 +100,13 @@ import { SHORTCUTS_BAR_H } from "./ShortcutsBar";
 import ExplorePanel, { ExploreButton, EXPLORE_DOCK_W } from "@/components/explore/ExplorePanel";
 import FeedPanel, { FeedButton, FEED_DOCK_W } from "@/components/feed/FeedPanel";
 import { useFeedBadge } from "@/components/feed/feedBadge";
-import PhoneTabs, { PhoneHome, PHONE_TABS_H, type PhoneTab } from "@/components/explore/PhoneTabs";
+import Dock, { DOCK_H, type DockTab } from "@/components/nav/Dock";
+import { PhoneHome } from "@/components/nav/Home";
+import YouScreen from "@/components/nav/YouScreen";
+import { NoticesScreen } from "@/components/wall/Notices";
+// myLand v6 (2026-12-07): the Dock replaced the tab bar; «pro» = Estudio Pro (opened from Tú).
+type PhoneTab = DockTab | "pro";
+const PHONE_TABS_H = DOCK_H;
 import { isFinished as cardIsFinished, publicCardOf } from "@/lib/explore";
 import { publishExploreThumb } from "@/lib/export/exploreThumb";
 import { stickerEditing } from "@/lib/stickerEditing";
@@ -728,6 +734,8 @@ export default function CanvasBoard({
   // Celular (2026-11-26): three tabs — Inicio (the room as visitors see it,
   // the old "vista previa"), Explorar and Editar (the card editor).
   const [phoneTab, setPhoneTab] = useState<PhoneTab>("editar");
+  // v6 (7c): Avisos as its own screen (the bell in Inicio, Tú › Avisos).
+  const [noticesOpen, setNoticesOpen] = useState(false);
   const phonePreview = phoneEdit && phoneTab !== "editar";
   // The tabs live in the browser's history too (2026-11-26): the phone's back
   // gesture / button goes from Editar or Explorar back to Inicio instead of
@@ -788,7 +796,8 @@ export default function CanvasBoard({
     // bar and the sheet — the same geometry the phone profile uses.
     const vw = viewerScreen?.w ?? viewportW, vh = viewerScreen?.h ?? viewportH;
     const card = elements.find(e => e.elementType === "profile" && e.isPublic) as ProfileCardData | undefined;
-    const areaH = Math.max(120, vh - phoneBarH - phoneSheetH);
+    // v6: the folded Studio has the Card · Muro switch above it (~48px).
+    const areaH = Math.max(120, vh - phoneBarH - phoneSheetH - (!phonePreview && !phoneSheetOpen ? 48 : 0));
     const rect = card ? cardViewRect(card, mobileCardH && mobileCardH > 0 ? mobileCardH : card.h) : { x: 0, y: 0, w: vw, h: vh };
     const fit = mobileView(vw, areaH, rect);
     const s0 = Math.min(fit.s, 1.25);
@@ -1478,16 +1487,27 @@ export default function CanvasBoard({
     if (!phoneEdit || isLoading || phoneTabDecided.current || !visProfiles.length) return;
     phoneTabDecided.current = true;
     if (cardIsFinished(visProfiles[0], { images, texts, wallpaper } as unknown as CanvasState)) setPhoneTab("inicio");
+    // v6 (2026-12-07): the Dock on someone else's profile links to /dashboard?tab=descubrir|feed|tu|editar.
+    try {
+      const u = new URL(window.location.href);
+      const want = u.searchParams.get("tab");
+      if (want) {
+        u.searchParams.delete("tab");
+        window.history.replaceState(window.history.state, "", u.pathname + u.search + u.hash);
+        if (want === "inicio") setPhoneTab("inicio");
+        else if (want === "descubrir" || want === "feed" || want === "tu" || want === "editar") { phoneTabRef.current = "inicio"; setPhoneTab("inicio"); goPhoneTab(want); }
+      }
+    } catch { /* no URL API: stay where we are */ }
     // Anuncio Pro: on phones too (every third entry). The rooms news first, once.
     if (discordNewsDue()) { /* the Discord invitation shows instead */ }
     else if (roomsNewsDue()) setRoomsNewsOpen(true);
     else if (proAdDue()) setNewsOpen(true);
-  }, [phoneEdit, isLoading, visProfiles, images, texts, wallpaper]);
+  }, [phoneEdit, isLoading, visProfiles, images, texts, wallpaper, goPhoneTab]);
   // Explorar over the whole phone screen: the room behind sleeps (hidden +
   // effects paused), so the phone only draws the grid — the same reason the
   // card sleeps behind the Muro (iPhones reload the page when out of memory).
   // (Feed too, 2026-11-28: a full screen over the room.)
-  const phoneExploreShown = (phoneEdit && (phoneTab === "explorar" || phoneTab === "feed" || phoneTab === "pro")) || (!canEdit && !!mobileFit && (exploreOpen || feedOpen));
+  const phoneExploreShown = (phoneEdit && (phoneTab === "descubrir" || phoneTab === "feed" || phoneTab === "pro" || phoneTab === "tu" || noticesOpen)) || (!canEdit && !!mobileFit && (exploreOpen || feedOpen));
   useEffect(() => {
     const el = canvasWrapperRef.current;
     if (!el || !phoneExploreShown) return;
@@ -4263,11 +4283,11 @@ export default function CanvasBoard({
       {!canEdit && mobileFit && !exploreOpen && !feedOpen && <PresencePill userId={ownerUserId} />}
       {/* myLand Pro (2026-11-30): the pet walking along the bottom, and the player's compact bar on phones. */}
       {(() => {
-        const phoneHome = phoneEdit && phoneTab === "inicio";
+        const phoneHome = phoneEdit && phoneTab === "inicio" && !noticesOpen;
         const phonePublic = !canEdit && !!mobileFit && !exploreOpen && !feedOpen;
         const desktop = !phoneEdit && !mobileFit && !exploreOpen && !feedOpen && !proOpen && !widgetsOpen;
         const busy = shareOpen || wallOpen || isLoading || !!tourStep;
-        const bottomBar = phoneHome ? PHONE_TABS_H + 70 : phonePublic ? 70 : 78;
+        const bottomBar = phoneHome ? PHONE_TABS_H + 70 : phonePublic ? (currentUserId ? DOCK_H + 70 : 70) : 78;
         return (<>
           {roomPet && !busy && (phoneHome || phonePublic || desktop) && roomPets.map((k, i) => <Pet key={k + i} kind={k} scale={phoneHome || phonePublic ? 0.75 : 1} bottom={bottomBar} />)}
           {roomPlayer && !busy && (phoneHome || (phonePublic && roomPlayer.tracks.length > 0)) && (
@@ -4278,20 +4298,34 @@ export default function CanvasBoard({
           )}
         </>);
       })()}
-      {phoneEdit && phoneTab === "inicio" && !shareOpen && !wallOpen && !isLoading && (
+      {phoneEdit && phoneTab === "inicio" && !noticesOpen && !shareOpen && !wallOpen && !isLoading && (
         <PhoneHome handle={(userHandle || "").replace(/^@/, "")} onShare={visProfiles.length ? openShare : undefined}
-          onNotices={() => openWall("news")} unread={unreadActivity} />
+          onNotices={() => setNoticesOpen(true)} unread={unreadActivity} />
       )}
-      {phoneEdit && phoneTab === "inicio" && !shareOpen && !wallOpen && !isLoading && (
+      {phoneEdit && phoneTab === "inicio" && !noticesOpen && !shareOpen && !wallOpen && !isLoading && (
         <VerifyPill compact style={{ top: "calc(env(safe-area-inset-top, 0px) + 18px)", left: 14, zIndex: 2147481100 }} />
       )}
-      {phoneEdit && phoneTab === "explorar" && <ExplorePanel mode="screen" bottom={PHONE_TABS_H} />}
+      {phoneEdit && phoneTab === "descubrir" && <ExplorePanel mode="screen" bottom={PHONE_TABS_H} />}
       {phoneEdit && phoneTab === "feed" && <FeedPanel mode="screen" bottom={PHONE_TABS_H} />}
       {phoneEdit && phoneTab === "pro" && (
         <ProPanel mode="screen" bottom={PHONE_TABS_H} player={visProfiles[0]?.proPlayer} widgetsOn={!!uiFlags?.widgets} presets={{ save: saveRoomPreset, apply: applyRoomPreset }}
           onPlayer={next => { if (visProfiles[0]) updateProfile(visProfiles[0].id, { proPlayer: next }); }} onUploadSong={uploadSong} />
       )}
-      {phoneEdit && uiFlags?.widgets && phoneTab === "inicio" && !shareOpen && !wallOpen && !isLoading && !widgetsOpen && (
+      {phoneEdit && phoneTab === "tu" && (
+        <YouScreen handle={(userHandle || "").replace(/^@/, "")}
+          views={profileFacts?.facts.viewCount}
+          saving={publishState === "pending" || publishState === "publishing"}
+          unread={unreadActivity} pro={myPro}
+          onViewCard={() => goPhoneTab("inicio")}
+          onShare={visProfiles.length ? openShare : undefined}
+          onWall={() => { goPhoneTab("inicio"); if (visProfiles[0]) openWall("wall"); }}
+          onNotices={() => setNoticesOpen(true)}
+          onFragments={() => { goPhoneTab("inicio"); if (visProfiles[0]) openWall("resources"); }}
+          onPro={() => { if (myPro === null) { window.location.href = "/pro"; return; } goPhoneTab("pro"); }}
+          onWidgets={uiFlags?.widgets ? () => { goPhoneTab("inicio"); setWidgetsOpen(true); } : undefined}
+          onLogout={handleLogout} />
+      )}
+      {phoneEdit && uiFlags?.widgets && phoneTab === "inicio" && !noticesOpen && !shareOpen && !wallOpen && !isLoading && !widgetsOpen && (
         <div style={{ position: "fixed", top: "calc(env(safe-area-inset-top, 0px) + 66px)", left: 14, zIndex: 2147481100 }}>
           <WidgetsButton compact open={widgetsOpen} onToggle={() => setWidgetsOpen(true)} />
         </div>
@@ -4301,7 +4335,11 @@ export default function CanvasBoard({
           onPlayer={next => { if (visProfiles[0]) updateProfile(visProfiles[0].id, { proPlayer: next }); }} onUploadSong={uploadSong} />
       )}
       {phoneEdit && phoneTab !== "editar" && !shareOpen && !isLoading && !wallOpen && (
-        <PhoneTabs tab={phoneTab} feedCount={feedCount} showPro onTab={t => { if (t === "pro" && myPro === null) { window.location.href = "/pro"; return; } setPhoneZoom(null); if (t !== "editar") setWallOpen(false); goPhoneTab(t); }} />
+        <Dock tab={phoneTab === "pro" ? "tu" : phoneTab} feedCount={feedCount} youBadge={unreadActivity}
+          onTab={t => { setPhoneZoom(null); setWidgetsOpen(false); setNoticesOpen(false); if (t !== "editar") setWallOpen(false); goPhoneTab(t); }} />
+      )}
+      {phoneEdit && noticesOpen && (phoneTab === "inicio" || phoneTab === "tu") && !shareOpen && !wallOpen && (
+        <NoticesScreen unread={unreadActivity} backLabel={phoneTab === "tu" ? "Tú" : "Inicio"} onBack={() => setNoticesOpen(false)} />
       )}
       {phoneEdit && <input ref={phonePhotoInputRef} type="file" accept="image/*" hidden onChange={onPhonePhotoPicked} />}
       {phoneEdit && phoneTab === "editar" && !phoneSheetOpen && !isLoading && !shareOpen && !wallOpen && !readyOpen && visProfiles[0] && (
@@ -4324,25 +4362,17 @@ export default function CanvasBoard({
       {firstPostOpen && <FirstPostSheet onPost={postFirst} onClose={() => setFirstPostOpen(false)} />}
       {phoneEdit && deskTipOpen && !readyOpen && !firstPostOpen && <DesktopTipSheet onClose={() => { guideMarkSeen("desk"); setDeskTipOpen(false); }} />}
       {phoneEdit && !phonePreview && (
-        <PhoneEditorBar handle={userHandle}
+        <PhoneEditorBar handle={(userHandle || "").replace(/^@/, "")}
           onPreview={() => { setPhoneZoom(null); setPhonePreview(true); }}
-          onSearch={() => goPhoneTab("explorar")}
-          onFavorites={() => goPhoneTab("explorar")}
           onBack={() => { setPhoneZoom(null); setPhoneSheetOpen(false); goPhoneTab("inicio"); }}
           canUndo={histFlags.canUndo} canRedo={histFlags.canRedo}
           onUndo={() => runHistoryRef.current("undo")} onRedo={() => runHistoryRef.current("redo")}
-          publishState={publishState} onPublish={publishSpace}
-          onShare={visProfiles.length ? openShare : undefined}
-          onRoom={() => { setPhoneSheetOpen(true); if (roomOpen) { const c = visProfiles[0]; if (c) { setSelectedIds(new Set([c.id])); openProfile(c.id); } } else openRoom(); }}
-          roomOpen={roomOpen}
-          onLogout={handleLogout}
-          onComments={() => { setPhoneSheetOpen(false); openWall(unreadActivity > 0 ? "news" : "wall"); }}
-          unreadComments={unreadActivity > 0} />
+          publishState={publishState} onPublish={publishSpace} />
       )}
       {/* Estudio (2026-11-27): no − / + over the card — tapping a part zooms to it
           and tapping outside the card goes back to the whole card. */}
       {phoneEdit && phoneTip && !phonePreview && !isLoading && steps.every(st => st.done) && (
-        <div data-mnemo-ui="" role="status" className="mn-phonetip" style={{ bottom: phoneSheetH + 10 }}>
+        <div data-mnemo-ui="" role="status" className="mn-phonetip" style={{ bottom: phoneSheetH + (phoneSheetOpen ? 10 : 58) }}>
           <span>Toca una parte de tu card para editarla, o arrastrala para moverla. Todo se guarda solo.</span>
           <button type="button" className="mn-phonetip__ok" onClick={() => closePhoneTip("skip")}>Entendido</button>
         </div>
@@ -5098,10 +5128,14 @@ export default function CanvasBoard({
       )}
       {!canEdit && !shareOpen && !wallOpen && visProfiles.length > 0 && (
         mobileFit ? (
-          <div data-export-skip="" style={{ position: "fixed", left: 70, bottom: "calc(16px + env(safe-area-inset-bottom, 0px))", zIndex: 2147480900, display: "flex", gap: 8 }}>
-            <ExploreButton inline compact iconOnly={!!currentUserId} open={exploreOpen} onToggle={toggleExplore} />
-            {!!currentUserId && <FeedButton compact open={feedOpen} count={feedCount} onToggle={toggleFeed} />}
-          </div>
+          currentUserId
+            // v6 (2026-12-07): someone logged in visiting a profile on a phone gets their Dock (links to their myLand).
+            ? !exploreOpen && !feedOpen && <Dock tab={null} feedCount={feedCount} hrefOf={t => (t === "inicio" ? "/dashboard?tab=inicio" : `/dashboard?tab=${t}`)} />
+            : (
+              <div data-export-skip="" style={{ position: "fixed", left: 16, bottom: "calc(16px + env(safe-area-inset-bottom, 0px))", zIndex: 2147480900, display: "flex", gap: 8 }}>
+                <ExploreButton inline compact open={exploreOpen} onToggle={toggleExplore} />
+              </div>
+            )
         ) : (() => {
           const right = exploreOpen ? EXPLORE_DOCK_W + 14 : feedOpen ? FEED_DOCK_W + 14 : 0;
           return (
@@ -5115,7 +5149,7 @@ export default function CanvasBoard({
       {!canEdit && exploreOpen && (mobileFit ? <ExplorePanel mode="screen" onClose={() => setExploreOpen(false)} /> : <ExplorePanel mode="dock" onClose={() => setExploreOpen(false)} />)}
       {!canEdit && feedOpen && (mobileFit ? <FeedPanel mode="screen" onClose={() => setFeedOpen(false)} /> : <FeedPanel mode="dock" onClose={() => setFeedOpen(false)} />)}
       {/* Muro (2026-11-25): tu card en miniatura (bottom-left, everywhere) → tu celular. */}
-      {!shareOpen && !tourStep && !phoneEdit && (
+      {!shareOpen && !tourStep && !phoneEdit && !mobileFit && (
         canEdit
           ? railShown && <AvatarDock bottom={64} onHome={unread => openWall(unread ? "news" : "wall")} />
           : <AvatarDock />
@@ -5123,7 +5157,7 @@ export default function CanvasBoard({
       {/* Compartir tu card (2026-11-04): on the public profile, a small
           button; in the editor, the top bar's share button. */}
       {!canEdit && visProfiles.length > 0 && !shareOpen && (
-        <div data-export-skip="" style={{ position: "fixed", right: 16, bottom: "calc(16px + env(safe-area-inset-bottom, 0px))", zIndex: 2147481000,
+        <div data-export-skip="" style={{ position: "fixed", right: 16, bottom: `calc(${mobileFit && currentUserId ? DOCK_H + 10 : 16}px + env(safe-area-inset-bottom, 0px))`, zIndex: 2147481000,
           display: "flex", alignItems: "center", gap: 8 }}>
         {/* Favoritos (2026-11-06): the heart to give one always lives here
             (the card only shows the count). */}
@@ -5157,7 +5191,8 @@ export default function CanvasBoard({
           newTab={canEdit}
           // 2026-11-30: only the open sheet takes room under the wall (the Studio and the tabs hide while it shows;
           // reserving the Studio's 252 px made YOUR wall smaller and higher than everyone else's).
-          bottom={phoneEdit && !phonePreview && phoneSheetOpen ? phoneSheetH : 0}
+          // v6 (2026-12-07): with the folded Studio in Muro mode, the wall sits above it (and its Card · Muro switch).
+          bottom={phoneEdit && !phonePreview ? (phoneSheetOpen ? phoneSheetH : wallPartOpen || editingObject === "wallButton" ? PHONE_STUDIO_H + 56 : 0) : 0}
           top={phoneEdit && !phonePreview ? phoneBarH : 0}
         />
       )}
@@ -5278,7 +5313,12 @@ export default function CanvasBoard({
           // grows); Tu sala closes back to the card's inspector.
           onClose={phoneEdit ? () => { if (editorSel.target?.kind === "profile") setPhoneSheetOpen(false); else { const c = visProfiles[0]; if (c) { setSelectedIds(new Set([c.id])); openProfile(c.id); } else closeInspector(); } } : handleInspectorClose}
           onExpand={phoneEdit ? () => setPhoneSheetOpen(true) : expandInspector}
-          studio={phoneEdit ? { onPickPhoto: () => { const c = visProfiles[0]; if (c) { phonePhotoCardRef.current = c.id; crumb("photo:pick"); phonePhotoInputRef.current?.click(); } } } : undefined}
+          studio={phoneEdit ? {
+            onPickPhoto: () => { const c = visProfiles[0]; if (c) { phonePhotoCardRef.current = c.id; crumb("photo:pick"); phonePhotoInputRef.current?.click(); } },
+            // v6: Card › Sala (was «Más › Fondo de la sala»); Agregar › Widgets.
+            onRoom: () => { setPhoneSheetOpen(true); openRoom(); },
+            onWidgets: uiFlags?.widgets ? () => { setPhoneSheetOpen(false); goPhoneTab("inicio"); setWidgetsOpen(true); } : undefined,
+          } : undefined}
         />
       )}
 

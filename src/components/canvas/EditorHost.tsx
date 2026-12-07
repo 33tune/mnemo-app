@@ -78,7 +78,7 @@ interface EditorHostProps {
   layersReturnFocus?: () => HTMLElement | null;
   canvas?:   { w: number; h: number; topOffset: number };
   /** Editor de celular: the folded sheet is the Estudio (PhoneStudio.tsx). */
-  studio?:   { onPickPhoto: () => void };
+  studio?:   { onPickPhoto: () => void; onRoom?: () => void; onWidgets?: () => void };
   top:       number;
   layout:    EditorHostLayout;
   memory:    SelectionMemory;
