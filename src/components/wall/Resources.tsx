@@ -360,7 +360,7 @@ export function ResourceViewer({ target, accent, newTab, initial, onChange, onCl
             {/* Comments */}
             <div aria-label="Comentarios" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {c.loaded && c.list.length === 0 && !own && s.noDownload && (
-                <p style={{ margin: 0, color: "var(--gf-ink3)", fontSize: 13 }}>¿La quieres? Pedíselo en un comentario.</p>
+                <p style={{ margin: 0, color: "var(--gf-ink3)", fontSize: 13 }}>¿La quieres? Pídesela en un comentario.</p>
               )}
               {c.list.map(cm => (
                 <div key={cm.id} style={{ display: "flex", gap: 8 }}>

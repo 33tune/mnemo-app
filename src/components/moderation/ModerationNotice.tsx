@@ -41,7 +41,7 @@ export default function ModerationNotice() {
         <h2 id="ml-mod-title" style={{ margin: "0 0 8px", fontSize: 21, lineHeight: 1.2 }}>{t.title}</h2>
         <p id="ml-mod-body" style={{ margin: "0 0 18px", fontSize: 14.5, lineHeight: 1.5, color: "rgba(245,243,247,.78)" }}>{t.body}</p>
         <button type="button" autoFocus onClick={ok}
-          style={{ width: "100%", height: 46, border: 0, borderRadius: 999, background: "#C6F432", color: "#1b2400", font: "800 15px system-ui, sans-serif", cursor: "pointer" }}>
+          style={{ width: "100%", height: 50, border: 0, borderRadius: 12, background: "linear-gradient(180deg,#9EDBFF 0%,#4AA8F5 48%,#1C7FE6 52%,#3FA0F2 100%)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.55), 0 0 0 .5px rgba(0,40,100,.85)", color: "#fff", textShadow: "0 -1px 0 rgba(0,50,120,.45)", font: "700 15px var(--v6-font, system-ui), sans-serif", cursor: "pointer" }}>
           Entendido
         </button>
       </div>

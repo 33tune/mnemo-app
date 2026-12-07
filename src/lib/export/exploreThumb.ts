@@ -4,7 +4,7 @@
  * same capture as "Compartir" (cardSnapshot.ts: the real card with its
  * stickers, frames and the room's images / texts that touch it, over the
  * room's background, as a phone shows it), on a small 4:5 phone:
- * 360×450 CSS px → 480×600 JPEG (~50 KB). Uploaded over the same file each
+ * 360×450 CSS px → 720×900 JPEG (~110 KB; 2026-12-07: sharp at full screen in Descubrir). Uploaded over the same file each
  * time (<uid>/explore-thumb.jpg, ?v= busts caches) with the card's ranking
  * numbers (explore_index). Never throws.
  */
@@ -18,7 +18,7 @@ import { canvasToBlob } from "./encodeStory";
 
 export const THUMB_VIEW_W = 360;
 export const THUMB_VIEW_H = 450;
-export const THUMB_W = 480;
+export const THUMB_W = 720;
 
 export async function renderExploreThumb(el: HTMLElement, card: ProfileCardData, bg: StoryBg & { imageUrl?: string }): Promise<Blob | null> {
   try {
@@ -32,7 +32,7 @@ export async function renderExploreThumb(el: HTMLElement, card: ProfileCardData,
     const out = document.createElement("canvas");
     out.width = view.W; out.height = view.H;
     drawStoryFrame(out.getContext("2d")!, background, first.shot, first.glass);
-    const blob = await canvasToBlob(out, "image/jpeg", 0.82);
+    const blob = await canvasToBlob(out, "image/jpeg", 0.8);
     out.width = 0; out.height = 0; first.shot.width = 0; first.shot.height = 0;
     return blob;
   } catch {

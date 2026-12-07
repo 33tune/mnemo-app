@@ -12,7 +12,6 @@ export const ROOMS_NEWS_KEY = "mnemo_news_2026_12_01_salas";
 export function roomsNewsDue(): boolean { try { return !localStorage.getItem(ROOMS_NEWS_KEY); } catch { return false; } }
 const markSeen = () => { try { localStorage.setItem(ROOMS_NEWS_KEY, "1"); } catch { /* blocked */ } };
 
-const LIMA = "#C6F432";
 const tpl = (name: string) => { const { name: _n, ...st } = ROOM_TEMPLATES.find(t => t.name === name) ?? ROOM_TEMPLATES[0]; return st; };
 const BLINK: Blinkie = { id: "n1", kind: "blinkie", text: "salas 4ever", font: "pixel", ink: "#ffffff", bg: { kind: "gradient", a: "#ff5fd2", b: "#8a7bff" }, border: { style: "solid", color: "#000000" }, anim: "sparkle" };
 
@@ -87,13 +86,13 @@ export default function RoomsNews({ onClose }: { onClose: () => void }) {
           ))}
         </div>
         <div style={{ padding: "20px 24px 22px" }}>
-          <span style={{ display: "inline-block", font: "800 10.5px/1 var(--gf-font)", letterSpacing: ".1em", padding: "6px 10px", borderRadius: 999, background: LIMA, color: "#1b2400" }}>NUEVO · {s.tag}</span>
+          <span style={{ display: "inline-block", font: "800 10.5px/1 var(--gf-font)", letterSpacing: ".1em", padding: "6px 10px", borderRadius: 999, background: "linear-gradient(180deg,#FF8FC4,#E2367F)", color: "#fff", boxShadow: "0 0 0 1.5px #fff" }}>NUEVO · {s.tag}</span>
           <h2 id="mnemo-rooms-news-title" style={{ margin: "12px 0 6px", fontSize: 24, lineHeight: 1.15, letterSpacing: "-.4px" }}>{s.title}</h2>
           <p aria-live="polite" style={{ margin: 0, fontSize: 14.5, lineHeight: 1.5, color: "rgba(245,243,247,.74)", minHeight: 88 }}>{s.text}</p>
           <div role="tablist" aria-label="Novedades" style={{ display: "flex", justifyContent: "center", gap: 7, margin: "16px 0 14px" }}>
             {STEPS.map((st, k) => (
               <button key={st.tag} type="button" role="tab" aria-selected={k === i} aria-label={st.title} onClick={() => setI(k)}
-                style={{ width: k === i ? 22 : 8, height: 8, borderRadius: 4, border: 0, padding: 0, cursor: "pointer", background: k === i ? LIMA : "rgba(255,255,255,.25)", transition: "width .25s" }} />
+                style={{ width: k === i ? 22 : 8, height: 8, borderRadius: 4, border: 0, padding: 0, cursor: "pointer", background: k === i ? "#4AA8F5" : "rgba(255,255,255,.25)", transition: "width .25s" }} />
             ))}
           </div>
           <div style={{ display: "flex", gap: 8 }}>
@@ -104,8 +103,8 @@ export default function RoomsNews({ onClose }: { onClose: () => void }) {
               </button>
             )}
             <button ref={btn} type="button" onClick={() => { if (!last) { setI(n => n + 1); return; } close(); window.setTimeout(openCreateRoom, 60); }}
-              style={{ flex: 1, height: 46, border: 0, borderRadius: 999, background: LIMA, color: "#1b2400", font: "800 15px var(--gf-font)", cursor: "pointer",
-                boxShadow: "inset 0 1px 0 rgba(255,255,255,.6), 0 6px 18px rgba(198,244,50,.25)" }}>
+              style={{ flex: 1, height: 50, border: 0, borderRadius: 12, background: "var(--v6-gel)", color: "#fff", textShadow: "var(--v6-gel-text)", font: "700 15px var(--v6-font)", cursor: "pointer",
+                boxShadow: "var(--v6-gel-edge)" }}>
               {last ? "Abrir una sala" : "Siguiente"}
             </button>
           </div>

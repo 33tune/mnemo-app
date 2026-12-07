@@ -17,7 +17,8 @@ import { V6Icon, type V6IconName } from "@/components/v6/icons";
 import RetroPlayer from "./RetroPlayer";
 import { PLAYER_SKINS, SKIN_COLOR } from "./PlayerSkins";
 import { CounterView, ListeningView, COUNTER_LABEL } from "./RoomWidgets";
-import { NotePaper } from "./Notitas";
+import { NotePaper, NotesBoard } from "./Notitas";
+import { useViewerId } from "@/lib/viewer";
 import { useMe } from "@/hooks/useWall";
 
 export const WIDGETS_PANEL_ID = "mnemo-widgets";
@@ -239,6 +240,7 @@ function PetsMenu({ c }: { c: Ctx }) {
 }
 
 function NotesMenu({ c }: { c: Ctx }) {
+  const viewer = useViewerId();
   const n = widgetsOf(c.prefs).notes ?? { on: false, who: "verified" as const, approve: false, max: 12 as const };
   const set = (patch: Partial<typeof n>) => setW(c, { notes: { ...n, ...patch } });
   return <>
@@ -261,6 +263,12 @@ function NotesMenu({ c }: { c: Ctx }) {
       <div style={{ padding: 10 }}><Segmented label="Cuántas se ven" fill value={String(n.max) as "6" | "12" | "24"} onChange={v => set({ max: Number(v) as 6 | 12 | 24 })}
         items={[{ id: "6", label: "6" }, { id: "12", label: "12" }, { id: "24", label: "24" }]} /></div>
     </Group>
+    {n.on && !c.locked && viewer && (<>
+      <span className="v6-label">Tus notitas</span>
+      <div style={{ display: "grid", placeItems: "center", padding: "0 0 18px" }}>
+        <NotesBoard key={JSON.stringify(n)} owner={viewer} ownerHandle={c.handle} isOwner compact />
+      </div>
+    </>)}
   </>;
 }
 

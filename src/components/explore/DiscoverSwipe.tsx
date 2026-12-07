@@ -4,7 +4,8 @@
  * The picture is the card over its room (explore_cards.thumb), shown whole over a blurred copy of itself.
  * Right column (thumb's reach): the avatar (+ = favorito), the heart with its count, the wall, Enviar.
  * Bottom left: @usuario + a tag (NUEVA / EN VIVO / PRO) + one line.
- * Only the page on screen ±1 mounts its picture; the next one is preloaded. Paged with offset like Explorar.
+ * Only the page on screen ±2 mounts its picture; the next two are preloaded. Paged with offset like Explorar.
+ * 2026-12-07: secondary — Descubrir opens the grid (Explorar); its «Deslizar» button opens this.
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import type { ExploreItem } from "./ExploreThumb";
@@ -96,11 +97,15 @@ export default function DiscoverSwipe({ bottom = 0, onGrid }: { bottom?: number;
     const t = window.setTimeout(() => track("explore_card", { from: "discover", seen: true, tab, pos: index }), 1000);
     return () => window.clearTimeout(t);
   }, [index, items, tab]);
-  // Preload the next picture.
+  // Preload the next two pictures.
   useEffect(() => {
-    const next = items?.[index + 1];
-    if (next) { const im = new Image(); im.decoding = "async"; im.src = next.thumb; }
+    for (const next of [items?.[index + 1], items?.[index + 2]]) {
+      if (next?.thumb) { const im = new Image(); im.decoding = "async"; im.src = next.thumb; }
+    }
   }, [index, items]);
+  const [loaded, setLoaded] = useState<Set<string>>(() => new Set());
+  const [broken, setBroken] = useState<Set<string>>(() => new Set());
+  const mark = (set: typeof setLoaded, id: string) => set(s => (s.has(id) ? s : new Set(s).add(id)));
 
   const toggleFav = useCallback(async (it: ExploreItem) => {
     if (!viewer) { window.location.href = `/login?next=${encodeURIComponent("/dashboard?tab=descubrir")}`; return; }
@@ -123,7 +128,7 @@ export default function DiscoverSwipe({ bottom = 0, onGrid }: { bottom?: number;
 
   return (
     <div className="v6 v6-discover" data-mnemo-ui="" data-export-skip="" role="region" aria-label="Descubrir"
-      style={{ position: "fixed", inset: 0, bottom: 0, zIndex: 2147481000, background: "#000" }}>
+      style={{ position: "fixed", inset: 0, bottom: 0, zIndex: 2147481050, background: "#000" }}>
       <div ref={scroller} className="v6-discover__pages" aria-live="polite">
         {items === null && <div className="v6-discover__page"><div className="v6-skel" style={{ position: "absolute", inset: 0, borderRadius: 0, opacity: 0.4 }} /></div>}
         {items && items.length === 0 && (
@@ -134,18 +139,27 @@ export default function DiscoverSwipe({ bottom = 0, onGrid }: { bottom?: number;
           </div>
         )}
         {items?.map((it, i) => {
-          const near = Math.abs(i - index) <= 1;
+          const near = Math.abs(i - index) <= 2;
+          const bad = broken.has(it.userId) || !it.thumb;
           const tag = it.live ? "EN VIVO" : it.isNew ? "NUEVA" : it.pro ? (it.pro === "founder" ? "FUNDADOR" : "PRO") : null;
           const line = it.live ? "En línea ahora" : it.createdAt && it.isNew ? `Nueva en myLand · ${timeAgo(it.createdAt)}` : it.name !== it.handle ? it.name : "";
           return (
             <section key={it.userId} className="v6-discover__page" aria-label={`@${it.handle}`}>
               {near && (<>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={it.thumb} alt="" aria-hidden className="v6-discover__blur" decoding="async" />
+                {!bad && <img src={it.thumb} alt="" aria-hidden className="v6-discover__blur" decoding="async" />}
                 <a href={`/${it.handle}`} onClick={() => track("explore_card", { from: "discover", open: true, pos: i })} className="v6-discover__shot" aria-label={`Ver la sala de @${it.handle}`}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={it.thumb} alt={`Sala de @${it.handle} en myLand`} decoding="async" draggable={false}
-                    onError={e => { (e.currentTarget as HTMLImageElement).style.visibility = "hidden"; }} />
+                  {!loaded.has(it.userId) && !bad && <span className="v6-skel v6-discover__ph" aria-hidden />}
+                  {bad
+                    ? <span className="v6-discover__miss" data-no-i18n="">@{it.handle}</span>
+                    : (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={it.thumb} alt={`Sala de @${it.handle} en myLand`} decoding="async" draggable={false}
+                        {...(i === 0 ? { fetchPriority: "high" as const } : {})}
+                        style={loaded.has(it.userId) ? undefined : { opacity: 0 }}
+                        onLoad={() => mark(setLoaded, it.userId)}
+                        onError={() => mark(setBroken, it.userId)} />
+                    )}
                 </a>
                 <div className="v6-discover__shade" aria-hidden />
                 <div className="v6-discover__side" style={{ bottom: `calc(${bottom + 24}px + env(safe-area-inset-bottom, 0px))` }}>

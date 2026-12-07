@@ -37,6 +37,14 @@ export function NotesBoard({ owner, ownerHandle, isOwner, compact }: { owner: st
   const [writing, setWriting] = useState(false);
   const reload = useCallback(() => { loadNotes(owner).then(setSt, () => setSt({ on: false, notes: [] })); }, [owner]);
   useEffect(() => { reload(); }, [reload]);
+  // Just turned on in Widgets: the prefs save lands ~1 s later, so the owner asks once more.
+  const tries = useRef(0);
+  useEffect(() => {
+    if (!isOwner || !st || st.on || st.missing || tries.current >= 3) return;
+    tries.current++;
+    const t = window.setTimeout(reload, 2500);
+    return () => window.clearTimeout(t);
+  }, [isOwner, st, reload]);
   if (!st) return null;
   if (!st.on) {
     if (!isOwner) return null;
@@ -46,21 +54,22 @@ export function NotesBoard({ owner, ownerHandle, isOwner, compact }: { owner: st
   const shown = st.notes.filter(n => n.approved || isOwner || n.author === viewer);
   const size = compact ? 92 : 104;
   return (
-    <div className="v6 v6-notes" data-mnemo-ui="" onPointerDown={e => e.stopPropagation()}>
+    <div className="v6 v6-notes" data-mnemo-ui="" data-export-skip="" onPointerDown={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()} onClick={e => e.stopPropagation()}>
       <div className="v6-notes__head">
         <b>notitas ♥</b>
-        <span>{st.total === 1 ? "1 visita dejó una" : `${st.total ?? 0} visitas dejaron una`}</span>
+        <span>{!st.total ? "Sé la primera visita" : st.total === 1 ? "1 visita dejó una" : `${st.total} visitas dejaron una`}</span>
       </div>
       {isOwner && !!st.pending && <p className="v6-notes__pending">{st.pending === 1 ? "1 notita espera que la apruebes" : `${st.pending} notitas esperan que las apruebes`}</p>}
       <div className="v6-notes__grid">
         {shown.map(n => <NoteCell key={n.id} n={n} size={size} canRemove={isOwner || n.author === viewer} canApprove={isOwner && !n.approved} onChange={reload} />)}
-        {!isOwner && !mine && (
+        {!mine && (
           <button type="button" className="v6-notes__add v6-press" style={{ width: size, height: size }} onClick={() => setWriting(true)} aria-label="Dejar una notita">
             <V6Icon name="plus" size={26} /><span>la tuya</span>
           </button>
         )}
       </div>
-      {!isOwner && (
+      {isOwner && shown.length === 0 && <p className="v6-notes__empty">Todavía nadie te dejó una notita. Deja la primera.</p>}
+      {(
         <button type="button" className="v6-btn v6-gel v6-press v6-notes__cta" onClick={() => { if (viewer === null) { window.location.href = `/login?next=/${ownerHandle}`; return; } setWriting(true); }}>
           <V6Icon name="pencil" size={16} />{mine ? "Cambiar mi notita" : "Dejar una notita"}
         </button>

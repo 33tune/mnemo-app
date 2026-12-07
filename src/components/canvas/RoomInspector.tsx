@@ -37,7 +37,7 @@ export type RoomOp =
 
 export const ROOM_DEFAULT_BG = "#0a0a0c";
 
-const THEME_LABEL: Record<EditorTheme, string> = { light: "Claro", dark: "Oscuro", og: "OG", limeDark: "Lima oscuro", limeLight: "Lima claro" };
+const THEME_LABEL: Record<EditorTheme, string> = { light: "Claro", dark: "Oscuro", og: "OG", limeDark: "myLand oscuro", limeLight: "myLand claro" };
 
 interface RoomInspectorProps {
   id?: string;

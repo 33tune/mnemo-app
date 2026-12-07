@@ -2,7 +2,7 @@
 -- short text on a paper colour); leaving another replaces theirs. The owner turns it on in Widgets › Notitas
 -- (pro_members.prefs.widgets.notes: who = verified | favorites, approve, max) and can approve / remove any note.
 -- The drawing is stored as small vector strokes (jsonb, ≤ 24 KB): no files in Storage.
--- NOT APPLIED until the user says OK.
+-- Applied 2026-12-07 (user OK: "solucionalo").
 
 create table if not exists public.room_notes (
   id uuid primary key default gen_random_uuid(),

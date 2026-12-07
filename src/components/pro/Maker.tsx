@@ -61,7 +61,7 @@ export function Tile({ on, label, onClick, children }: { on: boolean; label: str
   return (
     <button type="button" onClick={onClick} aria-pressed={on} title={label}
       style={{ display: "grid", justifyItems: "center", alignContent: "center", gap: 5, minWidth: 82, minHeight: 58, padding: "8px 6px 6px", borderRadius: 12, cursor: "pointer",
-        border: "none", background: on ? "color-mix(in srgb, #c6f432 26%, var(--gf-group))" : "var(--gf-group)", color: "var(--gf-ink)",
+        border: "none", background: on ? "color-mix(in srgb, #4AA8F5 22%, var(--gf-group))" : "var(--gf-group)", color: "var(--gf-ink)",
         boxShadow: on ? "inset 0 0 0 2px #9ccc20" : "inset 0 0 0 1px rgba(0,0,0,.08)", font: `600 11px ${font}` }}>
       <span style={{ display: "grid", placeItems: "center", minHeight: 20, width: 76, overflow: "hidden" }}>{children}</span>
       <span>{label}</span>

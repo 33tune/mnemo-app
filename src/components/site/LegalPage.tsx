@@ -14,7 +14,7 @@ export function LangSwitch({ lang }: { lang: Lang }) {
   const btn = (l: Lang, label: string) => (
     <button type="button" onClick={() => setLang(l)} aria-pressed={lang === l}
       style={{ appearance: "none", border: 0, borderRadius: 999, padding: "6px 10px", font: "600 12px/1 inherit", cursor: "pointer",
-        background: lang === l ? "#C6F432" : "transparent", color: lang === l ? "#111" : "inherit" }}>{label}</button>
+        background: lang === l ? "#1C7FE6" : "transparent", color: lang === l ? "#fff" : "inherit" }}>{label}</button>
   );
   return (
     <div role="group" aria-label="Idioma / Language" style={{ display: "inline-flex", gap: 2, padding: 3, borderRadius: 999, border: "1px solid rgba(255,255,255,.18)" }}>
@@ -55,7 +55,7 @@ export function LegalPage({ title, es, en }: { title: Record<Lang, string>; es: 
 
 const CSS = `
 .ml-legal{min-height:100dvh;background:#0d0e10;color:#e6e6e6;font-family:var(--font-gf),Inter,system-ui,sans-serif;padding:0 16px 40px;box-sizing:border-box}
-.ml-legal a{color:#C6F432}
+.ml-legal a{color:#4AA8F5}
 .ml-legal__top{max-width:720px;margin:0 auto;padding:18px 0;display:flex;justify-content:space-between;align-items:center}
 .ml-legal__top>a{color:#fff;font-weight:700;font-size:18px;text-decoration:none}
 .ml-legal article{max-width:720px;margin:16px auto 0;font-size:15px;line-height:1.65}

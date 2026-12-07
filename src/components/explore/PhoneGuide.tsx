@@ -10,9 +10,9 @@ import React, { useState } from "react";
 import type { ProfileCardData } from "@/types";
 import type { ObjectId } from "@/lib/inspectorObjects";
 
-const ACC = "#FF4F94";
-const INK = "#F6F3F8";
-const font = "var(--font-sans, system-ui), -apple-system, 'Segoe UI', sans-serif";
+const ACC = "#1C7FE6";
+const INK = "var(--v6-ink)";
+const font = "var(--v6-font)";
 
 export interface GuideStep { id: "photo" | "name" | "links" | "style"; label: string; part: ObjectId; done: boolean }
 
@@ -55,10 +55,11 @@ export function PhoneGuidePill({ steps, top, onGo }: { steps: GuideStep[]; top: 
 function Sheet({ children, onClose, label }: { children: React.ReactNode; onClose: () => void; label: string }) {
   return (
     <div data-mnemo-ui="" data-export-skip="" role="dialog" aria-modal="true" aria-label={label}
-      style={{ position: "fixed", inset: 0, zIndex: 2147481200, display: "flex", alignItems: "flex-end", background: "rgba(8,4,14,.55)" }}
+      className="v6" style={{ position: "fixed", inset: 0, zIndex: 2147481200, display: "flex", alignItems: "flex-end", justifyContent: "center", background: "var(--v6-scrim)" }}
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div style={{ width: "100%", background: "#17131f", color: INK, borderRadius: "26px 26px 0 0", padding: "22px 18px calc(22px + env(safe-area-inset-bottom, 0px))",
-        borderTop: "1px solid rgba(255,255,255,.1)", font: `500 15px ${font}`, boxSizing: "border-box" }}>
+      <div className="v6-guide-sheet" style={{ width: "100%", maxWidth: 520, background: "var(--v6-panel)", color: "var(--v6-ink)", borderRadius: "18px 18px 0 0", padding: "8px 18px calc(22px + env(safe-area-inset-bottom, 0px))",
+        boxShadow: "var(--v6-sheet-edge)", font: `500 15px ${font}`, boxSizing: "border-box" }}>
+        <div className="v6-sheet__grab" aria-hidden style={{ marginBottom: 6 }} />
         {children}
       </div>
     </div>
@@ -66,8 +67,11 @@ function Sheet({ children, onClose, label }: { children: React.ReactNode; onClos
 }
 
 const CONFETTI = ["#FF4F94", "#ffd34f", "#7fd8ff", "#4be39a", "#ffffff", "#b48cff"];
-const btn = (primary: boolean): React.CSSProperties => ({ width: "100%", height: 50, borderRadius: 25, border: primary ? "none" : "1px solid rgba(255,255,255,.18)",
-  background: primary ? ACC : "rgba(255,255,255,.08)", color: "#fff", font: `800 15px ${font}`, display: "flex", alignItems: "center", justifyContent: "center", gap: 10, cursor: "pointer" });
+// v6 (2026-12-07): the one primary in blue gel (50 px), the secondary in dark / light gel (48 px).
+const btn = (primary: boolean): React.CSSProperties => ({ width: "100%", height: primary ? 50 : 48, borderRadius: 12, border: "none",
+  background: primary ? "var(--v6-gel)" : "var(--v6-gel2)", boxShadow: primary ? "var(--v6-gel-edge)" : "var(--v6-gel2-edge)",
+  color: primary ? "#fff" : "var(--v6-gel2-ink)", textShadow: primary ? "var(--v6-gel-text)" : "var(--v6-gel2-text)",
+  font: `700 15px ${font}`, display: "flex", alignItems: "center", justifyContent: "center", gap: 10, cursor: "pointer" });
 
 /** The first time the 4 steps are done: a small celebration + share. */
 export function CardReadySheet({ handle, onShare, onClose }: { handle: string; onShare?: () => void; onClose: () => void }) {
@@ -89,10 +93,10 @@ export function CardReadySheet({ handle, onShare, onClose }: { handle: string; o
       </div>
       <Sheet label="Tu card está lista" onClose={onClose}>
         <div style={{ textAlign: "center", font: `800 24px ${font}` }}>¡Tu card está lista!</div>
-        <div style={{ textAlign: "center", color: "rgba(246,243,248,.6)", margin: "6px 0 18px" }}>myland.lol/{handle}</div>
+        <div style={{ textAlign: "center", color: "var(--v6-ink3)", margin: "6px 0 18px" }}>myland.lol/{handle}</div>
         <button type="button" style={btn(true)} onClick={copy}>{copied ? "¡Copiado! Pegalo en tu bio" : "Copiar link para tu bio"}</button>
         {onShare && <button type="button" style={{ ...btn(false), marginTop: 10 }} onClick={() => { onClose(); onShare(); }}>Subir como historia</button>}
-        <button type="button" onClick={onClose} style={{ width: "100%", marginTop: 12, border: "none", background: "transparent", color: "rgba(246,243,248,.6)", font: `600 14px ${font}`, cursor: "pointer" }}>Seguir decorando</button>
+        <button type="button" onClick={onClose} style={{ width: "100%", marginTop: 12, border: "none", background: "transparent", color: "var(--v6-ink3)", font: `600 14px ${font}`, cursor: "pointer" }}>Seguir decorando</button>
       </Sheet>
     </>
   );
@@ -158,12 +162,12 @@ export function FirstPostSheet({ onPost, onClose }: { onPost: (text: string) => 
           </p>
           <textarea value={text} onChange={e => { setText(e.target.value); setErr(null); }} rows={3} maxLength={280} autoFocus
             placeholder="Escribe algo…" aria-label="Tu primer post"
-            style={{ width: "100%", boxSizing: "border-box", resize: "none", borderRadius: 16, border: "1px solid rgba(255,255,255,.16)",
-              background: "rgba(255,255,255,.07)", color: INK, padding: "12px 14px", font: `500 16px/1.4 ${font}`, outline: "none" }} />
+            style={{ width: "100%", boxSizing: "border-box", resize: "none", borderRadius: 16, border: "none",
+              background: "var(--v6-input)", boxShadow: "var(--v6-field-edge)", color: INK, padding: "12px 14px", font: `500 16px/1.4 ${font}`, outline: "none" }} />
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6, margin: "10px 0 14px" }}>
             {IDEAS.map(i => (
               <button key={i} type="button" onClick={() => setText(i)}
-                style={{ border: "1px solid rgba(255,255,255,.16)", background: "rgba(255,255,255,.06)", color: INK, borderRadius: 999, padding: "7px 12px", font: `600 13px ${font}`, cursor: "pointer" }}>
+                className="v6-press" style={{ border: "none", background: "var(--v6-chip)", color: INK, borderRadius: 18, height: 36, padding: "0 14px", font: `600 13px ${font}`, cursor: "pointer" }}>
                 {i}
               </button>
             ))}
@@ -172,7 +176,7 @@ export function FirstPostSheet({ onPost, onClose }: { onPost: (text: string) => 
           <button type="button" style={{ ...btn(true), opacity: text.trim() && !busy ? 1 : 0.5 }} disabled={!text.trim() || busy} onClick={send}>
             {busy ? "Publicando…" : "Publicar mi primer post"}
           </button>
-          <button type="button" onClick={onClose} style={{ width: "100%", marginTop: 12, border: "none", background: "transparent", color: "rgba(246,243,248,.6)", font: `600 14px ${font}`, cursor: "pointer" }}>Ahora no</button>
+          <button type="button" onClick={onClose} style={{ width: "100%", marginTop: 12, border: "none", background: "transparent", color: "var(--v6-ink3)", font: `600 14px ${font}`, cursor: "pointer" }}>Ahora no</button>
         </>}
       </div>
     </Sheet>

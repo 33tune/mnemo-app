@@ -131,25 +131,26 @@ export default function ShareCardDialog({ onClose, getCard, card, handle, bg, re
   }
 
   const btn = (primary: boolean): React.CSSProperties => ({
-    flex: 1, minHeight: 48, borderRadius: 999, border: primary ? "none" : "1px solid rgba(255,255,255,0.18)",
-    background: primary ? "#ffffff" : "rgba(255,255,255,0.08)", color: primary ? "#0b0b0e" : "#ffffff",
-    font: "600 15px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif", cursor: (ready && !busy) || !primary ? "pointer" : "default",
+    flex: 1, minHeight: primary ? 50 : 48, borderRadius: 12, border: "none",
+    background: primary ? "var(--v6-gel)" : "var(--v6-gel2)", boxShadow: primary ? "var(--v6-gel-edge)" : "var(--v6-gel2-edge)",
+    color: primary ? "#ffffff" : "var(--v6-gel2-ink)", textShadow: primary ? "var(--v6-gel-text)" : "var(--v6-gel2-text)",
+    font: "700 15px var(--v6-font)", cursor: (ready && !busy) || !primary ? "pointer" : "default",
     opacity: (ready && !busy) || !primary ? 1 : 0.55, padding: "0 16px",
   });
 
   if (typeof document === "undefined") return null;
   return createPortal(
     <div data-mnemo-ui="" data-export-skip="" onMouseDown={e => { e.stopPropagation(); if (e.target === e.currentTarget) close(); }}
-      style={{ position: "fixed", inset: 0, zIndex: 2147482000, background: "rgba(0,0,0,0.6)", display: "grid", placeItems: "center", padding: 16 }}>
+      className="v6" style={{ position: "fixed", inset: 0, zIndex: 2147482000, background: "var(--v6-scrim)", display: "grid", placeItems: "center", padding: 16 }}>
       <div role="dialog" aria-modal="true" aria-labelledby="mnemo-share-title"
-        style={{ width: "min(400px, 100%)", maxHeight: "calc(100dvh - 32px)", overflow: "auto", borderRadius: 28, padding: 20, boxSizing: "border-box",
-          background: "rgba(22,22,28,0.96)", border: "1px solid rgba(255,255,255,0.12)", color: "#fff",
-          boxShadow: "0 30px 80px rgba(0,0,0,0.5)", font: "15px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+        style={{ width: "min(400px, 100%)", maxHeight: "calc(100dvh - 32px)", overflow: "auto", borderRadius: 18, padding: 20, boxSizing: "border-box",
+          background: "var(--v6-panel)", color: "var(--v6-ink)",
+          boxShadow: "var(--v6-sheet-edge), 0 30px 80px rgba(0,0,0,0.5)", font: "15px var(--v6-font)",
           display: "flex", flexDirection: "column", gap: 14 }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-          <h2 id="mnemo-share-title" style={{ margin: 0, fontSize: 19, fontWeight: 700 }}>Compartir tu card</h2>
+          <h2 id="mnemo-share-title" style={{ margin: 0, fontSize: 21, fontWeight: 800, letterSpacing: "-0.02em" }}>Compartir tu card</h2>
           <button type="button" onClick={close} aria-label="Cerrar"
-            style={{ width: 40, height: 40, borderRadius: 999, border: "none", background: "rgba(255,255,255,0.08)", color: "#fff", fontSize: 20, cursor: "pointer" }}>
+            className="v6-press" style={{ width: 34, height: 34, borderRadius: 17, border: "none", background: "var(--v6-gel2)", boxShadow: "var(--v6-gel2-edge)", color: "var(--v6-gel2-ink)", display: "grid", placeItems: "center", cursor: "pointer" }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M18 6 6 18M6 6l12 12" /></svg>
           </button>
         </div>
@@ -162,7 +163,7 @@ export default function ShareCardDialog({ onClose, getCard, card, handle, bg, re
             </div>
           )}
         </div>
-        <p style={{ margin: 0, color: "rgba(255,255,255,0.7)", fontSize: 14, textAlign: "center" }}>
+        <p style={{ margin: 0, color: "var(--v6-ink2)", fontSize: 14, textAlign: "center" }}>
           {phone ? "\u201CGuardar imagen\u201D la deja en tu galería; también puedes elegir Instagram." : "Bájala y súbela como historia desde tu celular."}
         </p>
         <div style={{ display: "flex", gap: 10 }}>
@@ -173,7 +174,7 @@ export default function ShareCardDialog({ onClose, getCard, card, handle, bg, re
             Copiar link
           </button>
         </div>
-        <div role="status" aria-live="polite" style={{ minHeight: 18, fontSize: 13, color: "rgba(255,255,255,0.7)", textAlign: "center" }}>{note}</div>
+        <div role="status" aria-live="polite" style={{ minHeight: 18, fontSize: 13, color: "var(--v6-ink2)", textAlign: "center" }}>{note}</div>
       </div>
     </div>,
     document.body,

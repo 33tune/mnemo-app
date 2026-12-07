@@ -52,7 +52,7 @@ import { loadMyLocked, lockExtras, clearMyLocked, type LockedRow } from "@/lib/p
 import { PaywallHost, openPaywall, LockedNotice, type ProSegment } from "@/components/pro/Paywall";
 import { ChatRoomHost } from "@/components/rooms/ChatRoom";
 import { ProfileRoom } from "@/components/rooms/RoomLists";
-import { useUiFlags } from "@/lib/chatRooms";
+import { useUiFlags, openCreateRoom } from "@/lib/chatRooms";
 import WidgetsPanel, { WidgetsButton, WIDGETS_DOCK_W } from "@/components/pro/WidgetsPanel";
 import { useProOf } from "@/components/pro/ProBits";
 import RetroPlayer, { PAUSE_ROOM_MUSIC } from "@/components/pro/RetroPlayer";
@@ -61,6 +61,7 @@ import ProPanel, { ProButton, PRO_DOCK_W } from "@/components/pro/ProPanel";
 import { roomPetsOf } from "@/lib/proCore";
 import { NotesBoard } from "@/components/pro/Notitas";
 import { RoomCounter, ListeningView } from "@/components/pro/RoomWidgets";
+import { stickersBounds } from "@/lib/stickerGeometry";
 import { V6Icon } from "@/components/v6/icons";
 import { Sheet } from "@/components/v6/ui";
 import Pet from "@/components/pro/Pet";
@@ -75,14 +76,14 @@ import { clampProfileCardSize } from "@/lib/profileCardLayout";
 import { getTextMeasurer } from "@/lib/textMeasure";
 import { T as UIT, Icon, type IconName, ActionButton, SliderRow, ColorRow, MenuSection, MenuNote, INSPECTOR_TITLE_ID } from "@/ui";
 import { INSPECTOR_COLLAPSED_W, INSPECTOR_SHEET_COLLAPSED_H, INSPECTOR_EXPAND_ID } from "@/ui/InspectorShell";
-import { isSearchShortcut, openSettingsSearch } from "@/ui/SettingsSearch";
+import { isSearchShortcut, openSettingsSearch, goSetting } from "@/ui/SettingsSearch";
 import { inspectorLayout, inspectorViewOffset, inspectorSheetHeight, inspectorSheetOffset, freezeViewOffset, shouldFreezeOnPointerDown, stickyElementOffset, SHEET_OPENER_RESERVE } from "@/lib/inspectorViewOffset";
 import { useEditorSelection, profileTargetId, targetId, elementTarget, elementEditButtonId, elementInspectorId, type ElementTargetKind } from "@/lib/editorSelection";
 import { resizeMinimums } from "@/lib/resizeMath";
 import { CANVAS_TEXT_DEFAULTS } from "@/lib/canvasText";
 import { resolvePartClick, isPartRole, PART_ROLES, type PartClick, type PartRole } from "@/lib/partNavigation";
 import { snapNudgeDelta } from "@/lib/gridSnap";
-import { inspectorObject, chipLabel } from "@/lib/inspectorObjects";
+import { inspectorObject, chipLabel, PART_IDS } from "@/lib/inspectorObjects";
 import type { MeasureSpec } from "./ElementInspectorParts";
 import { EditorHost, type ProfileEditorFacts, RAIL_LAYERS_BUTTON_ID, LAYERS_PANEL_ID, SEARCH_PANEL_ID, RAIL_SEARCH_BUTTON_ID } from "./EditorHost";
 import { toLayerItems, visualOrder, reorder as reorderLayers, moveWithinLayer, setLayer as setElementLayer, bringToFront, layerLabels, positionAfter, LAYER_NAMES as LAYER_TITLES, type LayerPatch } from "@/lib/layerOrder";
@@ -101,6 +102,10 @@ import AvatarDock from "@/components/wall/AvatarDock";
 import { wallShown } from "@/lib/wall";
 import { cardIsLight } from "@/lib/cardColors";
 import { SHORTCUTS_BAR_H } from "./ShortcutsBar";
+import MenuBar, { MENUBAR_H } from "@/components/nav/MenuBar";
+import DesktopDock from "@/components/nav/DesktopDock";
+import OnlineToast from "@/components/nav/OnlineToast";
+import { settingsOf, type SettingHit } from "@/lib/settingsIndex";
 import ExplorePanel, { ExploreButton, EXPLORE_DOCK_W } from "@/components/explore/ExplorePanel";
 import FeedPanel, { FeedButton, FEED_DOCK_W } from "@/components/feed/FeedPanel";
 import { useFeedBadge } from "@/components/feed/feedBadge";
@@ -742,7 +747,7 @@ export default function CanvasBoard({
   // v6 (7c): Avisos as its own screen (the bell in Inicio, Tú › Avisos).
   const [noticesOpen, setNoticesOpen] = useState(false);
   // v6 (4a/4b): Descubrir opens in the swipe; its grid button shows Explorar (the grid).
-  const [discoverGrid, setDiscoverGrid] = useState(false);
+  const [discoverGrid, setDiscoverGrid] = useState(true);
   const phonePreview = phoneEdit && phoneTab !== "editar";
   // The tabs live in the browser's history too (2026-11-26): the phone's back
   // gesture / button goes from Editar or Explorar back to Inicio instead of
@@ -1039,6 +1044,10 @@ export default function CanvasBoard({
     ? elements.find(el => el.elementType === "profile" && el.id === inspectorCardId) as ProfileCardData | undefined
     : undefined;
   const sheetMode = inspLayout.mode === "sheet";
+  // v6 Fase 3: la compu ancha tiene la barra de menú arriba (30 px) y el Dock abajo.
+  const menuBarOn = editorShell && !mobileFit && !phoneEdit && !sheetMode;
+  const partSettingHits = useMemo(() => settingsOf(PART_IDS), []);
+  const dockTop = sheetMode ? UIT.ui.size.editorTopbarH + UIT.ui.size.dockMargin : menuBarOn ? MENUBAR_H + UIT.ui.size.dockMargin : UIT.ui.size.dockMargin;
   // Phase G: a text / image / Music inspector (only a rendered, editable one).
   const inspectorElTarget = elementTarget(editorSel.target);
   const inspectorElement = inspectorElTarget && inspectorEnabled && canInteract
@@ -1471,6 +1480,13 @@ export default function CanvasBoard({
   const roomWidgets = roomPro?.prefs.widgets ?? {};
   const roomOwnerId = canEdit ? currentUserId : ownerUserId;
   const [notesSheet, setNotesSheet] = useState(false);
+  // Room's notes board beside the card on a computer only when the window has room for it.
+  const [wideNotes, setWideNotes] = useState(false);
+  useEffect(() => {
+    const on = () => setWideNotes(window.innerWidth >= 1280);
+    on(); window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
   const roomPet = roomPets.length > 0;
   function dragPlayer(e: React.PointerEvent) {
     const card = visProfiles[0], pl = card?.proPlayer;
@@ -4259,7 +4275,9 @@ export default function CanvasBoard({
       // Public view: one screen, never a scroll (2026-10-27). minHeight too:
       // on phones 100vh counts the browser bar (taller than 100dvh), which
       // left a few px of scroll — the little jump.
-      ...(!canEdit ? { height: "100dvh", minHeight: "100dvh", overflow: "hidden", overscrollBehavior: "none" } : {}),
+      // 2026-12-07: the phone editor too (Inicio / Editar on your own card) — 100vh is taller than the visible screen
+      // on iPhone, so the page scrolled down under the Dock.
+      ...(!canEdit || phoneEdit ? { height: "100dvh", minHeight: "100dvh", overflow: "hidden", overscrollBehavior: "none" } : {}),
       display: "flex", alignItems: "flex-start",
       cursor: addingText?"text":rotating?"crosshair":creatingCard?"crosshair":dragging?"grabbing":(spaceCursor?.url?`url(${spaceCursor.url}) 0 0, auto`:"default"),
       fontFamily: spaceFont ? `"${spaceFont.name}", ${SANS}` : SANS,
@@ -4310,7 +4328,14 @@ export default function CanvasBoard({
             </div>
           )}
           {/* v6 (5c): Notitas on a phone — a pill that opens the board. */}
-          {roomWidgets.notes?.on && roomOwnerId && !busy && phonePublic && (
+          {/* Computer, public view: the board docked at the screen's left edge (the room is framed around the card,
+              so a board beside it in the room fell off screen); narrow windows get the pill. */}
+          {roomWidgets.notes?.on && roomOwnerId && !busy && desktop && !canEdit && wideNotes && (
+            <div data-export-skip="" style={{ position: "fixed", left: 20, top: "50%", transform: "translateY(-50%)", zIndex: 2147480950 }}>
+              <NotesBoard key={JSON.stringify(roomWidgets.notes)} owner={roomOwnerId} ownerHandle={(userHandle || "").replace(/^@/, "")} isOwner={false} compact />
+            </div>
+          )}
+          {roomWidgets.notes?.on && roomOwnerId && !busy && (phonePublic || phoneHome || (desktop && !canEdit && !wideNotes)) && (
             <button type="button" data-export-skip="" data-mnemo-ui="" className="v6 v6-btn v6-gel2 v6-press" onClick={() => setNotesSheet(true)}
               style={{ position: "fixed", left: 12, bottom: bottomBar + 4, zIndex: 2147480950, height: 38, padding: "0 14px", gap: 7, borderRadius: 19 }}>
               <V6Icon name="paint" size={15} />Notitas
@@ -4319,7 +4344,7 @@ export default function CanvasBoard({
         </>);
       })()}
       <Sheet open={notesSheet && !!roomOwnerId} onClose={() => setNotesSheet(false)} label="Notitas">
-        {roomOwnerId && <div style={{ display: "grid", placeItems: "center", paddingBottom: 12 }}><NotesBoard owner={roomOwnerId} ownerHandle={(userHandle || "").replace(/^@/, "")} isOwner={canEdit} compact /></div>}
+        {roomOwnerId && <div style={{ display: "grid", placeItems: "center", paddingBottom: 12 }}><NotesBoard key={JSON.stringify(roomWidgets.notes ?? null)} owner={roomOwnerId} ownerHandle={(userHandle || "").replace(/^@/, "")} isOwner={canEdit} compact /></div>}
       </Sheet>
       {phoneEdit && phoneTab === "inicio" && !noticesOpen && !shareOpen && !wallOpen && !isLoading && (
         <PhoneHome handle={(userHandle || "").replace(/^@/, "")} onShare={visProfiles.length ? openShare : undefined}
@@ -4361,7 +4386,7 @@ export default function CanvasBoard({
       )}
       {phoneEdit && phoneTab !== "editar" && !shareOpen && !isLoading && !wallOpen && (
         <Dock tab={phoneTab === "pro" ? "tu" : phoneTab} feedCount={feedCount} youBadge={unreadActivity}
-          onTab={t => { setPhoneZoom(null); setWidgetsOpen(false); setNoticesOpen(false); if (t === "descubrir") setDiscoverGrid(false); if (t !== "editar") setWallOpen(false); goPhoneTab(t); }} />
+          onTab={t => { setPhoneZoom(null); setWidgetsOpen(false); setNoticesOpen(false); if (t === "descubrir") setDiscoverGrid(true); if (t !== "editar") setWallOpen(false); goPhoneTab(t); }} />
       )}
       {phoneEdit && noticesOpen && (phoneTab === "inicio" || phoneTab === "tu") && !shareOpen && !wallOpen && (
         <NoticesScreen unread={unreadActivity} backLabel={phoneTab === "tu" ? "Tú" : "Inicio"} onBack={() => setNoticesOpen(false)} />
@@ -4402,7 +4427,45 @@ export default function CanvasBoard({
           <button type="button" className="mn-phonetip__ok" onClick={() => closePhoneTip("skip")}>Entendido</button>
         </div>
       )}
-      {canEdit && !mobileFit && !phoneEdit && <Topbar
+      {menuBarOn && (() => {
+        const myCard = visProfiles[0]?.id;
+        const quiet = () => { setMenuOpen(false); setExploreOpen(false); setFeedOpen(false); setProOpen(false); setWidgetsOpen(false); };
+        const editCard = () => { quiet(); if (myCard) openProfile(myCard); };
+        const withCard = (fn: () => void) => { if (!inspectorOpenRef.current && myCard) { editCard(); window.setTimeout(fn, 260); } else fn(); };
+        return (
+          <MenuBar
+            handle={(userHandle || "").replace(/^@/, "")}
+            mac={isMacUi}
+            publishState={isSpaceCanvas(canvasMode) ? publishState : undefined}
+            onPublish={isSpaceCanvas(canvasMode) ? publishSpace : undefined}
+            canUndo={histFlags.canUndo} canRedo={histFlags.canRedo}
+            onUndo={() => runHistoryRef.current("undo")} onRedo={() => runHistoryRef.current("redo")}
+            previewHref={userHandle ? `/${userHandle.replace(/^@/, "")}` : undefined}
+            onShare={visProfiles.length ? openShare : undefined}
+            onLogout={() => { void handleLogout(); }}
+            onEditCard={editCard}
+            onSelect={() => { setAddingText(false); setMenuOpen(false); canvasWrapperRef.current?.focus({ preventScroll: true }); }}
+            onAdd={() => { setExploreOpen(false); setFeedOpen(false); setProOpen(false); setWidgetsOpen(false); setMenuOpen(m => !m); }}
+            onLayers={() => { quiet(); openLayers(); }}
+            onRoom={() => { quiet(); openRoom(); }}
+            onFindSetting={() => withCard(openSettingsSearch)}
+            onExplore={() => { if (!exploreOpen) { closeInspector(); setMenuOpen(false); setProOpen(false); setWidgetsOpen(false); } toggleExplore(); }}
+            onFeed={() => { if (!feedOpen) { closeInspector(); setMenuOpen(false); setProOpen(false); setWidgetsOpen(false); } toggleFeed(); }}
+            feedCount={feedCount}
+            onWall={() => openWall("wall")}
+            onWidgets={uiFlags?.widgets ? () => { if (!widgetsOpen) { closeInspector(); setMenuOpen(false); setExploreOpen(false); setFeedOpen(false); setProOpen(false); } setWidgetsOpen(o => !o); } : undefined}
+            onPro={() => { if (myPro === null && !uiFlags?.widgets) { window.location.href = "/pro"; return; } if (!proOpen) { closeInspector(); setMenuOpen(false); setExploreOpen(false); setFeedOpen(false); setWidgetsOpen(false); } setProOpen(true); }}
+            onRooms={uiFlags?.salas ? openCreateRoom : undefined}
+            settings={myCard ? {
+              hits: partSettingHits,
+              label: (h: SettingHit) => chipLabel(inspectorObject(h.object as ObjectId)),
+              go: (h: SettingHit) => withCard(() => goSetting(h)),
+            } : undefined}
+          />
+        );
+      })()}
+      {menuBarOn && !tourStep && <OnlineToast />}
+      {canEdit && !mobileFit && !phoneEdit && !menuBarOn && <Topbar
         wallpaper={wallpaper}
         handle={userHandle}
         onLogout={canEdit ? handleLogout : undefined}
@@ -4467,6 +4530,7 @@ export default function CanvasBoard({
       <input ref={bgImageRef} type="file" accept="image/*" style={{display:"none"}} onChange={handleBgImage} />
 
       {/* ── Canvas content wrapper ── */}
+      {phoneEdit && canEdit && <style>{`html, body { overflow: hidden; overscroll-behavior: none; }`}</style>}
       {!canEdit && (
         <style>{`
           html, body { overflow: hidden; overscroll-behavior: none; }
@@ -4709,10 +4773,12 @@ export default function CanvasBoard({
       {!mobileFit && !phoneEdit && visProfiles[0] && roomOwnerId && (() => {
         const cd = visProfiles[0];
         const handle = (userHandle || "").replace(/^@/, "");
+        // Around the card AND its stickers (a sticker may stick out of the card): nothing lands on top of them.
+        const sb = stickersBounds(cd);
+        const top = Math.min(cd.y, sb?.y ?? cd.y), bottom = Math.max(cd.y + cd.h, sb ? sb.y + sb.h : 0);
         return (<>
-          {roomWidgets.listening?.on && <div data-room-el="" className="v6-room-widget" style={{ left: cd.x, top: cd.y - 74 }}><ListeningView handle={handle} text={roomWidgets.listening.text} /></div>}
-          {roomWidgets.counter?.on && <div data-room-el="" className="v6-room-widget" style={{ left: cd.x + cd.w / 2, top: cd.y + cd.h + 22, transform: "translateX(-50%)" }}><RoomCounter owner={roomOwnerId} style={roomWidgets.counter.style} /></div>}
-          {roomWidgets.notes?.on && <div data-room-el="" className="v6-room-widget" style={{ left: cd.x - 420, top: cd.y }}><NotesBoard owner={roomOwnerId} ownerHandle={handle} isOwner={canEdit} /></div>}
+          {roomWidgets.listening?.on && <div data-room-el="" className="v6-room-widget" style={{ left: cd.x, top: top - 74 }}><ListeningView handle={handle} text={roomWidgets.listening.text} /></div>}
+          {roomWidgets.counter?.on && <div data-room-el="" className="v6-room-widget" style={{ left: cd.x + cd.w / 2, top: bottom + 22, transform: "translateX(-50%)" }}><RoomCounter owner={roomOwnerId} style={roomWidgets.counter.style} /></div>}
         </>);
       })()}
 
@@ -5135,6 +5201,25 @@ export default function CanvasBoard({
       {/* Explorar + Feed (2026-11-28): two buttons side by side, centered in what the dock leaves free. */}
       {railShown && !tourStep && (() => {
         const right = exploreOpen ? EXPLORE_DOCK_W + 14 : feedOpen ? FEED_DOCK_W + 14 : proOpen ? PRO_DOCK_W + 14 : widgetsOpen ? WIDGETS_DOCK_W + 14 : inspectorShown ? (inspectorCollapsed ? INSPECTOR_COLLAPSED_W : inspLayout.width + UIT.ui.size.dockMargin) : 0;
+        if (menuBarOn) {
+          const myCard = visProfiles[0]?.id;
+          const cardOpen = inspectorShown && editorSel.target?.kind === "profile";
+          return (
+            <DesktopDock left={`calc(${railW}px + (100vw - ${railW + right}px) / 2)`}
+              first={{ key: "card", label: "Editar mi card", icon: "pencil", open: cardOpen,
+                onClick: () => { setMenuOpen(false); setExploreOpen(false); setFeedOpen(false); setProOpen(false); setWidgetsOpen(false); if (cardOpen) closeInspector(); else if (myCard) openProfile(myCard); } }}
+              apps={[
+                { key: "explore", label: "Explorar", icon: "discover", open: exploreOpen,
+                  onClick: () => { if (!exploreOpen) { closeInspector(); setMenuOpen(false); setProOpen(false); setWidgetsOpen(false); } toggleExplore(); } },
+                { key: "feed", label: "Feed", icon: "feed", open: feedOpen, badge: feedCount,
+                  onClick: () => { if (!feedOpen) { closeInspector(); setMenuOpen(false); setProOpen(false); setWidgetsOpen(false); } toggleFeed(); } },
+                ...(uiFlags?.widgets ? [{ key: "widgets", label: "Widgets", icon: "widgets" as const, open: widgetsOpen,
+                  onClick: () => { if (!widgetsOpen) { closeInspector(); setMenuOpen(false); setExploreOpen(false); setFeedOpen(false); setProOpen(false); } setWidgetsOpen(o => !o); } }] : []),
+                { key: "pro", label: "Estudio Pro", icon: "sparkles", open: proOpen,
+                  onClick: () => { if (myPro === null && !uiFlags?.widgets) { window.location.href = "/pro"; return; } if (!proOpen) { closeInspector(); setMenuOpen(false); setExploreOpen(false); setFeedOpen(false); setWidgetsOpen(false); } setProOpen(o => !o); } },
+              ]} />
+          );
+        }
         return (
           <div data-export-skip="" style={{ position: "fixed", bottom: 16, left: `calc((100vw - ${right}px) / 2)`, transform: "translateX(-50%)", zIndex: 2147480900, display: "flex", alignItems: "center", gap: 10 }}>
             <div className="gf-glass" style={{ display: "flex", gap: 2, padding: 4, borderRadius: 999 }}>
@@ -5148,19 +5233,19 @@ export default function CanvasBoard({
         );
       })()}
       {railShown && !tourStep && proOpen && (
-        <ProPanel mode="dock" top={sheetMode ? UIT.ui.size.editorTopbarH + UIT.ui.size.dockMargin : UIT.ui.size.dockMargin} onClose={() => setProOpen(false)}
+        <ProPanel mode="dock" top={dockTop} onClose={() => setProOpen(false)}
           widgetsOn={!!uiFlags?.widgets} presets={{ save: saveRoomPreset, apply: applyRoomPreset }}
           player={visProfiles[0]?.proPlayer} onPlayer={next => { if (visProfiles[0]) updateProfile(visProfiles[0].id, { proPlayer: next }); }} onUploadSong={uploadSong} />
       )}
       {railShown && !tourStep && widgetsOpen && (
-        <WidgetsPanel mode="dock" top={sheetMode ? UIT.ui.size.editorTopbarH + UIT.ui.size.dockMargin : UIT.ui.size.dockMargin} onClose={() => setWidgetsOpen(false)}
+        <WidgetsPanel mode="dock" top={dockTop} onClose={() => setWidgetsOpen(false)}
           player={visProfiles[0]?.proPlayer} onPlayer={next => { if (visProfiles[0]) updateProfile(visProfiles[0].id, { proPlayer: next }); }} onUploadSong={uploadSong} />
       )}
       {railShown && !tourStep && exploreOpen && (
-        <ExplorePanel mode="dock" top={sheetMode ? UIT.ui.size.editorTopbarH + UIT.ui.size.dockMargin : UIT.ui.size.dockMargin} onClose={() => setExploreOpen(false)} />
+        <ExplorePanel mode="dock" top={dockTop} onClose={() => setExploreOpen(false)} />
       )}
       {railShown && !tourStep && feedOpen && (
-        <FeedPanel mode="dock" newTab top={sheetMode ? UIT.ui.size.editorTopbarH + UIT.ui.size.dockMargin : UIT.ui.size.dockMargin} onClose={() => setFeedOpen(false)} />
+        <FeedPanel mode="dock" newTab top={dockTop} onClose={() => setFeedOpen(false)} />
       )}
       {!canEdit && !shareOpen && !wallOpen && visProfiles.length > 0 && (
         mobileFit ? (
@@ -5174,6 +5259,14 @@ export default function CanvasBoard({
             )
         ) : (() => {
           const right = exploreOpen ? EXPLORE_DOCK_W + 14 : feedOpen ? FEED_DOCK_W + 14 : 0;
+          if (currentUserId) return (
+            <DesktopDock left={`calc((100vw - ${right}px) / 2)`}
+              first={{ key: "me", label: "Mi myLand", icon: "home", href: "/dashboard" }}
+              apps={[
+                { key: "explore", label: "Explorar", icon: "discover", open: exploreOpen, onClick: toggleExplore },
+                { key: "feed", label: "Feed", icon: "feed", open: feedOpen, badge: feedCount, onClick: toggleFeed },
+              ]} />
+          );
           return (
             <div data-export-skip="" className="gf-glass" style={{ position: "fixed", bottom: 16, left: `calc((100vw - ${right}px) / 2)`, transform: "translateX(-50%)", zIndex: 2147480900, display: "flex", gap: 2, padding: 4, borderRadius: 999 }}>
               <ExploreButton inline open={exploreOpen} onToggle={toggleExplore} />
@@ -5182,7 +5275,11 @@ export default function CanvasBoard({
           );
         })()
       )}
-      {!canEdit && exploreOpen && (mobileFit ? <ExplorePanel mode="screen" onClose={() => setExploreOpen(false)} /> : <ExplorePanel mode="dock" onClose={() => setExploreOpen(false)} />)}
+      {!canEdit && exploreOpen && (mobileFit
+        ? (discoverGrid
+          ? <ExplorePanel mode="screen" onClose={() => setExploreOpen(false)} onSwipe={() => setDiscoverGrid(false)} />
+          : <DiscoverSwipe onGrid={() => setDiscoverGrid(true)} />)
+        : <ExplorePanel mode="dock" onClose={() => setExploreOpen(false)} />)}
       {!canEdit && feedOpen && (mobileFit ? <FeedPanel mode="screen" onClose={() => setFeedOpen(false)} /> : <FeedPanel mode="dock" onClose={() => setFeedOpen(false)} />)}
       {/* Muro (2026-11-25): tu card en miniatura (bottom-left, everywhere) → tu celular. */}
       {!shareOpen && !tourStep && !phoneEdit && !mobileFit && (
@@ -5255,7 +5352,7 @@ export default function CanvasBoard({
           // Phase D: the floating dock starts under the editor topbar.
           // Liquid glass (L5): with the capsules (no full bar) it floats 16px
           // from the top; the narrow layout keeps the compact bar above it.
-          top={phoneEdit ? phoneBarH : editorShell ? (sheetMode ? UIT.ui.size.editorTopbarH + UIT.ui.size.dockMargin : UIT.ui.size.dockMargin) : CANVAS_TOP_OFFSET}
+          top={phoneEdit ? phoneBarH : editorShell ? dockTop : CANVAS_TOP_OFFSET}
           layout={inspectorHostLayout}
           room={{
             bgColor, wallpaper, wallpaperBlur, wallpaperBrightness, wallpaperVignette, spaceMusic, spaceFont, spaceCursor,

@@ -6,7 +6,7 @@ import { usePanelFocus } from "./MenuPanel";
 import { InspectorHeader } from "./InspectorHeader";
 import { Icon, type IconName } from "./icons";
 import { RevealContext, type RevealRequest } from "./MenuSection";
-import { SettingsSearchRow, SettingsSearchResults, revealSetting, isSearchShortcut, OPEN_SETTINGS_SEARCH_EVENT, type SettingsSearchConfig } from "./SettingsSearch";
+import { SettingsSearchRow, SettingsSearchResults, revealSetting, isSearchShortcut, OPEN_SETTINGS_SEARCH_EVENT, GO_SETTING_EVENT, type SettingsSearchConfig } from "./SettingsSearch";
 import type { SettingHit } from "@/lib/settingsIndex";
 
 /** id of the inspector's visible h2 — F6 (CanvasBoard) and "Editar" move
@@ -112,6 +112,14 @@ export function InspectorShell({
     const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     void revealSetting(innerBodyRef.current, hit, !!reduced);
   };
+  const goRef = useRef(go);
+  goRef.current = go;
+  useEffect(() => {
+    if (!search) return;
+    const on = (e: Event) => { const hit = (e as CustomEvent<SettingHit>).detail; if (hit) goRef.current(hit); };
+    window.addEventListener(GO_SETTING_EVENT, on);
+    return () => window.removeEventListener(GO_SETTING_EVENT, on);
+  }, [search]);
   const setBodyRef = (el: HTMLDivElement | null) => {
     innerBodyRef.current = el;
     if (typeof bodyRef === "function") bodyRef(el);

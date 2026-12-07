@@ -130,6 +130,11 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   vez por navegador (clave `mnemo_news_2026_12_03_discord`) para todos los que entran (su sala o un perfil, con o sin
   cuenta). Esa visita no sale ningún otro anuncio. Post fijado de @nico = "Hola, métanse a discord".
 
+## Rediseño v6 (2026-12-07, rama `claude/busy-clarke-9gfynw`, sin mergear)
+- Detalle en `docs/rediseno-v6.md`. Kit en `src/components/v6/` + `src/styles/v6.css`; celular con Dock (`nav/Dock.tsx`),
+  compu con barra de menú (`nav/MenuBar.tsx`, ⌘K), Dock (`nav/DesktopDock.tsx`) y aviso Messenger (`nav/OnlineToast.tsx`).
+- Descubrir abre primero la grilla (pedido del usuario). Notitas: migración `20261207120000_room_notes.sql` APLICADA.
+
 ## Widgets y Mis salas (2026-12-01, solo admins los ven: `app_flags.widgets_visible_all = false`)
 - **Widgets** (`src/components/pro/WidgetsPanel.tsx`): botón junto a Explorar · Feed (compu) / botón en Inicio
   (celular). Reproductor de música (WMP/iPod/Cassette, canciones, arriba/abajo en el celular) y mascotas de la sala salen

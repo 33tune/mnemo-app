@@ -388,6 +388,7 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
     body = (
       <>
         {/* 2026-11-30: every sticker of the card, so one hidden under others can still be picked. */}
+        {list.length > 0 && <div className="v6-studio__label">{`En tu card · ${list.length}`}</div>}
         {list.length > 0 && (
           <div className="mn-studio__mine" role="list" aria-label="Tus stickers">
             {[...list].reverse().map(s => (
@@ -400,6 +401,7 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
             ))}
           </div>
         )}
+        {list.length > 0 && <div className="v6-studio__label">Agregar</div>}
         <Row>
           <Opt label={busy ? "Subiendo…" : "Subir"} accent onClick={() => { if (full && !myProNow()) { openPaywall("stickers"); return; } if (!full && !busy) fileRef.current?.click(); }}><Glyph d={<path d="M12 5v14M5 12h14" />} /></Opt>
           {SAMPLE_STICKERS.map(s => (

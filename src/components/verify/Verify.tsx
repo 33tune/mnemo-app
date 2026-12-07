@@ -10,9 +10,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useVerified, sendVerifyCode, confirmVerifyCode, verifyPillHidden, hideVerifyPill, VERIFY_EVENT, NEED_VERIFY_EVENT , selfVerify, VERIFY_WITHOUT_CODE } from "@/lib/verify";
 
-const FONT = "var(--font-sans, 'DM Sans', system-ui), sans-serif";
-const PINK = "#FF4F94";
-const INK = "#F6F3F8";
+const FONT = "var(--v6-font)";
+const INK = "var(--v6-ink)";
 
 export function VerifiedMark({ size = 14, color = "#4FC3FF" }: { size?: number; color?: string }) {
   return (
@@ -73,36 +72,37 @@ export function VerifyDialog({ onClose }: { onClose: () => void }) {
   }
 
   const box: React.CSSProperties = phone
-    ? { position: "fixed", left: 0, right: 0, bottom: 0, borderRadius: "24px 24px 0 0", padding: "22px 20px calc(22px + env(safe-area-inset-bottom))" }
-    : { position: "fixed", left: "50%", top: "50%", transform: "translate(-50%, -50%)", width: 400, borderRadius: 24, padding: 26 };
+    ? { position: "fixed", left: 0, right: 0, bottom: 0, borderRadius: "18px 18px 0 0", padding: "22px 20px calc(22px + env(safe-area-inset-bottom))" }
+    : { position: "fixed", left: "50%", top: "50%", transform: "translate(-50%, -50%)", width: 400, borderRadius: 18, padding: 26 };
   const btn = (primary: boolean): React.CSSProperties => ({
-    width: "100%", height: 48, borderRadius: 14, border: "none", cursor: busy ? "default" : "pointer", font: `700 15px ${FONT}`,
-    background: primary ? PINK : "rgba(255,255,255,.08)", color: primary ? "#fff" : INK, opacity: busy ? .6 : 1,
+    width: "100%", height: primary ? 50 : 48, borderRadius: 12, border: "none", cursor: busy ? "default" : "pointer", font: `700 15px ${FONT}`,
+    background: primary ? "var(--v6-gel)" : "var(--v6-gel2)", boxShadow: primary ? "var(--v6-gel-edge)" : "var(--v6-gel2-edge)",
+    color: primary ? "#fff" : "var(--v6-gel2-ink)", textShadow: primary ? "var(--v6-gel-text)" : "var(--v6-gel2-text)", opacity: busy ? .6 : 1,
   });
 
   return createPortal(
-    <div data-mnemo-ui="" role="dialog" aria-modal="true" aria-label="Verifica tu cuenta" style={{ position: "fixed", inset: 0, zIndex: 2147483000 }}>
-      <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(5,4,8,.6)" }} />
-      <div style={{ ...box, background: "rgba(22,19,28,.98)", border: "1px solid rgba(255,255,255,.1)", color: INK, font: `500 14px ${FONT}`, boxShadow: "0 24px 60px rgba(0,0,0,.5)" }}>
+    <div data-mnemo-ui="" role="dialog" aria-modal="true" aria-label="Verifica tu cuenta" className="v6" style={{ position: "fixed", inset: 0, zIndex: 2147483000 }}>
+      <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "var(--v6-scrim)" }} />
+      <div style={{ ...box, background: "var(--v6-panel)", color: INK, font: `500 14px ${FONT}`, boxShadow: "var(--v6-sheet-edge)" }}>
         <button type="button" aria-label="Cerrar" onClick={onClose}
-          style={{ position: "absolute", right: 14, top: 14, width: 34, height: 34, borderRadius: 17, border: "none", background: "rgba(255,255,255,.08)", color: INK, cursor: "pointer", display: "grid", placeItems: "center" }}>
+          style={{ position: "absolute", right: 14, top: 14, width: 34, height: 34, borderRadius: 17, border: "none", background: "var(--v6-gel2)", boxShadow: "var(--v6-gel2-edge)", color: "var(--v6-gel2-ink)", cursor: "pointer", display: "grid", placeItems: "center" }}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
         {step === "intro" && (
           <>
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}><VerifiedMark size={28} /><h2 style={{ margin: 0, font: `800 21px ${FONT}` }}>Verifica tu cuenta</h2></div>
-            <p style={{ margin: "0 0 16px", color: "rgba(246,243,248,.62)" }}>Te mandamos un código a tu mail. Tarda 30 segundos. Para escribir en muros, dar likes y favoritos hay que estar verificado.</p>
+            <p style={{ margin: "0 0 16px", color: "var(--v6-ink2)" }}>Te mandamos un código a tu mail. Tarda 30 segundos. Para escribir en muros, dar likes y favoritos hay que estar verificado.</p>
             <ul style={{ listStyle: "none", margin: "0 0 18px", padding: 0, display: "grid", gap: 12 }}>
               {BENEFITS.map(b => (
                 <li key={b.t} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
-                  <span style={{ width: 34, height: 34, borderRadius: 11, background: "rgba(255,79,148,.14)", color: PINK, display: "grid", placeItems: "center", flex: "none" }}>
+                  <span style={{ width: 34, height: 34, borderRadius: 11, background: "var(--v6-gel)", boxShadow: "var(--v6-gel-edge)", color: "#fff", display: "grid", placeItems: "center", flex: "none" }}>
                     <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden>{b.icon}</svg>
                   </span>
-                  <span><b style={{ display: "block", font: `700 14.5px ${FONT}` }}>{b.t}</b><span style={{ color: "rgba(246,243,248,.6)", fontSize: 13 }}>{b.d}</span></span>
+                  <span><b style={{ display: "block", font: `700 14.5px ${FONT}` }}>{b.t}</b><span style={{ color: "var(--v6-ink2)", fontSize: 13 }}>{b.d}</span></span>
                 </li>
               ))}
             </ul>
-            {email && <p data-no-i18n="" style={{ margin: "0 0 12px", textAlign: "center", color: "rgba(246,243,248,.7)", fontSize: 13 }}>{email}</p>}
+            {email && <p data-no-i18n="" style={{ margin: "0 0 12px", textAlign: "center", color: "var(--v6-ink2)", fontSize: 13 }}>{email}</p>}
             {err && <p role="alert" style={{ margin: "0 0 10px", color: "#ff8aa8", textAlign: "center", fontSize: 13 }}>{err}</p>}
             <button type="button" onClick={send} disabled={busy || (!email && !VERIFY_WITHOUT_CODE)} style={btn(true)}>{busy ? (VERIFY_WITHOUT_CODE ? "Verificando…" : "Mandando…") : VERIFY_WITHOUT_CODE ? "Verificar mi cuenta" : "Mandarme el código"}</button>
           </>
@@ -110,10 +110,10 @@ export function VerifyDialog({ onClose }: { onClose: () => void }) {
         {step === "code" && (
           <>
             <h2 style={{ margin: "0 0 6px", font: `800 21px ${FONT}` }}>Escribe el código</h2>
-            <p style={{ margin: "0 0 16px", color: "rgba(246,243,248,.62)" }}>Lo mandamos a <b data-no-i18n="" style={{ color: INK }}>{email}</b>. Mira también en spam.</p>
+            <p style={{ margin: "0 0 16px", color: "var(--v6-ink2)" }}>Lo mandamos a <b data-no-i18n="" style={{ color: INK }}>{email}</b>. Mira también en spam.</p>
             <input ref={input} value={code} inputMode="numeric" autoComplete="one-time-code" maxLength={6} aria-label="Código de 6 números"
               onChange={e => { const v = e.target.value.replace(/\D/g, "").slice(0, 6); setCode(v); if (v.length === 6) check(v); }}
-              style={{ width: "100%", height: 58, borderRadius: 14, border: "1px solid rgba(255,255,255,.16)", background: "rgba(255,255,255,.05)", color: INK,
+              style={{ width: "100%", height: 58, borderRadius: 14, border: "none", background: "var(--v6-input)", boxShadow: "var(--v6-field-edge)", color: INK,
                 textAlign: "center", font: `700 28px ui-monospace, monospace`, letterSpacing: 10, outline: "none", boxSizing: "border-box" }} />
             {err && <p role="alert" style={{ margin: "10px 0 0", color: "#ff8aa8", textAlign: "center", fontSize: 13 }}>{err}</p>}
             <div style={{ display: "grid", gap: 8, marginTop: 14 }}>
@@ -126,7 +126,7 @@ export function VerifyDialog({ onClose }: { onClose: () => void }) {
           <div style={{ textAlign: "center", padding: "10px 0 4px" }}>
             <div style={{ display: "grid", placeItems: "center", marginBottom: 12 }}><VerifiedMark size={64} /></div>
             <h2 style={{ margin: "0 0 6px", font: `800 22px ${FONT}` }}>¡Listo, estás verificado!</h2>
-            <p style={{ margin: "0 0 18px", color: "rgba(246,243,248,.62)" }}>Tu card ya puede aparecer en Explorar.</p>
+            <p style={{ margin: "0 0 18px", color: "var(--v6-ink2)" }}>Tu card ya puede aparecer en Explorar.</p>
             <button type="button" onClick={onClose} style={btn(true)}>Genial</button>
           </div>
         )}
@@ -150,15 +150,15 @@ export function VerifyPill({ style, compact = false }: { style?: React.CSSProper
   if (verified !== false || (hidden && !open)) return open ? <VerifyDialog onClose={() => setOpen(false)} /> : null;
   return (
     <>
-      <div data-mnemo-ui="" style={{ position: "fixed", zIndex: 650, display: "flex", alignItems: "center", gap: 4, padding: 4, borderRadius: 999,
-        background: "rgba(20,17,26,.92)", border: "1px solid rgba(255,255,255,.1)", boxShadow: "0 10px 30px rgba(0,0,0,.35)", ...style }}>
+      <div data-mnemo-ui="" className="v6" style={{ position: "fixed", zIndex: 650, display: "flex", alignItems: "center", gap: 4, padding: 4, borderRadius: 999,
+        background: "var(--v6-panel)", boxShadow: "var(--v6-group-edge), 0 10px 30px rgba(0,0,0,.35)", ...style }}>
         <button type="button" onClick={() => setOpen(true)}
           style={{ display: "flex", alignItems: "center", gap: 8, height: 36, padding: "0 14px 0 10px", borderRadius: 999, border: "none", cursor: "pointer",
-            background: "rgba(255,79,148,.16)", color: INK, font: `700 13px ${FONT}`, whiteSpace: "nowrap" }}>
-          <VerifiedMark size={18} /> Verifica tu cuenta{!compact && <span style={{ color: "rgba(246,243,248,.6)", fontWeight: 500 }}>· aparece en Explorar</span>}
+            background: "var(--v6-chip)", color: INK, font: `700 13px ${FONT}`, whiteSpace: "nowrap" }}>
+          <VerifiedMark size={18} /> Verifica tu cuenta{!compact && <span style={{ color: "var(--v6-ink2)", fontWeight: 500 }}>· aparece en Explorar</span>}
         </button>
         <button type="button" aria-label="Ahora no" onClick={hideVerifyPill}
-          style={{ width: 30, height: 30, borderRadius: 15, border: "none", background: "transparent", color: "rgba(246,243,248,.55)", cursor: "pointer", display: "grid", placeItems: "center" }}>
+          style={{ width: 30, height: 30, borderRadius: 15, border: "none", background: "transparent", color: "var(--v6-ink3)", cursor: "pointer", display: "grid", placeItems: "center" }}>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
       </div>
@@ -176,7 +176,7 @@ export function VerifyExploreNotice() {
     <>
       <button type="button" onClick={() => setOpen(true)}
         style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", margin: "0 0 14px", borderRadius: 16, cursor: "pointer", textAlign: "left",
-          border: "1px solid rgba(255,79,148,.35)", background: "linear-gradient(135deg, rgba(255,79,148,.16), rgba(140,90,255,.12))", color: INK, font: `500 13px ${FONT}` }}>
+          border: "none", background: "var(--v6-cell)", boxShadow: "var(--v6-group-edge)", color: INK, font: `500 13px ${FONT}` }}>
         <VerifiedMark size={30} />
         <span style={{ flex: 1 }}><b style={{ display: "block", font: `700 14px ${FONT}` }}>Tu card todavía no aparece acá</b>Verifica tu cuenta y te mostramos a la comunidad.</span>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden><path d="m9 18 6-6-6-6" /></svg>

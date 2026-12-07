@@ -177,7 +177,9 @@ test("Liquid glass L5: floating rail capsule, dock 16px from the top, Agregar me
   assert.equal(T.ui.size.railW, 16 + 56, "margin + capsule (44 + 2 x 6)");
   assert.ok(T.ui.size.railW + 16 + getFreeformCardBounds().maxW + 16 + T.ui.size.inspectorW + T.ui.size.dockMargin <= T.ui.breakpoint.inspectorSheet);
   assert.ok(RAIL.includes('className="mn-rail__ind"') && RAIL.includes("translateY(${active * RAIL_STEP}px)"));
-  assert.ok(BOARD.includes("top={phoneEdit ? phoneBarH : editorShell ? (sheetMode ? UIT.ui.size.editorTopbarH + UIT.ui.size.dockMargin : UIT.ui.size.dockMargin) : CANVAS_TOP_OFFSET}"));
+  // v6 Fase 3: under the 30px menu bar on a wide computer.
+  assert.ok(BOARD.includes("top={phoneEdit ? phoneBarH : editorShell ? dockTop : CANVAS_TOP_OFFSET}"));
+  assert.ok(BOARD.includes("menuBarOn ? MENUBAR_H + UIT.ui.size.dockMargin : UIT.ui.size.dockMargin"));
   for (const k of ['label:"Texto"', 'label:"Imagen"', 'className="mn-addmenu__well"']) assert.ok(BOARD.includes(k), k);
   // Music players are out of the app (2026-10-27): only the room's own music.
   assert.ok(!BOARD.includes('label:"Music"'), "no Music in Agregar");

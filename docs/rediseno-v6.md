@@ -59,12 +59,31 @@ Se hace en 3 fases en la rama `claude/busy-clarke-9gfynw` (deploy de prueba de V
 - **Redes**: `src/lib/networks.ts` (46, simple-icons CC0), `NetworkPicker.tsx` (grilla + pegar link). La red se detecta
   por la URL: no cambia ningún dato guardado.
 - **Paywall**: solo estilo; textos, precios y lógica iguales a antes.
-- **Migración SIN aplicar (pide OK)**: `supabase/migrations/20261207120000_room_notes.sql` (tabla `room_notes` + RPCs
-  `room_notes_list`, `room_note_put`, `room_note_remove`, `room_note_approve`). Sin ella, Notitas muestra «Las notitas todavía no están
-  activadas» y nada se rompe.
+- **Migración APLICADA (2026-12-07)**: `supabase/migrations/20261207120000_room_notes.sql` (tabla `room_notes` + RPCs
+  `room_notes_list`, `room_note_put`, `room_note_remove`, `room_note_approve`). La dueña también puede dejar notitas; en la
+  compu ancha (≥1280 px) el tablero va fijo a la izquierda de la pantalla, más angosta = píldora + hoja.
 - No hecho: modos de link «Botón»/«Estado», «Sonar al entrar» (los navegadores bloquean el autoplay), widgets
   arrastrables (van en lugares fijos alrededor de la card); Contador y Escuchando solo en compu.
 
-## Fase 3 (pendiente de OK)
-Compu (barra de menú, Dock, ventanas, ⌘K, muro como ventana, avisos desplegables, atajos), pulido claro/oscuro,
-rendimiento.
+## Arreglos (2026-12-07)
+- Descubrir: abre primero la **grilla**; el botón «Deslizar» de arriba abre el deslizador (al revés que el handoff, pedido
+  del usuario). Monta ±2 páginas, precarga 2, esqueleto mientras carga y @handle si falta la foto. Fotos de Explorar a
+  720 px (`exploreThumb.ts`; se renuevan cuando cada persona vuelve a guardar).
+- Editor del celular: la página ya no scrollea (100dvh + `overflow: hidden` en html/body).
+- Agregar › Stickers: «En tu card · N» y «Agregar» en dos filas con título (antes se pisaban).
+- Grafito (`gf-*`) y temas Lima del inspector puenteados a la paleta v6 (al final de `v6.css`, `src/ui/tokens.ts`).
+
+## Fase 3 · Compu (2026-12-07)
+- **Barra de menú** (`src/components/nav/MenuBar.tsx`, 30 px, solo editor ancho: `menuBarOn` en `CanvasBoard`):
+  myLand · Archivo · Editar · Ver · Comunidad · Widgets · Pro · Ayuda; estado «En vivo · guardado», campana con avisos
+  (`NoticesList`, 380 px), «Buscar ⌘K», hora. Todo lo de las cápsulas viejas está en algún menú (deshacer/rehacer,
+  tema del editor en Ver, vista previa, compartir, guardar, salir). El editor angosto (hoja) sigue con la barra compacta.
+- **⌘K** (paleta): acciones de los menús, personas (`/api/search`) y ajustes de la card (`settingsIndex` →
+  `goSetting()` abre la card y marca el control). `/` sigue buscando en el inspector abierto.
+- **Atajos**: ⌘K, ⌘E Explorar, ⌘F Feed, M muro, Esc cierra; Ayuda › Atajos de teclado.
+- **Dock** (`DesktopDock.tsx`): Editar mi card (gel azul) | Explorar · Feed · Widgets · Estudio Pro | favoritos; puntito en
+  lo abierto. En perfiles ajenos con sesión: Mi myLand | Explorar · Feed.
+- **Aviso Messenger** (`OnlineToast.tsx`): un favorito que se conecta (`live_now` cada 2 min), 4 s, pausa con el mouse.
+- Paneles (Explorar, Feed, Estudio Pro, Widgets) con marco de ventana; arrancan debajo de la barra (`dockTop`).
+- Solo la barra de menú usa `backdrop-filter`.
+- No hecho: muro como ventana aparte de 460×640 (sigue el giro de la card), R/L/J/K dentro del muro, visitas en la barra.

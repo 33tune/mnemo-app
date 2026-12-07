@@ -267,7 +267,7 @@ export function ProPricing() {
 /* Grafito (the app's own look, 2026-12-01): Mac OS X / iPhone 2000s — pinstripes, windows with a title bar, gel buttons. */
 const CSS = `
 .ml-pro{--gf-gel:linear-gradient(180deg,#fdfdfd,#e4e6e9 50%,#d8dbde 51%,#e8eaec);--gf-gel-edge:inset 0 1px 0 #fff,0 0 0 .5px rgba(0,0,0,.3),0 1px 2px rgba(0,0,0,.08);--gf-gel-ink:#2c2f33;--gf-gel-shadow:0 1px 0 #fff;--gf-group:#fff;--gf-group-edge:0 0 0 .5px rgba(0,0,0,.14),0 1px 2px rgba(0,0,0,.05);--gf-ink:#15171a;min-height:100dvh;color:#15171a;font:400 15px/1.45 var(--gf-font);letter-spacing:-.01em;padding:0 16px 40px;box-sizing:border-box;
-  background:repeating-linear-gradient(180deg,rgba(255,255,255,.55) 0 1px,transparent 1px 3px),radial-gradient(80% 50% at 50% 0%,rgba(198,244,50,.25),transparent 70%),linear-gradient(180deg,#eef0f2,#dfe2e6)}
+  background:repeating-linear-gradient(180deg,rgba(255,255,255,.55) 0 1px,transparent 1px 3px),radial-gradient(80% 50% at 50% 0%,rgba(74,168,245,.25),transparent 70%),linear-gradient(180deg,#eef0f2,#dfe2e6)}
 .ml-pro *{box-sizing:border-box}
 .ml-pro a{color:inherit}
 .ml-pro__top{max-width:1000px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;padding:16px 0;gap:12px}

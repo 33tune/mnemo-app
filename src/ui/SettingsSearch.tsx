@@ -20,6 +20,11 @@ export const OPEN_SETTINGS_SEARCH_EVENT = "mnemo:open-settings-search";
 export function openSettingsSearch(): void {
   window.dispatchEvent(new Event(OPEN_SETTINGS_SEARCH_EVENT));
 }
+/** v6 ⌘K (2026-12-07): the palette asks the open inspector to go to one setting. */
+export const GO_SETTING_EVENT = "mnemo:go-setting";
+export function goSetting(hit: SettingHit): void {
+  window.dispatchEvent(new CustomEvent(GO_SETTING_EVENT, { detail: hit }));
+}
 /** The visible labels the index was built from (settingsIndex.ts): the
  * shell finds the control to flash by the same text. */
 export const SETTING_LABEL_SELECTOR =
