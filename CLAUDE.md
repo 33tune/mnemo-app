@@ -163,7 +163,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Blinkies en los mensajes (`20261201190000_chat_message_blinkies.sql`, `chat_send_v2`): quien armó blinkies en Estudio
   Pro elige hasta 3 por mensaje (botón al lado del campo de texto); se puede mandar solo blinkies. Solo Pro/Fundador.
 - Las salas privadas también aparecen listadas en Explorar (el tema se ve; los mensajes no).
-- Paywall: gratis sin salas de prueba → "Usaste tus 2 salas de prueba" + Hazte Pro; 1 h / 3 h con candado → `/pro`.
+- Paywall: gratis sin salas de prueba → "Usaste tus 3 salas de prueba" + Hazte Pro; 1 h / 3 h con candado → `/pro`.
 - Anuncio de novedades "Salas de chat" (`RoomsNews.tsx`, clave `mnemo_news_2026_12_01_salas`): 3 pasos dibujados con
   los componentes reales; una vez por navegador, para todos; esa visita reemplaza al anuncio Pro. El último paso abre
   "Abrir una sala".
@@ -200,6 +200,27 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   «Descarga la app» cada vez que se entra desde el navegador (nunca dentro de la app instalada, ni en /app, legales,
   admin, login). Handles `app` y `descargar`
   reservados. Push sin hacer: falta tabla de suscripciones + claves VAPID.
+
+## Análisis de retención y monetización (2026-12-05, datos de producción)
+- ~10k cuentas; las altas bajan (2.300/día en el pico → ~400 el 4/12), pero ~950 personas vuelven cada día (núcleo
+  estable). Vuelve algún día después del día siguiente: 20,5% (camadas 28/11–2/12). D1 20–27%, D3 10–14%, D7 3–6%.
+- Lo que retiene es lo SOCIAL del primer día: 59% no hace ninguna acción social y vuelve 7%; con 5 acciones (publicar,
+  dar like, favorito, recibir favorito, recibir like) vuelve 76%. Responder/escribir en muros ajenos/repostear → ~70%.
+  Sin verificar vuelve 5% (vs 36%): la verificación bloquea like/favoritos/escribir. Celular retiene 18,6% vs compu
+  33,9%, y el 85% entra por celular.
+- Uso (activos 3 días): editor 98%, muros ajenos 73%, Feed 59%, búsqueda 51%, likes 34% (~20 c/u), postean 33%.
+- Pagos: 8 activos (7 Pro, 1 Fundador), ~US$32/mes, 1 cancelación; /pro 587 visitas en 7 días → 1,4%. Pagan los MÁS
+  sociales (12x posts, 28x respuestas, 20x likes, 11x favoritos recibidos, 15x visitas): pagan por destacarse (caja del
+  post, mascotas en posts, reproductor). 108 gratis usaron salas de prueba, 12 las agotaron.
+- Plan propuesto (sin aprobar todavía): 1) que todo nuevo reciba likes/favoritos el 1.er día (su card y 1.er post se
+  muestran sí o sí en Nuevas/descubrimiento + aviso visible); 2) like y favoritos sin verificar (escribir sigue con
+  verificación); 3) celular: al volver abrir en Feed, cerrar el registro con "agrega 3 favoritos / da 3 likes"; 4) mail
+  diario de resumen (likes/favoritos/respuestas); 5) medir: track de paywall visto/clic. Después: PWA instalable con
+  notificaciones push (iOS 16.4+ si la agregan a inicio; Android + Play Store vía TWA, US$25), entrada por invitación o
+  pago único "Pro de por vida", evento "invita a 3 → Pro". Para Play Store: Google exige su facturación para lo digital
+  y reportar contenido (falta reportar mensajes en salas).
+- BUG conocido: `track()` en la base solo acepta una lista fija de nombres; `explore_salas`, `chatroom_open`,
+  `chatroom_join`, `chatroom_share` y `chatroom_paywall` se descartan sin aviso (agregarlos a la lista de `public.track`).
 
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).
