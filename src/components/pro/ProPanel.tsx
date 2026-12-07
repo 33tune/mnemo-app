@@ -24,6 +24,9 @@ import BoxMaker, { BoxSample, boxFromTemplate } from "./BoxMaker";
 import { SamplePost, PRO_PERKS_SHORT } from "./ProShowcase";
 import { priceLabel } from "@/lib/paddle";
 import { MisSalas, type PresetActions } from "./MisSalas";
+import { NavBar, BarButton } from "@/components/v6/ui";
+import { POST_DESIGNS } from "./Look";
+import { PLAYER_SKINS } from "./PlayerSkins";
 
 export const PRO_PANEL_ID = "mnemo-pro-panel";
 export const PRO_DOCK_W = 460;
@@ -38,7 +41,7 @@ const FRAMES: { id: NonNullable<Box["frame"]>; label: string }[] = [
 ];
 const FX: { id: "breathe" | "holo" | "shine"; label: string }[] = [{ id: "breathe", label: "Respirar" }, { id: "holo", label: "Holo suave" }, { id: "shine", label: "Destello" }];
 const RINGS: { id: AvatarRing["style"]; label: string }[] = [{ id: "gradient", label: "Degradé" }, { id: "glow", label: "Brillo" }, { id: "neon", label: "Neón" }, { id: "gold", label: "Oro" }];
-const SKINS: { id: ProPlayer["skin"]; label: string }[] = [{ id: "wmp", label: "WMP 2003" }, { id: "ipod", label: "iPod" }, { id: "cassette", label: "Cassette" }];
+const SKINS: { id: ProPlayer["skin"]; label: string }[] = PLAYER_SKINS;
 const PLAYER_COLORS = ["#8da6cf", "#c9a6e8", "#8fd6a2", "#f3a3c7", "#2b2d33", "#f2f3f5", "#e0418c", "#f6c94b"];
 
 export interface ProPanelProps {
@@ -63,11 +66,16 @@ export default function ProPanel(p: ProPanelProps) {
   const [prefs, setPrefs] = useState<ProPrefs>(pro?.prefs ?? {});
   const [saved, setSaved] = useState<"idle" | "saving" | "done" | "error">("idle");
   const [tab, setTab] = useState<Tab>("caja");
+  // v6 (3e): «Cancelar» puts back what you had when the studio opened; «Usar» keeps it (it saves as you go).
+  const [initial, setInitial] = useState<ProPrefs | null>(pro?.prefs ?? null);
+  useEffect(() => { if (pro && !initial) setInitial(pro.prefs); }, [pro, initial]);
+  const dirty = useRef(false);
   const [making, setMaking] = useState<{ b: BlinkieT; existing: boolean } | null>(null);
   const [boxing, setBoxing] = useState<{ b: BoxDesign; existing: boolean } | null>(null);
   const timer = useRef<number | null>(null);
   useEffect(() => { if (pro) setPrefs(pro.prefs); }, [pro]);
   const change = (next: ProPrefs) => {
+    dirty.current = true;
     setPrefs(next);
     setSaved("saving");
     if (timer.current) window.clearTimeout(timer.current);
@@ -118,25 +126,33 @@ export default function ProPanel(p: ProPanelProps) {
     setMaking(null);
   };
 
-  const TABS: { id: Tab; label: string }[] = [
-    { id: "caja", label: "Caja" }, { id: "globo", label: "Globo" }, { id: "blinkies", label: "Blinkies" },
-    { id: "mascota", label: "Mascota" }, { id: "presets", label: "Presets" },
+  // v6 (3e): four fixed tabs for the post (Marco · Burbuja · Blinkies · Mascota); the rest as small chips under them.
+  const MAIN: { id: Tab; label: string }[] = [
+    { id: "caja", label: "Marco" }, { id: "globo", label: "Burbuja" }, { id: "blinkies", label: "Blinkies" }, { id: "mascota", label: "Mascota" },
+  ];
+  const EXTRA: { id: Tab; label: string }[] = [
+    { id: "presets", label: "Mis diseños" },
     ...(p.widgetsOn ? [{ id: "salas" as Tab, label: "Mis salas" }] : []),
     { id: "perfil", label: "Insignia" },
     ...(p.onPlayer && !p.widgetsOn ? [{ id: "musica" as Tab, label: "Música" }] : []),
   ];
+  const finish = async (keep: boolean) => {
+    if (timer.current) { window.clearTimeout(timer.current); timer.current = null; }
+    if (!keep && initial && dirty.current) { setSaved("saving"); await saveMyProPrefs(initial); }
+    else if (dirty.current) { setSaved("saving"); await saveMyProPrefs(prefs); }
+    dirty.current = false;
+    p.onClose?.();
+  };
 
   return (
     <section ref={drag.ref as React.RefObject<HTMLElement>} id={PRO_PANEL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Estudio Pro" className="gf-win"
       onMouseDown={e => e.stopPropagation()} onKeyDown={e => { if (e.key !== "Escape") e.stopPropagation(); }}
       style={{ ...shell, ...drag.style, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-      <div className={dock ? "gf-head" : "gf-head gf-head--phone"} {...drag.headProps}>
-        <h2 className="gf-title">Estudio Pro</h2>
-        <span style={{ font: `500 12px ${font}`, color: "var(--gf-ink3)" }} aria-live="polite">
-          {saved === "saving" ? "Guardando…" : saved === "done" ? "Guardado" : saved === "error" ? "No se pudo guardar" : ""}
-        </span>
-        <GfThemeButton />
-        {p.onClose && <button type="button" className="gf-btn gf-btn--round" onClick={p.onClose} aria-label="Cerrar Pro" title="Cerrar"><CloseGlyph /></button>}
+      <div className="v6" {...drag.headProps}>
+        <NavBar safe={!dock} title="Estudio Pro"
+          sub={<span aria-live="polite">{saved === "saving" ? "Guardando…" : saved === "done" ? "Guardado" : saved === "error" ? "No se pudo guardar" : ""}</span>}
+          left={p.onClose ? <BarButton onClick={() => void finish(false)} disabled={!pro}>Cancelar</BarButton> : <GfThemeButton />}
+          right={p.onClose ? <BarButton primary onClick={() => void finish(true)}>{pro ? "Usar" : "Cerrar"}</BarButton> : undefined} />
       </div>
 
       {!pro ? <div style={{ padding: 16, overflowY: "auto" }}><NotPro />{p.widgetsOn && <div style={{ marginTop: 16 }}><Label>Mis salas</Label><MisSalas locked /></div>}</div> : <>
@@ -164,11 +180,17 @@ export default function ProPanel(p: ProPanelProps) {
 
         {/* Tools */}
         {!making && !boxing && (
-          <div role="tablist" aria-label="Herramientas" className="gf-hrow" style={{ display: "flex", gap: 6, overflowX: "auto", padding: `10px ${dock ? 16 : 12}px 4px`, scrollbarWidth: "none", flex: "none" }}>
-            {TABS.map(t => (
-              <button key={t.id} role="tab" type="button" aria-selected={tab === t.id} className="gf-chip" onClick={() => setTab(t.id)}
-                style={{ flex: "none", height: 36, padding: "0 14px", font: `650 13.5px ${font}` }}>{t.label}</button>
-            ))}
+          <div className="v6" style={{ padding: `10px ${dock ? 16 : 12}px 2px`, flex: "none", display: "grid", gap: 8 }}>
+            <div role="tablist" aria-label="Diseño del post" className="v6-seg v6-seg--fill">
+              {MAIN.map(t => (
+                <button key={t.id} role="tab" type="button" aria-selected={tab === t.id} onClick={() => setTab(t.id)}>{t.label}</button>
+              ))}
+            </div>
+            <div role="tablist" aria-label="Más" style={{ display: "flex", gap: 6, overflowX: "auto", scrollbarWidth: "none" }}>
+              {EXTRA.map(t => (
+                <button key={t.id} role="tab" type="button" aria-selected={tab === t.id} className="v6-chip v6-chip--sm v6-press" onClick={() => setTab(t.id)}>{t.label}</button>
+              ))}
+            </div>
           </div>
         )}
 
@@ -192,6 +214,13 @@ export default function ProPanel(p: ProPanelProps) {
                   ))}
                 </div>
               </>}
+              <Label>Diseños nuevos · marco y burbuja</Label>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 8 }}>
+                {POST_DESIGNS.map((d, i) => (
+                  <BoxTile key={d.name} on={look.frame?.id === `d${i}`} label={d.name} onClick={() => setLook({ frame: d.look.frame, box: d.look.box, theme: undefined, card: undefined })}
+                    onEdit={() => setBoxing({ b: { ...d.look.frame!, id: newId() }, existing: false })}><BoxSample box={d.look.frame!} handle={me?.handle ?? "tu"} small /></BoxTile>
+                ))}
+              </div>
               <Label>Para empezar · lápiz para hacerla tuya</Label>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 8 }}>
                 <BoxTile on={!look.frame && !look.theme && !look.card} label="Sin caja" onClick={() => setLook({ frame: undefined, theme: undefined, card: undefined })}>

@@ -28,9 +28,9 @@ export interface Blinkie {
 export const THEMES = ["gothic", "scene", "win98", "kawaii", "matrix", "aero", "emo", "angel"] as const;
 export type ThemeId = typeof THEMES[number];
 // ── Boxes (Pro v2.1): the whole post's frame, made like a blinkie (the 8 themes are templates) ──
-export const BOX_BGS = ["solid", "gradient", "vgradient", "stripes", "checker", "dots", "stars", "glitter", "scanlines"] as const;
-export const BOX_BORDERS = ["none", "solid", "dashed", "dotted", "double", "neon", "glow", "window"] as const;
-export const BOX_BARS = ["none", "win98", "aero", "y2k"] as const;
+export const BOX_BGS = ["solid", "gradient", "vgradient", "stripes", "checker", "dots", "stars", "glitter", "scanlines", "ruled"] as const;
+export const BOX_BORDERS = ["none", "solid", "dashed", "dotted", "double", "neon", "glow", "window", "chrome", "photo"] as const;
+export const BOX_BARS = ["none", "win98", "aero", "y2k", "blurbs", "chat", "term"] as const;
 export const BOX_FX = ["breathe", "holo", "shine", "shadow"] as const;
 export interface BoxDesign {
   id: string;
@@ -84,6 +84,25 @@ export interface ProPrefs {
   /** The pets walking in MY room (2026-12-01: up to 3; replaces roomPet). */
   roomPets?: string[];
   badgeHidden?: boolean;
+  /** v6 (4f): the room's small widgets (the player lives on the card, the pets in roomPets). */
+  widgets?: RoomWidgets;
+}
+export const COUNTER_STYLES = ["odometer", "lcd", "pixel", "glitter"] as const;
+export interface RoomWidgets {
+  counter?: { on: boolean; style: typeof COUNTER_STYLES[number] };
+  listening?: { on: boolean; text: string };
+  notes?: { on: boolean; who: "verified" | "favorites"; approve: boolean; max: 6 | 12 | 24 };
+}
+export function cleanWidgets(raw: unknown): RoomWidgets | undefined {
+  const w = obj(raw);
+  if (!w) return undefined;
+  const out: RoomWidgets = {};
+  const c = obj(w.counter), l = obj(w.listening), n = obj(w.notes);
+  if (c) out.counter = { on: c.on === true, style: oneOf(c.style, COUNTER_STYLES) ?? "odometer" };
+  if (l) out.listening = { on: l.on === true, text: txt(l.text, 80) };
+  if (n) out.notes = { on: n.on === true, who: n.who === "favorites" ? "favorites" : "verified", approve: n.approve === true,
+    max: n.max === 6 || n.max === 24 ? n.max : 12 };
+  return Object.keys(out).length ? out : undefined;
 }
 export interface ProInfo { tier: ProTier; serial: number | null; prefs: ProPrefs }
 
@@ -284,6 +303,8 @@ export function cleanPrefs(raw: unknown): ProPrefs {
     delete out.roomPet;
   }
   if (p.badgeHidden === true) out.badgeHidden = true;
+  const wg = cleanWidgets(p.widgets);
+  if (wg) out.widgets = wg;
   return out;
 }
 

@@ -9,7 +9,7 @@ import { useDragWindow } from "@/lib/useDragWindow";
  */
 import { proList } from "@/lib/pro";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import ExploreThumb, { type ExploreItem } from "./ExploreThumb";
+import type { ExploreItem } from "./ExploreThumb";
 import HRow from "./HRow";
 import StickerWall from "./StickerWall";
 import { SalasTab } from "@/components/rooms/RoomLists";
@@ -24,7 +24,8 @@ import { createClient } from "@/lib/supabase/client";
 import { useViewerId } from "@/lib/viewer";
 import { track } from "@/lib/track";
 import { loadExplore, saveExplore, markExploreReopen } from "@/lib/exploreMemory";
-import GfThemeButton, { CloseGlyph } from "@/components/gf/GfThemeButton";
+import { V6Icon } from "@/components/v6/icons";
+import { timeAgo } from "@/lib/comments";
 
 export const EXPLORE_PANEL_ID = "mnemo-explore";
 /** The dock's width on a computer (2026-11-28: wider, more presence). */
@@ -32,44 +33,23 @@ export const EXPLORE_DOCK_W = 640;
 // Grafito (2026-11-28): a solid old-Mac window, Aqua chips, lime for what is on.
 const font = "var(--gf-font)";
 
-let fontLinked = false;
-function useDisplayFont() {
-  useEffect(() => {
-    if (fontLinked || typeof document === "undefined") return;
-    fontLinked = true;
-    const l = document.createElement("link");
-    l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=Unbounded:wght@700;800&display=swap";
-    document.head.appendChild(l);
-  }, []);
-}
-
-function Label({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
-  return (
-    <div className="gf-foot" style={{ justifyContent: "space-between", margin: "16px 4px 10px" }}>
-      <span>{children}</span>{action}
-    </div>
-  );
-}
-
 function FavAvatar({ s, changed, onOpen }: { s: Shortcut; changed: boolean; onOpen: (s: Shortcut) => void }) {
   return (
     <a href={`/${s.handle}`} draggable={false} onClick={() => onOpen(s)} title={`@${s.handle}`} aria-label={`@${s.handle}${changed ? ", cambió su card" : ""}`}
-      style={{ width: 66, flex: "none", textAlign: "center", textDecoration: "none", color: "var(--gf-ink2)", font: `500 12px ${font}` }}>
-      <span style={{ width: 58, height: 58, borderRadius: 29, margin: "0 auto 5px", display: "grid", placeItems: "center", padding: 2.5, boxSizing: "border-box",
-        background: changed ? "conic-gradient(#C6F432, #eaffa0, #9BEA2A, #C6F432)" : "var(--gf-hair)", boxShadow: changed ? "0 0 8px rgba(198,244,50,.6)" : "none" }}>
-      <span style={{ width: "100%", height: "100%", borderRadius: "50%", display: "grid", placeItems: "center", overflow: "hidden", border: "2.5px solid var(--gf-group)", boxSizing: "border-box",
-        background: s.bg, color: s.nameColor, font: `700 18px ${font}` }}>
-        {s.photo ? <img src={s.photo} alt="" draggable={false} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : (s.name || s.handle).slice(0, 1).toUpperCase()}
-      </span></span>
-      <span style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>@{s.handle}</span>
+      className="v6-explore__online" data-changed={changed || undefined}>
+      <span style={{ background: s.bg, color: s.nameColor }}>
+        {s.photo ? <img src={s.photo} alt="" draggable={false} /> : <i style={{ font: "700 20px var(--v6-font)", fontStyle: "normal" }}>{(s.name || s.handle).slice(0, 1).toUpperCase()}</i>}
+      </span>
+      <b data-no-i18n="">{s.handle}</b>
     </a>
   );
 }
 
-export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, right = 14 }: {
+export default function ExplorePanel({ mode, onClose, onSwipe, top = 14, bottom = 14, right = 14 }: {
   mode: "dock" | "screen"; onClose?: () => void; top?: number; bottom?: number; right?: number;
+  /** v6 (4b): «Deslizar» goes back to Descubrir (the phone's Dock tab). */
+  onSwipe?: () => void;
 }) {
-  useDisplayFont();
   const viewer = useViewerId();
   const sc = useShortcuts(true);
   // Explorar recuerda dónde estabas (exploreMemory.ts): what it showed last time.
@@ -216,112 +196,210 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
   const shell: React.CSSProperties = dock
     // Solid (no backdrop blur): the room behind animates, and the blur was
     // redone on every frame while scrolling the cards.
-    ? { position: "fixed", top, right, bottom, width: `min(${EXPLORE_DOCK_W}px, calc(100vw - 28px))`, borderRadius: 26, zIndex: 2147481050 }
+    ? { position: "fixed", top, right, bottom, width: `min(${EXPLORE_DOCK_W}px, calc(100vw - 28px))`, borderRadius: 16, zIndex: 2147481050 }
     : { position: "fixed", inset: 0, bottom, zIndex: 2147481050 };
   const pad = dock ? 16 : 12;
+  // v6 (4b): the grid's filters (Nuevas and En vivo live in Llegaron hoy / En línea ahora and in Descubrir).
+  const GRID_TABS = EXPLORE_TABS.filter(t => t.id === "para" || t.id === "visitadas" || t.id === "holo" || t.id === tab);
 
   return (
-    <section ref={drag.ref as React.RefObject<HTMLElement>} id={EXPLORE_PANEL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Explorar" className="gf-win"
+    <section ref={drag.ref as React.RefObject<HTMLElement>} id={EXPLORE_PANEL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Explorar" className="v6 v6-explore"
       style={{ ...shell, ...drag.style, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-      <div className={dock ? "gf-head" : "gf-head gf-head--phone"} {...drag.headProps}>
-        <h2 className="gf-title">Explorar</h2>
-        <GfThemeButton />
-        {onClose && <button type="button" className="gf-btn gf-btn--round" onClick={onClose} aria-label="Cerrar Explorar" title="Cerrar"><CloseGlyph /></button>}
+      <div className="v6-nav" style={{ paddingTop: dock ? 0 : "env(safe-area-inset-top, 0px)", height: dock ? 50 : "calc(50px + env(safe-area-inset-top, 0px))" }} {...drag.headProps}>
+        <span className="v6-nav__side">
+          {onClose && <button type="button" className="v6-btn v6-gel2 v6-press v6-btn--icon" onClick={onClose} aria-label="Cerrar Explorar" title="Cerrar"><V6Icon name="x" size={17} /></button>}
+        </span>
+        <span className="v6-nav__title">Explorar</span>
+        <span className="v6-nav__side" style={{ justifyContent: "flex-end" }}>
+          {onSwipe && <button type="button" className="v6-btn v6-gel2 v6-press" onClick={onSwipe}><V6Icon name="discover" size={15} />Deslizar</button>}
+        </span>
       </div>
 
-      <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", overflowX: "hidden", touchAction: "pan-y", padding: `0 ${pad}px 24px`, WebkitOverflowScrolling: "touch" }}>
-        <div style={{ height: 14 }} />
-        <label className="gf-search">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m16.5 16.5 4.5 4.5" /></svg>
-          <input value={q} onChange={e => setQ(e.target.value)} maxLength={40} placeholder="Buscar @usuario o nombre" aria-label="Buscar cards" />
-          {q && <button type="button" className="gf-link" onClick={() => setQ("")} aria-label="Borrar búsqueda">Borrar</button>}
-        </label>
+      <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", overflowX: "hidden", touchAction: "pan-y", padding: `0 0 24px`, WebkitOverflowScrolling: "touch", background: "var(--v6-page)" }}>
+        <div style={{ padding: `12px ${pad}px 0` }}>
+          <label className="v6-search">
+            <V6Icon name="search" size={16} />
+            <input value={q} onChange={e => setQ(e.target.value)} maxLength={40} placeholder="Buscar @usuario o nombre" aria-label="Buscar cards" />
+            {q && <button type="button" onClick={() => setQ("")} aria-label="Borrar búsqueda"><V6Icon name="x" size={14} /></button>}
+          </label>
+        </div>
         {query ? (
-          <div className="gf-group" style={{ marginTop: 12, padding: "0 12px" }}>
-            {hits === null && <p style={{ color: "var(--gf-ink3)", margin: 0, padding: "12px 0" }}>Buscando…</p>}
-            {hits && hits.length === 0 && <p style={{ color: "var(--gf-ink2)", margin: 0, padding: "12px 0" }}>No hay cards con “{q.trim()}”.</p>}
+          <div className="v6-group" style={{ margin: `12px ${pad}px 0` }}>
+            {hits === null && <p style={{ color: "var(--v6-ink3)", margin: 0, padding: "12px 14px" }}>Buscando…</p>}
+            {hits && hits.length === 0 && <p style={{ color: "var(--v6-ink2)", margin: 0, padding: "12px 14px" }}>No hay cards con “{q.trim()}”.</p>}
             {hits && hits.map(h => (
-              <a key={h.handle} href={`/${h.handle}`} onClick={leaving} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderBottom: "0.5px solid var(--gf-hair)", color: "var(--gf-ink)", textDecoration: "none" }}>
-                <span style={{ width: 46, height: 46, borderRadius: 23, background: h.bg, flex: "none", overflow: "hidden", display: "grid", placeItems: "center" }}>
+              <a key={h.handle} href={`/${h.handle}`} onClick={leaving} className="v6-cell" style={{ minHeight: 60 }}>
+                <span style={{ width: 42, height: 42, borderRadius: 11, background: h.bg, flex: "none", overflow: "hidden", display: "grid", placeItems: "center" }}>
                   {h.photo && <img src={h.photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
                 </span>
-                <span style={{ minWidth: 0 }}>
-                  <span style={{ display: "block", font: `600 15px ${font}`, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} data-no-i18n="">{h.name}</span>
-                  <span style={{ font: `400 13px ${font}`, color: "var(--gf-ink3)" }}>@{h.handle}</span>
+                <span style={{ minWidth: 0, flex: 1 }}>
+                  <span style={{ display: "block", font: "600 15px var(--v6-font)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} data-no-i18n="">{h.name}</span>
+                  <span style={{ font: "500 13px var(--v6-font)", color: "var(--v6-ink3)" }} data-no-i18n="">@{h.handle}</span>
                 </span>
               </a>
             ))}
           </div>
         ) : (
           <>
-            <div role="tablist" aria-label="Qué explorar" className="gf-seg" style={{ margin: "12px 0 4px" }}>
-              {(showSalas ? [["cards", "Cards"], ["salas", "Salas"], ["stickers", "Stickers"]] as const : [["cards", "Cards"], ["stickers", "Stickers"]] as const).map(([k, l]) => (
-                <button key={k} type="button" role="tab" aria-selected={part === k} onClick={() => { setPart(k); if (k === "salas") track("explore_salas"); }} style={{ flex: 1, height: 32, font: `600 14px ${font}` }}>{l}</button>
-              ))}
+            <div style={{ padding: `12px ${pad}px 0` }}>
+              <div role="tablist" aria-label="Qué explorar" className="v6-seg v6-seg--fill">
+                {(showSalas ? [["cards", "Cards"], ["salas", "Salas"], ["stickers", "Stickers"]] as const : [["cards", "Cards"], ["stickers", "Stickers"]] as const).map(([k, l]) => (
+                  <button key={k} type="button" role="tab" aria-selected={part === k} onClick={() => { setPart(k); if (k === "salas") track("explore_salas"); }}>{l}</button>
+                ))}
+              </div>
             </div>
-            {part === "salas" && showSalas ? <SalasTab /> : part === "stickers" ? <div style={{ marginTop: 12 }}><StickerWall dock={dock} /></div> : <>
+            {part === "salas" && showSalas ? <div style={{ padding: `0 ${pad}px` }}><SalasTab /></div> : part === "stickers" ? <div style={{ margin: `12px ${pad}px 0` }}><StickerWall dock={dock} /></div> : <>
+            <ArrivedToday pad={pad} onOpen={leaving} />
+            <OnlineNow pad={pad} onOpen={leaving} />
             {viewer && sc.list && (
               <>
-                <Label action={favs.length > 0 && (
-                  <button type="button" className="gf-btn" onClick={() => setEditFavs(v => !v)} aria-expanded={editFavs}
-                    style={{ letterSpacing: 0, textTransform: "none" }}>
-                    {editFavs ? "Listo" : "Editar"}
-                  </button>)}>Tus favoritos</Label>
+                <V6Label pad={pad} action={favs.length > 0 && (
+                  <button type="button" className="v6-link" onClick={() => setEditFavs(v => !v)} aria-expanded={editFavs}>{editFavs ? "Listo" : "Editar"}</button>)}>Tus favoritos</V6Label>
                 {editFavs ? (
-                  <div className="gf-group" style={{ padding: "4px 12px" }}>
+                  <div className="v6-group" style={{ margin: `0 ${pad}px` }}>
                     {sc.list.map(s => (
-                      <div key={s.userId} style={{ display: "flex", alignItems: "center", gap: 10, padding: "7px 0", opacity: s.hidden ? .5 : 1 }}>
-                        <span style={{ width: 32, height: 32, borderRadius: 16, overflow: "hidden", background: s.bg, flex: "none" }}>
+                      <div key={s.userId} className="v6-cell" style={{ opacity: s.hidden ? .5 : 1 }}>
+                        <span style={{ width: 32, height: 32, borderRadius: 9, overflow: "hidden", background: s.bg, flex: "none" }}>
                           {s.photo && <img src={s.photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}
                         </span>
-                        <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>@{s.handle}</span>
-                        <button type="button" className="gf-chip" onClick={() => sc.setFlags(s.userId, { pinned: !s.pinned })} aria-pressed={s.pinned}>{s.pinned ? "Fijado" : "Fijar"}</button>
-                        <button type="button" className="gf-chip" onClick={() => sc.setFlags(s.userId, { hidden: !s.hidden })} aria-pressed={!s.hidden}>{s.hidden ? "Oculto" : "Visible"}</button>
+                        <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} data-no-i18n="">@{s.handle}</span>
+                        <button type="button" className="v6-chip v6-chip--sm" onClick={() => sc.setFlags(s.userId, { pinned: !s.pinned })} aria-pressed={s.pinned}>{s.pinned ? "Fijado" : "Fijar"}</button>
+                        <button type="button" className="v6-chip v6-chip--sm" onClick={() => sc.setFlags(s.userId, { hidden: !s.hidden })} aria-pressed={!s.hidden}>{s.hidden ? "Oculto" : "Visible"}</button>
                       </div>
                     ))}
                   </div>
                 ) : favs.length ? (
-                  <HRow label="Tus favoritos">
-                    {favs.map(s => <FavAvatar key={s.userId} s={s} changed={changed.has(s.userId)} onOpen={x => { track("explore_card", { tab: "fav" }); markSeen(x); leaving(); }} />)}
-                  </HRow>
+                  <div style={{ padding: `0 ${pad}px` }}>
+                    <HRow label="Tus favoritos" gap={10}>
+                      {favs.map(s => <FavAvatar key={s.userId} s={s} changed={changed.has(s.userId)} onOpen={x => { track("explore_card", { tab: "fav" }); markSeen(x); leaving(); }} />)}
+                    </HRow>
+                  </div>
                 ) : (
-                  <p style={{ margin: "0 4px", color: "var(--gf-ink2)", font: `400 14px ${font}` }}>Toca el corazón de una card y aparece acá.</p>
+                  <p style={{ margin: `0 ${pad + 4}px`, color: "var(--v6-ink3)", font: "500 14px var(--v6-font)" }}>Toca el corazón de una sala y aparece acá.</p>
                 )}
               </>
             )}
-            <Label>Cards de la comunidad</Label>
-            <VerifyExploreNotice />
-            <div role="tablist" aria-label="Ordenar cards" style={{ marginBottom: 12 }}>
-              <HRow gap={2} pills>
-                {EXPLORE_TABS.map(t => (
-                  <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => { if (t.id !== tab) { setTab(t.id); track("explore_tab", { tab: t.id }); if (t.id === "vivo") track("live_open"); } }}>{t.id === "vivo" && <span className="gf-gem" aria-hidden style={{ width: 7, height: 7 }} />}{t.label}</button>
+            <div style={{ padding: `18px ${pad}px 10px` }}>
+              <VerifyExploreNotice />
+              <div className="v6-chips" role="tablist" aria-label="Ordenar cards">
+                {GRID_TABS.map(t => (
+                  <button key={t.id} type="button" role="tab" className="v6-chip" aria-selected={tab === t.id} onClick={() => { if (t.id !== tab) { setTab(t.id); track("explore_tab", { tab: t.id }); if (t.id === "vivo") track("live_open"); } }}>
+                    {t.id === "vivo" && <span className="v6-gem" aria-hidden />}{t.label}
+                  </button>
                 ))}
-              </HRow>
+              </div>
             </div>
             {items === null ? (
-              <div style={{ display: "grid", gridTemplateColumns: dock ? "repeat(3, 1fr)" : "1fr 1fr", gap: 10 }}>
-                {Array.from({ length: 6 }, (_, i) => <div key={i} className="gf-skel" style={{ aspectRatio: "4 / 5", borderRadius: 14 }} />)}
+              <div className="v6-explore__grid">
+                {Array.from({ length: 9 }, (_, i) => <div key={i} className="v6-skel" style={{ aspectRatio: "3 / 4", borderRadius: 0 }} />)}
               </div>
             ) : items.length === 0 && failed ? (
-              <button type="button" className="gf-btn gf-btn--pill" onClick={() => { setItems(null); load(tab, 0); }} style={{ width: "100%" }}>No se pudieron cargar. Reintentar</button>
+              <div style={{ padding: `0 ${pad}px` }}><button type="button" className="v6-btn v6-gel2 v6-press v6-btn--xl" onClick={() => { setItems(null); load(tab, 0); }}>No se pudieron cargar. Reintentar</button></div>
             ) : items.length === 0 ? (
-              <p style={{ color: "var(--gf-ink2)", margin: "4px" }}>{tab === "vivo" ? "Nadie en vivo ahora. Vuelve en un rato." : "Todavía no hay cards acá."}</p>
+              <p style={{ color: "var(--v6-ink3)", margin: `4px ${pad + 4}px` }}>{tab === "vivo" ? "Nadie en vivo ahora. Vuelve en un rato." : "Todavía no hay cards acá."}</p>
             ) : (
-              <div style={{ display: "grid", gridTemplateColumns: dock ? "repeat(3, 1fr)" : "1fr 1fr", gap: 10 }}>
-                {items.map((it, i) => <ExploreThumb key={it.userId} item={it} canFavorite={!!viewer} onFavorite={toggleFavorite} onOpen={() => { track("explore_card", { tab, pos: i }); leaving(); }} />)}
+              <div className="v6-explore__grid">
+                {items.map((it, i) => <GridCell key={it.userId} item={it} onOpen={() => { track("explore_card", { tab, pos: i }); leaving(); }} />)}
               </div>
             )}
             <div ref={endRef} aria-hidden style={{ height: 1 }} />
             {items && items.length > 0 && failed && (
-              <button type="button" className="gf-btn gf-btn--pill" onClick={() => { setLoadingMore(true); load(tab, items.length); }}
-                style={{ width: "100%", marginTop: 12 }}>Reintentar</button>
+              <div style={{ padding: `12px ${pad}px 0` }}><button type="button" className="v6-btn v6-gel2 v6-press v6-btn--xl" onClick={() => { setLoadingMore(true); load(tab, items.length); }}>Reintentar</button></div>
             )}
-            {loadingMore && <p style={{ textAlign: "center", color: "var(--gf-ink3)", font: `400 13px ${font}` }}>Cargando…</p>}
+            {loadingMore && <p style={{ textAlign: "center", color: "var(--v6-ink3)", font: "500 13px var(--v6-font)" }}>Cargando…</p>}
             </>}
           </>
         )}
       </div>
     </section>
+  );
+}
+
+function V6Label({ children, action, pad }: { children: React.ReactNode; action?: React.ReactNode; pad: number }) {
+  return (
+    <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", padding: `20px ${pad + 4}px 10px` }}>
+      <h3 style={{ margin: 0, font: "750 20px var(--v6-font)", letterSpacing: "-0.02em", color: "var(--v6-ink)" }}>{children}</h3>{action}
+    </div>
+  );
+}
+
+/** One room in the grid (3 columns, 3 px apart, 3:4, like a photo gallery). */
+function GridCell({ item, onOpen }: { item: ExploreItem; onOpen: () => void }) {
+  const [broken, setBroken] = useState(false);
+  if (broken) return null;
+  const tag = item.live ? "EN VIVO" : item.isNew ? "NUEVA" : null;
+  return (
+    <a href={`/${item.handle}`} onClick={onOpen} data-explore-card="" aria-label={`${item.name} (@${item.handle})`} className="v6-explore__cell">
+      <img src={item.thumb} alt="" loading="lazy" decoding="async" draggable={false} onError={() => setBroken(true)} />
+      {tag && <span className={`v6-discover__tag${item.live ? " v6-discover__tag--live" : ""}`} style={{ position: "absolute", left: 5, top: 5, height: 17, fontSize: 9.5, padding: "0 6px" }}>{tag}</span>}
+      {item.pro && <img src={item.pro === "founder" ? "/pro/badge-founder.webp" : "/pro/badge-pro.webp"} alt={item.pro === "founder" ? "Fundador" : "Pro"} width={18} height={18} style={{ position: "absolute", right: 5, top: 5, width: 18, height: 18 }} />}
+      <span className="v6-explore__name" data-no-i18n="">@{item.handle}</span>
+    </a>
+  );
+}
+
+/** Llegaron hoy (4b): the newest rooms, big, with Visitar at the thumb. */
+function ArrivedToday({ pad, onOpen }: { pad: number; onOpen: () => void }) {
+  const [list, setList] = useState<ExploreItem[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/explore?tab=nuevas&offset=0&limit=12").then(r => (r.ok ? r.json() : null))
+      .then((j: { items?: ExploreItem[] } | null) => { if (alive) setList((j?.items ?? []).filter(x => x.isNew)); }).catch(() => { if (alive) setList([]); });
+    return () => { alive = false; };
+  }, []);
+  if (list && list.length === 0) return null;
+  return (
+    <>
+      <V6Label pad={pad}>Llegaron hoy</V6Label>
+      <div className="v6-explore__arrived" style={{ paddingLeft: pad, paddingRight: pad, scrollPaddingLeft: pad }}>
+        {list === null && [0, 1].map(i => <div key={i} className="v6-skel" style={{ flex: "none", width: 210, height: 270, borderRadius: 16 }} />)}
+        {list?.map((it, i) => (
+          <a key={it.userId} href={`/${it.handle}`} onClick={() => { track("explore_card", { tab: "llegaron", pos: i }); onOpen(); }} className="v6-explore__new">
+            <img src={it.thumb} alt="" loading="lazy" decoding="async" draggable={false} />
+            <span className="v6-discover__tag" style={{ position: "absolute", left: 8, top: 8 }}>NUEVA</span>
+            <span className="v6-explore__newfoot">
+              <span style={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column" }}>
+                <b data-no-i18n="" style={{ font: "750 14px var(--v6-font)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>@{it.handle}</b>
+                {it.createdAt && <span style={{ font: "500 12px var(--v6-font)", opacity: 0.8 }}>{timeAgo(it.createdAt)}</span>}
+              </span>
+              <span className="v6-btn v6-gel" style={{ height: 30, flex: "none" }}>Visitar</span>
+            </span>
+          </a>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/** En línea ahora (4b): who is on myLand now, with the presence ring and the total. */
+function OnlineNow({ pad, onOpen }: { pad: number; onOpen: () => void }) {
+  const [list, setList] = useState<ExploreItem[] | null>(null);
+  const [total, setTotal] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/explore?tab=vivo&offset=0&limit=30").then(r => (r.ok ? r.json() : null))
+      .then((j: { items?: ExploreItem[]; more?: boolean } | null) => {
+        if (!alive) return;
+        const l = (j?.items ?? []).filter(x => !x.unverified);
+        setList(l); setTotal(l.length + (j?.more ? 1 : 0));
+      }).catch(() => { if (alive) setList([]); });
+    return () => { alive = false; };
+  }, []);
+  if (!list || list.length === 0) return null;
+  return (
+    <>
+      <V6Label pad={pad}><span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><span className="v6-gem" aria-hidden style={{ width: 9, height: 9, borderRadius: 5 }} />En línea ahora <span data-no-i18n="" style={{ font: "600 14px var(--v6-mono)", color: "var(--v6-ink3)" }}>· {total}{total > list.length ? "+" : ""}</span></span></V6Label>
+      <div style={{ padding: `0 ${pad}px` }}>
+        <HRow label="En línea ahora" gap={12}>
+          {list.map(it => (
+            <a key={it.userId} href={`/${it.handle}`} onClick={onOpen} className="v6-explore__online" aria-label={`@${it.handle}, en línea`}>
+              <span><img src={it.thumb} alt="" loading="lazy" decoding="async" draggable={false} /></span>
+              <b data-no-i18n="">{it.handle}</b>
+            </a>
+          ))}
+        </HRow>
+      </div>
+    </>
   );
 }
 

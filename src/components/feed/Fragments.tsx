@@ -16,7 +16,7 @@ import type { PostAttach } from "@/lib/wall";
 import type { CanvasImage, CardSticker } from "@/types";
 
 export interface AttachChoice { ownerId: string; key: string; src: string; kind: "sticker" | "image"; ownerHandle?: string }
-type Tab = "card" | "room" | "reposts";
+export type Tab = "card" | "room" | "reposts";
 
 /** A picture of ours at about the size it is shown (keeps GIF / WebP animation). */
 export const fragSrc = (src: string, px: number) => (/\/storage\/v1\/object\/public\//.test(src) ? animThumbUrl(src, px) : src);
@@ -37,8 +37,8 @@ async function loadMine(viewer: string): Promise<{ card: AttachChoice[]; room: A
   return { card: all.filter(r => r.kind === "sticker").map(mine), room: all.filter(r => r.kind === "image").map(mine), reposts };
 }
 
-export function AttachPicker({ viewer, onPick, onClose }: { viewer: string; onPick: (a: AttachChoice) => void; onClose: () => void }) {
-  const [tab, setTab] = useState<Tab>("card");
+export function AttachPicker({ viewer, onPick, onClose, initial = "card" }: { viewer: string; onPick: (a: AttachChoice) => void; onClose: () => void; initial?: Tab }) {
+  const [tab, setTab] = useState<Tab>(initial);
   const [data, setData] = useState<Awaited<ReturnType<typeof loadMine>> | null>(null);
   useEffect(() => { let on = true; loadMine(viewer).then(d => { if (on) setData(d); }).catch(() => on && setData({ card: [], room: [], reposts: [] })); return () => { on = false; }; }, [viewer]);
   useEffect(() => {

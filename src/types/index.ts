@@ -358,7 +358,8 @@ export type CardSticker = {
 /** Pro: the retro music player widget (up to 3 songs). x / y / scale = where it sits in the room on computers. */
 export interface ProPlayer {
   on: boolean;
-  skin: "wmp" | "ipod" | "cassette";
+  /** v6 (4h/5g): 12 skins (PlayerSkins.tsx). */
+  skin: "wmp" | "ipod" | "cassette" | "minidisc" | "aero" | "status" | "alien" | "classic" | "chrome" | "neon" | "viz" | "mini";
   color?: string;
   x?: number; y?: number;
   scale?: number;          // 0.7–1.4

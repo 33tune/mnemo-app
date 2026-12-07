@@ -15,7 +15,9 @@ export interface ExploreItem { userId: string; handle: string; name: string; isN
   /** En vivo: an account that has not verified its email yet (shown last, marked). */
   unverified?: boolean;
   /** Pro (2026-11-30): a frame of light around the cell + the badge. */
-  pro?: "pro" | "founder" }
+  pro?: "pro" | "founder";
+  /** v6 Descubrir: favorites it has, and when the account was made. */
+  favs?: number; createdAt?: string }
 
 /** Picture size (explore thumbnail, 4:5). */
 export const EXPLORE_THUMB_W = 480;

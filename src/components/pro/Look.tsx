@@ -93,6 +93,45 @@ export const BOX_TEMPLATES: (Omit<BoxDesign, "id"> & { name: string })[] = [
   { name: "Estrellas", bg: { kind: "stars", a: "#0b0a24", b: "#fff7a8" }, border: { style: "glow", color: "#8a7bff", w: 1 }, radius: 14, corner: "☆", bar: "none", ink: "#f4f2ff", fx: ["breathe"] },
 ];
 
+/**
+ * v6 (5h): eight ready designs — each one a frame AND a bubble (and its letter / colors), applied whole.
+ * Frame ids «d0…d7» say which one is on.
+ */
+export const POST_DESIGNS: { name: string; look: PostLook }[] = [
+  { name: "MySpace 2006", look: {
+    frame: { id: "d0", bg: { kind: "solid", a: "#e6eefa" }, border: { style: "solid", color: "#6699cc", w: 1 }, radius: 0, bar: "blurbs", ink: "#003399" },
+    box: { bg: { kind: "color", color: "#ffffff" }, frame: "thin", frameColor: "#a8a8a8", radius: 18, shape: "bubble" },
+    style: { color: "#1a1a1a", bg: "#ffffff" } } },
+  { name: "Neón", look: {
+    frame: { id: "d1", bg: { kind: "solid", a: "#0b0a10" }, border: { style: "neon", color: "#ff2d8a", w: 1 }, radius: 8, corner: "✖", bar: "none", ink: "#ffffff" },
+    box: { bg: { kind: "color", color: "#ff2d8a" }, radius: 18, shape: "bubble", shadow: true },
+    style: { color: "#ffffff", bg: "#ff2d8a" } } },
+  { name: "Conversación", look: {
+    frame: { id: "d2", bg: { kind: "vgradient", a: "#ffffff", b: "#eef5ff" }, border: { style: "solid", color: "#7ab0ec", w: 1 }, radius: 8, bar: "chat", ink: "#3a5372" },
+    box: { bg: { kind: "gradient", color: "#e6f3ff", to: "#c9e3ff", angle: 180 }, frame: "thin", frameColor: "#8cc0f2", radius: 16, shape: "bubble" },
+    style: { color: "#0d2a4a", bg: "#d8ecff" } } },
+  { name: "Polaroid", look: {
+    frame: { id: "d3", bg: { kind: "solid", a: "#fbfaf5" }, border: { style: "photo", color: "#fbfaf5", w: 2 }, radius: 2, bar: "none", ink: "#5a5148" },
+    box: { bg: { kind: "color", color: "#ffe3ec" }, radius: 18, shape: "bubble" },
+    style: { color: "#5a3445", bg: "#ffe3ec" } } },
+  { name: "Cuaderno", look: {
+    frame: { id: "d4", bg: { kind: "ruled", a: "#ffffff", b: "#bcd0ec" }, border: { style: "none", color: "#ffffff", w: 1 }, radius: 2, bar: "none", ink: "#333333", fx: ["shadow"] },
+    box: { bg: { kind: "color", color: "#fff3a8" }, radius: 12, shape: "bubble", shadow: true },
+    style: { color: "#3a3320", bg: "#fff3a8" } } },
+  { name: "Glitter", look: {
+    frame: { id: "d5", bg: { kind: "glitter", a: "#7a2fd0", b: "#ff8de0" }, border: { style: "none", color: "#ffffff", w: 1 }, radius: 14, bar: "none", ink: "#ffffff", fx: ["shine"] },
+    box: { bg: { kind: "gradient", color: "#ffffff", to: "#f1e6ff", angle: 180 }, radius: 18, shape: "bubble", shadow: true },
+    style: { color: "#4a1f80", bg: "#ffffff" } } },
+  { name: "Terminal", look: {
+    frame: { id: "d6", bg: { kind: "solid", a: "#0d0f0e" }, border: { style: "solid", color: "#2a2d2b", w: 1 }, radius: 8, bar: "term", ink: "#4ae36b" },
+    box: { bg: { kind: "color", color: "#103a1c" }, frame: "thin", frameColor: "#2f8f47", radius: 14, shape: "bubble" },
+    style: { font: "Courier New", color: "#c9ffd6", bg: "#103a1c" } } },
+  { name: "Cromo", look: {
+    frame: { id: "d7", bg: { kind: "vgradient", a: "#1d2633", b: "#0d131c" }, border: { style: "chrome", color: "#dfe3ea", w: 3 }, radius: 14, bar: "none", ink: "#e7ecf3" },
+    box: { bg: { kind: "gradient", color: "#bfe6ff", to: "#5fb2f0", angle: 180 }, frame: "thin", frameColor: "#d9f1ff", radius: 18, shape: "bubble", shadow: true },
+    style: { color: "#06223d", bg: "#8fd0fb" } } },
+];
+
 export function boxBgCss(bg: BoxDesign["bg"]): string {
   const a = bg.a, c = bg.b ?? "#ffffff";
   switch (bg.kind) {
@@ -103,6 +142,7 @@ export function boxBgCss(bg: BoxDesign["bg"]): string {
     case "dots": return `radial-gradient(${c} 2.5px, transparent 3px) 0 0 / 14px 14px, ${a}`;
     case "stars": return `radial-gradient(${c} 1.2px, transparent 1.8px) 7px 9px / 37px 29px, radial-gradient(${c} 0.9px, transparent 1.5px) 22px 3px / 47px 41px, radial-gradient(${c} 1px, transparent 1.6px) 13px 21px / 29px 37px, ${a}`;
     case "glitter": return `radial-gradient(#ffffff 1px, transparent 1.6px) 0 0 / 9px 11px, radial-gradient(${c} 1.2px, transparent 2px) 4px 5px / 12px 10px, ${a}`;
+    case "ruled": return `linear-gradient(90deg, transparent 22px, #e8838f 22px 23.5px, transparent 23.5px), repeating-linear-gradient(180deg, ${a} 0 21px, ${c} 21px 22px)`;
     case "scanlines": return `repeating-linear-gradient(0deg, color-mix(in srgb, ${c} 9%, transparent) 0 1px, transparent 1px 3px), ${a}`;
     default: return a;
   }
@@ -117,6 +157,8 @@ function boxBorderCss(bd: BoxDesign["border"], shadow: boolean): React.CSSProper
     case "dashed": case "dotted": return { border: `${w}px ${bd.style} ${c}`, boxShadow: join(drop) };
     case "neon": return { border: `${w}px solid ${c}`, boxShadow: join(`0 0 10px color-mix(in srgb, ${c} 60%, transparent)`, `0 0 24px color-mix(in srgb, ${c} 28%, transparent)`, `inset 0 0 8px color-mix(in srgb, ${c} 30%, transparent)`, drop) };
     case "glow": return { border: `${w}px solid ${c}`, boxShadow: join(`0 0 16px color-mix(in srgb, ${c} 55%, transparent)`, drop) };
+    case "chrome": return { border: `${w}px solid #dfe3ea`, boxShadow: join("0 0 0 1px #7d8590", "inset 0 1px 0 #ffffff", "inset 0 0 0 1px #9aa2ad", drop) };
+    case "photo": return { border: `${Math.max(8, w * 4)}px solid ${c}`, borderBottomWidth: Math.max(26, w * 12), boxShadow: join("0 6px 18px rgba(0,0,0,.35)", drop) };
     case "window": return { border: `${w}px solid`, borderColor: `#ffffff ${c} ${c} #ffffff`, boxShadow: join("inset -1px -1px 0 #404040, inset 1px 1px 0 #dfdfdf", drop) };
     default: return { border: `${w}px solid ${c}`, boxShadow: join(drop) };
   }
@@ -125,7 +167,15 @@ const BAR: Record<Exclude<BoxDesign["bar"], "none">, { bar: React.CSSProperties;
   win98: { bar: { background: "linear-gradient(90deg, #000080, #1084d0)", color: "#fff" }, btn: { background: "#c0c0c0", color: "#000", border: "1px solid", borderColor: "#fff #404040 #404040 #fff" } },
   aero: { bar: { background: "linear-gradient(#e9f4ff, #bcdcff)", color: "#1a4f8f", borderBottom: "1px solid #9cc8f5" }, btn: { borderRadius: 3, background: "linear-gradient(#fff, #cfe3fb)", color: "#1a4f8f", border: "1px solid #8fb9e8" } },
   y2k: { bar: { background: "linear-gradient(90deg, #ff9de2, #9dd7ff, #c6f432)", color: "#1a1450" }, btn: { borderRadius: 8, background: "rgba(255,255,255,.7)", color: "#1a1450" } },
+  blurbs: { bar: { background: "#6699cc", color: "#ffffff" }, btn: { display: "none" } },
+  chat: { bar: { background: "linear-gradient(#5aa8ff, #1f6fd6)", color: "#ffffff", borderBottom: "1px solid #1a5fb8" }, btn: { display: "none" } },
+  term: { bar: { background: "#1d1f22", color: "#9aa0a6", borderBottom: "1px solid #000" }, btn: { width: 10, height: 10, borderRadius: 5 } },
 };
+const TERM_DOTS = ["#ff5f57", "#febc2e", "#28c840"];
+/** The bar's label: «handle.exe», «handle ✦», «handle's blurbs», «Conversación», nothing (console). */
+function barLabel(bar: Exclude<BoxDesign["bar"], "none">, handle: string): string {
+  return bar === "y2k" ? `${handle} ✦` : bar === "blurbs" ? `${handle}'s blurbs` : bar === "chat" ? "Conversación" : bar === "term" ? "" : `${handle}.exe`;
+}
 
 /** A box from the box maker around the post. */
 export function BoxFrame({ box, handle, live, compact, pet, children }: { box: BoxDesign; handle: string; live: boolean; compact?: boolean; pet?: React.ReactNode; children: React.ReactNode }) {
@@ -138,8 +188,9 @@ export function BoxFrame({ box, handle, live, compact, pet, children }: { box: B
         ...boxBorderCss(box.border, fx.includes("shadow")), ["--pf1" as string]: box.border.color }}>
       {box.bar !== "none" && (
         <div className="pth__bar" style={{ ...BAR[box.bar].bar, margin: `-${pad}px -${side}px 10px`, borderRadius: `${Math.max(0, box.radius - bw)}px ${Math.max(0, box.radius - bw)}px 0 0` }}>
-          <b>{handle}{box.bar === "y2k" ? " ✦" : ".exe"}</b>
-          {["_", "□", "×"].map(g => <span key={g} className="pth__btn" style={BAR[box.bar as "win98"].btn}>{g}</span>)}
+          {box.bar === "term" && TERM_DOTS.map(c => <span key={c} className="pth__btn" style={{ ...BAR.term.btn, background: c }} />)}
+          <b data-no-i18n={box.bar === "chat" ? undefined : ""}>{barLabel(box.bar, handle)}</b>
+          {box.bar !== "term" && ["_", "□", "×"].map(g => <span key={g} className="pth__btn" style={BAR[box.bar as "win98"].btn}>{g}</span>)}
         </div>
       )}
       {box.corner && (box.bar === "none" ? ["tl", "tr", "bl", "br"] : ["bl", "br"]).map(c => <span key={c} className={`pth__c pth__c--${c}`} aria-hidden style={{ color: box.border.style === "none" ? box.ink : box.border.color }}><Sym s={box.corner} /></span>)}

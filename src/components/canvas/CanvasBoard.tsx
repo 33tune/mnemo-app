@@ -59,6 +59,10 @@ import RetroPlayer, { PAUSE_ROOM_MUSIC } from "@/components/pro/RetroPlayer";
 import { OPEN_PRO_STUDIO } from "@/components/pro/DesignPicker";
 import ProPanel, { ProButton, PRO_DOCK_W } from "@/components/pro/ProPanel";
 import { roomPetsOf } from "@/lib/proCore";
+import { NotesBoard } from "@/components/pro/Notitas";
+import { RoomCounter, ListeningView } from "@/components/pro/RoomWidgets";
+import { V6Icon } from "@/components/v6/icons";
+import { Sheet } from "@/components/v6/ui";
 import Pet from "@/components/pro/Pet";
 import { safeTextHtml, storedTextToPlain } from "@/lib/safeText";
 import { withPublished, hasUnpublishedChanges } from "@/lib/publishedState";
@@ -104,6 +108,7 @@ import Dock, { DOCK_H, type DockTab } from "@/components/nav/Dock";
 import { PhoneHome } from "@/components/nav/Home";
 import YouScreen from "@/components/nav/YouScreen";
 import { NoticesScreen } from "@/components/wall/Notices";
+import DiscoverSwipe from "@/components/explore/DiscoverSwipe";
 // myLand v6 (2026-12-07): the Dock replaced the tab bar; «pro» = Estudio Pro (opened from Tú).
 type PhoneTab = DockTab | "pro";
 const PHONE_TABS_H = DOCK_H;
@@ -736,6 +741,8 @@ export default function CanvasBoard({
   const [phoneTab, setPhoneTab] = useState<PhoneTab>("editar");
   // v6 (7c): Avisos as its own screen (the bell in Inicio, Tú › Avisos).
   const [noticesOpen, setNoticesOpen] = useState(false);
+  // v6 (4a/4b): Descubrir opens in the swipe; its grid button shows Explorar (the grid).
+  const [discoverGrid, setDiscoverGrid] = useState(false);
   const phonePreview = phoneEdit && phoneTab !== "editar";
   // The tabs live in the browser's history too (2026-11-26): the phone's back
   // gesture / button goes from Editar or Explorar back to Inicio instead of
@@ -1443,21 +1450,27 @@ export default function CanvasBoard({
   // Widgets (2026-12-01): music player + room pets, out of Estudio Pro (only admins see it for now: ui_flags).
   const [widgetsOpen, setWidgetsOpen] = useState(false);
   const uiFlags = useUiFlags();
+  // v6 (3e): «Cancelar» / «Usar» in Estudio Pro go back to where it was opened from (Feed, Tú…).
+  const proFromRef = useRef<PhoneTab>("tu");
   // "Abrir Estudio" from the post writer's design menu.
   useEffect(() => {
     const open = () => {
-      if (phoneEdit) { goPhoneTab("pro"); return; }
+      if (phoneEdit) { if (phoneTab !== "pro") proFromRef.current = phoneTab; goPhoneTab("pro"); return; }
       setFeedOpen(false); setExploreOpen(false); setProOpen(true);
     };
     window.addEventListener(OPEN_PRO_STUDIO, open);
     return () => window.removeEventListener(OPEN_PRO_STUDIO, open);
-  }, [phoneEdit, goPhoneTab]);
+  }, [phoneEdit, goPhoneTab, phoneTab]);
   const cardPlayer = visProfiles[0]?.proPlayer;
   const [playerDrag, setPlayerDrag] = useState<{ x: number; y: number } | null>(null);
   const roomPlayer = roomPro && cardPlayer?.on && (canEdit || cardPlayer.tracks.length > 0)
     ? (playerDrag ? { ...cardPlayer, ...playerDrag } : cardPlayer) : null;
   // 2026-12-01: up to 3 pets in a room (roomPets; the first format had one: roomPet).
   const roomPets = roomPro ? roomPetsOf(roomPro.prefs) : [];
+  // v6 (4f): Contador · Escuchando · Notitas (pro prefs.widgets).
+  const roomWidgets = roomPro?.prefs.widgets ?? {};
+  const roomOwnerId = canEdit ? currentUserId : ownerUserId;
+  const [notesSheet, setNotesSheet] = useState(false);
   const roomPet = roomPets.length > 0;
   function dragPlayer(e: React.PointerEvent) {
     const card = visProfiles[0], pl = card?.proPlayer;
@@ -4296,8 +4309,18 @@ export default function CanvasBoard({
               <RetroPlayer player={roomPlayer} owner={(userHandle || "").replace(/^@/, "")} fixedCompact />
             </div>
           )}
+          {/* v6 (5c): Notitas on a phone — a pill that opens the board. */}
+          {roomWidgets.notes?.on && roomOwnerId && !busy && phonePublic && (
+            <button type="button" data-export-skip="" data-mnemo-ui="" className="v6 v6-btn v6-gel2 v6-press" onClick={() => setNotesSheet(true)}
+              style={{ position: "fixed", left: 12, bottom: bottomBar + 4, zIndex: 2147480950, height: 38, padding: "0 14px", gap: 7, borderRadius: 19 }}>
+              <V6Icon name="paint" size={15} />Notitas
+            </button>
+          )}
         </>);
       })()}
+      <Sheet open={notesSheet && !!roomOwnerId} onClose={() => setNotesSheet(false)} label="Notitas">
+        {roomOwnerId && <div style={{ display: "grid", placeItems: "center", paddingBottom: 12 }}><NotesBoard owner={roomOwnerId} ownerHandle={(userHandle || "").replace(/^@/, "")} isOwner={canEdit} compact /></div>}
+      </Sheet>
       {phoneEdit && phoneTab === "inicio" && !noticesOpen && !shareOpen && !wallOpen && !isLoading && (
         <PhoneHome handle={(userHandle || "").replace(/^@/, "")} onShare={visProfiles.length ? openShare : undefined}
           onNotices={() => setNoticesOpen(true)} unread={unreadActivity} />
@@ -4305,10 +4328,12 @@ export default function CanvasBoard({
       {phoneEdit && phoneTab === "inicio" && !noticesOpen && !shareOpen && !wallOpen && !isLoading && (
         <VerifyPill compact style={{ top: "calc(env(safe-area-inset-top, 0px) + 18px)", left: 14, zIndex: 2147481100 }} />
       )}
-      {phoneEdit && phoneTab === "descubrir" && <ExplorePanel mode="screen" bottom={PHONE_TABS_H} />}
+      {phoneEdit && phoneTab === "descubrir" && (discoverGrid
+        ? <ExplorePanel mode="screen" bottom={PHONE_TABS_H} onSwipe={() => setDiscoverGrid(false)} />
+        : <DiscoverSwipe bottom={PHONE_TABS_H} onGrid={() => setDiscoverGrid(true)} />)}
       {phoneEdit && phoneTab === "feed" && <FeedPanel mode="screen" bottom={PHONE_TABS_H} />}
       {phoneEdit && phoneTab === "pro" && (
-        <ProPanel mode="screen" bottom={PHONE_TABS_H} player={visProfiles[0]?.proPlayer} widgetsOn={!!uiFlags?.widgets} presets={{ save: saveRoomPreset, apply: applyRoomPreset }}
+        <ProPanel mode="screen" bottom={PHONE_TABS_H} onClose={() => goPhoneTab(proFromRef.current === "pro" ? "tu" : proFromRef.current)} player={visProfiles[0]?.proPlayer} widgetsOn={!!uiFlags?.widgets} presets={{ save: saveRoomPreset, apply: applyRoomPreset }}
           onPlayer={next => { if (visProfiles[0]) updateProfile(visProfiles[0].id, { proPlayer: next }); }} onUploadSong={uploadSong} />
       )}
       {phoneEdit && phoneTab === "tu" && (
@@ -4321,7 +4346,7 @@ export default function CanvasBoard({
           onWall={() => { goPhoneTab("inicio"); if (visProfiles[0]) openWall("wall"); }}
           onNotices={() => setNoticesOpen(true)}
           onFragments={() => { goPhoneTab("inicio"); if (visProfiles[0]) openWall("resources"); }}
-          onPro={() => { if (myPro === null) { window.location.href = "/pro"; return; } goPhoneTab("pro"); }}
+          onPro={() => { if (myPro === null) { window.location.href = "/pro"; return; } proFromRef.current = "tu"; goPhoneTab("pro"); }}
           onWidgets={uiFlags?.widgets ? () => { goPhoneTab("inicio"); setWidgetsOpen(true); } : undefined}
           onLogout={handleLogout} />
       )}
@@ -4336,7 +4361,7 @@ export default function CanvasBoard({
       )}
       {phoneEdit && phoneTab !== "editar" && !shareOpen && !isLoading && !wallOpen && (
         <Dock tab={phoneTab === "pro" ? "tu" : phoneTab} feedCount={feedCount} youBadge={unreadActivity}
-          onTab={t => { setPhoneZoom(null); setWidgetsOpen(false); setNoticesOpen(false); if (t !== "editar") setWallOpen(false); goPhoneTab(t); }} />
+          onTab={t => { setPhoneZoom(null); setWidgetsOpen(false); setNoticesOpen(false); if (t === "descubrir") setDiscoverGrid(false); if (t !== "editar") setWallOpen(false); goPhoneTab(t); }} />
       )}
       {phoneEdit && noticesOpen && (phoneTab === "inicio" || phoneTab === "tu") && !shareOpen && !wallOpen && (
         <NoticesScreen unread={unreadActivity} backLabel={phoneTab === "tu" ? "Tú" : "Inicio"} onBack={() => setNoticesOpen(false)} />
@@ -4679,6 +4704,17 @@ export default function CanvasBoard({
           </div>
         );
       })}
+
+      {/* ── v6 (4f): room widgets on a computer — «Escuchando» over the card, the counter under it, Notitas to its left ── */}
+      {!mobileFit && !phoneEdit && visProfiles[0] && roomOwnerId && (() => {
+        const cd = visProfiles[0];
+        const handle = (userHandle || "").replace(/^@/, "");
+        return (<>
+          {roomWidgets.listening?.on && <div data-room-el="" className="v6-room-widget" style={{ left: cd.x, top: cd.y - 74 }}><ListeningView handle={handle} text={roomWidgets.listening.text} /></div>}
+          {roomWidgets.counter?.on && <div data-room-el="" className="v6-room-widget" style={{ left: cd.x + cd.w / 2, top: cd.y + cd.h + 22, transform: "translateX(-50%)" }}><RoomCounter owner={roomOwnerId} style={roomWidgets.counter.style} /></div>}
+          {roomWidgets.notes?.on && <div data-room-el="" className="v6-room-widget" style={{ left: cd.x - 420, top: cd.y }}><NotesBoard owner={roomOwnerId} ownerHandle={handle} isOwner={canEdit} /></div>}
+        </>);
+      })()}
 
       {/* ── Pro retro player (computer: in the room, dragged by its owner in the editor) ── */}
       {roomPlayer && !mobileFit && !phoneEdit && (

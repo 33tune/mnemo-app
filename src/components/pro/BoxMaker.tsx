@@ -10,9 +10,9 @@ import Sym from "./Sym";
 import { MakerShell, Tile, Tiles, Colors, Dots, Symbols } from "./Maker";
 
 const font = "var(--gf-font)";
-const BG_LABEL: Record<BoxDesign["bg"]["kind"], string> = { solid: "Liso", gradient: "Degradé", vgradient: "Degradé ↓", stripes: "Rayas", checker: "Cuadros", dots: "Lunares", stars: "Estrellas", glitter: "Brillitos", scanlines: "Monitor" };
-const BORDER_LABEL: Record<BoxDesign["border"]["style"], string> = { none: "Sin borde", solid: "Línea", dashed: "Rayitas", dotted: "Puntitos", double: "Doble", neon: "Neón", glow: "Brillo", window: "Ventana" };
-const BAR_LABEL: Record<BoxDesign["bar"], string> = { none: "Sin barra", win98: "Windows 98", aero: "Aero", y2k: "Y2K" };
+const BG_LABEL: Record<BoxDesign["bg"]["kind"], string> = { solid: "Liso", gradient: "Degradé", vgradient: "Degradé ↓", stripes: "Rayas", checker: "Cuadros", dots: "Lunares", stars: "Estrellas", glitter: "Brillitos", scanlines: "Monitor", ruled: "Cuaderno" };
+const BORDER_LABEL: Record<BoxDesign["border"]["style"], string> = { none: "Sin borde", solid: "Línea", dashed: "Rayitas", dotted: "Puntitos", double: "Doble", neon: "Neón", glow: "Brillo", window: "Ventana", chrome: "Cromo", photo: "Polaroid" };
+const BAR_LABEL: Record<BoxDesign["bar"], string> = { none: "Sin barra", win98: "Windows 98", aero: "Aero", y2k: "Y2K", blurbs: "Perfil 2006", chat: "Chat", term: "Consola" };
 const FX_LABEL: Record<typeof BOX_FX[number], string> = { breathe: "Respirar", holo: "Holo suave", shine: "Destello", shadow: "Sombra" };
 
 export const boxFromTemplate = (i: number): BoxDesign => { const { name: _n, ...t } = BOX_TEMPLATES[i]; return { ...t, id: newId() }; };

@@ -31,6 +31,14 @@ import { markFeedSeen } from "./feedBadge";
 import { useGfTheme, gfInk } from "@/lib/gfTheme";
 import GfThemeButton, { CloseGlyph } from "@/components/gf/GfThemeButton";
 import { FeedRoomPost, useFeedRooms } from "@/components/rooms/RoomLists";
+import { NavBar, BarButton } from "@/components/v6/ui";
+import { useShortcuts } from "@/hooks/useShortcuts";
+import { barShortcuts } from "@/lib/shortcuts";
+import { useMyPro } from "@/lib/pro";
+import { useMe, usePostStyle } from "@/hooks/useWall";
+import { designState, OPEN_PRO_STUDIO } from "@/components/pro/DesignPicker";
+import { lookSwatch } from "@/components/pro/Look";
+import { V6Icon } from "@/components/v6/icons";
 
 export const FEED_PANEL_ID = "mnemo-feed";
 export const FEED_DOCK_W = 560;
@@ -66,6 +74,19 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   const [thread, setThread] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [pull, setPull] = useState(0);
+  // v6 (4c/4e): «Nuevo post» as its own page; a favorite's avatar shows only their posts.
+  const [writing, setWriting] = useState(false);
+  const [only, setOnly] = useState<string | null>(null);
+  // What was new for each favorite = what came after my last visit (read before markFeedSeen moves it).
+  const [seenAt] = useState(() => { try { return Date.parse(localStorage.getItem("ml_feed_seen") ?? "") || 0; } catch { return 0; } });
+  const sc = useShortcuts(!!viewer);
+  const favRow = useMemo(() => (sc.list ? barShortcuts(sc.list) : []), [sc.list]);
+  useEffect(() => {
+    if (!writing) return;
+    const off = () => setWriting(false);
+    window.addEventListener(OPEN_PRO_STUDIO, off);
+    return () => window.removeEventListener(OPEN_PRO_STUDIO, off);
+  }, [writing]);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const cursorRef = useRef(cursor); cursorRef.current = cursor;
@@ -111,10 +132,10 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   useEffect(() => { if (viewer) { load(false); markFeedSeen(); track("feed_open", { mode }); } }, [viewer, load, mode]);
   useEffect(() => {
     if (!onClose) return;
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape" && !open) onClose(); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape" && !open && !writing) onClose(); };
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
-  }, [onClose, open]);
+  }, [onClose, open, writing]);
 
   // Endless scroll.
   const endRef = useRef<HTMLDivElement>(null);
@@ -193,6 +214,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
       : await createClient().rpc("post_wall_v2", { p_owner: viewer, p_body: body, p_parent: null, p_style: st, p_attach: null });
     if (error) { if (isVerifyError(error)) requestVerify(); return wallError(error.message); }
     track("feed_post", { attach: !!attach });
+    setWriting(false);
     void refresh("post");
     return null;
   };
@@ -203,8 +225,15 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
     const every = discoveryEvery(favs);
     // 2026-11-30: the community from the top too (by date it only got in when newer than my favorites).
     return collapseFeed((pages ?? []).flatMap(pg => spreadSuggested(groupFeed(pg.items), pg.sugg, every)))
-      .filter(e => !(e.type === "item" && e.item.post && pin.has(e.item.post.id)) && !(e.type === "suggested" && pin.has(e.s.post.id)));
-  }, [pages, favs, pinned]);
+      .filter(e => !(e.type === "item" && e.item.post && pin.has(e.item.post.id)) && !(e.type === "suggested" && pin.has(e.s.post.id)))
+      .filter(e => !only || (e.type === "group" ? e.actor.id === only : e.type === "item" ? e.item.actor.id === only : e.s.post.author?.id === only));
+  }, [pages, favs, pinned, only]);
+  // v6 (4c): how many new things each favorite brought since my last visit.
+  const newBy = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const it of items ?? []) if (Date.parse(it.at) > seenAt) m.set(it.actor.id, (m.get(it.actor.id) ?? 0) + 1);
+    return m;
+  }, [items, seenAt]);
 
   // Salas de chat (2026-12-01): an open room shared to the Feed sits among the posts by its time, like a post.
   const feedRooms = useFeedRooms();
@@ -271,17 +300,22 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   const thumbBtn: React.CSSProperties = { position: "relative", padding: 0, border: "none", borderRadius: 9, overflow: "hidden", cursor: "pointer" };
 
   return (
-    <section ref={drag.ref as React.RefObject<HTMLElement>} id={FEED_PANEL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Feed" className="gf-win"
+    <section ref={drag.ref as React.RefObject<HTMLElement>} id={FEED_PANEL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Feed" className="gf-win v6 v6-feed"
       onMouseDown={e => e.stopPropagation()} onKeyDown={e => { if (e.key !== "Escape") e.stopPropagation(); }}
-      style={{ ...shell, ...drag.style, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-      <div className={dock ? "gf-head" : "gf-head gf-head--phone"} {...drag.headProps}>
-        <h2 className="gf-title">Feed</h2>
-        <GfThemeButton />
-        <button type="button" className="gf-btn gf-btn--round" onClick={() => refresh("button")} aria-label="Actualizar" title="Actualizar" disabled={refreshing}>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden
-            style={{ animation: refreshing ? "mnemo-feed-spin .8s linear infinite" : undefined }}><path d="M21 12a9 9 0 1 1-2.6-6.4" /><path d="M21 4v5h-5" /></svg>
-        </button>
-        {onClose && <button type="button" className="gf-btn gf-btn--round" onClick={onClose} aria-label="Cerrar Feed" title="Cerrar"><CloseGlyph /></button>}
+      style={{ ...shell, ...drag.style, display: "flex", flexDirection: "column", overflow: "hidden", background: "var(--v6-page)" }}>
+      <div {...drag.headProps}>
+        <NavBar safe={!dock} title="Feed"
+          left={<>
+            <button type="button" className="v6-btn v6-gel2 v6-press v6-btn--icon" onClick={() => refresh("button")} aria-label="Actualizar" title="Actualizar" disabled={refreshing}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden
+                style={{ animation: refreshing ? "mnemo-feed-spin .8s linear infinite" : undefined }}><path d="M21 12a9 9 0 1 1-2.6-6.4" /><path d="M21 4v5h-5" /></svg>
+            </button>
+            {dock && <GfThemeButton />}
+          </>}
+          right={<>
+            {viewer && <BarButton primary icon="pencil" aria-label="Nuevo post" title="Nuevo post" onClick={() => setWriting(true)} />}
+            {onClose && <button type="button" className="v6-btn v6-gel2 v6-press v6-btn--icon" onClick={onClose} aria-label="Cerrar Feed" title="Cerrar"><CloseGlyph /></button>}
+          </>} />
       </div>
       <style>{`@keyframes mnemo-feed-spin{to{transform:rotate(360deg)}}`}</style>
 
@@ -301,11 +335,31 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
           <p style={{ color: "var(--gf-ink2)", margin: "16px 4px" }}>Inicia sesión para ver lo que publican tus favoritos.</p>
         ) : (
           <>
-            {viewer && (
-              <div className="gf-group" style={{ padding: 10, marginBottom: 12 }}>
-                <Composer ink={INK} accent={ACC} wallBg={BG} lima attachFor={viewer} placeholder="¿Qué estás pensando?" onSend={postMine} />
+            {viewer && favRow.length > 0 && (
+              <div className="v6-feed__favs" role="toolbar" aria-label="Tus favoritos">
+                {favRow.map(f => {
+                  const n = newBy.get(f.userId) ?? 0;
+                  const on = only === f.userId;
+                  return (
+                    <button key={f.userId} type="button" className="v6-feed__fav v6-press" aria-pressed={on} data-new={n > 0 || undefined}
+                      aria-label={`Ver solo a @${f.handle}${n ? `, ${n} nuevos` : ""}`} onClick={() => { setOnly(o => (o === f.userId ? null : f.userId)); scrollRef.current?.scrollTo({ top: 0 }); }}>
+                      <span className="v6-feed__ring" style={{ background: f.bg, color: f.nameColor }}>
+                        {f.photo ? <img src={f.photo} alt="" draggable={false} /> : <i>{(f.name || f.handle).slice(0, 1).toUpperCase()}</i>}
+                      </span>
+                      {n > 0 && <span className="v6-feed__count">{n > 9 ? "9+" : n}</span>}
+                      <b data-no-i18n="">{f.handle}</b>
+                    </button>
+                  );
+                })}
               </div>
             )}
+            {only && (
+              <div className="v6-feed__only">
+                <span>Solo <b data-no-i18n="">@{favRow.find(f => f.userId === only)?.handle ?? ""}</b></span>
+                <button type="button" className="v6-link" onClick={() => setOnly(null)}>Ver todo</button>
+              </div>
+            )}
+            {viewer && !only && <WriteRow onOpen={() => setWriting(true)} />}
             {items === null && <div style={{ display: "grid", gap: 10 }}>{[0, 1, 2].map(i => <div key={i} className="gf-skel" style={{ height: 96, borderRadius: 12 }} />)}</div>}
             {items && entries.length === 0 && !failed && (
               <div style={{ display: "grid", placeItems: "center", gap: 10, padding: "48px 12px", color: "var(--gf-ink2)", textAlign: "center" }}>
@@ -391,6 +445,16 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
           </>
         )}
       </div>
+      {writing && viewer && (
+        <div className="v6 v6-npost" role="dialog" aria-label="Nuevo post" aria-modal="true">
+          <NavBar safe={!dock} title="Nuevo post"
+            left={<BarButton onClick={() => setWriting(false)}>Cancelar</BarButton>}
+            right={<button type="submit" form="ml-feed-newpost" className="v6-btn v6-gel v6-press">Publicar</button>} />
+          <div className="v6-npost__body">
+            <Composer ink={INK} accent={ACC} wallBg={BG} lima attachFor={viewer} placeholder="¿Qué estás pensando?" onSend={postMine} formId="ml-feed-newpost" autoFocus />
+          </div>
+        </div>
+      )}
       {open && <ResourceViewer target={open} accent={ACC} newTab={newTab} onClose={() => setOpen(null)} />}
     </section>
   );
@@ -426,5 +490,28 @@ export function FeedButton({ open, onToggle, count, compact }: { open: boolean; 
       {!compact && "Feed"}
       {count > 0 && <span className="gf-badge" style={compact ? { position: "absolute", top: -5, right: -5, minWidth: 18, height: 18, fontSize: 10.5 } : undefined}>{count > 99 ? "99+" : count}</span>}
     </button>
+  );
+}
+
+/** v6 (4c): «¿Qué estás pensando?» + the design you are using now («[muestra] Aero ▾»); both open «Nuevo post». */
+function WriteRow({ onOpen }: { onOpen: () => void }) {
+  const pro = useMyPro();
+  const me = useMe();
+  const ps = usePostStyle();
+  const ds = pro ? designState(pro.prefs, ps.style) : null;
+  const sw = lookSwatch(ds && !ds.plain ? ds.look : undefined);
+  return (
+    <div className="v6-feed__write">
+      <button type="button" className="v6-feed__think" onClick={onOpen}>
+        <span className="v6-feed__me" style={{ background: me?.bg ?? "#8a7bff" }}>{me?.photo ? <img src={me.photo} alt="" draggable={false} /> : null}</span>
+        <span>¿Qué estás pensando?</span>
+      </button>
+      <button type="button" className="v6-feed__design v6-gel2 v6-press" onClick={onOpen} aria-label={`Diseño: ${ds?.name ?? "Sin diseño"}`}>
+        <span aria-hidden className="v6-feed__sw" style={{ ...sw, ...(ds && !ds.plain ? null : { boxShadow: "inset 0 0 0 1.5px rgba(127,127,127,.6)" }) }} />
+        <span data-no-i18n={ds?.preset ? "" : undefined}>{ds && !ds.plain ? ds.name : "Diseño"}</span>
+        {!pro && <V6Icon name="lock" size={11} stroke={2.6} />}
+        <span aria-hidden style={{ opacity: .6 }}>▾</span>
+      </button>
+    </div>
   );
 }

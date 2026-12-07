@@ -8,7 +8,7 @@
  */
 import { ProBadge, PostBox, RingAvatar, ProName, useBoxAnim } from "@/components/pro/ProBits";
 import { LookFrame, DecoRow, lookInk } from "@/components/pro/Look";
-import DesignPicker, { Popover, designState, saveIntoPreset, saveAsNewPreset, undoToPreset, LookSample } from "@/components/pro/DesignPicker";
+import DesignPicker, { Popover, designState, saveIntoPreset, saveAsNewPreset, undoToPreset, LookSample, DesignStrip } from "@/components/pro/DesignPicker";
 import { ensureFont, isGothic, GOTHIC_FONTS } from "@/lib/gothicFonts";
 import { useMyPro, limitsOf } from "@/lib/pro";
 import { cleanLook, postPetsOf } from "@/lib/proCore";
@@ -28,7 +28,7 @@ import {
 import { usePostStyle, postKey, useMe, type WallState } from "@/hooks/useWall";
 import { PostText, FX_LABEL, useCss as usePostCss } from "./PostText";
 import { PostThread } from "./PostThread";
-import { AttachPicker, AttachChip, AttachView, type AttachChoice } from "@/components/feed/Fragments";
+import { AttachPicker, AttachChip, AttachView, type AttachChoice, type Tab as AttachTab } from "@/components/feed/Fragments";
 import { ResourceViewer } from "./Resources";
 import { Sheet } from "@/components/v6/ui";
 import { V6Icon } from "@/components/v6/icons";
@@ -328,7 +328,7 @@ function FxGrid({ value, onPick, color }: { value?: PostFx; onPick: (f?: PostFx)
 }
 
 // ── Composer (write with a style) ────────────────────────────────────────────
-export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelReply, autoFocus, wallBg, lima, attachFor, isReply, focusKey }: {
+export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelReply, autoFocus, wallBg, lima, attachFor, isReply, focusKey, formId }: {
   ink: string; accent: string; wallBg: string;
   /** Grafito panels (Feed): the send button in lime gel. */
   lima?: boolean;
@@ -343,7 +343,11 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
   isReply?: boolean;
   /** Focus the box each time this changes (a tap on "responder"); opening a thread alone does not (the phone keyboard hid the replies). */
   focusKey?: number;
+  /** v6 (4e) «Nuevo post»: a full page — live preview on top, the designs as a strip, attach buttons; Publicar lives in
+   *  the page's bar (a submit button with form={formId}). */
+  formId?: string;
 }) {
+  const page = !!formId;
   // Pro (2026-11-30): 280 free, 450 Pro, 650 Founder (the database checks it again).
   const pro = useMyPro();
   const postMax = limitsOf(pro?.tier).postChars;
@@ -354,7 +358,7 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
   const [sending, setSending] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [attach, setAttach] = useState<AttachChoice | null>(null);
-  const [picking, setPicking] = useState(false);
+  const [picking, setPicking] = useState<false | AttachTab>(false);
   const [lookBusy, setLookBusy] = useState(false);
   const [aaOpen, setAaOpen] = useState<HTMLElement | null>(null);
   const [aaTab, setAaTab] = useState<"Letra" | "Color" | "Globo" | "Tamaño" | "Animación">("Letra");
@@ -394,7 +398,7 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
   const fontLabel = CANVAS_FONTS.find(f => f.key === st.font)?.label ?? st.font;
 
   return (
-    <form ref={box} onSubmit={e => { e.preventDefault(); send(); }} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+    <form ref={box} id={formId} onSubmit={e => { e.preventDefault(); send(); }} style={{ display: "flex", flexDirection: "column", gap: page ? 14 : 8 }}>
       {replyTo && (
         <div style={{ display: "flex", alignItems: "center", gap: 6, color: hexAlpha(ink, 0.7), fontSize: 12.5 }}>
           <ReplyArrow /><Avatar a={replyTo} size={18} /><span style={{ fontWeight: 650 }}>@{replyTo.handle}</span>
@@ -402,7 +406,15 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
         </div>
       )}
       {attach && <AttachChip a={attach} ink={ink} onRemove={() => setAttach(null)} />}
-      {open && ds && !ds.plain && (
+      {page && (
+        <div aria-hidden className="v6-npost__preview">
+          <span className="v6-npost__label">Así lo van a ver</span>
+          <div style={{ width: "100%", maxWidth: 420 }}>
+            <LookSample look={ds && !ds.plain ? ds.look : {}} text={text} style={ps.style} handle={me?.handle ?? "tu"} live />
+          </div>
+        </div>
+      )}
+      {!page && open && ds && !ds.plain && (
         <div aria-hidden>
           <div style={{ font: `700 10px ${UI_FONT}`, letterSpacing: ".08em", color: hexAlpha(ink, 0.55), margin: "0 4px 6px" }}>ASÍ VA A SALIR</div>
           <div style={{ maxHeight: 220, overflow: "hidden", borderRadius: 12 }}>
@@ -411,8 +423,8 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
         </div>
       )}
       <div style={{ display: "flex", alignItems: "flex-end", gap: 8 }}>
-        {attachFor && !replyTo && (
-          <button type="button" onClick={() => setPicking(true)} aria-label="Adjuntar un fragmento" title="Adjuntar un fragmento"
+        {attachFor && !replyTo && !page && (
+          <button type="button" onClick={() => setPicking("card")} aria-label="Adjuntar un fragmento" title="Adjuntar un fragmento"
             className={lima ? "gf-btn gf-btn--round" : undefined}
             style={lima ? { width: 42, height: 42, flex: "none" } : { ...roundBtn, width: 42, height: 42, flex: "none", color: ink, background: hexAlpha(ink, 0.08) }}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="3" width="18" height="18" rx="5" /><path d="M3 15l5-5 4 4 3-3 6 6" /><circle cx="15.5" cy="8.5" r="1.5" /></svg>
@@ -433,15 +445,25 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
             </span>
           )}
         </div>
-        <button type="submit" disabled={(!text.trim() && !attach) || sending || len > postMax} aria-label="Enviar" className={lima ? "gf-btn gf-btn--lima" : undefined}
+        {!page && <button type="submit" disabled={(!text.trim() && !attach) || sending || len > postMax} aria-label="Enviar" className={lima ? "gf-btn gf-btn--lima" : undefined}
           style={lima ? { width: 42, height: 42, padding: 0, flex: "none", borderRadius: 21, opacity: (!text.trim() && !attach) || sending || len > postMax ? 0.5 : 1 }
             : { ...roundBtn, width: 42, height: 42, flex: "none", background: accent, color: "#fff", opacity: (!text.trim() && !attach) || sending || len > postMax ? 0.4 : 1 }}>
           <SendIcon />
-        </button>
+        </button>}
       </div>
-      {open && (
+      {page && !reply && (
+        <DesignStrip prefs={pro ? pro.prefs : null} text={text} style={ps.style} setStyle={ps.setStyle} onBusy={setLookBusy} handle={me?.handle ?? "tu"} />
+      )}
+      {page && attachFor && (
+        <div className="v6-npost__attach">
+          {([["card", "Mi card", "card"], ["room", "Mi sala", "image"], ["reposts", "Reposteados", "repeat"]] as const).map(([t, label, icon]) => (
+            <button key={t} type="button" className="v6-btn v6-gel2 v6-press" onClick={() => setPicking(t)}><V6Icon name={icon} size={15} stroke={2.1} />{label}</button>
+          ))}
+        </div>
+      )}
+      {(open || page) && (
         <div role="toolbar" aria-label="Estilo" style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", color: ink }}>
-          {pro && !reply && <DesignPicker prefs={pro.prefs} text={text} style={ps.style} setStyle={ps.setStyle} onBusy={setLookBusy} handle={me?.handle ?? "tu"} />}
+          {pro && !reply && !page && <DesignPicker prefs={pro.prefs} text={text} style={ps.style} setStyle={ps.setStyle} onBusy={setLookBusy} handle={me?.handle ?? "tu"} />}
           <button type="button" aria-label="Letra, colores, tamaño y animación" aria-expanded={!!aaOpen} onClick={e => { const el = e.currentTarget; setAaOpen(o => (o ? null : el)); }}
             style={{ ...tool(!!aaOpen), minWidth: 40, fontFamily: postFontFamily(st.font), fontSize: 15, gap: 5 }}>
             <span aria-hidden style={{ color: st.color, background: st.bg, borderRadius: 6, padding: "1px 5px", boxShadow: `0 0 0 1px ${hexAlpha(ink, 0.25)}` }}>Aa</span>
@@ -481,7 +503,7 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
         </Popover>
       )}
       {err && <p role="status" style={{ margin: "0 6px", fontSize: 12, color: accent }}>{err}</p>}
-      {picking && attachFor && <AttachPicker viewer={attachFor} onClose={() => setPicking(false)} onPick={a => { setAttach(a); setPicking(false); input.current?.focus({ preventScroll: true }); }} />}
+      {picking && attachFor && <AttachPicker viewer={attachFor} initial={picking} onClose={() => setPicking(false)} onPick={a => { setAttach(a); setPicking(false); input.current?.focus({ preventScroll: true }); }} />}
     </form>
   );
 }

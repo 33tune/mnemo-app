@@ -6,10 +6,11 @@
  */
 import React, { useEffect, useRef, useState } from "react";
 import type { ProPlayer } from "@/types";
+import { SkinView, SKIN_COLOR, SMALL_SKINS, type PlayerCtl } from "./PlayerSkins";
 
 export const PAUSE_ROOM_MUSIC = "mnemo:pause-room-music";
 const fmt = (s: number) => (isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` : "0:00");
-const DEFAULT_COLOR: Record<ProPlayer["skin"], string> = { wmp: "#8da6cf", ipod: "#f2f3f5", cassette: "#e0418c" };
+const DEFAULT_COLOR = SKIN_COLOR;
 
 function shade(hex: string, k: number): string {
   const n = parseInt(hex.slice(1), 16);
@@ -45,6 +46,11 @@ export default function RetroPlayer({ player, owner, onCompact, dragHandle, fixe
     if (!audio.current) {
       const a = new Audio();
       a.preload = "none";
+      // Visualizador: the analyser needs to read the song (CORS); if the file can't be read that way, play it plainly.
+      if (player.skin === "viz") {
+        a.crossOrigin = "anonymous";
+        a.addEventListener("error", () => { if (a.crossOrigin) { const src = a.src; a.removeAttribute("crossorigin"); a.src = src; a.play().catch(() => {}); } });
+      }
       a.addEventListener("timeupdate", () => setT(a.currentTime));
       a.addEventListener("loadedmetadata", () => setDur(a.duration));
       a.addEventListener("pause", () => setPlaying(false));
@@ -86,6 +92,10 @@ export default function RetroPlayer({ player, owner, onCompact, dragHandle, fixe
   const stop = (e: React.PointerEvent) => e.stopPropagation();
   const common = { onPointerDown: dragHandle, "data-mnemo-ui": "", "data-pro-player": "" } as const;
 
+  const ctl: PlayerCtl = { title, artist: track?.artist, owner, cover: track?.cover, playing, t, dur, pct, i, n: tracks.length, color,
+    toggle, go, seek, sizeBtn, common, audio };
+  if (SMALL_SKINS.has(player.skin)) return <SkinView skin={player.skin} c={{ ...ctl, sizeBtn: null }} />;
+
   // ── Compact bar (all skins) ──
   if (compact) {
     return (
@@ -102,6 +112,8 @@ export default function RetroPlayer({ player, owner, onCompact, dragHandle, fixe
       </div>
     );
   }
+
+  if (player.skin !== "wmp" && player.skin !== "ipod" && player.skin !== "cassette") return <SkinView skin={player.skin} c={ctl} />;
 
   if (player.skin === "ipod") {
     const dark = !light(color);

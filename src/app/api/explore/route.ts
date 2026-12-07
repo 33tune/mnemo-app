@@ -66,10 +66,12 @@ export async function GET(req: Request) {
   // The viewer's favorites are not suggested again in Para ti (they are in Tus favoritos).
   const ranked = rankExplore(list, { tab, now: Date.now(), seed: `${seed}:${user?.id ?? "anon"}`, excludeUserId: user?.id ?? null, excludeIds: mine, live }) as Candidate[];
   const newCut = Date.now() - 7 * 86400000;
-  type Item = { userId: string; handle: string; name: string; thumb: string; isNew: boolean; favorite: boolean; live: boolean; unverified?: boolean };
+  type Item = { userId: string; handle: string; name: string; thumb: string; isNew: boolean; favorite: boolean; live: boolean; unverified?: boolean; favs?: number; createdAt?: string };
   const all: Item[] = ranked.map(c => ({
     userId: c.userId, handle: c.handle, name: c.name, thumb: c.thumb,
     isNew: Date.parse(c.createdAt) > newCut, favorite: mine.has(c.userId), live: live.has(c.userId),
+    // v6 Descubrir (2026-12-07): the heart's count and «hace 2 h».
+    favs: c.signals.favs, createdAt: c.createdAt,
   }));
   // En vivo = EVERYONE connected (2026-11-28, pedido del usuario): after the cards
   // of Explorar, the rest — verified first, then the unverified (marked) — most
@@ -87,7 +89,7 @@ export async function GET(req: Request) {
       const extra = rest.filter(id => pm.has(id)).map(id => {
         const p = pm.get(id)!;
         return { userId: id, handle: p.handle, name: p.handle, thumb: `/${p.handle}/opengraph-image`, isNew: Date.parse(p.created_at) > newCut,
-          favorite: mine.has(id), live: true, ...(vs.has(id) ? {} : { unverified: true }) } as Item;
+          favorite: mine.has(id), live: true, createdAt: p.created_at, ...(vs.has(id) ? {} : { unverified: true }) } as Item;
       });
       all.push(...extra.filter(i => !i.unverified), ...extra.filter(i => i.unverified));
     }

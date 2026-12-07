@@ -41,9 +41,29 @@ Se hace en 3 fases en la rama `claude/busy-clarke-9gfynw` (deploy de prueba de V
 | Stickers, Redes, Botones | Agregar › chips (+ Widgets si está prendido) |
 | Todo | «Todos los ajustes» en cada categoría |
 
-## Fase 2 (pendiente de OK)
-Descubrir (deslizar vertical) y grilla de Explorar, Feed, Estudio Pro y diseños de post, Widgets (Notitas, Contador,
-Escuchando), reproductores, redes (46 íconos), paywall (solo estilo), migraciones juntas para OK.
+## Fase 2 (2026-12-07, en la rama de prueba)
+- **Descubrir**: `DiscoverSwipe.tsx` (deslizar vertical); la pestaña alterna con la grilla de Explorar (`ExplorePanel`
+  restyle; `/api/explore` suma `favs` y `createdAt`).
+- **Feed**: barra v6, fila de favoritos (con cuántos nuevos y filtro «Ver solo a @x»), fila «¿Qué estás pensando?» con
+  botón de diseño, pantalla «Nuevo post» (`Composer formId`, vista previa, `DesignStrip`, adjuntar Mi card / Mi sala /
+  Reposteados).
+- **Diseños de post**: `POST_DESIGNS` en `Look.tsx` (8: MySpace 2006, Neón, Conversación, Polaroid, Cuaderno, Glitter,
+  Terminal, Cromo) = marco (ids `d0`–`d7`) + burbuja. Valores nuevos de caja: fondo `ruled`, bordes `chrome`/`photo`,
+  barras `blurbs`/`chat`/`term`. Estudio Pro: Cancelar (deshace) / Usar, pestañas Marco · Burbuja · Blinkies · Mascota.
+- **Reproductores**: 12 skins (`PlayerSkins.tsx`): wmp, ipod, cassette + minidisc, aero, status, alien, classic, chrome,
+  neon, viz (AnalyserNode si el audio permite CORS), mini.
+- **Widgets** (`WidgetsPanel.tsx`, registro `WIDGETS`, sigue solo para admins por `widgets_visible_all`): reproductor,
+  mascotas, **Notitas** (dibujos que dejan las visitas; `Notitas.tsx`, `roomNotes.ts`), **Contador** de visitas,
+  **Escuchando**. Config en `prefs.widgets` (`cleanWidgets`). Compu: Escuchando arriba de la card, contador abajo,
+  notitas a la izquierda. Celular: píldora «Notitas» que abre una hoja.
+- **Redes**: `src/lib/networks.ts` (46, simple-icons CC0), `NetworkPicker.tsx` (grilla + pegar link). La red se detecta
+  por la URL: no cambia ningún dato guardado.
+- **Paywall**: solo estilo; textos, precios y lógica iguales a antes.
+- **Migración SIN aplicar (pide OK)**: `supabase/migrations/20261207120000_room_notes.sql` (tabla `room_notes` + RPCs
+  `room_notes_list`, `room_note_put`, `room_note_remove`, `room_note_approve`). Sin ella, Notitas muestra «Las notitas todavía no están
+  activadas» y nada se rompe.
+- No hecho: modos de link «Botón»/«Estado», «Sonar al entrar» (los navegadores bloquean el autoplay), widgets
+  arrastrables (van en lugares fijos alrededor de la card); Contador y Escuchando solo en compu.
 
 ## Fase 3 (pendiente de OK)
 Compu (barra de menú, Dock, ventanas, ⌘K, muro como ventana, avisos desplegables, atajos), pulido claro/oscuro,

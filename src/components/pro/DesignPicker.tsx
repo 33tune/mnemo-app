@@ -9,7 +9,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { saveMyProPrefs, lookIsEmpty, newId, MAX_PRESETS, type PostLook, type ProPrefs, type LookPreset } from "@/lib/pro";
 import { postFontFamily, resolvePostStyle, cleanPostStyle, sameStyle, type PostStyle } from "@/lib/wall";
-import { LookFrame, lookSwatch, BOX_TEMPLATES, DecoRow } from "./Look";
+import { LookFrame, lookSwatch, BOX_TEMPLATES, POST_DESIGNS, DecoRow } from "./Look";
 import { PostBox } from "./ProBits";
 
 const UI = "var(--gf-font, system-ui, sans-serif)";
@@ -26,7 +26,8 @@ export function designState(prefs: ProPrefs, style: PostStyle): DesignState {
   const preset = prefs.presets?.find(p => p.id === prefs.active);
   if (plain) return { name: "Sin diseño", plain: true, modified: false, look };
   if (!preset) {
-    const tpl = look.frame && /^t\d+$/.test(look.frame.id) ? BOX_TEMPLATES[Number(look.frame.id.slice(1))]?.name : undefined;
+    const tpl = look.frame && /^t\d+$/.test(look.frame.id) ? BOX_TEMPLATES[Number(look.frame.id.slice(1))]?.name
+      : look.frame && /^d\d+$/.test(look.frame.id) ? POST_DESIGNS[Number(look.frame.id.slice(1))]?.name : undefined;
     return { name: tpl ?? "Mi diseño", plain: false, modified: false, look };
   }
   const styleChanged = !!preset.look.style && !sameStyle(cleanPostStyle(preset.look.style as PostStyle), cleanPostStyle(style));
@@ -54,6 +55,14 @@ export async function undoToPreset(prefs: ProPrefs, setStyle: (s: PostStyle) => 
   if (p.look.style) setStyle(cleanPostStyle(p.look.style as PostStyle));
   await saveMyProPrefs({ ...prefs, plain: undefined, look: strip(p.look) });
 }
+
+/** v6 (5h): put one of the ready designs on — its frame and its bubble (blinkies and pets stay), and its letter / colors. */
+export function withDesign(prefs: ProPrefs, i: number): ProPrefs {
+  const d = POST_DESIGNS[i].look;
+  return { ...prefs, plain: undefined, active: undefined, look: { ...strip(prefs.look), frame: d.frame, box: d.box, theme: undefined, card: undefined } };
+}
+export const designStyle = (i: number): PostStyle => cleanPostStyle(POST_DESIGNS[i].look.style as PostStyle);
+const designOn = (prefs: ProPrefs | null | undefined, ds: DesignState | null, i: number) => !!prefs && !!ds && !ds.plain && !prefs.active && prefs.look?.frame?.id === `d${i}`;
 
 /** A post sample inside a look (tiles, preview). */
 export function LookSample({ look, text, style, handle, compact, live }: { look: PostLook; text: string; style: PostStyle; handle: string; compact?: boolean; live?: boolean }) {
@@ -135,7 +144,11 @@ export default function DesignPicker({ prefs, text, style, setStyle, onBusy, han
               <Tile label="Crear" on={false} onClick={() => { setOpen(false); window.dispatchEvent(new Event(OPEN_PRO_STUDIO)); }}>
                 <div style={{ height: 58, display: "grid", placeItems: "center", color: "#c6f432", font: `700 24px ${UI}` }}>+</div>
               </Tile>
-            </> : BOX_TEMPLATES.map((t, i) => {
+            </> : <>{POST_DESIGNS.map((d, i) => (
+              <Tile key={d.name} label={d.name} on={designOn(prefs, ds, i)} onClick={() => apply(withDesign(prefs, i), designStyle(i))}>
+                <LookSample look={d.look} text={sample} style={d.look.style as PostStyle} handle={handle} compact />
+              </Tile>
+            ))}{BOX_TEMPLATES.map((t, i) => {
               const { name, ...rest } = t;
               const look: PostLook = { frame: { ...rest, id: `t${i}` } };
               return (
@@ -144,7 +157,7 @@ export default function DesignPicker({ prefs, text, style, setStyle, onBusy, han
                   <LookSample look={look} text={sample} style={style} handle={handle} compact />
                 </Tile>
               );
-            })}
+            })}</>}
           </div>
         </Popover>
       )}
@@ -188,4 +201,60 @@ export function Popover({ anchor, onClose, children, width = 300 }: { anchor: HT
         boxShadow: "0 18px 50px rgba(0,0,0,.55)", padding: 12, font: `500 13px ${UI}` }}>
       {children}
     </div>, document.body);
+}
+
+/**
+ * v6 (4e): the designs as a horizontal strip right under the writer — tap to try it on the post (live preview above),
+ * «Editar …» / «Crear» open Estudio Pro. Without Pro the strip shows the templates with a lock (→ /pro).
+ */
+export function DesignStrip({ prefs, text, style, setStyle, onBusy, handle }: {
+  prefs: ProPrefs | null; text: string; style: PostStyle; setStyle: (s: PostStyle) => void; onBusy?: (b: boolean) => void; handle: string;
+}) {
+  const sample = text.trim().slice(0, 40);
+  const ds = prefs ? designState(prefs, style) : null;
+  const apply = async (next: ProPrefs, nextStyle?: PostStyle) => {
+    if (nextStyle) setStyle(nextStyle);
+    onBusy?.(true);
+    await saveMyProPrefs(next);
+    onBusy?.(false);
+  };
+  const studio = () => window.dispatchEvent(new Event(OPEN_PRO_STUDIO));
+  const toPro = () => { window.location.href = "/pro"; };
+  const tile = (key: string, label: string, on: boolean, onClick: () => void, body: React.ReactNode, lock?: boolean) => (
+    <button key={key} type="button" className="v6-dstrip__tile v6-press" aria-pressed={on} aria-label={lock ? `${label} (Pro)` : label} onClick={onClick}>
+      <span className="v6-dstrip__img">{body}{lock && <span className="v6-dstrip__lock" aria-hidden><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></span>}</span>
+      <span className="v6-dstrip__name" data-no-i18n={key.startsWith("p:") || undefined}>{label}</span>
+    </button>
+  );
+  const presets = prefs?.presets ?? [];
+  return (
+    <div className="v6-dstrip">
+      <div className="v6-dstrip__head">
+        <b>Diseño del post</b>
+        {prefs
+          ? <button type="button" className="v6-link" onClick={studio}>{ds && !ds.plain ? <>Editar «<span data-no-i18n="">{ds.name}</span>» ›</> : "Crear nuevo ›"}</button>
+          : <a className="v6-link" href="/pro">Hazte Pro ›</a>}
+      </div>
+      <div className="v6-dstrip__row" role="listbox" aria-label="Diseño del post">
+        {tile("plain", "Sin diseño", !ds || ds.plain, () => { if (prefs) void apply({ ...prefs, plain: true }); },
+          <span className="v6-dstrip__none" />)}
+        {presets.map(p => tile(`p:${p.id}`, p.name, !!ds && !ds.plain && prefs!.active === p.id,
+          () => void apply({ ...prefs!, plain: undefined, active: p.id, look: strip(p.look) }, p.look.style ? cleanPostStyle(p.look.style as PostStyle) : undefined),
+          <LookSample look={p.look} text={sample} style={(p.look.style as PostStyle) ?? style} handle={handle} compact />))}
+        {POST_DESIGNS.map((d, i) => tile(`d${i}`, d.name, designOn(prefs, ds, i),
+          () => (prefs ? void apply(withDesign(prefs, i), designStyle(i)) : toPro()),
+          <LookSample look={d.look} text={sample} style={d.look.style as PostStyle} handle={handle} compact />, !prefs))}
+        {BOX_TEMPLATES.map((t, i) => {
+          const { name, ...rest } = t;
+          const look: PostLook = { frame: { ...rest, id: `t${i}` } };
+          const on = !!ds && !ds.plain && !prefs?.active && prefs?.look?.frame?.id === `t${i}`;
+          return tile(`t${i}`, name, on,
+            () => (prefs ? void apply({ ...prefs, plain: undefined, active: undefined, look: { ...strip(prefs.look), frame: look.frame, theme: undefined, card: undefined } }) : toPro()),
+            <LookSample look={look} text={sample} style={style} handle={handle} compact />, !prefs);
+        })}
+        {prefs && tile("new", "Crear", false, studio, <span className="v6-dstrip__plus">+</span>)}
+      </div>
+      <p className="v6-dstrip__hint">{prefs ? "Toca un diseño para probarlo en tu post." : "Los diseños de post son de myLand Pro."}</p>
+    </div>
+  );
 }
