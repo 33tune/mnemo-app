@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;550;600;650;700&family=Geist+Mono:wght@500;600&family=Playfair+Display:wght@700&family=Space+Mono&family=DM+Sans:wght@400;500&family=Bebas+Neue&family=Pacifico&family=Syne:wght@700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#0B0A0E;color:#F5F5F7;font-family:Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased}a{color:#9ED8FF}a:hover{color:#fff}*{box-sizing:border-box}button{font-family:inherit}:focus-visible{outline:2px solid #F5F5F7;outline-offset:2px}@keyframes ml-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@keyframes ml-push{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}@keyframes ml-sheet{from{transform:translateY(100%)}to{transform:none}}@keyframes ml-win{from{opacity:0;transform:translateY(40px) scale(.7)}to{opacity:1;transform:none}}@keyframes ml-pop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}@keyframes ml-flip{from{transform:perspective(900px) rotateY(90deg)}to{transform:perspective(900px) rotateY(0)}}@keyframes ml-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}@keyframes pt-brillo{0%,100%{text-shadow:0 0 0 rgba(255,255,255,0)}50%{text-shadow:0 0 10px rgba(255,255,255,.9)}}@keyframes pt-destello{0%,100%{opacity:1}50%{opacity:.45}}@keyframes pt-arco{to{filter:hue-rotate(360deg)}}@keyframes pt-rebote{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}@keyframes pt-ola{0%,100%{transform:skewX(0)}50%{transform:skewX(-8deg)}}@keyframes pt-temblor{0%,100%{transform:translate(0)}25%{transform:translate(-1px,1px)}75%{transform:translate(1px,-1px)}}@media (prefers-reduced-motion:reduce){*{animation-duration:1ms!important;transition-duration:1ms!important}}</style>
+</helmet>
+<div style="background:#0B0A0E;min-height:100vh">
+<div style="max-width:1600px;margin:0 auto;padding:28px 24px 80px;display:flex;flex-direction:column;gap:22px">
+  <header style="display:flex;flex-direction:column;gap:8px">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <img src="assets/logo.webp" alt="" style="width:30px;height:30px;border-radius:8px"></img>
+      <span style="font:600 13px 'Geist Mono',monospace;color:rgba(245,245,247,.6);letter-spacing:.06em">MYLAND OS · ETAPA 5 · LA BASE DE LA APP</span>
+      <span style="margin-left:auto;height:26px;padding:0 12px;border-radius:13px;display:inline-flex;align-items:center;font:650 12px Geist;color:#1b1206;background:linear-gradient(180deg,#FFE7A0,#E8B43A)">Para validar</span>
+    </div>
+    <h1 style="margin:0;font:700 clamp(26px,3.4vw,40px)/1.05 Geist;letter-spacing:-.03em">Inicio, Dock, Vos y Ajustes — el sistema donde vive todo lo demás.</h1>
+    <p style="margin:0;max-width:980px;font:450 15.5px/1.55 Geist;color:rgba(245,245,247,.72);text-wrap:pretty">Las dos pantallas son interactivas y comparten el mismo estado (tema, idioma, avisos). Todo lo que hoy está en «Más», «Tu celular», el AvatarDock y los botones sueltos tiene un único lugar acá. Social se diseña en la Etapa 6; por ahora es una pantalla con su barra, la campana y el selector.</p>
+  </header>
+
+  <div style="display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap">
+    <div style="flex:none;display:flex;flex-direction:column;gap:10px;align-items:center">
+      <span style="font:650 12px Geist;letter-spacing:.06em;color:rgba(245,245,247,.55)">MOBILE · 390 × 844</span>
+      <div style="padding:12px;border-radius:58px;background:linear-gradient(180deg,#2A2830,#161519);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 40px 80px -20px rgba(0,0,0,.8)">
+        <div style="position:relative;width:390px;height:844px;border-radius:46px;overflow:hidden;background:{{ roomBg }}">
+          <div style="position:absolute;z-index:80;top:0;left:0;right:0;height:47px;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 34px;font:600 15px Geist;color:#fff;pointer-events:none"><span>9:41</span><span style="display:flex;gap:5px;align-items:center"><span style="width:17px;height:10px;border-radius:2px;background:#fff"></span><span style="width:22px;height:11px;border-radius:3px;box-shadow:inset 0 0 0 1.5px #fff"></span></span></div>
+
+          <sc-if value="{{ mHome }}" hint-placeholder-val="{{ true }}">
+            <div style="position:absolute;inset:0;animation:ml-in 220ms cubic-bezier(.2,.8,.2,1)">
+              <div style="position:absolute;top:56px;left:14px;right:14px;display:flex;align-items:center;gap:8px">
+                <span style="height:36px;padding:0 12px 0 6px;border-radius:18px;display:flex;align-items:center;gap:8px;font:600 13px Geist;color:#fff;background:rgba(14,13,17,.55);backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)"><img src="assets/logo.webp" alt="" style="width:24px;height:24px;border-radius:7px"></img>myland.lol/nico</span>
+                <span style="flex:1"></span>
+                <span style="height:28px;padding:0 10px;border-radius:14px;display:flex;align-items:center;gap:6px;font:600 12px Geist;color:#fff;background:rgba(14,13,17,.55);backdrop-filter:blur(14px)"><span style="width:6px;height:6px;border-radius:3px;background:radial-gradient(circle at 35% 28%,#F4FFE6,#8DD66F 45%,#3F8F2A)"></span>En vivo</span>
+              </div>
+              <div style="position:absolute;left:45px;top:118px;width:300px;height:410px;animation:ml-float 6s ease-in-out infinite">
+                <sc-if value="{{ front }}" hint-placeholder-val="{{ true }}">
+                  <div style="position:absolute;inset:0;border-radius:24px;overflow:hidden;background:url('assets/noche.jpg') center/cover;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.7),0 24px 40px rgba(0,0,0,.55);display:flex;flex-direction:column;align-items:center;padding:22px 20px;gap:6px;text-align:center">
+                    <img src="assets/st-wings.webp" alt="" style="position:absolute;right:-6px;top:0;width:130px;transform:rotate(-8deg);pointer-events:none"></img>
+                    <span style="font:400 11px 'Space Mono',monospace;color:#fff">● Argentina</span>
+                    <span style="width:100px;height:100px;border-radius:50%;background:url('assets/gutted-pfp.webp') center/cover;box-shadow:0 0 0 3px rgba(255,255,255,.9),0 0 18px rgba(255,95,168,.6)"></span>
+                    <span style="font:700 30px 'Playfair Display',serif;color:#fff;text-shadow:0 0 10px rgba(255,255,255,.45)">LuxetVeritas</span>
+                    <span style="font:400 13px 'Space Mono',monospace;color:#fff">@nico</span>
+                    <span style="font:400 13px/1.4 'DM Sans',sans-serif;color:#fff;max-width:220px">fan de lo gótico, los blinkies y la música de 2007</span>
+                    <span style="margin-top:6px;width:200px;height:30px;border-radius:15px;display:grid;place-items:center;font:600 12px 'DM Sans',sans-serif;color:#fff;background:rgba(255,255,255,.18);box-shadow:inset 0 0 0 1px #fff">Mis links</span>
+                    <button onClick="{{ flip }}" aria-label="Ver el muro" style="position:absolute;right:14px;top:14px;width:34px;height:34px;border-radius:17px;border:1px solid rgba(255,255,255,.22);cursor:pointer;display:grid;place-items:center;color:#fff;background:rgba(14,14,18,.52);backdrop-filter:blur(10px)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.1 3.5h9.8a2.6 2.6 0 0 1 2.6 2.6v11.8a2.6 2.6 0 0 1-2.6 2.6H7.1a2.6 2.6 0 0 1-2.6-2.6V6.1a2.6 2.6 0 0 1 2.6-2.6zM8 8h8M8 11.5h8M8 15h5"></path></svg></button>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ back }}" hint-placeholder-val="{{ false }}">
+                  <div style="position:absolute;inset:0;border-radius:24px;overflow:hidden;background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.6)),url('assets/noche.jpg') center/cover;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.7),0 24px 40px rgba(0,0,0,.55);display:flex;flex-direction:column;padding:16px 14px;gap:10px;animation:ml-flip 420ms cubic-bezier(.2,.8,.2,1)">
+                    <div style="display:flex;gap:4px;padding-right:44px"><sc-for list="{{ wallTabs }}" as="t" hint-placeholder-count="2"><button onClick="{{ t.pick }}" style="height:32px;padding:0 14px;border-radius:16px;border:none;cursor:pointer;font:650 12.5px Geist;color:{{ t.ink }};background:{{ t.bg }}">{{ t.l }}</button></sc-for></div>
+                    <sc-if value="{{ wallIsMuro }}" hint-placeholder-val="{{ true }}">
+                      <sc-for list="{{ posts }}" as="w" hint-placeholder-count="3"><div style="display:flex;gap:8px;align-items:flex-start"><span style="flex:none;width:26px;height:26px;border-radius:13px;background:{{ w.av }} center/cover"></span><div style="display:flex;flex-direction:column;gap:3px;min-width:0"><span style="font:600 10.5px Geist;color:rgba(255,255,255,.75)">{{ w.h }}</span><span style="padding:7px 10px;border-radius:12px 12px 12px 4px;font:400 12.5px/1.35 'DM Sans',sans-serif;color:#fff;background:rgba(0,0,0,.42)">{{ w.t }}</span></div></div></sc-for>
+                    </sc-if>
+                    <sc-if value="{{ wallIsRes }}" hint-placeholder-val="{{ false }}">
+                      <span style="font:600 11px Geist;color:rgba(255,255,255,.7)">FRAGMENTOS DE @NICO</span>
+                      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px"><sc-for list="{{ res }}" as="r" hint-placeholder-count="6"><span style="aspect-ratio:1;border-radius:10px;background:{{ r }};box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)"></span></sc-for></div>
+                    </sc-if>
+                    <button onClick="{{ flip }}" aria-label="Volver al frente" style="position:absolute;right:14px;top:14px;width:34px;height:34px;border-radius:17px;border:1px solid rgba(255,255,255,.22);cursor:pointer;display:grid;place-items:center;color:#fff;background:rgba(14,14,18,.52)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.1 3.5h9.8a2.6 2.6 0 0 1 2.6 2.6v11.8a2.6 2.6 0 0 1-2.6 2.6H7.1a2.6 2.6 0 0 1-2.6-2.6V6.1a2.6 2.6 0 0 1 2.6-2.6zM8 8h8M8 11.5h8M8 15h5"></path></svg></button>
+                  </div>
+                </sc-if>
+              </div>
+              <span style="position:absolute;left:30px;top:572px;width:40px;height:40px;background:url('assets/pet-fox.png') 0 0/240px auto no-repeat;image-rendering:pixelated"></span>
+              <span style="position:absolute;left:300px;top:560px;width:40px;height:40px;background:url('assets/pet-crow.png') 0 0/240px auto no-repeat;image-rendering:pixelated"></span>
+              <div style="position:absolute;left:14px;right:14px;bottom:124px;display:flex;gap:8px">
+                <sc-for list="{{ homeActs }}" as="a" hint-placeholder-count="3"><button onClick="{{ a.run }}" style="flex:1;height:46px;border-radius:23px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;font:600 14px Geist;color:#fff;background:rgba(14,13,17,.6);backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(255,255,255,.12)" style-active="transform:scale(.96)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ a.d }}"></path></svg>{{ a.l }}</button></sc-for>
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ mSocial }}" hint-placeholder-val="{{ false }}">
+            <div style="position:absolute;inset:0;background:#121015;animation:ml-in 220ms cubic-bezier(.2,.8,.2,1)">
+              <div style="position:absolute;top:47px;left:0;right:0;height:56px;display:flex;align-items:center;gap:8px;padding:0 12px;background:linear-gradient(180deg,rgba(60,58,66,.9),rgba(26,25,30,.95));box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 1px 0 rgba(0,0,0,.8)">
+                <div style="flex:1;display:flex;padding:3px;gap:2px;border-radius:20px;background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)"><sc-for list="{{ socTabs }}" as="t" hint-placeholder-count="3"><button onClick="{{ t.pick }}" style="flex:1;height:36px;border-radius:18px;border:none;cursor:pointer;font:650 13.5px Geist;color:{{ t.ink }};background:{{ t.bg }}">{{ t.l }}</button></sc-for></div>
+                <button onClick="{{ openNotices }}" aria-label="{{ bellAria }}" style="position:relative;width:44px;height:44px;border-radius:22px;border:none;cursor:pointer;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 17v-6a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"></path></svg><sc-if value="{{ unread }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;display:grid;place-items:center;font:700 10px Geist;background:linear-gradient(180deg,#FF6B6B,#D9201F);box-shadow:0 0 0 2px #121015">{{ unread }}</span></sc-if></button>
+              </div>
+              <div style="position:absolute;top:120px;left:16px;right:16px;display:flex;flex-direction:column;gap:12px">
+                <span style="font:650 12px Geist;letter-spacing:.06em;color:rgba(245,245,247,.55)">{{ socTitle }}</span>
+                <div style="padding:20px;border-radius:18px;background:#1A191E;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);display:flex;flex-direction:column;gap:8px"><span style="font:650 16px Geist">Se diseña en la Etapa 6</span><span style="font:450 14px/1.5 Geist;color:rgba(245,245,247,.7)">Acá queda probada la base: el selector, la campana con su número, el número en el ícono Social del Dock y el menú al mantener apretado Social.</span></div>
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ mEdit }}" hint-placeholder-val="{{ false }}">
+            <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:40px;text-align:center;background:rgba(10,9,12,.72);backdrop-filter:blur(10px);animation:ml-in 220ms cubic-bezier(.2,.8,.2,1)">
+              <span style="width:64px;height:64px;border-radius:18px;display:grid;place-items:center;background:linear-gradient(180deg,#FFE7A0,#E8963A);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 10px 24px rgba(0,0,0,.5)"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"></path></svg></span>
+              <span style="font:700 20px Geist">Editar abre el Estudio</span>
+              <span style="font:450 14px/1.5 Geist;color:rgba(245,245,247,.72)">Pantalla completa, sin Dock. «‹» arriba a la izquierda vuelve acá, con todo guardado.</span>
+              <a href="Etapa 3c - Editor Mobile Studio.dc.html" style="height:48px;padding:0 22px;border-radius:24px;display:inline-flex;align-items:center;font:650 15px Geist;color:#121015;text-decoration:none;background:linear-gradient(180deg,#FFFFFF,#E9E9EE)">Abrir el editor mobile</a>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ mVos }}" hint-placeholder-val="{{ false }}">
+            <div style="position:absolute;inset:0;background:{{ ui.bg }};color:{{ ui.ink }};overflow-y:auto;padding:58px 16px 130px;animation:ml-in 220ms cubic-bezier(.2,.8,.2,1)">
+              <sc-if value="{{ vosRoot }}" hint-placeholder-val="{{ true }}">
+                <div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0 18px">
+                  <span style="width:76px;height:76px;border-radius:38px;background:url('assets/gutted-pfp.webp') center/cover;box-shadow:0 0 0 3px {{ ui.panel }},0 0 0 4px {{ ui.line }}"></span>
+                  <span style="font:700 21px Geist">LuxetVeritas</span>
+                  <span style="font:500 14px Geist;color:{{ ui.ink2 }}">@nico · myland.lol/nico</span>
+                  <div style="display:flex;gap:8px;margin-top:8px"><sc-for list="{{ vosQuick }}" as="a" hint-placeholder-count="3"><button onClick="{{ a.run }}" style="height:40px;padding:0 14px;border-radius:20px;border:none;cursor:pointer;font:600 13.5px Geist;color:{{ ui.ink }};background:{{ ui.panel }};box-shadow:inset 0 0 0 1px {{ ui.line }}">{{ a.l }}</button></sc-for></div>
+                </div>
+                <sc-for list="{{ vosGroups }}" as="g" hint-placeholder-count="4">
+                  <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:18px">
+                    <span style="padding:0 6px;font:650 12px Geist;letter-spacing:.06em;color:{{ ui.ink3 }}">{{ g.t }}</span>
+                    <div style="border-radius:14px;overflow:hidden;background:{{ ui.panel }};box-shadow:inset 0 0 0 1px {{ ui.line }}">
+                      <sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="3">
+                        <button onClick="{{ r.run }}" style="width:100%;min-height:52px;display:flex;align-items:center;gap:12px;padding:0 14px;border:none;background:none;cursor:pointer;color:{{ r.ink }};text-align:left;box-shadow:inset 0 -1px 0 {{ ui.line }}" style-active="background:rgba(128,128,128,.12)">
+                          <span style="position:relative;width:30px;height:30px;flex:none;border-radius:8px;display:grid;place-items:center;background:{{ r.tile }};box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 0 .5px rgba(0,0,0,.3)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="{{ r.d }}"></path></svg></span>
+                          <span style="flex:1;font:550 15.5px Geist">{{ r.l }}</span>
+                          <sc-if value="{{ r.badge }}" hint-placeholder-val="{{ false }}"><span style="min-width:22px;height:22px;padding:0 7px;border-radius:11px;display:grid;place-items:center;font:700 11.5px Geist;color:#fff;background:linear-gradient(180deg,#FF6B6B,#D9201F)">{{ r.badge }}</span></sc-if>
+                          <span style="font:500 14px Geist;color:{{ ui.ink2 }}">{{ r.v }}</span>
+                          <sc-if value="{{ r.chev }}" hint-placeholder-val="{{ true }}"><svg width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="opacity:.45"><path d="m1.5 1.5 5 5-5 5"></path></svg></sc-if>
+                        </button>
+                      </sc-for>
+                    </div>
+                  </div>
+                </sc-for>
+              </sc-if>
+              <sc-if value="{{ vosSub }}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex;flex-direction:column;gap:14px;animation:ml-push 240ms cubic-bezier(.2,.8,.2,1)">
+                  <div style="display:flex;align-items:center;gap:6px;margin-left:-8px"><button onClick="{{ vosBack }}" style="height:44px;padding:0 10px;border:none;background:none;cursor:pointer;display:flex;align-items:center;gap:4px;font:600 15px Geist;color:{{ ui.ink }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m15 18-6-6 6-6"></path></svg>Vos</button></div>
+                  <span style="font:700 26px Geist;letter-spacing:-.02em">{{ sub.title }}</span>
+                  <sc-for list="{{ sub.blocks }}" as="b" hint-placeholder-count="3">
+                    <div style="display:flex;flex-direction:column;gap:8px">
+                      <sc-if value="{{ b.label }}" hint-placeholder-val="{{ false }}"><span style="padding:0 6px;font:650 12px Geist;letter-spacing:.06em;color:{{ ui.ink3 }}">{{ b.label }}</span></sc-if>
+                      <sc-if value="{{ b.isSeg }}" hint-placeholder-val="{{ false }}"><div style="display:flex;padding:3px;gap:2px;border-radius:14px;background:{{ ui.well }};box-shadow:inset 0 0 0 1px {{ ui.line }}"><sc-for list="{{ b.items }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="flex:1;height:44px;border-radius:11px;border:none;cursor:pointer;font:650 14px Geist;color:{{ o.ink }};background:{{ o.bg }};box-shadow:{{ o.sh }}">{{ o.l }}</button></sc-for></div></sc-if>
+                      <sc-if value="{{ b.isRows }}" hint-placeholder-val="{{ false }}"><div style="border-radius:14px;overflow:hidden;background:{{ ui.panel }};box-shadow:inset 0 0 0 1px {{ ui.line }}"><sc-for list="{{ b.items }}" as="r" hint-placeholder-count="3"><button onClick="{{ r.run }}" style="width:100%;min-height:56px;display:flex;align-items:center;gap:12px;padding:8px 14px;border:none;background:{{ r.bg }};cursor:pointer;color:{{ ui.ink }};text-align:left;box-shadow:inset 0 -1px 0 {{ ui.line }}"><span style="width:34px;height:34px;flex:none;border-radius:17px;background:{{ r.av }} center/cover"></span><span style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font:550 14.5px/1.35 Geist;color:{{ r.ink }}">{{ r.l }}</span><span style="font:500 12.5px Geist;color:{{ ui.ink2 }}">{{ r.sub }}</span></span><sc-if value="{{ r.dot }}" hint-placeholder-val="{{ false }}"><span style="width:8px;height:8px;border-radius:4px;background:#FF5FA8"></span></sc-if></button></sc-for></div></sc-if>
+                      <sc-if value="{{ b.isText }}" hint-placeholder-val="{{ false }}"><textarea placeholder="{{ b.ph }}" style="min-height:110px;padding:14px;border-radius:14px;border:none;outline:none;resize:none;font:500 16px/1.45 Geist;color:{{ ui.ink }};background:{{ ui.well }};box-shadow:inset 0 0 0 1px {{ ui.line }}"></textarea></sc-if>
+                      <sc-if value="{{ b.isBtn }}" hint-placeholder-val="{{ false }}"><button onClick="{{ b.run }}" style="height:50px;border-radius:25px;border:none;cursor:pointer;font:650 15px Geist;color:{{ b.ink }};background:{{ b.bg }};box-shadow:{{ b.sh }}">{{ b.l }}</button></sc-if>
+                      <sc-if value="{{ b.note }}" hint-placeholder-val="{{ false }}"><span style="padding:0 6px;font:450 13.5px/1.5 Geist;color:{{ ui.ink2 }};text-wrap:pretty">{{ b.note }}</span></sc-if>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-if>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ hasSheet }}" hint-placeholder-val="{{ false }}">
+            <div onClick="{{ closeSheet }}" style="position:absolute;inset:0;z-index:90;background:rgba(0,0,0,.4)"></div>
+            <div style="position:absolute;z-index:91;left:6px;right:6px;bottom:6px;max-height:620px;display:flex;flex-direction:column;border-radius:22px 22px 34px 34px;overflow:hidden;background:rgba(110,140,180,.2);backdrop-filter:blur(24px) saturate(140%);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 0 1px rgba(0,0,0,.75);animation:ml-sheet 320ms cubic-bezier(.2,.8,.2,1)">
+              <div style="flex:none;height:48px;display:flex;align-items:center;gap:8px;padding:0 8px 0 16px"><span style="flex:1;font:700 15px Geist;color:#fff;text-shadow:0 0 10px rgba(255,255,255,.55)">{{ sheet.title }}</span><button onClick="{{ closeSheet }}" style="height:38px;padding:0 16px;border-radius:19px;border:none;cursor:pointer;font:650 13.5px Geist;color:#121015;background:linear-gradient(180deg,#FFFFFF,#E9E9EE)">{{ sheet.done }}</button></div>
+              <div style="flex:1;min-height:0;margin:0 6px 6px;border-radius:14px 14px 28px 28px;overflow-y:auto;background:#1A191E;padding:14px;display:flex;flex-direction:column;gap:10px">
+                <sc-for list="{{ sheet.rows }}" as="r" hint-placeholder-count="3"><button onClick="{{ r.run }}" style="min-height:52px;display:flex;align-items:center;gap:12px;padding:0 14px;border-radius:14px;border:none;cursor:pointer;color:#F5F5F7;text-align:left;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)"><span style="width:30px;height:30px;flex:none;border-radius:8px;display:grid;place-items:center;background:{{ r.tile }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="{{ r.d }}"></path></svg></span><span style="flex:1;display:flex;flex-direction:column"><span style="font:600 15px Geist">{{ r.l }}</span><span style="font:500 12.5px Geist;color:rgba(245,245,247,.6)">{{ r.sub }}</span></span></button></sc-for>
+                <sc-if value="{{ sheet.compose }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:10px">
+  <div style="padding:12px;border-radius:14px;background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);display:flex;flex-direction:column;gap:6px">
+    <span style="font:650 10.5px Geist;letter-spacing:.06em;color:rgba(245,245,247,.55)">ASÍ SE VE EN TU MURO Y EN EL FEED</span>
+    <div style="position:relative;padding:{{ cPad }};border-radius:12px;overflow:hidden;background:{{ cBox }};box-shadow:{{ cRing }};display:flex;flex-direction:column;gap:8px">
+      <sc-if value="{{ cBar }}" hint-placeholder-val="{{ false }}"><div style="margin:-10px -10px 0;height:20px;display:flex;align-items:center;gap:4px;padding:0 8px;background:{{ cBarBg }};font:700 10px Geist;color:#fff"><span style="flex:1">{{ cBarTitle }}</span><span style="width:10px;height:10px;border-radius:2px;background:rgba(255,255,255,.7)"></span></div></sc-if>
+      <div style="display:flex;gap:8px;align-items:flex-start"><span style="flex:none;width:30px;height:30px;border-radius:15px;background:url('assets/gutted-pfp.webp') center/cover;box-shadow:{{ cAvRing }}"></span><div style="display:flex;flex-direction:column;gap:4px;min-width:0"><span style="font:600 11px Geist;color:rgba(255,255,255,.75)">@nico · ahora</span><span style="display:inline-block;align-self:flex-start;max-width:100%;padding:8px 12px;border-radius:14px 14px 14px 4px;background:{{ cBubble }};color:{{ cColor }};font-family:{{ cFont }};font-size:{{ cSize }};line-height:1.35;word-break:break-word;animation:{{ cAnim }}">{{ cText }}</span></div></div>
+      <sc-if value="{{ cBlinks }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:5px;flex-wrap:wrap"><sc-for list="{{ cBlinkies }}" as="b" hint-placeholder-count="2"><span style="height:16px;padding:0 8px;display:flex;align-items:center;font:700 9.5px 'Space Mono',monospace;color:{{ b.ink }};background:{{ b.bg }};box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)">{{ b.t }}</span></sc-for></div></sc-if>
+      <sc-if value="{{ cPet }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;right:8px;bottom:4px;width:32px;height:32px;background:{{ cPetBg }} 0 0/{{ cPetBs }} auto no-repeat;image-rendering:pixelated"></span></sc-if>
+    </div>
+  </div>
+  <textarea value="{{ cRaw }}" onInput="{{ cSetText }}" placeholder="Escribí en tu muro…" aria-label="Texto del post" style="min-height:76px;padding:12px 14px;border-radius:14px;border:none;outline:none;resize:none;font:500 16px/1.45 Geist;color:#F5F5F7;background:#0B0A0E;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)"></textarea>
+  <div style="display:flex;gap:6px;overflow-x:auto;scrollbar-width:none"><sc-for list="{{ cTools }}" as="t" hint-placeholder-count="5"><button onClick="{{ t.pick }}" aria-expanded="{{ t.on }}" style="flex:none;min-height:44px;padding:0 14px;border-radius:22px;border:none;cursor:pointer;display:flex;align-items:center;gap:6px;font:{{ t.font }};color:{{ t.ink }};background:{{ t.bg }};box-shadow:{{ t.ring }}">{{ t.l }}<sc-if value="{{ t.pro }}" hint-placeholder-val="{{ false }}"><span style="font:800 8.5px Geist;padding:2px 5px;border-radius:4px;color:#1b1206;background:linear-gradient(180deg,#FFE7A0,#E8B43A)">PRO</span></sc-if></button></sc-for></div>
+  <sc-if value="{{ cTray }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);animation:ml-in 180ms cubic-bezier(.2,.8,.2,1)">
+      <sc-for list="{{ cGroups }}" as="g" hint-placeholder-count="1">
+        <span style="font:650 10.5px Geist;letter-spacing:.06em;color:rgba(245,245,247,.55)">{{ g.l }}</span>
+        <div style="display:grid;grid-template-columns:repeat({{ g.cols }},minmax(0,1fr));gap:6px"><sc-for list="{{ g.items }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" title="{{ o.l }}" style="min-height:52px;padding:4px;border-radius:12px;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#F5F5F7;background:{{ o.bg }};box-shadow:{{ o.ring }}"><span style="font:{{ o.pf }};color:{{ o.pc }};animation:{{ o.anim }};max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ o.pt }}</span><span style="max-width:100%;padding:1px 6px;border-radius:6px;font:600 10.5px Geist;color:#F5F5F7;background:rgba(14,13,17,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ o.l }}</span></button></sc-for></div>
+      </sc-for>
+      <sc-if value="{{ cNote }}" hint-placeholder-val="{{ false }}"><span style="font:450 12.5px/1.5 Geist;color:rgba(245,245,247,.65)">{{ cNote }}</span></sc-if>
+    </div>
+  </sc-if>
+</div></sc-if>
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ mDockOn }}" hint-placeholder-val="{{ true }}">
+            <div style="position:absolute;z-index:70;left:0;right:0;bottom:0;height:112px;pointer-events:none">
+              <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(6,5,9,.8) 55%)"></div>
+              <div style="position:absolute;left:10px;right:10px;bottom:32px;height:36px;transform:perspective(240px) rotateX(46deg);transform-origin:bottom;border-radius:8px;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.08));box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 0 0 .5px rgba(0,0,0,.45),0 10px 20px rgba(0,0,0,.4)"></div>
+              <div style="position:absolute;left:8px;right:8px;bottom:16px;display:flex;justify-content:space-around;align-items:flex-end;pointer-events:auto">
+                <sc-for list="{{ mDock }}" as="t" hint-placeholder-count="4">
+                  <button onPointerDown="{{ t.down }}" onPointerUp="{{ t.up }}" onPointerLeave="{{ t.cancel }}" onContextMenu="{{ t.ctx }}" aria-label="{{ t.aria }}" aria-current="{{ t.cur }}" style="width:72px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;border:none;background:none;cursor:pointer;color:#fff;touch-action:manipulation">
+                    <span style="position:relative;width:{{ t.size }};height:{{ t.size }};border-radius:14px;display:grid;place-items:center;background:{{ t.tile }};box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 0 .5px rgba(0,0,0,.55),0 5px 10px rgba(0,0,0,.45);transition:transform 200ms cubic-bezier(.34,1.56,.64,1)" style-active="transform:scale(.9)"><sc-if value="{{ t.icon }}" hint-placeholder-val="{{ true }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))"><path d="{{ t.d }}"></path></svg></sc-if><sc-if value="{{ t.badge }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 6px;border-radius:10px;display:grid;place-items:center;font:700 11px Geist;background:linear-gradient(180deg,#FF6B6B,#D9201F);box-shadow:0 0 0 2px #fff">{{ t.badge }}</span></sc-if></span>
+                    <span style="font:{{ t.font }};text-shadow:0 1px 2px rgba(0,0,0,.8)">{{ t.l }}</span>
+                    <span style="width:5px;height:5px;border-radius:3px;background:{{ t.dot }};box-shadow:{{ t.glow }}"></span>
+                  </button>
+                </sc-for>
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ hasQuick }}" hint-placeholder-val="{{ false }}">
+            <div onClick="{{ closeQuick }}" style="position:absolute;inset:0;z-index:92;background:rgba(0,0,0,.35);backdrop-filter:blur(3px)"></div>
+            <div style="position:absolute;z-index:93;left:{{ quickX }};bottom:118px;width:230px;padding:6px;border-radius:18px;background:rgba(24,23,28,.97);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 18px 40px rgba(0,0,0,.6);animation:ml-pop 180ms cubic-bezier(.34,1.56,.64,1);transform-origin:50% 100%">
+              <sc-for list="{{ quick }}" as="q" hint-placeholder-count="4"><button onClick="{{ q.run }}" style="width:100%;min-height:48px;display:flex;align-items:center;gap:10px;padding:0 10px;border-radius:12px;border:none;background:none;cursor:pointer;color:#F5F5F7;text-align:left;font:550 15px Geist" style-active="background:rgba(255,255,255,.1)"><span style="flex:1">{{ q.l }}</span><sc-if value="{{ q.badge }}" hint-placeholder-val="{{ false }}"><span style="min-width:20px;height:20px;padding:0 6px;border-radius:10px;display:grid;place-items:center;font:700 11px Geist;background:#D9201F">{{ q.badge }}</span></sc-if></button></sc-for>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}"><div role="status" style="position:absolute;z-index:95;top:58px;left:50%;transform:translateX(-50%);height:44px;padding:0 16px;border-radius:22px;display:flex;align-items:center;white-space:nowrap;font:550 14px Geist;color:#F5F5F7;background:rgba(30,29,34,.96);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 14px 30px rgba(0,0,0,.5);animation:ml-in 200ms cubic-bezier(.2,.8,.2,1)">{{ toast }}</div></sc-if>
+        </div>
+      </div>
+    </div>
+
+    <div style="flex:1;min-width:640px;display:flex;flex-direction:column;gap:10px">
+      <span style="font:650 12px Geist;letter-spacing:.06em;color:rgba(245,245,247,.55)">DESKTOP · 1280 × 800 (escalado {{ dPct }})</span>
+      <div style="width:{{ dW }};height:{{ dH }};border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.1),0 40px 80px -20px rgba(0,0,0,.8)">
+        <div onClick="{{ dBg }}" style="position:relative;width:1280px;height:800px;transform:scale({{ dScale }});transform-origin:0 0;overflow:hidden;background:{{ roomBg }}">
+          <div onClick="{{ stopD }}" style="position:absolute;left:490px;top:120px;width:300px;height:410px;animation:ml-float 6s ease-in-out infinite">
+            <sc-if value="{{ front }}" hint-placeholder-val="{{ true }}"><div style="position:absolute;inset:0;border-radius:24px;overflow:hidden;background:url('assets/noche.jpg') center/cover;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.7),0 24px 50px rgba(0,0,0,.55);display:flex;flex-direction:column;align-items:center;padding:22px 20px;gap:6px;text-align:center">
+            <img src="assets/st-wings.webp" alt="" style="position:absolute;right:-6px;top:0;width:130px;transform:rotate(-8deg)"></img>
+            <span style="font:400 11px 'Space Mono',monospace;color:#fff">● Argentina</span>
+            <span style="width:100px;height:100px;border-radius:50%;background:url('assets/gutted-pfp.webp') center/cover;box-shadow:0 0 0 3px rgba(255,255,255,.9),0 0 18px rgba(255,95,168,.6)"></span>
+            <span style="font:700 30px 'Playfair Display',serif;color:#fff">LuxetVeritas</span>
+            <span style="font:400 13px 'Space Mono',monospace;color:#fff">@nico</span>
+            <span style="font:400 13px/1.4 'DM Sans',sans-serif;color:#fff;max-width:220px">fan de lo gótico, los blinkies y la música de 2007</span>
+          <button onClick="{{ flipD }}" aria-label="Ver el muro" style="position:absolute;right:14px;top:14px;width:34px;height:34px;border-radius:17px;border:1px solid rgba(255,255,255,.22);cursor:pointer;display:grid;place-items:center;color:#fff;background:rgba(14,14,18,.52);backdrop-filter:blur(10px)" style-hover="transform:scale(1.08)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.1 3.5h9.8a2.6 2.6 0 0 1 2.6 2.6v11.8a2.6 2.6 0 0 1-2.6 2.6H7.1a2.6 2.6 0 0 1-2.6-2.6V6.1a2.6 2.6 0 0 1 2.6-2.6zM8 8h8M8 11.5h8M8 15h5"></path></svg></button></div></sc-if>
+            <sc-if value="{{ back }}" hint-placeholder-val="{{ false }}">
+                  <div style="position:absolute;inset:0;border-radius:24px;overflow:hidden;background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.6)),url('assets/noche.jpg') center/cover;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.7),0 24px 40px rgba(0,0,0,.55);display:flex;flex-direction:column;padding:16px 14px;gap:10px;animation:ml-flip 420ms cubic-bezier(.2,.8,.2,1)">
+                    <div style="display:flex;gap:4px;padding-right:44px"><sc-for list="{{ wallTabs }}" as="t" hint-placeholder-count="2"><button onClick="{{ t.pick }}" style="height:32px;padding:0 14px;border-radius:16px;border:none;cursor:pointer;font:650 12.5px Geist;color:{{ t.ink }};background:{{ t.bg }}">{{ t.l }}</button></sc-for></div>
+                    <sc-if value="{{ wallIsMuro }}" hint-placeholder-val="{{ true }}">
+                      <sc-for list="{{ posts }}" as="w" hint-placeholder-count="3"><div style="display:flex;gap:8px;align-items:flex-start"><span style="flex:none;width:26px;height:26px;border-radius:13px;background:{{ w.av }} center/cover"></span><div style="display:flex;flex-direction:column;gap:3px;min-width:0"><span style="font:600 10.5px Geist;color:rgba(255,255,255,.75)">{{ w.h }}</span><span style="padding:7px 10px;border-radius:12px 12px 12px 4px;font:400 12.5px/1.35 'DM Sans',sans-serif;color:#fff;background:rgba(0,0,0,.42)">{{ w.t }}</span></div></div></sc-for>
+                    </sc-if>
+                    <sc-if value="{{ wallIsRes }}" hint-placeholder-val="{{ false }}">
+                      <span style="font:600 11px Geist;color:rgba(255,255,255,.7)">FRAGMENTOS DE @NICO</span>
+                      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px"><sc-for list="{{ res }}" as="r" hint-placeholder-count="6"><span style="aspect-ratio:1;border-radius:10px;background:{{ r }};box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)"></span></sc-for></div>
+                    </sc-if>
+                    <button onClick="{{ flipD }}" aria-label="Volver al frente" style="position:absolute;right:14px;top:14px;width:34px;height:34px;border-radius:17px;border:1px solid rgba(255,255,255,.22);cursor:pointer;display:grid;place-items:center;color:#fff;background:rgba(14,14,18,.52)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.1 3.5h9.8a2.6 2.6 0 0 1 2.6 2.6v11.8a2.6 2.6 0 0 1-2.6 2.6H7.1a2.6 2.6 0 0 1-2.6-2.6V6.1a2.6 2.6 0 0 1 2.6-2.6zM8 8h8M8 11.5h8M8 15h5"></path></svg></button>
+                  </div>
+                </sc-if>
+          </div>
+          <div style="position:absolute;left:70px;top:520px;width:120px;height:150px;border-radius:14px;background:rgba(18,16,21,.62);backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);display:grid;place-items:center;font:700 12px Geist;color:#fff">iPod · Música</div>
+          <span style="position:absolute;left:840px;top:610px;width:48px;height:48px;background:url('assets/pet-fox.png') 0 0/288px auto no-repeat;image-rendering:pixelated"></span>
+
+          <div onClick="{{ stopD }}" style="position:absolute;z-index:100;top:0;left:0;right:0;height:28px;display:flex;align-items:center;gap:1px;padding:0 8px;font:500 13px Geist;color:#fff;background:linear-gradient(180deg,rgba(60,58,66,.94),rgba(28,27,32,.96));backdrop-filter:blur(20px);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 0 rgba(0,0,0,.8)">
+            <sc-for list="{{ dMenus }}" as="mn" hint-placeholder-count="6"><button onClick="{{ mn.toggle }}" onPointerEnter="{{ mn.hover }}" style="height:22px;padding:0 9px;border-radius:5px;border:none;cursor:pointer;display:flex;align-items:center;gap:6px;font:{{ mn.font }};color:#fff;background:{{ mn.bg }}" style-hover="background:rgba(255,255,255,.12)"><sc-if value="{{ mn.logo }}" hint-placeholder-val="{{ false }}"><img src="assets/logo.webp" alt="" style="width:15px;height:15px;border-radius:4px"></img></sc-if>{{ mn.l }}</button></sc-for>
+            <span style="flex:1"></span>
+            <span style="height:22px;padding:0 10px;display:flex;align-items:center;gap:6px;font:600 12px Geist"><span style="width:6px;height:6px;border-radius:3px;background:radial-gradient(circle at 35% 28%,#F4FFE6,#8DD66F 45%,#3F8F2A)"></span>En vivo</span>
+            <button onClick="{{ dBell }}" aria-label="{{ bellAria }}" style="position:relative;width:30px;height:22px;border-radius:5px;border:none;cursor:pointer;display:grid;place-items:center;color:#fff;background:transparent" style-hover="background:rgba(255,255,255,.12)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M6 17v-6a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"></path></svg><sc-if value="{{ unread }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;top:-2px;right:0;min-width:14px;height:14px;padding:0 3px;border-radius:7px;font:700 9px/14px Geist;text-align:center;background:#D9201F">{{ unread }}</span></sc-if></button>
+            <button onClick="{{ dVos }}" aria-label="Vos" style="width:22px;height:22px;margin-left:6px;border-radius:11px;border:none;cursor:pointer;background:url('assets/gutted-pfp.webp') center/cover;box-shadow:0 0 0 1px rgba(255,255,255,.3)"></button>
+          </div>
+          <sc-if value="{{ dHasMenu }}" hint-placeholder-val="{{ false }}">
+            <div onClick="{{ stopD }}" style="position:absolute;z-index:101;top:28px;left:{{ dMenuX }};min-width:250px;padding:5px;border-radius:0 0 10px 10px;background:rgba(30,29,34,.97);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12),0 18px 40px rgba(0,0,0,.55);animation:ml-in 120ms cubic-bezier(.2,.8,.2,1)">
+              <sc-for list="{{ dMenuItems }}" as="i" hint-placeholder-count="5">
+                <sc-if value="{{ i.sep }}" hint-placeholder-val="{{ false }}"><div style="height:1px;margin:4px 6px;background:rgba(255,255,255,.1)"></div></sc-if>
+                <sc-if value="{{ i.item }}" hint-placeholder-val="{{ true }}"><button onClick="{{ i.run }}" style="width:100%;height:28px;padding:0 10px;border-radius:6px;border:none;background:none;cursor:pointer;display:flex;align-items:center;gap:8px;font:500 13.5px Geist;color:#F5F5F7;text-align:left" style-hover="color:#121015;background:linear-gradient(180deg,#FFFFFF,#E4E4EA)"><span style="width:14px;font:700 11px Geist">{{ i.check }}</span><span style="flex:1">{{ i.l }}</span><span style="font:500 12px 'Geist Mono',monospace;opacity:.6">{{ i.k }}</span></button></sc-if>
+              </sc-for>
+            </div>
+          </sc-if>
+
+          <sc-for list="{{ dWins }}" as="w" hint-placeholder-count="0">
+            <div onClick="{{ w.focus }}" style="position:absolute;z-index:{{ w.z }};left:{{ w.x }};top:{{ w.y }};width:{{ w.w }};height:{{ w.h }};display:flex;flex-direction:column;border-radius:12px;overflow:hidden;background:rgba(110,140,180,.22);backdrop-filter:blur(24px) saturate(140%);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 0 1px rgba(0,0,0,.75),0 28px 64px -16px rgba(0,0,0,.75);animation:ml-win 340ms cubic-bezier(.34,1.3,.64,1);transform-origin:{{ w.origin }}">
+              <div style="flex:none;height:34px;display:flex;align-items:center;gap:8px;padding:0 6px 0 12px"><span style="flex:1;font:700 13.5px Geist;color:#fff;text-shadow:0 0 10px rgba(255,255,255,.55),0 1px 0 rgba(0,0,0,.5)">{{ w.title }}</span><button onClick="{{ w.close }}" aria-label="Cerrar" style="width:40px;height:22px;border-radius:5px;border:none;cursor:pointer;display:grid;place-items:center;font:700 12px Geist;color:#fff;background:linear-gradient(180deg,#E8A396,#C9452F 50%,#B0301C 51%,#D2623F);box-shadow:inset 0 1px 0 rgba(255,255,255,.45)">✕</button></div>
+              <div style="flex:1;min-height:0;margin:0 6px 6px;border-radius:6px;overflow-y:auto;background:{{ ui.panel }};color:{{ ui.ink }};padding:14px;display:flex;flex-direction:column;gap:12px">
+                <sc-for list="{{ w.blocks }}" as="b" hint-placeholder-count="2">
+                  <div style="display:flex;flex-direction:column;gap:6px">
+                    <sc-if value="{{ b.label }}" hint-placeholder-val="{{ false }}"><span style="font:650 11.5px Geist;letter-spacing:.06em;color:{{ ui.ink3 }}">{{ b.label }}</span></sc-if>
+                    <sc-if value="{{ b.isSeg }}" hint-placeholder-val="{{ false }}"><div style="display:flex;padding:3px;gap:2px;border-radius:10px;background:{{ ui.well }};box-shadow:inset 0 0 0 1px {{ ui.line }}"><sc-for list="{{ b.items }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.pick }}" style="flex:1;height:32px;border-radius:8px;border:none;cursor:pointer;font:650 13px Geist;color:{{ o.ink }};background:{{ o.bg }};box-shadow:{{ o.sh }}">{{ o.l }}</button></sc-for></div></sc-if>
+                    <sc-if value="{{ b.isRows }}" hint-placeholder-val="{{ false }}"><div style="border-radius:10px;overflow:hidden;box-shadow:inset 0 0 0 1px {{ ui.line }}"><sc-for list="{{ b.items }}" as="r" hint-placeholder-count="3"><button onClick="{{ r.run }}" style="width:100%;min-height:44px;display:flex;align-items:center;gap:10px;padding:6px 12px;border:none;background:{{ r.bg }};cursor:pointer;color:{{ ui.ink }};text-align:left;box-shadow:inset 0 -1px 0 {{ ui.line }}" style-hover="background:rgba(128,128,128,.1)"><span style="width:28px;height:28px;flex:none;border-radius:{{ r.r }};display:grid;place-items:center;background:{{ r.av }}"><sc-if value="{{ r.d }}" hint-placeholder-val="{{ false }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="{{ r.d }}"></path></svg></sc-if></span><span style="flex:1;display:flex;flex-direction:column;min-width:0"><span style="font:550 13.5px/1.35 Geist;color:{{ r.ink }}">{{ r.l }}</span><span style="font:500 12px Geist;color:{{ ui.ink2 }}">{{ r.sub }}</span></span><span style="font:500 12.5px Geist;color:{{ ui.ink2 }}">{{ r.v }}</span></button></sc-for></div></sc-if>
+                    <sc-if value="{{ b.isText }}" hint-placeholder-val="{{ false }}"><textarea placeholder="{{ b.ph }}" style="min-height:90px;padding:12px;border-radius:10px;border:none;outline:none;resize:none;font:500 14px/1.45 Geist;color:{{ ui.ink }};background:{{ ui.well }};box-shadow:inset 0 0 0 1px {{ ui.line }}"></textarea></sc-if>
+                    <sc-if value="{{ b.isBtn }}" hint-placeholder-val="{{ false }}"><button onClick="{{ b.run }}" style="align-self:flex-start;height:36px;padding:0 16px;border-radius:18px;border:none;cursor:pointer;font:650 13.5px Geist;color:{{ b.ink }};background:{{ b.bg }};box-shadow:{{ b.sh }}">{{ b.l }}</button></sc-if>
+                    <sc-if value="{{ b.isCards }}" hint-placeholder-val="{{ false }}"><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px"><sc-for list="{{ b.items }}" as="c" hint-placeholder-count="4"><button onClick="{{ c.run }}" style="aspect-ratio:3/4;border-radius:10px;border:none;cursor:pointer;background:{{ c.bg }};box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);display:flex;align-items:flex-end;padding:6px;font:600 11px Geist;color:#fff;text-shadow:0 1px 2px #000">{{ c.l }}</button></sc-for></div></sc-if>
+                    <sc-if value="{{ b.isComposer }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:10px">
+  <div style="padding:12px;border-radius:14px;background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);display:flex;flex-direction:column;gap:6px">
+    <span style="font:650 10.5px Geist;letter-spacing:.06em;color:rgba(245,245,247,.55)">ASÍ SE VE EN TU MURO Y EN EL FEED</span>
+    <div style="position:relative;padding:{{ cPad }};border-radius:12px;overflow:hidden;background:{{ cBox }};box-shadow:{{ cRing }};display:flex;flex-direction:column;gap:8px">
+      <sc-if value="{{ cBar }}" hint-placeholder-val="{{ false }}"><div style="margin:-10px -10px 0;height:20px;display:flex;align-items:center;gap:4px;padding:0 8px;background:{{ cBarBg }};font:700 10px Geist;color:#fff"><span style="flex:1">{{ cBarTitle }}</span><span style="width:10px;height:10px;border-radius:2px;background:rgba(255,255,255,.7)"></span></div></sc-if>
+      <div style="display:flex;gap:8px;align-items:flex-start"><span style="flex:none;width:30px;height:30px;border-radius:15px;background:url('assets/gutted-pfp.webp') center/cover;box-shadow:{{ cAvRing }}"></span><div style="display:flex;flex-direction:column;gap:4px;min-width:0"><span style="font:600 11px Geist;color:rgba(255,255,255,.75)">@nico · ahora</span><span style="display:inline-block;align-self:flex-start;max-width:100%;padding:8px 12px;border-radius:14px 14px 14px 4px;background:{{ cBubble }};color:{{ cColor }};font-family:{{ cFont }};font-size:{{ cSize }};line-height:1.35;word-break:break-word;animation:{{ cAnim }}">{{ cText }}</span></div></div>
+      <sc-if value="{{ cBlinks }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:5px;flex-wrap:wrap"><sc-for list="{{ cBlinkies }}" as="b" hint-placeholder-count="2"><span style="height:16px;padding:0 8px;display:flex;align-items:center;font:700 9.5px 'Space Mono',monospace;color:{{ b.ink }};background:{{ b.bg }};box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)">{{ b.t }}</span></sc-for></div></sc-if>
+      <sc-if value="{{ cPet }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;right:8px;bottom:4px;width:32px;height:32px;background:{{ cPetBg }} 0 0/{{ cPetBs }} auto no-repeat;image-rendering:pixelated"></span></sc-if>
+    </div>
+  </div>
+  <textarea value="{{ cRaw }}" onInput="{{ cSetText }}" placeholder="Escribí en tu muro…" aria-label="Texto del post" style="min-height:76px;padding:12px 14px;border-radius:14px;border:none;outline:none;resize:none;font:500 16px/1.45 Geist;color:#F5F5F7;background:#0B0A0E;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)"></textarea>
+  <div style="display:flex;gap:6px;overflow-x:auto;scrollbar-width:none"><sc-for list="{{ cTools }}" as="t" hint-placeholder-count="5"><button onClick="{{ t.pick }}" aria-expanded="{{ t.on }}" style="flex:none;min-height:44px;padding:0 14px;border-radius:22px;border:none;cursor:pointer;display:flex;align-items:center;gap:6px;font:{{ t.font }};color:{{ t.ink }};background:{{ t.bg }};box-shadow:{{ t.ring }}">{{ t.l }}<sc-if value="{{ t.pro }}" hint-placeholder-val="{{ false }}"><span style="font:800 8.5px Geist;padding:2px 5px;border-radius:4px;color:#1b1206;background:linear-gradient(180deg,#FFE7A0,#E8B43A)">PRO</span></sc-if></button></sc-for></div>
+  <sc-if value="{{ cTray }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);animation:ml-in 180ms cubic-bezier(.2,.8,.2,1)">
+      <sc-for list="{{ cGroups }}" as="g" hint-placeholder-count="1">
+        <span style="font:650 10.5px Geist;letter-spacing:.06em;color:rgba(245,245,247,.55)">{{ g.l }}</span>
+        <div style="display:grid;grid-template-columns:repeat({{ g.cols }},minmax(0,1fr));gap:6px"><sc-for list="{{ g.items }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" title="{{ o.l }}" style="min-height:52px;padding:4px;border-radius:12px;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#F5F5F7;background:{{ o.bg }};box-shadow:{{ o.ring }}"><span style="font:{{ o.pf }};color:{{ o.pc }};animation:{{ o.anim }};max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ o.pt }}</span><span style="max-width:100%;padding:1px 6px;border-radius:6px;font:600 10.5px Geist;color:#F5F5F7;background:rgba(14,13,17,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ o.l }}</span></button></sc-for></div>
+      </sc-for>
+      <sc-if value="{{ cNote }}" hint-placeholder-val="{{ false }}"><span style="font:450 12.5px/1.5 Geist;color:rgba(245,245,247,.65)">{{ cNote }}</span></sc-if>
+    </div>
+  </sc-if>
+</div></sc-if>
+                    <sc-if value="{{ b.note }}" hint-placeholder-val="{{ false }}"><span style="font:450 13px/1.5 Geist;color:{{ ui.ink2 }};text-wrap:pretty">{{ b.note }}</span></sc-if>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </sc-for>
+
+          <div onClick="{{ stopD }}" style="position:absolute;z-index:90;left:50%;bottom:10px;transform:translateX(-50%);display:flex;align-items:flex-end;gap:6px;padding:8px 12px 4px;border-radius:18px;background:rgba(255,255,255,.14);backdrop-filter:blur(20px) saturate(150%);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 0 0 .5px rgba(0,0,0,.6),0 18px 40px rgba(0,0,0,.45)">
+            <sc-for list="{{ dDock }}" as="t" hint-placeholder-count="5">
+              <sc-if value="{{ t.sep }}" hint-placeholder-val="{{ false }}"><span style="align-self:stretch;width:1px;margin:4px 4px 16px;background:rgba(255,255,255,.3)"></span></sc-if>
+              <sc-if value="{{ t.app }}" hint-placeholder-val="{{ true }}">
+                <button onClick="{{ t.run }}" title="{{ t.tip }}" style="width:66px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;border:none;background:none;cursor:pointer;color:#fff;transform-origin:50% 100%;transition:transform 180ms cubic-bezier(.34,1.56,.64,1)" style-hover="transform:translateY(-8px) scale(1.16)">
+                  <span style="position:relative;width:50px;height:50px;border-radius:13px;display:grid;place-items:center;background:{{ t.tile }};box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 0 .5px rgba(0,0,0,.55),0 5px 10px rgba(0,0,0,.45)"><sc-if value="{{ t.icon }}" hint-placeholder-val="{{ true }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ t.d }}"></path></svg></sc-if><sc-if value="{{ t.badge }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 6px;border-radius:10px;display:grid;place-items:center;font:700 11px Geist;background:linear-gradient(180deg,#FF6B6B,#D9201F);box-shadow:0 0 0 2px #fff">{{ t.badge }}</span></sc-if></span>
+                  <span style="font:600 10.5px Geist;text-shadow:0 1px 2px rgba(0,0,0,.8)">{{ t.l }}</span>
+                  <span style="width:4px;height:4px;border-radius:2px;background:{{ t.dot }};box-shadow:{{ t.glow }}"></span>
+                </button>
+              </sc-if>
+            </sc-for>
+          </div>
+          <sc-if value="{{ dHasToast }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;z-index:110;bottom:104px;left:50%;transform:translateX(-50%);height:40px;padding:0 16px;border-radius:20px;display:flex;align-items:center;white-space:nowrap;font:550 13.5px Geist;color:#F5F5F7;background:rgba(30,29,34,.96);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 14px 30px rgba(0,0,0,.5);animation:ml-in 200ms cubic-bezier(.2,.8,.2,1)">{{ toast }}</div></sc-if>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:14px">
+    <sc-for list="{{ specs }}" as="sp" hint-placeholder-count="3">
+      <div style="padding:18px;border-radius:16px;background:#1A191E;box-shadow:0 0 0 .5px rgba(255,255,255,.08);display:flex;flex-direction:column;gap:6px">
+        <span style="font:700 16px Geist;margin-bottom:4px">{{ sp.t }}</span>
+        <sc-for list="{{ sp.rows }}" as="r" hint-placeholder-count="4"><div style="display:grid;grid-template-columns:minmax(110px,.55fr) minmax(0,1fr);gap:12px;padding:7px 0;box-shadow:inset 0 -1px 0 rgba(255,255,255,.06)"><span style="font:600 13px/1.4 Geist">{{ r.k }}</span><span style="font:450 13px/1.5 Geist;color:rgba(245,245,247,.75);text-wrap:pretty">{{ r.v }}</span></div></sc-for>
+      </div>
+    </sc-for>
+  </section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const PRI = "linear-gradient(180deg,#FFFFFF,#E9E9EE)";
+const IC = { feedI: "M5 4h14v7H5zM5 14h14v6H5z", exploreI: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15.5 8.5l-2 5-5 2 2-5z", roomsI: "M4 5h16v11H9l-5 4zM8 9h8M8 12h5", widgetsI: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM16.5 13v7M13 16.5h7", home: "M4 11 12 4l8 7v9h-5v-6H9v6H4z", social: "M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3 2.5-5 5-5s5 2 5 5M11 20c0-3 2.5-5 5-5s5 2 5 5", edit: "M4 20l4-1 11-11-3-3L5 16zM14 6l3 3", bell: "M6 17v-6a6 6 0 0 1 12 0v6l2 2H4zM10 21h4", copy: "M8 8h12v12H8zM16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2", share: "M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6", note: "M12 5v14M5 12h14", wall: "M5 4h14v16H5zM8 8h8M8 12h8M8 16h5", eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z", sun: "M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6 4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z", globe: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z", user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6", star: "M12 2l3 7h7l-5.5 4 2 7L12 16l-6.5 4 2-7L2 9h7z", bug: "M9 9h6v8a3 3 0 0 1-6 0zM12 9V6M9 6l-2-2M15 6l2-2M5 13h4M15 13h4M5 18l3-1M19 18l-3-1", news: "M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5", guide: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 17h.01M9.1 9a3 3 0 1 1 4.2 2.7c-.8.4-1.3 1.1-1.3 2V14", legal: "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6", out: "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10", lock: "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3", mail: "M3 6h18v12H3zM3 7l9 6 9-6", fav: "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z", res: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" };
+const TILE = { home: "linear-gradient(180deg,#E3D2FF,#8A6BE8)", social: "linear-gradient(135deg,#FF8FC4,#E2367F 50%,#9B3FD6)", edit: "linear-gradient(180deg,#FFE7A0,#E8963A)", bell: "linear-gradient(180deg,#FF8A8A,#D9201F)", sun: "linear-gradient(180deg,#5B5962,#2C2A31)", globe: "linear-gradient(180deg,#8FD3FF,#2A7FD1)", user: "linear-gradient(180deg,#9AA3B5,#4D5566)", star: "linear-gradient(180deg,#FFE7A0,#C8961A)", bug: "linear-gradient(180deg,#9EE6C0,#2E9A63)", news: "linear-gradient(180deg,#F5B8FF,#9B3FD6)", guide: "linear-gradient(180deg,#C4C9D4,#626A7A)", legal: "linear-gradient(180deg,#C4C9D4,#626A7A)", out: "linear-gradient(180deg,#5B5962,#2C2A31)", wall: "linear-gradient(180deg,#C9C2B3,#7C7462)", eye: "linear-gradient(180deg,#8FE0E0,#2A8C9A)", share: "linear-gradient(180deg,#8FD3FF,#2A7FD1)", copy: "linear-gradient(180deg,#9AA3B5,#4D5566)", fav: "linear-gradient(180deg,#FFB3D3,#E2367F)", res: "linear-gradient(180deg,#B5C3D6,#56677E)", lock: "linear-gradient(180deg,#9AA3B5,#4D5566)", mail: "linear-gradient(180deg,#8FD3FF,#2A7FD1)" };
+const NOTICES = [
+  { av: "url('assets/avatar-pink.webp')", l: "@seesawdrk escribió en tu muro", sub: "«Me dio fomo no tener myLand.» · hace 4 min", kind: "Muro" },
+  { av: "url('assets/ame-chan.webp')", l: "@ame te agregó a Favoritos", sub: "hace 20 min", kind: "Favoritos" },
+  { av: "url('assets/krystal.webp')", l: "@krystal respondió tu post", sub: "«jajaja sí, ese blinkie» · hace 1 h", kind: "Respuestas" },
+  { av: "url('assets/avatar-pink.webp')", l: "A @seesawdrk le gustó tu fragmento", sub: "hace 3 h", kind: "Fragmentos" },
+];
+
+class Component extends DCLogic {
+  state = { comp: { text: "", font: "DM Sans", color: "#FFFFFF", bubble: "rgba(0,0,0,.42)", anim: null, design: null, tray: null }, tab: "home", sub: null, sheet: null, quick: null, social: "feed", front: true, wallTab: "muro", theme: "dark", lang: "es", read: 0, toast: null, dMenu: null, dWins: [], dz: 10, vw: 1440, wPlayer: true, wSkin: "iPod" };
+  componentDidMount() { this.onR = () => this.setState({ vw: window.innerWidth }); this.onR(); window.addEventListener("resize", this.onR); }
+  componentWillUnmount() { window.removeEventListener("resize", this.onR); clearTimeout(this.tt); clearTimeout(this.lp); }
+  toast(t) { clearTimeout(this.tt); this.setState({ toast: t }); this.tt = setTimeout(() => this.setState({ toast: null }), 2200); }
+  go(tab) { this.setState({ tab, sub: null, sheet: null, quick: null }); }
+  dOpen(k) { this.setState(s => { const ex = s.dWins.find(w => w.k === k), z = s.dz + 1; return { dz: z, dMenu: null, dWins: ex ? s.dWins.map(w => (w.k === k ? { ...w, z } : w)) : [...s.dWins, { k, z }] }; }); }
+  dClose(k) { this.setState(s => ({ dWins: s.dWins.filter(w => w.k !== k) })); }
+  seg(items, cur, set, ui, big) { return { isSeg: true, items: items.map(([k, l]) => ({ l, on: cur === k, pick: () => set(k), bg: cur === k ? (this.state.theme === "dark" ? PRI : "#1C2230") : "transparent", ink: cur === k ? (this.state.theme === "dark" ? "#121015" : "#fff") : ui.ink2, sh: cur === k ? "0 2px 8px rgba(0,0,0,.25)" : "none" })) }; }
+  btn(l, run, kind) { return { isBtn: true, l, run, ink: kind === "danger" ? "#FF6B6B" : kind === "pri" ? "#121015" : "inherit", bg: kind === "pri" ? PRI : "rgba(128,128,128,.14)", sh: kind === "pri" ? "0 4px 14px rgba(0,0,0,.3)" : "inset 0 0 0 1px rgba(128,128,128,.25)" }; }
+  noticeRows(ui) { const s = this.state; return NOTICES.map((n, i) => ({ av: n.av, l: n.l, sub: n.sub, ink: ui.ink, bg: i < 4 - s.read ? "rgba(255,95,168,.08)" : "transparent", dot: i < 4 - s.read, r: "14px", d: "", v: "", run: () => this.toast("Abre el " + n.kind.toLowerCase() + " de esa persona") })); }
+  page(k, ui) {
+    const s = this.state, setTheme = v => { this.setState({ theme: v }); this.toast(v === "dark" ? "Modo oscuro" : "Modo claro"); }, setLang = v => { this.setState({ lang: v }); this.toast(v === "en" ? "Language: English" : "Idioma: español"); };
+    if (k === "notices") return { title: "Avisos", blocks: [{ label: "NUEVOS", isRows: true, items: this.noticeRows(ui) }, this.btn("Marcar todo como leído", () => this.setState({ read: 4 })), { note: "Lo mismo que la campana de Social, con el historial completo." }] };
+    if (k === "look") return { title: "Apariencia", blocks: [{ label: "TEMA DE LA APP", ...this.seg([["dark", "Oscuro"], ["light", "Claro"]], s.theme, setTheme, ui) }, { note: "Cambia menús, ventanas y paneles. Tu card y tu sala no cambian." }] };
+    if (k === "lang") return { title: "Idioma", blocks: [{ label: "IDIOMA DE LA APP", ...this.seg([["es", "Español"], ["en", "English"]], s.lang, setLang, ui) }, { note: "Traduce los textos de la app, nunca lo que escribió la gente." }] };
+    if (k === "account") return { title: "Cuenta", blocks: [{ label: "TU CUENTA", isRows: true, items: [{ av: TILE.mail, d: IC.mail, r: "8px", l: "Email", sub: "nico@…", v: "", ink: ui.ink, bg: "transparent", run: () => {} }, { av: TILE.lock, d: IC.lock, r: "8px", l: "Cambiar contraseña", sub: "Te mandamos un link (/reset-password)", v: "", ink: ui.ink, bg: "transparent", run: () => this.toast("Te mandamos un link a tu email") }] }, this.btn("Cerrar sesión", () => this.toast("Sesión cerrada"), "danger")] };
+    if (k === "pro") return { title: "myLand Pro", blocks: [{ note: "Tu plan, los efectos y widgets Pro y la facturación. La hoja de planes y la marca PRO se diseñan en la Etapa 7." }, this.btn("Ver planes", () => this.toast("Abre la hoja de planes (Etapa 7)"), "pri")] };
+    if (k === "bug") return { title: "Reportar un error", blocks: [{ label: "¿QUÉ PASÓ?", isText: true, ph: "Contanos qué estabas haciendo y qué viste. Va directo al equipo." }, this.btn("Enviar", () => { this.setState({ sub: null }); this.toast("Enviado. ¡Gracias!"); }, "pri")] };
+    if (k === "news") return { title: "Novedades", blocks: [{ isRows: true, items: [{ av: TILE.social, d: IC.social, r: "8px", l: "Salas de chat", sub: "1 dic · hablá en vivo con otras cards", v: "", ink: ui.ink, bg: "transparent", run: () => {} }, { av: TILE.res, d: IC.res, r: "8px", l: "Fragmentos", sub: "28 nov · compartí stickers e imágenes", v: "", ink: ui.ink, bg: "transparent", run: () => {} }, { av: TILE.wall, d: IC.wall, r: "8px", l: "Muro v3", sub: "26 nov · el botón para dar vuelta la card", v: "", ink: ui.ink, bg: "transparent", run: () => {} }] }, { note: "Aparecen una vez por navegador al abrir tu sala; acá quedan todas." }] };
+    if (k === "guide") return { title: "Guía", blocks: [{ note: "La guía de primeros pasos (PhoneGuide): editar la card, dar vuelta al muro, explorar y salas. Se puede repetir cuando quieras." }, this.btn("Empezar la guía", () => this.toast("Abre la guía paso a paso"), "pri")] };
+    if (k === "legal") return { title: "Términos y privacidad", blocks: [{ isRows: true, items: [["Términos", "/terminos"], ["Privacidad", "/privacidad"], ["Reembolsos", "/reembolsos"]].map(([l, u]) => ({ av: TILE.legal, d: IC.legal, r: "8px", l, sub: u, v: "", ink: ui.ink, bg: "transparent", run: () => this.toast("Abre " + u) })) }] };
+    if (k === "wallnote") return { title: "Escribir en mi muro", blocks: [{ isText: true, ph: "Escribí en tu muro… se ve en el dorso de tu card" }, this.btn("Publicar en mi muro", () => { this.setState({ sub: null }); this.toast("Publicado en tu muro"); }, "pri")] };
+    return { title: "", blocks: [] };
+  }
+  compVals() {
+    const s = this.state, c = s.comp, set = p => this.setState(st => ({ comp: { ...st.comp, ...p } })), tray = t => set({ tray: c.tray === t ? null : t });
+    const FONTS = [["DM Sans", "'DM Sans',sans-serif"], ["Playfair", "'Playfair Display',serif"], ["Space Mono", "'Space Mono',monospace"], ["Bebas Neue", "'Bebas Neue',sans-serif"], ["Pacifico", "'Pacifico',cursive"], ["Syne", "'Syne',sans-serif"], ["Geist", "Geist,sans-serif"], ["Times", "'Times New Roman',serif"]];
+    const ff = n => (FONTS.find(f => f[0] === n) || FONTS[0])[1];
+    const COLS = ["#FFFFFF", "#121015", "#FF5FA8", "#C9A6E8", "#8FD6A2", "#F6C94B", "#5FE1FF", "#FF453A"];
+    const BUBS = [["rgba(0,0,0,.42)", "Oscuro"], ["rgba(255,255,255,.88)", "Claro"], ["rgba(255,95,168,.35)", "Rosa"], ["rgba(201,166,232,.3)", "Lila"], ["rgba(95,225,255,.25)", "Cian"], ["transparent", "Sin globo"]];
+    const ANIMS = [[null, "Sin animación"], ["pt-brillo 1.6s ease-in-out infinite", "Brillo"], ["pt-destello 1s steps(2) infinite", "Destello"], ["pt-arco 3s linear infinite", "Arcoíris"], ["pt-rebote 1s ease-in-out infinite", "Rebote"], ["pt-ola 1.4s ease-in-out infinite", "Ola"], ["pt-temblor .25s linear infinite", "Temblor"]];
+    const DESIGNS = { gotico: { l: "Gótico", mine: true, box: "linear-gradient(180deg,#2a1030,#120814)", ring: "inset 0 0 0 1.5px #c9a6e8", bar: true, barBg: "linear-gradient(90deg,#5a2d7a,#2a1030)", blinkies: [["♥ goth 4ever ♥", "#2a1030", "#F5E8FF"], ["☠ myLand ☠", "#000", "#c9a6e8"]], pet: "bat", font: "Playfair", color: "#F5E8FF", bubble: "rgba(201,166,232,.2)" }, y2k: { l: "Y2K rosa", mine: true, box: "linear-gradient(180deg,#ffd6ec,#ff9ccc)", ring: "inset 0 0 0 1.5px #fff", bar: false, blinkies: [["✿ cute ✿", "#ff5fa8", "#fff"]], pet: "fairy", font: "Pacifico", color: "#5a1030", bubble: "rgba(255,255,255,.7)" }, w98: { l: "Windows 98", box: "#c0c0c0", ring: "inset 1px 1px 0 #fff,inset -1px -1px 0 #404040", bar: true, barBg: "linear-gradient(90deg,#000080,#1084d0)", blinkies: [["NOW ONLINE", "#000080", "#fff"]], pet: null, font: "Space Mono", color: "#000", bubble: "#fff" }, cyber: { l: "Cyber", box: "#05060a", ring: "inset 0 0 0 1px #5fe1ff,0 0 12px rgba(95,225,255,.35)", bar: false, blinkies: [["// system.ok", "#001a20", "#5fe1ff"]], pet: "crow", font: "Space Mono", color: "#5fe1ff", bubble: "rgba(95,225,255,.12)" }, notebook: { l: "Cuaderno", box: "repeating-linear-gradient(180deg,#fdfaf0 0 17px,#cfdcf0 17px 18px)", ring: "inset 3px 0 0 #ff8a8a", bar: false, blinkies: [], pet: "fox", font: "Pacifico", color: "#2a3a6a", bubble: "transparent" } };
+    const PETS = { bat: ["assets/pet-bat.png", 6], fairy: ["assets/pet-fairy.png", 6], crow: ["assets/pet-crow.png", 6], fox: ["assets/pet-fox.png", 6] };
+    const d = c.design ? DESIGNS[c.design] : null, on = x => x ? "inset 0 0 0 2px #F5F5F7" : "inset 0 0 0 1px rgba(255,255,255,.1)";
+    const font = d && !c.fontSet ? d.font : c.font, color = d && !c.colorSet ? d.color : c.color, bubble = d && !c.bubbleSet ? d.bubble : c.bubble;
+    const pickDesign = k => set({ design: k, fontSet: false, colorSet: false, bubbleSet: false });
+    const dItem = ([k, x]) => ({ l: x.l, on: c.design === k, pick: () => pickDesign(k), bg: x.box, ring: on(c.design === k), pt: "Aa", pf: "600 16px " + ff(x.font), pc: x.color, anim: "none" });
+    const groups = {
+      design: [{ l: "MIS DISEÑOS", cols: 3, items: [...Object.entries(DESIGNS).filter(([, x]) => x.mine).map(dItem), { l: "Crear", on: false, pick: () => this.toast("Abre el creador de caja y blinkies (Etapa 7)"), bg: "rgba(255,255,255,.06)", ring: "inset 0 0 0 1.5px rgba(255,255,255,.3)", pt: "+", pf: "600 20px Geist", pc: "#fff", anim: "none" }] }, { l: "PLANTILLAS", cols: 3, items: [...Object.entries(DESIGNS).filter(([, x]) => !x.mine).map(dItem), { l: "Sin diseño", on: !c.design, pick: () => pickDesign(null), bg: "rgba(255,255,255,.04)", ring: on(!c.design), pt: "∅", pf: "600 18px Geist", pc: "#fff", anim: "none" }] }],
+      font: [{ l: "FUENTE", cols: 4, items: FONTS.map(([n, f]) => ({ l: n, on: font === n, pick: () => set({ font: n, fontSet: true }), bg: "rgba(255,255,255,.04)", ring: on(font === n), pt: "Aa", pf: "400 18px " + f, pc: "#fff", anim: "none" })) }],
+      color: [{ l: "COLOR DEL TEXTO", cols: 8, items: COLS.map(x => ({ l: "", on: color === x, pick: () => set({ color: x, colorSet: true }), bg: x, ring: color === x ? "0 0 0 2px #1A191E,0 0 0 4px #F5F5F7" : "inset 0 0 0 1px rgba(255,255,255,.25)", pt: "", pf: "400 1px Geist", pc: "#fff", anim: "none" })) }],
+      bubble: [{ l: "GLOBO", cols: 3, items: BUBS.map(([x, l]) => ({ l, on: bubble === x, pick: () => set({ bubble: x, bubbleSet: true }), bg: x === "transparent" ? "rgba(255,255,255,.04)" : x, ring: on(bubble === x), pt: "hola", pf: "500 13px Geist", pc: x.includes("255,255,255,.88") ? "#121015" : "#fff", anim: "none" })) }],
+      anim: [{ l: "ANIMACIÓN DEL TEXTO", cols: 4, items: ANIMS.map(([x, l]) => ({ l, on: c.anim === x, pick: () => set({ anim: x }), bg: "rgba(255,255,255,.04)", ring: on(c.anim === x), pt: "Aa", pf: "600 18px Geist", pc: "#fff", anim: x || "none" })) }],
+    };
+    const T = (k, l, pro) => ({ l: k === "design" ? (d ? "Diseño: " + d.l : "Diseño") + " ▾" : l, pro: !!pro, on: c.tray === k, pick: () => tray(k), bg: c.tray === k ? PRI : "rgba(255,255,255,.07)", ink: c.tray === k ? "#121015" : "#F5F5F7", ring: c.tray === k ? "0 2px 8px rgba(0,0,0,.3)" : "inset 0 0 0 1px rgba(255,255,255,.14)", font: "650 13.5px Geist" });
+    const pet = d && d.pet ? PETS[d.pet] : null;
+    return {
+      cRaw: c.text, cText: c.text.trim() || "Escribí algo y miralo acá", cSetText: e => set({ text: e.target.value }),
+      cFont: ff(font), cColor: color, cBubble: bubble, cSize: "14px", cAnim: c.anim || "none",
+      cBox: d ? d.box : "transparent", cRing: d ? d.ring : "none", cPad: d ? "10px" : "0", cBar: !!(d && d.bar), cBarBg: d && d.barBg || "", cBarTitle: d ? d.l.toLowerCase() + ".txt" : "", cAvRing: "0 0 0 2px #FFE7A0",
+      cBlinks: !!(d && d.blinkies.length), cBlinkies: d ? d.blinkies.map(([t, bg, ink]) => ({ t, bg, ink })) : [], cPet: !!pet, cPetBg: pet ? "url('" + pet[0] + "')" : "none", cPetBs: pet ? pet[1] * 32 + "px" : "0",
+      cTools: [T("design", "", true), T("font", "Aa Fuente"), T("color", "Color"), T("bubble", "Globo"), T("anim", "Animación")],
+      cTray: !!c.tray, cGroups: c.tray ? groups[c.tray] : [], cNote: c.tray === "design" ? "Un diseño junta caja, globo, blinkies, mascota y estilo del texto. Si cambiás el texto o el globo, el diseño queda «modificado» y lo podés guardar." : c.tray === "font" ? "«Buscar fuente» abre la lista completa con buscador, igual que en el editor." : "",
+    };
+  }
+  renderVals() {
+    const s = this.state, unread = Math.max(0, 4 - s.read), dark = s.theme === "dark";
+    const ui = dark ? { bg: "#121015", panel: "#1A191E", well: "#0B0A0E", ink: "#F5F5F7", ink2: "rgba(245,245,247,.72)", ink3: "rgba(245,245,247,.58)", line: "rgba(255,255,255,.08)" } : { bg: "#E7EAEF", panel: "#FFFFFF", well: "#E4E7EC", ink: "#1C2230", ink2: "rgba(28,34,48,.75)", ink3: "rgba(28,34,48,.66)", line: "rgba(0,0,0,.08)" };
+    const copy = () => this.toast("¡Copiado! myland.lol/nico"), share = () => this.setState({ sheet: "share" }), note = () => this.setState({ sheet: "note" });
+    const press = (k, run, quick) => ({ down: () => { this.lpFired = false; clearTimeout(this.lp); if (quick) this.lp = setTimeout(() => { this.lpFired = true; this.setState({ quick: k }); }, 450); }, up: () => { clearTimeout(this.lp); if (!this.lpFired) run(); }, cancel: () => clearTimeout(this.lp), ctx: e => { e.preventDefault(); if (quick) this.setState({ quick: k }); } });
+    const D = (k, l, ic, run, opt = {}) => { const cur = s.tab === k; return { l, d: IC[ic], tile: opt.tile || TILE[ic], icon: !opt.photo, aria: l + (opt.badge ? `, ${opt.badge} avisos` : ""), cur: cur ? "page" : "false", size: k === "edit" ? "52px" : "46px", font: cur ? "700 11px Geist" : "550 11px Geist", dot: cur ? "#fff" : "transparent", glow: cur ? "0 0 6px 1px rgba(255,255,255,.8)" : "none", badge: opt.badge || "", ...press(k, run, opt.quick) }; };
+    const mDock = [D("home", "Inicio", "home", () => this.go("home")), D("social", "Social", "social", () => this.go("social"), { badge: unread ? String(unread) : "", quick: true }), D("edit", "Editar", "edit", () => this.go("edit")), D("vos", "Vos", "user", () => this.go("vos"), { tile: "url('assets/gutted-pfp.webp') center/cover", photo: true, quick: true })];
+    const quickSets = { social: [["Feed", () => { this.go("social"); this.setState({ social: "feed" }); }], ["Explorar", () => { this.go("social"); this.setState({ social: "explore" }); }], ["Salas", () => { this.go("social"); this.setState({ social: "rooms" }); }], ["Avisos", () => this.setState({ quick: null, sheet: "notices" }), unread]], vos: [["Escribir en mi muro", () => this.setState({ quick: null, sheet: "note" })], ["Copiar mi link", () => { this.setState({ quick: null }); copy(); }], ["Ver mi perfil público", () => { this.setState({ quick: null }); this.toast("Abre myland.lol/nico"); }]] };
+    const row = (ic, l, sub, run) => ({ tile: TILE[ic], d: IC[ic], l, sub, run });
+    const sheets = {
+      share: { title: "Compartir", done: "Cerrar", rows: [row("copy", "Copiar link", "myland.lol/nico", () => { this.setState({ sheet: null }); copy(); }), row("share", "Compartir como historia", "Imagen vertical de tu card, lista para Instagram o TikTok", () => { this.setState({ sheet: null }); this.toast("Preparando la imagen…"); }), row("eye", "Ver mi perfil público", "Tu sala como la ven los demás", () => { this.setState({ sheet: null }); this.toast("Abre myland.lol/nico"); })], compose: false },
+      note: { title: "Escribir en mi muro", done: "Publicar", rows: [], compose: true },
+      notices: { title: `Avisos · ${unread} nuevos`, done: "Listo", rows: NOTICES.slice(0, Math.max(1, unread)).map(n => ({ tile: n.av + " center/cover", d: "", l: n.l, sub: n.sub, run: () => this.toast("Abre el " + n.kind.toLowerCase()) })), compose: false },
+    };
+    const sheet = s.sheet ? sheets[s.sheet] : null;
+    const R = (ic, l, v, run, opt = {}) => ({ tile: TILE[ic], d: IC[ic], l, v, run, chev: opt.chev !== false, badge: opt.badge || "", ink: opt.ink || ui.ink });
+    const sub = k => () => this.setState({ sub: k, ...(k === "notices" ? {} : {}) });
+    const vosGroups = [
+      { t: "ACTIVIDAD", rows: [R("bell", "Avisos", "", sub("notices"), { badge: unread ? String(unread) : "" }), R("wall", "Escribir en mi muro", "", sub("wallnote"))] },
+      { t: "MYLAND PRO", rows: [R("star", "myLand Pro", "Gratis", sub("pro"))] },
+      { t: "AJUSTES", rows: [R("sun", "Apariencia", dark ? "Oscuro" : "Claro", sub("look")), R("globe", "Idioma", s.lang === "en" ? "English" : "Español", sub("lang")), R("user", "Cuenta", "", sub("account"))] },
+      { t: "AYUDA", rows: [R("guide", "Guía", "", sub("guide")), R("news", "Novedades", "", sub("news")), R("bug", "Reportar un error", "", sub("bug")), R("legal", "Términos y privacidad", "", sub("legal"))] },
+      { t: "", rows: [R("out", "Salir", "", () => this.toast("Sesión cerrada"), { chev: false, ink: "#FF6B6B" })] },
+    ];
+    // desktop
+    const dScale = Math.max(.42, Math.min(.9, (Math.min(s.vw, 1600) - 48 - 414 - 28) / 1280));
+    const I = (l, k, fn, check) => ({ item: true, sep: false, l, k, check: check ? "✓" : "", run: () => { this.setState({ dMenu: null }); fn(); } }), SEP = { item: false, sep: true };
+    const dToast = t => this.toast(t);
+    const dMenuDefs = [
+      ["myLand", [I("Acerca de myLand", "", () => dToast("myLand · tu rincón de internet")), I("Novedades", "", () => this.dOpen("news")), I("myLand Pro…", "", () => this.dOpen("vos")), SEP, I("Salir", "⇧⌘Q", () => dToast("Sesión cerrada"))], true],
+      ["Archivo", [I("Copiar mi link", "⇧⌘C", () => dToast("¡Copiado! myland.lol/nico")), I("Compartir como historia", "", () => dToast("Preparando la imagen…")), I("Ver mi perfil público", "", () => dToast("Abre myland.lol/nico"))]],
+      ["Editar", [I("Abrir el editor", "⌘E", () => dToast("Abre el Estudio (Etapa 4)")), I("Escribir en mi muro", "⌘N", () => this.dOpen("wall"))]],
+      ["Ver", [I("Social", "⌘1", () => this.dOpen("social")), I("Avisos", "⌘2", () => this.dOpen("notices")), SEP, I("Modo oscuro", "", () => this.setState({ theme: "dark" }), dark), I("Modo claro", "", () => this.setState({ theme: "light" }), !dark), SEP, I("Español", "", () => this.setState({ lang: "es" }), s.lang === "es"), I("English", "", () => this.setState({ lang: "en" }), s.lang === "en")]],
+      ["Ventana", [I("Social", "", () => this.dOpen("social")), I("Avisos", "", () => this.dOpen("notices")), I("Favoritos", "", () => this.dOpen("favs")), I("Mi muro", "", () => this.dOpen("wall")), I("Vos", "", () => this.dOpen("vos")), SEP, I("Cerrar todas", "⌥⌘W", () => this.setState({ dWins: [] }))]],
+      ["Ayuda", [I("Guía", "", () => dToast("Abre la guía paso a paso")), I("Reportar un error", "", () => this.dOpen("bug")), I("Términos y privacidad", "", () => dToast("Abre /terminos"))]],
+    ];
+    let acc = 8; const xs = dMenuDefs.map(([l, , logo]) => { const x = acc; acc += Math.round(l.length * (logo ? 8.4 : 7.4) + (logo ? 40 : 19)); return x; });
+    const dMenus = dMenuDefs.map(([l, , logo], i) => ({ l, logo: !!logo, font: logo ? "750 13px Geist" : "500 13px Geist", bg: s.dMenu === i ? "rgba(255,255,255,.16)" : "transparent", toggle: e => { e.stopPropagation(); this.setState({ dMenu: s.dMenu === i ? null : i }); }, hover: () => { if (s.dMenu !== null && s.dMenu !== i) this.setState({ dMenu: i }); } }));
+    const vRow = (ic, l, sub, v, run) => ({ av: TILE[ic], d: IC[ic], r: "8px", l, sub, v, ink: ui.ink, bg: "transparent", run });
+    const WIN = {
+      vos: { title: "Vos", x: 860, y: 46, w: 380, h: 600, blocks: [{ isRows: true, items: [{ av: "url('assets/gutted-pfp.webp') center/cover", d: "", r: "14px", l: "LuxetVeritas", sub: "@nico · myland.lol/nico", v: "", ink: ui.ink, bg: "transparent", run: () => dToast("Abre myland.lol/nico") }] }, { label: "ACTIVIDAD", isRows: true, items: [vRow("bell", "Avisos", unread ? `${unread} nuevos` : "Al día", "", () => this.dOpen("notices")), vRow("wall", "Escribir en mi muro", "⌘N", "", () => this.dOpen("wall"))] }, { label: "MYLAND PRO", isRows: true, items: [vRow("star", "myLand Pro", "Planes y facturación (Etapa 7)", "Gratis", () => dToast("Abre la hoja de planes"))] }, { label: "APARIENCIA", ...this.seg([["dark", "Oscuro"], ["light", "Claro"]], s.theme, v => this.setState({ theme: v }), ui) }, { label: "IDIOMA", ...this.seg([["es", "Español"], ["en", "English"]], s.lang, v => this.setState({ lang: v }), ui) }, { label: "CUENTA Y AYUDA", isRows: true, items: [vRow("lock", "Cambiar contraseña", "Te mandamos un link", "", () => dToast("Te mandamos un link")), vRow("news", "Novedades", "", "", () => this.dOpen("news")), vRow("bug", "Reportar un error", "", "", () => this.dOpen("bug")), vRow("legal", "Términos y privacidad", "", "", () => dToast("Abre /terminos"))] }, this.btn("Salir", () => dToast("Sesión cerrada"), "danger")] },
+      notices: { title: `Avisos · ${unread} nuevos`, x: 880, y: 46, w: 360, h: 420, blocks: [{ isRows: true, items: this.noticeRows(ui) }, this.btn("Marcar todo como leído", () => this.setState({ read: 4 }))] },
+      social: { title: "Social", x: 60, y: 46, w: 460, h: 640, blocks: [this.seg([["feed", "Feed"], ["explore", "Explorar"], ["rooms", "Salas"]], s.social, v => this.setState({ social: v }), ui), { note: "Ventana L con pestañas Feed · Explorar · Salas (⌘1–3) y columna Descubrir desde 1280 px. Se diseña en la Etapa 6." }] },
+      favs: { title: "Favoritos", x: 380, y: 300, w: 520, h: 330, blocks: [{ isCards: true, items: [["@ame", "url('assets/ame-chan.webp') center/cover"], ["@seesawdrk", "url('assets/avatar-pink.webp') center/cover"], ["@krystal", "url('assets/krystal.webp') center/cover"], ["@nico", "url('assets/noche.jpg') center/cover"]].map(([l, bg]) => ({ l, bg, run: () => dToast("Abre la sala de " + l) })) }, { note: "La pila del Dock: las cards que guardaste. Todo en Social › Explorar › Favoritos." }] },
+      wall: { title: "Escribir en mi muro", x: 820, y: 40, w: 430, h: 640, blocks: [{ isComposer: true }, this.btn("Publicar", () => { this.dClose("wall"); dToast("Publicado en tu muro · también sale en el Feed"); }, "pri"), { note: "Desde cualquier pantalla con ⌘N. El dorso de tu card queda abierto al lado para ver dónde cae." }] },
+      widgets: { title: "Widgets", x: 70, y: 200, w: 380, h: 430, blocks: [{ label: "REPRODUCTOR", ...this.seg([["on", "Mostrar"], ["off", "Ocultar"]], s.wPlayer ? "on" : "off", v => this.setState({ wPlayer: v === "on" }), ui) }, { label: "ESTILO", ...this.seg([["WMP 2003", "WMP 2003"], ["iPod", "iPod"], ["Cassette", "Cassette"]], s.wSkin || "iPod", v => this.setState({ wSkin: v }), ui) }, { label: "MASCOTAS DE LA SALA · HASTA 3", isCards: true, items: [["Zorrito", "assets/pet-fox.png"], ["Hada", "assets/pet-fairy.png"], ["Murciélago", "assets/pet-bat.png"], ["Cuervo", "assets/pet-crow.png"]].map(([l, p]) => ({ l, bg: "url('" + p + "') 0 0/600% auto no-repeat,#2A2830", run: () => dToast(l + " en tu sala") })) }, this.btn("Todo en Editar › Sala", () => dToast("Abre el Estudio en Sala › Música y Mascotas")), { note: "Acceso directo: lo mismo que Editar › Sala (Música y Mascotas). Tocar un widget en tu sala también abre esto." }] },
+      news: { title: "Novedades", x: 300, y: 80, w: 420, h: 360, blocks: this.page("news", ui).blocks },
+      bug: { title: "Reportar un error", x: 420, y: 140, w: 440, h: 320, blocks: this.page("bug", ui).blocks.map(b => b.isBtn ? this.btn("Enviar", () => { this.dClose("bug"); dToast("Enviado. ¡Gracias!"); }, "pri") : b) },
+    };
+    const dWins = s.dWins.map(w => { const d = WIN[w.k]; return { ...d, x: d.x + "px", y: d.y + "px", w: d.w + "px", h: d.h + "px", z: w.z, origin: "50% 100%", focus: e => { e.stopPropagation(); if (s.dz !== w.z) this.dOpen(w.k); }, close: e => { e.stopPropagation(); this.dClose(w.k); } }; });
+    const open = k => s.dWins.some(w => w.k === k);
+    const DA = (k, l, ic, opt = {}) => ({ app: true, sep: false, l, tip: opt.tip || l, d: IC[ic], tile: opt.tile || TILE[ic], icon: !opt.photo, badge: opt.badge || "", dot: open(k) ? "#fff" : "transparent", glow: open(k) ? "0 0 6px 1px rgba(255,255,255,.8)" : "none", run: e => { e.stopPropagation(); open(k) ? this.dClose(k) : this.dOpen(k); } });
+    const SC = (k, l, ic, run, opt = {}) => ({ app: true, sep: false, l, tip: opt.tip || l, d: IC[ic], tile: TILE[ic] || opt.tile, icon: true, badge: opt.badge || "", dot: opt.on ? "#fff" : "transparent", glow: opt.on ? "0 0 6px 1px rgba(255,255,255,.8)" : "none", run: e => { e.stopPropagation(); run(); } });
+    const socialAt = v => { this.setState({ social: v }); this.dOpen("social"); };
+    const dDockOld = [DA("social", "Social", "social", { badge: unread ? String(unread) : "", tip: "Social · ⌘1" }), { ...DA("edit", "Editar", "edit", { tip: "Editar · ⌘E" }), run: e => { e.stopPropagation(); dToast("Abre el Estudio (Etapa 4)"); } }, { sep: true, app: false }, DA("favs", "Favoritos", "fav"), DA("wall", "Mi muro", "wall", { tip: "Escribir en mi muro · ⌘N" })];
+    const dDock = [
+      SC("home", "Inicio", "home", () => { this.setState({ dWins: [], front: true }); dToast("Tu sala · si estabas visitando otra, volvés a la tuya"); }, { tip: "Inicio · volver a tu sala" }),
+      SC("social", "Social", "social", () => open("social") ? this.dClose("social") : this.dOpen("social"), { on: open("social"), tip: "Social · ⌘1" }),
+      SC("edit", "Editar", "edit", () => dToast("Abre el Estudio (Etapa 4)"), { tip: "Editar · ⌘E" }),
+      { sep: true, app: false },
+      SC("feed", "Feed", "feedI", () => socialAt("feed"), { tile: "linear-gradient(180deg,#FFB3D3,#E2367F)", on: open("social") && s.social === "feed" }),
+      SC("explore", "Explorar", "exploreI", () => socialAt("explore"), { tile: "linear-gradient(180deg,#8FD3FF,#2A7FD1)", on: open("social") && s.social === "explore" }),
+      SC("rooms", "Salas", "roomsI", () => socialAt("rooms"), { tile: "linear-gradient(180deg,#9EE6C0,#2E9A63)", on: open("social") && s.social === "rooms" }),
+      SC("wall", "Mi muro", "wall", () => { this.setState({ front: false, wallTab: "muro" }); this.dOpen("wall"); }, { on: open("wall"), tip: "Da vuelta tu card y escribís · ⌘N" }),
+      SC("favs", "Favoritos", "fav", () => open("favs") ? this.dClose("favs") : this.dOpen("favs"), { on: open("favs") }),
+      SC("bell", "Avisos", "bell", () => open("notices") ? this.dClose("notices") : this.dOpen("notices"), { on: open("notices"), badge: unread ? String(unread) : "" }),
+      SC("widgets", "Widgets", "widgetsI", () => open("widgets") ? this.dClose("widgets") : this.dOpen("widgets"), { tile: "linear-gradient(180deg,#B5C3D6,#56677E)", on: open("widgets") }),
+    ];
+    const specs = [
+      { t: "Mobile · Dock de 4", rows: [
+        { k: "Inicio", v: "Tu sala como la ven los demás. Abajo: Copiar link, Compartir (link, historia, perfil público) y Nota (escribir en tu muro). El botón de la card la da vuelta: Muro y Fragmentos." },
+        { k: "Social", v: "Feed, Explorar y Salas con la campana en la barra. El número rojo de avisos va en el ícono. Mantener apretado: Feed, Explorar, Salas y Avisos." },
+        { k: "Editar", v: "Abre el Estudio a pantalla completa, sin Dock. «‹» vuelve con todo guardado." },
+        { k: "Vos", v: "Tu foto como ícono. Avisos, escribir en tu muro, Pro, apariencia, idioma, cuenta, guía, novedades, reportar un error, términos y salir. Mantener apretado: escribir en tu muro, copiar link o ver tu perfil." },
+      ] },
+      { t: "Desktop · barra de menú + Dock", rows: [
+        { k: "Dock: principales | accesos directos", v: "A la izquierda, los 3 lugares: Inicio (volver a tu sala, también si estás visitando otra), Social y Editar. A la derecha, separados, los accesos directos: Feed, Explorar, Salas, Mi muro, Favoritos, Avisos (campana con número) y Widgets. Cada acceso abre la ventana que corresponde; no hay lugares nuevos." },
+        { k: "Barra de menú", v: "myLand (acerca, novedades, Pro, salir) · Archivo (copiar link, historia, perfil público) · Editar (abrir el editor ⌘E, escribir en mi muro ⌘N) · Ver (Social, Avisos, tema, idioma) · Ventana · Ayuda. A la derecha: En vivo, la campana con número y tu foto, que abre Vos." },
+        { k: "Ventanas", v: "Salen del Dock, se traen al frente con un clic y se cierran con la ✕ roja. Puede haber varias a la vez." },
+        { k: "Tablet", v: "Apaisada usa la base de desktop con toque. Vertical usa la de mobile, con hojas de hasta 640 px." },
+      ] },
+      { t: "Escribir posts y su diseño", rows: [
+        { k: "Dónde", v: "Un solo escritor, el mismo en todos lados: Nota en Inicio, mantener apretado Vos, Mi muro en el Dock de desktop (⌘N), el botón de escribir de Social (Etapa 6) y responder en un hilo." },
+        { k: "Diseño ▾", v: "Arriba del texto, como hoy en el DesignPicker: Mis diseños, Plantillas, Sin diseño y Crear. Un diseño junta caja, globo, blinkies, mascota y estilo del texto. Es PRO." },
+        { k: "Estilo rápido", v: "Fuente (con «Buscar fuente»), color del texto, globo y animación (brillo, destello, arcoíris, rebote, ola, temblor). Siempre a un toque, con vista previa en vivo de cómo sale en tu muro y en el Feed." },
+        { k: "Crear", v: "Abre los creadores de caja y de blinkies (BoxMaker y BlinkieMaker). Se rediseñan en la Etapa 7 con Pro." },
+      ] },
+      { t: "Qué pasó con cada cosa de hoy", rows: [
+        { k: "«Más» del editor", v: "Explorar → Social. Fondo de la sala → Estudio › Sala. Ver mi perfil y Compartir como historia → Inicio › Compartir y Vos. Modo claro/oscuro e idioma → Vos › Ajustes. Salir → Vos." },
+        { k: "«Tu celular»", v: "Feed → Social. Mi muro → Inicio (dar vuelta la card) y «Escribir en mi muro». Avisos → la campana de Social, el número en el Dock y Vos › Avisos." },
+        { k: "AvatarDock", v: "Tu foto abajo a la izquierda ahora es Vos en el Dock. El «+» para escribir en tu muro desde cualquier lado queda en mantener apretado Vos, en Nota (Inicio) y en ⌘N." },
+        { k: "Inicio de hoy", v: "Copiar link y Compartir se mantienen. La campana pasa a Social para que Inicio sea solo tu sala." },
+        { k: "Sueltos", v: "Reportar un error, Novedades y la guía, que hoy aparecen sueltos, ahora viven en Vos › Ayuda y en el menú Ayuda." },
+        { k: "Widgets", v: "Reproductor y mascotas de la sala: en Editar › Sala (Música, Mascotas), en el acceso directo Widgets del Dock de desktop y tocando el widget en tu sala." },
+      ] },
+    ];
+    return {
+      roomBg: "linear-gradient(160deg,#0b1a2a,#1d4d5a 50%,#5a2d7a)", ui,
+      mHome: s.tab === "home", mSocial: s.tab === "social", mEdit: s.tab === "edit", mVos: s.tab === "vos", mDockOn: s.tab !== "edit" || true,
+      front: s.front, back: !s.front, flip: () => this.setState({ front: !s.front }), wallIsMuro: s.wallTab === "muro", wallIsRes: s.wallTab === "res",
+      wallTabs: [["muro", "Muro"], ["res", "Fragmentos"]].map(([k, l]) => ({ l, pick: () => this.setState({ wallTab: k }), bg: s.wallTab === k ? PRI : "rgba(0,0,0,.4)", ink: s.wallTab === k ? "#121015" : "#fff" })),
+      posts: [{ av: "url('assets/gutted-pfp.webp')", h: "@nico", t: "Ya somos 10000 usuarios! :D" }, { av: "url('assets/avatar-pink.webp')", h: "@seesawdrk", t: "Me dio fomo no tener myLand." }, { av: "url('assets/ame-chan.webp')", h: "@ame", t: "tu card está hermosa" }],
+      res: ["url('assets/st-star.webp') center/70% no-repeat,#1a1820", "url('assets/st-wings.webp') center/70% no-repeat,#1a1820", "url('assets/st-starburst.webp') center/70% no-repeat,#1a1820", "url('assets/st-tribal.webp') center/50% no-repeat,#1a1820", "url('assets/ame-chan.webp') center/cover", "url('assets/noche.jpg') center/cover"],
+      homeActs: [{ l: "Copiar link", d: IC.copy, run: copy }, { l: "Compartir", d: IC.share, run: share }, { l: "Nota", d: IC.note, run: note }],
+      socTabs: [["feed", "Feed"], ["explore", "Explorar"], ["rooms", "Salas"]].map(([k, l]) => ({ l, pick: () => this.setState({ social: k }), bg: s.social === k ? PRI : "transparent", ink: s.social === k ? "#121015" : "rgba(245,245,247,.8)" })), socTitle: { feed: "FEED", explore: "EXPLORAR", rooms: "SALAS" }[s.social],
+      unread: unread ? String(unread) : "", bellAria: unread ? `Avisos (${unread} nuevos)` : "Avisos", openNotices: () => this.setState({ sheet: "notices" }),
+      vosRoot: !s.sub, vosSub: !!s.sub, sub: s.sub ? this.page(s.sub, ui) : { title: "", blocks: [] }, vosBack: () => this.setState({ sub: null }), vosGroups,
+      vosQuick: [{ l: "Copiar link", run: copy }, { l: "Ver perfil", run: () => this.toast("Abre myland.lol/nico") }, { l: "Compartir", run: share }],
+      hasSheet: !!sheet, sheet: sheet || { title: "", done: "", rows: [], compose: false }, closeSheet: () => { if (s.sheet === "note") this.toast("Publicado en tu muro"); if (s.sheet === "notices") this.setState({ read: 4 }); this.setState({ sheet: null }); },
+      mDock, hasQuick: !!s.quick, quickX: s.quick === "vos" ? "150px" : "70px", quick: (quickSets[s.quick] || []).map(([l, run, badge]) => ({ l, run: () => { this.setState({ quick: null }); run(); }, badge: badge ? String(badge) : "" })), closeQuick: () => this.setState({ quick: null }),
+      hasToast: !!s.toast, toast: s.toast || "", dHasToast: !!s.toast,
+      dScale, dPct: Math.round(dScale * 100) + "%", dW: Math.round(1280 * dScale) + "px", dH: Math.round(800 * dScale) + "px",
+      dMenus, dHasMenu: s.dMenu !== null, dMenuX: (xs[s.dMenu ?? 0]) + "px", dMenuItems: s.dMenu !== null ? dMenuDefs[s.dMenu][1] : [],
+      dBg: () => this.setState({ dMenu: null }), stopD: e => e.stopPropagation(), dBell: e => { e.stopPropagation(); this.dOpen("notices"); }, dVos: e => { e.stopPropagation(); this.dOpen("vos"); },
+      dWins, dDock, specs, ...this.compVals(),
+      flipD: e => { e && e.stopPropagation(); this.setState({ front: !s.front }); },
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#0B0A0E;color:#F5F5F7;font-family:Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased}a{color:#9ED8FF}a:hover{color:#fff}*{box-sizing:border-box}</style>
+</helmet>
+<div style="max-width:1240px;margin:0 auto;padding:40px 28px 80px;display:flex;flex-direction:column;gap:32px;background:#0B0A0E;color:#F5F5F7;min-height:100vh">
+
+  <header style="display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <img src="assets/logo.webp" alt="" style="width:30px;height:30px;border-radius:8px"></img>
+      <span style="font:600 13px 'Geist Mono',monospace;color:rgba(245,245,247,.55);letter-spacing:.06em">MYLAND OS · EVALUACIÓN DE ARQUITECTURA</span>
+      <span style="margin-left:auto;height:24px;padding:0 10px;border-radius:12px;display:inline-flex;align-items:center;font:650 12px Geist;color:#1b1206;background:linear-gradient(180deg,#C6F7A8,#3FA34D)">Decidido: B · ver DECISIONES.md</span>
+    </div>
+    <h1 style="margin:0;font:700 46px/1.05 Geist;letter-spacing:-.03em;text-wrap:balance">¿Tres destinos o un solo espacio Social?</h1>
+    <p style="margin:0;max-width:760px;font:450 17px/1.55 Geist;color:rgba(245,245,247,.72);text-wrap:pretty">Comparo <b style="color:#fff">A · Separadas</b> (la propuesta de la Etapa 1: Explorar y Feed en el Dock, Salas dentro de Feed) con <b style="color:#fff">B · Social unificado</b> (Feed, Explorar y Salas como tres vistas de un mismo lugar). Los wireframes muestran solo la estructura; el estilo final llega en la Etapa 2.</p>
+  </header>
+
+  <section style="display:flex;flex-direction:column;gap:22px;padding:24px;border-radius:14px;background:#121015;box-shadow:inset 0 0 0 1px rgba(74,168,245,.35)">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <span style="font:600 10.5px 'Geist Mono',monospace;padding:3px 7px;border-radius:5px;background:#1C7FE6;color:#fff">REVISIÓN 2</span>
+      <h2 style="margin:0;font:700 26px Geist;letter-spacing:-.02em">B revisada con tus 5 puntos</h2>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <h3 style="margin:0;font:700 19px Geist">1 · Explorar con el mismo peso que el Feed</h3>
+      <p style="margin:0;max-width:820px;font:450 14.5px/1.55 Geist;color:rgba(245,245,247,.78);text-wrap:pretty">El Feed es la puerta, no el jefe. Explorar gana peso de tres formas: en el selector ocupa el mismo ancho que Feed, abre el Feed con una tira Descubrir grande arriba de todo, y su vista tiene un tratamiento propio, inmersivo y a pantalla completa, para que no parezca una lista más.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+        <div style="display:flex;flex-direction:column;gap:8px;width:240px">
+          <div style="width:240px;height:480px;border-radius:28px;padding:9px;background:#2C2A31">
+            <div style="height:100%;border-radius:20px;overflow:hidden;background:#121015;display:flex;flex-direction:column">
+              <div style="height:44px;display:flex;align-items:center;gap:6px;padding:0 10px;background:linear-gradient(180deg,rgba(70,68,76,.97),rgba(30,29,34,.98))">
+                <div style="flex:1;display:flex;gap:2px;padding:2px;border-radius:8px;background:rgba(0,0,0,.45)"><span style="flex:1;height:24px;border-radius:6px;background:#1C7FE6;display:grid;place-items:center;font:700 10px Geist">Feed</span><span style="flex:1;height:24px;display:grid;place-items:center;font:600 10px Geist;color:#ccc">Explorar</span><span style="flex:1;height:24px;display:grid;place-items:center;font:600 10px Geist;color:#ccc">Salas</span></div>
+                <span style="position:relative;width:24px;height:24px;border-radius:6px;background:#4A4850"><span style="position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:5px;background:#D9201F"></span></span>
+              </div>
+              <div style="padding:8px 10px 4px;display:flex;justify-content:space-between;align-items:baseline"><span style="font:700 11px Geist">Descubrir</span><span style="font:600 9px Geist;color:#9ED8FF">Todo en Explorar ›</span></div>
+              <div style="display:flex;gap:6px;padding:0 10px 10px;overflow:hidden">
+                <span style="flex:none;width:92px;height:128px;border-radius:9px;background:url('assets/noche.jpg') center/cover;box-shadow:0 0 0 1px rgba(255,255,255,.15)"></span>
+                <span style="flex:none;width:92px;height:128px;border-radius:9px;background:#3A2A40"></span>
+                <span style="flex:none;width:40px;height:128px;border-radius:9px;background:#2A3A40"></span>
+              </div>
+              <div style="flex:1;padding:0 10px;display:flex;flex-direction:column;gap:7px;border-top:1px solid rgba(255,255,255,.06);padding-top:8px">
+                <div style="height:44px;border-radius:7px;background:#232228"></div><div style="height:80px;border-radius:7px;background:#232228"></div><div style="height:44px;border-radius:7px;background:#232228"></div>
+              </div>
+              <div style="height:58px;display:flex;justify-content:space-around;align-items:center;background:rgba(0,0,0,.6)">
+                <sc-for list="{{ dockB2 }}" as="d" hint-placeholder-count="4"><span style="display:flex;flex-direction:column;align-items:center;gap:3px"><span style="position:relative;width:28px;height:28px;border-radius:8px;background:{{ d.bg }}"><sc-if value="{{ d.badge }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;top:-4px;right:-4px;min-width:14px;height:14px;padding:0 3px;border-radius:7px;background:#D9201F;font:700 8px/14px Geist;text-align:center;box-shadow:0 0 0 1.5px #121015">{{ d.badge }}</span></sc-if></span><span style="font:600 8.5px Geist;color:{{ d.ink }}">{{ d.l }}</span></span></sc-for>
+              </div>
+            </div>
+          </div>
+          <span style="font:650 13px Geist">Feed con tira Descubrir</span>
+          <span style="font:450 12.5px/1.45 Geist;color:rgba(245,245,247,.7)">Cards grandes, siempre primero, ocupando un tercio de la pantalla. «Todo en Explorar» cambia de vista sin perder el Feed.</span>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:8px;width:240px">
+          <div style="width:240px;height:480px;border-radius:28px;padding:9px;background:#2C2A31">
+            <div style="height:100%;border-radius:20px;overflow:hidden;position:relative;background:url('assets/noche.jpg') center/cover">
+              <div style="position:absolute;top:0;left:0;right:0;height:44px;display:flex;align-items:center;gap:6px;padding:0 10px;background:rgba(18,16,21,.55)">
+                <div style="flex:1;display:flex;gap:2px;padding:2px;border-radius:8px;background:rgba(0,0,0,.45)"><span style="flex:1;height:24px;display:grid;place-items:center;font:600 10px Geist;color:#ccc">Feed</span><span style="flex:1;height:24px;border-radius:6px;background:#1C7FE6;display:grid;place-items:center;font:700 10px Geist">Explorar</span><span style="flex:1;height:24px;display:grid;place-items:center;font:600 10px Geist;color:#ccc">Salas</span></div>
+                <span style="width:24px;height:24px;border-radius:6px;background:rgba(255,255,255,.2)"></span>
+              </div>
+              <div style="position:absolute;top:52px;left:10px;right:10px;display:flex;gap:4px;overflow:hidden"><span style="height:18px;padding:0 8px;border-radius:9px;background:#F5F5F7;color:#121015;font:650 8.5px/18px Geist">Para ti</span><span style="height:18px;padding:0 8px;border-radius:9px;background:rgba(0,0,0,.45);font:600 8.5px/18px Geist">Nuevas</span><span style="height:18px;padding:0 8px;border-radius:9px;background:rgba(0,0,0,.45);font:600 8.5px/18px Geist">En vivo</span><span style="height:18px;padding:0 8px;border-radius:9px;background:rgba(0,0,0,.45);font:600 8.5px/18px Geist">Con holo</span></div>
+              <div style="position:absolute;left:24px;right:24px;top:84px;height:250px;border-radius:12px;background:rgba(26,25,30,.55);box-shadow:0 0 0 1px rgba(255,255,255,.25),0 20px 40px rgba(0,0,0,.6)"></div>
+              <div style="position:absolute;left:16px;right:16px;top:346px;display:flex;justify-content:center;gap:10px"><span style="width:40px;height:40px;border-radius:20px;background:rgba(0,0,0,.5)"></span><span style="width:48px;height:40px;border-radius:20px;background:#1C7FE6"></span><span style="width:40px;height:40px;border-radius:20px;background:rgba(0,0,0,.5)"></span></div>
+              <div style="position:absolute;left:0;right:0;bottom:0;height:58px;display:flex;justify-content:space-around;align-items:center;background:rgba(0,0,0,.6)">
+                <sc-for list="{{ dockB2 }}" as="d" hint-placeholder-count="4"><span style="display:flex;flex-direction:column;align-items:center;gap:3px"><span style="width:28px;height:28px;border-radius:8px;background:{{ d.bg }}"></span><span style="font:600 8.5px Geist;color:{{ d.ink }}">{{ d.l }}</span></span></sc-for>
+              </div>
+            </div>
+          </div>
+          <span style="font:650 13px Geist">Explorar inmersivo</span>
+          <span style="font:450 12.5px/1.45 Geist;color:rgba(245,245,247,.7)">La sala de la card ocupa toda la pantalla. Se pasa con el deslizar que ya existe (DiscoverSwipe). Saltar · Favorito · Siguiente, y un botón para la grilla de siempre.</span>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:8px;width:520px;max-width:100%">
+          <div style="width:520px;max-width:100%;height:300px;border-radius:10px;overflow:hidden;position:relative;background:url('assets/noche.jpg') center/cover;box-shadow:0 0 0 1px #000">
+            <div style="height:20px;background:rgba(28,27,32,.92);display:flex;align-items:center;padding:0 8px;font:600 9px Geist;gap:10px"><b>myLand</b><span>Archivo</span><span>Editar</span><span>Ver</span><span>Ventana</span><span style="margin-left:auto;width:12px;height:12px;border-radius:3px;background:#D9201F"></span></div>
+            <div style="position:absolute;left:16px;right:16px;top:30px;bottom:44px;border-radius:8px;background:rgba(110,140,180,.25);padding:20px 4px 4px">
+              <div style="position:absolute;top:4px;left:8px;display:flex;gap:4px;align-items:center"><span style="font:650 9px Geist;margin-right:6px">Social</span><span style="height:13px;padding:0 6px;border-radius:4px;background:#1C7FE6;font:700 7.5px/13px Geist">Feed</span><span style="height:13px;padding:0 6px;font:600 7.5px/13px Geist;color:#ccc">Explorar</span><span style="height:13px;padding:0 6px;font:600 7.5px/13px Geist;color:#ccc">Salas</span></div>
+              <div style="height:100%;border-radius:5px;background:#1A191E;display:grid;grid-template-columns:1.1fr 1fr;gap:6px;padding:6px">
+                <div style="display:flex;flex-direction:column;gap:5px"><div style="height:44px;border-radius:5px;background:#232228"></div><div style="height:70px;border-radius:5px;background:#232228"></div><div style="height:44px;border-radius:5px;background:#232228"></div></div>
+                <div style="display:flex;flex-direction:column;gap:5px;padding:5px;border-radius:5px;background:rgba(74,168,245,.1)"><span style="font:700 8px Geist;color:#9ED8FF">DESCUBRIR · siempre a la vista</span><div style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:4px"><span style="border-radius:4px;background:#2E2C34"></span><span style="border-radius:4px;background:#3A2A40"></span><span style="border-radius:4px;background:#2A3A40"></span><span style="border-radius:4px;background:#2E2C34"></span></div><span style="font:650 7px Geist;color:#C6F7A8">SALAS AHORA · 2</span></div>
+              </div>
+            </div>
+          </div>
+          <span style="font:650 13px Geist">Desktop: Explorar como segunda columna</span>
+          <span style="font:450 12.5px/1.45 Geist;color:rgba(245,245,247,.7)">A partir de 1280 px, el Feed nunca aparece solo: Descubrir ocupa casi la mitad de la ventana. Tocar Explorar la expande a pantalla completa.</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:16px">
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <h3 style="margin:0;font:700 19px Geist">2 · Accesos directos a Explorar desde otras partes</h3>
+        <p style="margin:0;font:450 14px/1.5 Geist;color:rgba(245,245,247,.75);text-wrap:pretty">Regla: <b style="color:#fff">todo acceso es un enlace a Social › Explorar</b> con el filtro ya aplicado (<span style="font-family:'Geist Mono',monospace;font-size:12.5px">/social/explorar?tab=…</span>). Nunca una copia de Explorar en otro lugar; así no se rompe la arquitectura.</p>
+        <div style="display:flex;flex-direction:column;gap:2px">
+          <sc-for list="{{ shortcuts }}" as="s" hint-placeholder-count="7">
+            <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:10px;border-radius:8px;background:rgba(255,255,255,.03)">
+              <span style="font:650 13px/1.4 Geist">{{ s.where }}</span>
+              <span style="font:450 13px/1.4 Geist;color:#9ED8FF">{{ s.to }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <h3 style="margin:0;font:700 19px Geist">3 · ¿Avisos en el Dock?</h3>
+        <p style="margin:0;font:450 14px/1.5 Geist;color:rgba(245,245,247,.75);text-wrap:pretty">Cuatro alternativas, ordenadas de la más visible a la más discreta:</p>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <sc-for list="{{ avisos }}" as="a" hint-placeholder-count="4">
+            <div style="padding:12px;border-radius:9px;background:{{ a.bg }};box-shadow:{{ a.ring }};display:flex;flex-direction:column;gap:4px">
+              <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><span style="font:650 14px Geist">{{ a.t }}</span><span style="font:600 11px Geist;color:{{ a.tagInk }}">{{ a.tag }}</span></div>
+              <span style="font:450 13px/1.45 Geist;color:rgba(245,245,247,.75)">{{ a.d }}</span>
+            </div>
+          </sc-for>
+        </div>
+        <p style="margin:0;font:450 13px/1.5 Geist;color:rgba(245,245,247,.6);text-wrap:pretty">Con la recomendada, el Dock del celular queda en <b style="color:#fff">4 ítems</b>: Inicio · Social · Editar · Vos. Cada uno es más grande (áreas de 64 px) y Social puede ocupar el centro.</p>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <h3 style="margin:0;font:700 19px Geist">4 · Datos: qué hay y cómo medirlo</h3>
+      <p style="margin:0;max-width:860px;font:450 14px/1.55 Geist;color:rgba(245,245,247,.78);text-wrap:pretty">No tengo acceso a la base de producción, así que no puedo darte los números. Sí revisé lo que se registra hoy. La tabla <span style="font-family:'Geist Mono',monospace;font-size:12.5px">events</span> guarda nombre, dispositivo, usuario, ruta y fecha, por 90 días. <span style="font-family:'Geist Mono',monospace;font-size:12.5px">presence_sessions</span> guarda una fila por sesión (un corte de 5 minutos sin actividad abre una nueva), por 120 días. Con las dos se pueden responder tus tres preguntas. Te dejo las consultas listas para el editor SQL de Supabase:</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:12px">
+        <sc-for list="{{ queries }}" as="q" hint-placeholder-count="4">
+          <div style="border-radius:10px;overflow:hidden;background:#0B0A0E;box-shadow:0 0 0 1px rgba(255,255,255,.1);display:flex;flex-direction:column">
+            <div style="padding:10px 12px;display:flex;flex-direction:column;gap:3px;background:#1A191E"><span style="font:650 13.5px Geist">{{ q.t }}</span><span style="font:450 12.5px/1.45 Geist;color:rgba(245,245,247,.65)">{{ q.why }}</span></div>
+            <pre style="margin:0;padding:12px;font:500 11.5px/1.55 'Geist Mono',monospace;color:#C9E6FF;white-space:pre-wrap;word-break:break-word">{{ q.sql }}</pre>
+          </div>
+        </sc-for>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:12px">
+        <div style="padding:14px;border-radius:10px;background:#1A191E;display:flex;flex-direction:column;gap:8px">
+          <span style="font:650 11px Geist;letter-spacing:.06em;color:rgba(245,245,247,.55)">CÓMO LEER LOS RESULTADOS</span>
+          <sc-for list="{{ thresholds }}" as="t" hint-placeholder-count="4"><div style="font:450 13px/1.5 Geist;color:rgba(245,245,247,.8);text-wrap:pretty">{{ t }}</div></sc-for>
+        </div>
+        <div style="padding:14px;border-radius:10px;background:rgba(255,210,122,.08);box-shadow:inset 0 0 0 1px rgba(255,210,122,.3);display:flex;flex-direction:column;gap:8px">
+          <span style="font:650 11px Geist;letter-spacing:.06em;color:#FFD27A">LÍMITES DE LOS DATOS ACTUALES</span>
+          <sc-for list="{{ gaps }}" as="g" hint-placeholder-count="4"><div style="font:450 13px/1.5 Geist;color:rgba(245,245,247,.8);text-wrap:pretty">{{ g }}</div></sc-for>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <h3 style="margin:0;font:700 19px Geist">5 · ¿Se retroalimentan de verdad?</h3>
+      <p style="margin:0;max-width:820px;font:450 14px/1.55 Geist;color:rgba(245,245,247,.78);text-wrap:pretty">Un ciclo funciona si cada paso deja algo que trae a la persona de vuelta al paso anterior. Lo reviso tramo por tramo:</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:10px">
+        <sc-for list="{{ loop }}" as="l" hint-placeholder-count="6">
+          <div style="padding:14px;border-radius:10px;background:#1A191E;box-shadow:inset 3px 0 0 {{ l.c }};display:flex;flex-direction:column;gap:6px">
+            <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><span style="font:650 14px Geist">{{ l.leg }}</span><span style="font:650 11px Geist;color:{{ l.c }}">{{ l.state }}</span></div>
+            <span style="font:450 13px/1.5 Geist;color:rgba(245,245,247,.75);text-wrap:pretty">{{ l.d }}</span>
+          </div>
+        </sc-for>
+      </div>
+      <p style="margin:0;max-width:860px;font:450 13.5px/1.55 Geist;color:rgba(245,245,247,.7);text-wrap:pretty">Conclusión: B permite el ciclo, y 4 de los 6 tramos ya tienen los datos que necesitan. Los dos débiles (Explorar → Salas y Salas → Explorar) requieren una consulta nueva cada uno, y conviene sumarlas en la misma entrega. Para comprobar que el ciclo funciona propongo un evento nuevo, <span style="font-family:'Geist Mono',monospace;font-size:12.5px">bridge_open (from, to, kind)</span>, en cada puente.</p>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:16px">
+    <h2 style="margin:0;font:700 24px Geist;letter-spacing:-.02em">1 · Navegación principal</h2>
+    <div style="display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start">
+
+      <div style="display:flex;flex-direction:column;gap:10px;width:260px">
+        <div style="display:flex;gap:8px;align-items:baseline"><span style="font:600 10.5px 'Geist Mono',monospace;padding:3px 7px;border-radius:5px;background:rgba(255,92,92,.18);color:#FF9C92">A</span><span style="font:600 14px Geist">Mobile · separadas</span></div>
+        <div style="width:260px;height:520px;border-radius:30px;padding:10px;background:#2C2A31;box-shadow:0 0 0 1px #000">
+          <div style="width:100%;height:100%;border-radius:22px;overflow:hidden;background:#121015;display:flex;flex-direction:column">
+            <div style="height:46px;display:flex;align-items:center;padding:0 14px;gap:8px;background:linear-gradient(180deg,rgba(70,68,76,.97),rgba(30,29,34,.98));box-shadow:inset 0 1px 0 rgba(255,255,255,.2)"><b style="font:700 14px Geist">Feed</b><span style="margin-left:auto;width:18px;height:18px;border-radius:5px;background:#4A4850"></span></div>
+            <div style="padding:8px 10px"><div style="display:flex;gap:2px;padding:2px;border-radius:8px;background:rgba(0,0,0,.45)"><span style="flex:1;height:24px;border-radius:6px;background:#1C7FE6;display:grid;place-items:center;font:600 10px Geist">Posts</span><span style="flex:1;height:24px;display:grid;place-items:center;font:600 10px Geist;color:#999">Salas</span></div></div>
+            <div style="flex:1;padding:0 10px;display:flex;flex-direction:column;gap:8px">
+              <div style="height:70px;border-radius:8px;background:#232228"></div><div style="height:110px;border-radius:8px;background:#232228"></div><div style="height:70px;border-radius:8px;background:#232228"></div>
+            </div>
+            <div style="height:62px;display:flex;justify-content:space-around;align-items:center;background:rgba(0,0,0,.6);border-top:1px solid rgba(255,255,255,.06)">
+              <sc-for list="{{ dockA }}" as="d" hint-placeholder-count="5"><span style="display:flex;flex-direction:column;align-items:center;gap:3px"><span style="width:26px;height:26px;border-radius:7px;background:{{ d.bg }}"></span><span style="font:600 8.5px Geist;color:{{ d.ink }}">{{ d.l }}</span></span></sc-for>
+            </div>
+          </div>
+        </div>
+        <p style="margin:0;font:450 13px/1.5 Geist;color:rgba(245,245,247,.7)">5 lugares en el Dock. Las Salas quedan un nivel adentro de Feed y Explorar tiene su propio botón.</p>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:10px;width:260px">
+        <div style="display:flex;gap:8px;align-items:baseline"><span style="font:600 10.5px 'Geist Mono',monospace;padding:3px 7px;border-radius:5px;background:rgba(74,168,245,.2);color:#9ED8FF">B</span><span style="font:600 14px Geist">Mobile · Social unificado</span></div>
+        <div style="width:260px;height:520px;border-radius:30px;padding:10px;background:#2C2A31;box-shadow:0 0 0 1px #000">
+          <div style="width:100%;height:100%;border-radius:22px;overflow:hidden;background:#121015;display:flex;flex-direction:column;position:relative">
+            <div style="height:46px;display:flex;align-items:center;padding:0 12px;gap:6px;background:linear-gradient(180deg,rgba(70,68,76,.97),rgba(30,29,34,.98));box-shadow:inset 0 1px 0 rgba(255,255,255,.2)">
+              <div style="flex:1;display:flex;gap:2px;padding:2px;border-radius:8px;background:rgba(0,0,0,.45)"><span style="flex:1.2;height:26px;border-radius:6px;background:#1C7FE6;display:grid;place-items:center;font:700 10.5px Geist">Feed</span><span style="flex:1;height:26px;display:grid;place-items:center;font:600 10.5px Geist;color:#aaa">Explorar</span><span style="flex:1;height:26px;display:grid;place-items:center;font:600 10.5px Geist;color:#aaa">Salas</span></div>
+              <span style="width:24px;height:24px;border-radius:6px;background:#4A4850"></span>
+            </div>
+            <div style="flex:1;padding:8px 10px;display:flex;flex-direction:column;gap:8px">
+              <div style="height:62px;border-radius:8px;background:#232228"></div>
+              <div style="border-radius:8px;padding:8px;background:rgba(74,168,245,.12);box-shadow:inset 0 0 0 1px rgba(74,168,245,.35);display:flex;flex-direction:column;gap:6px"><span style="font:650 9px Geist;color:#9ED8FF">PUENTE · CARDS NUEVAS DE QUIENES SEGUÍS</span><div style="display:flex;gap:6px"><span style="flex:1;height:54px;border-radius:6px;background:#2E2C34"></span><span style="flex:1;height:54px;border-radius:6px;background:#2E2C34"></span><span style="flex:1;height:54px;border-radius:6px;background:#2E2C34"></span></div></div>
+              <div style="height:90px;border-radius:8px;background:#232228"></div>
+              <div style="border-radius:8px;padding:8px;background:rgba(141,214,111,.12);box-shadow:inset 0 0 0 1px rgba(141,214,111,.35);font:600 9.5px Geist;color:#C6F7A8">PUENTE · 3 personas que seguís están en «gótico 2007» →</div>
+            </div>
+            <div style="height:62px;display:flex;justify-content:space-around;align-items:center;background:rgba(0,0,0,.6);border-top:1px solid rgba(255,255,255,.06)">
+              <sc-for list="{{ dockB }}" as="d" hint-placeholder-count="5"><span style="display:flex;flex-direction:column;align-items:center;gap:3px"><span style="width:26px;height:26px;border-radius:7px;background:{{ d.bg }}"></span><span style="font:600 8.5px Geist;color:{{ d.ink }}">{{ d.l }}</span></span></sc-for>
+            </div>
+          </div>
+        </div>
+        <p style="margin:0;font:450 13px/1.5 Geist;color:rgba(245,245,247,.7)">El selector va dentro de la barra, no debajo. Se libera un lugar en el Dock: lo ocupa <b style="color:#fff">Avisos</b>, que hoy está escondido.</p>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:10px;width:440px">
+        <div style="display:flex;gap:8px;align-items:baseline"><span style="font:600 10.5px 'Geist Mono',monospace;padding:3px 7px;border-radius:5px;background:rgba(74,168,245,.2);color:#9ED8FF">B</span><span style="font:600 14px Geist">Tablet apaisada · 900–1279</span></div>
+        <div style="width:440px;height:300px;border-radius:18px;padding:8px;background:#2C2A31;box-shadow:0 0 0 1px #000">
+          <div style="width:100%;height:100%;border-radius:11px;overflow:hidden;background:#121015;display:grid;grid-template-columns:64px 1fr 120px;grid-template-rows:36px 1fr">
+            <div style="grid-column:1/4;display:flex;align-items:center;padding:0 10px;gap:8px;background:linear-gradient(180deg,rgba(70,68,76,.97),rgba(30,29,34,.98))"><b style="font:700 12px Geist">Social</b><span style="margin-left:auto;width:100px;height:20px;border-radius:6px;background:#0B0A0E"></span></div>
+            <div style="display:flex;flex-direction:column;gap:6px;padding:8px 6px;border-right:1px solid rgba(255,255,255,.06)">
+              <span style="height:40px;border-radius:7px;background:rgba(74,168,245,.2);display:grid;place-items:center;font:700 9px Geist;color:#9ED8FF">Feed</span><span style="height:40px;border-radius:7px;display:grid;place-items:center;font:600 9px Geist;color:#aaa">Explorar</span><span style="height:40px;border-radius:7px;display:grid;place-items:center;font:600 9px Geist;color:#aaa">Salas</span>
+            </div>
+            <div style="padding:8px;display:flex;flex-direction:column;gap:6px"><div style="height:56px;border-radius:7px;background:#232228"></div><div style="height:90px;border-radius:7px;background:#232228"></div><div style="height:56px;border-radius:7px;background:#232228"></div></div>
+            <div style="padding:8px 8px 8px 0;display:flex;flex-direction:column;gap:6px"><span style="font:650 8px Geist;color:#C6F7A8">SALAS ACTIVAS</span><div style="height:44px;border-radius:6px;background:rgba(141,214,111,.12)"></div><div style="height:44px;border-radius:6px;background:rgba(141,214,111,.12)"></div><span style="font:650 8px Geist;color:#9ED8FF">PERFILES</span><div style="height:44px;border-radius:6px;background:rgba(74,168,245,.12)"></div></div>
+          </div>
+        </div>
+        <p style="margin:0;font:450 13px/1.5 Geist;color:rgba(245,245,247,.7)">Pestañas verticales a la izquierda. La columna derecha es la vista que no estás mirando, en pequeño. En tablet retrato se oculta y vuelve el selector de arriba.</p>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start">
+      <div style="display:flex;flex-direction:column;gap:10px;width:560px">
+        <div style="display:flex;gap:8px;align-items:baseline"><span style="font:600 10.5px 'Geist Mono',monospace;padding:3px 7px;border-radius:5px;background:rgba(255,92,92,.18);color:#FF9C92">A</span><span style="font:600 14px Geist">Desktop · ventanas separadas</span></div>
+        <div style="width:560px;height:320px;border-radius:10px;overflow:hidden;position:relative;background:url('assets/noche.jpg') center/cover;box-shadow:0 0 0 1px #000">
+          <div style="height:20px;background:rgba(28,27,32,.92);display:flex;align-items:center;padding:0 8px;font:600 9px Geist;gap:10px"><b>myLand</b><span>Archivo</span><span>Editar</span><span>Ver</span><span>Ventana</span></div>
+          <div style="position:absolute;left:20px;top:36px;width:200px;height:220px;border-radius:8px;background:rgba(110,140,180,.25);padding:20px 4px 4px"><div style="position:absolute;top:4px;left:8px;font:650 9px Geist">Explorar</div><div style="height:100%;border-radius:5px;background:#1A191E"></div></div>
+          <div style="position:absolute;left:240px;top:56px;width:200px;height:200px;border-radius:8px;background:rgba(110,140,180,.25);padding:20px 4px 4px"><div style="position:absolute;top:4px;left:8px;font:650 9px Geist">Feed</div><div style="height:100%;border-radius:5px;background:#1A191E"></div></div>
+          <div style="position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:6px;padding:4px 8px;border-radius:9px;background:rgba(255,255,255,.22)">
+            <span style="width:22px;height:22px;border-radius:6px;background:#3FA0F2"></span><span style="width:22px;height:22px;border-radius:6px;background:#E2367F"></span><span style="width:22px;height:22px;border-radius:6px;background:#3FA34D"></span><span style="width:26px;height:26px;border-radius:7px;background:#E8963A"></span><span style="width:22px;height:22px;border-radius:6px;background:#8A6BE8"></span>
+          </div>
+        </div>
+        <p style="margin:0;font:450 13px/1.5 Geist;color:rgba(245,245,247,.7)">Cada ventana es independiente y pueden convivir dos. Pasar de una a otra es cambiar de ventana: el contexto queda, pero no hay puentes.</p>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:10px;width:560px">
+        <div style="display:flex;gap:8px;align-items:baseline"><span style="font:600 10.5px 'Geist Mono',monospace;padding:3px 7px;border-radius:5px;background:rgba(74,168,245,.2);color:#9ED8FF">B</span><span style="font:600 14px Geist">Desktop · una ventana Social</span></div>
+        <div style="width:560px;height:320px;border-radius:10px;overflow:hidden;position:relative;background:url('assets/noche.jpg') center/cover;box-shadow:0 0 0 1px #000">
+          <div style="height:20px;background:rgba(28,27,32,.92);display:flex;align-items:center;padding:0 8px;font:600 9px Geist;gap:10px"><b>myLand</b><span>Archivo</span><span>Editar</span><span>Ver</span><span>Ventana</span></div>
+          <div style="position:absolute;left:20px;top:32px;width:400px;height:236px;border-radius:8px;background:rgba(110,140,180,.25);padding:22px 4px 4px">
+            <div style="position:absolute;top:5px;left:8px;right:8px;display:flex;gap:4px;align-items:center"><span style="font:650 9px Geist;margin-right:6px">Social</span><span style="height:13px;padding:0 6px;border-radius:4px;background:#1C7FE6;font:700 7.5px/13px Geist">Feed ⌘1</span><span style="height:13px;padding:0 6px;font:600 7.5px/13px Geist;color:#ccc">Explorar ⌘2</span><span style="height:13px;padding:0 6px;font:600 7.5px/13px Geist;color:#ccc">Salas ⌘3</span></div>
+            <div style="height:100%;border-radius:5px;background:#1A191E;display:grid;grid-template-columns:1fr 110px;gap:6px;padding:6px">
+              <div style="display:flex;flex-direction:column;gap:5px"><div style="height:50px;border-radius:5px;background:#232228"></div><div style="height:80px;border-radius:5px;background:#232228"></div><div style="height:50px;border-radius:5px;background:#232228"></div></div>
+              <div style="display:flex;flex-direction:column;gap:5px"><span style="font:650 7px Geist;color:#C6F7A8">SALAS AHORA</span><div style="height:36px;border-radius:5px;background:rgba(141,214,111,.12)"></div><div style="height:36px;border-radius:5px;background:rgba(141,214,111,.12)"></div><span style="font:650 7px Geist;color:#9ED8FF">CARDS PARA VOS</span><div style="height:56px;border-radius:5px;background:rgba(74,168,245,.12)"></div></div>
+            </div>
+          </div>
+          <div style="position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:6px;padding:4px 8px;border-radius:9px;background:rgba(255,255,255,.22)">
+            <span style="width:22px;height:22px;border-radius:6px;background:#3FA0F2"></span><span style="width:26px;height:26px;border-radius:7px;background:#E8963A"></span><span style="width:22px;height:22px;border-radius:6px;background:#8A6BE8"></span><span style="width:22px;height:22px;border-radius:6px;background:url('assets/gutted-pfp.webp') center/cover"></span>
+          </div>
+        </div>
+        <p style="margin:0;font:450 13px/1.5 Geist;color:rgba(245,245,247,.7)">Pestañas en la barra de título con atajos ⌘1-3. La columna lateral conecta las vistas. En ≥ 1680 px podés separar una pestaña en otra ventana (arrastrándola) para ver el Feed y una Sala a la vez.</p>
+      </div>
+    </div>
+  </section>
+
+  <section style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px">
+    <sc-for list="{{ points }}" as="p" hint-placeholder-count="4">
+      <div style="padding:18px;border-radius:12px;background:#1A191E;box-shadow:0 0 0 .5px rgba(255,255,255,.08);display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;gap:8px;align-items:baseline"><span style="font:600 12px 'Geist Mono',monospace;color:#9ED8FF">{{ p.n }}</span><span style="font:700 17px Geist">{{ p.title }}</span></div>
+        <sc-for list="{{ p.items }}" as="it" hint-placeholder-count="3">
+          <div style="display:grid;grid-template-columns:8px 1fr;gap:10px;font:450 13.5px/1.5 Geist;color:rgba(245,245,247,.78)"><span style="width:6px;height:6px;margin-top:7px;border-radius:3px;background:#4AA8F5"></span><span style="text-wrap:pretty">{{ it }}</span></div>
+        </sc-for>
+      </div>
+    </sc-for>
+  </section>
+
+  <section style="border-radius:12px;overflow:hidden;background:rgba(110,140,180,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 0 1px rgba(0,0,0,.75)">
+    <div style="height:34px;display:flex;align-items:center;padding:0 12px;font:650 13.5px Geist">4 · Puentes entre las tres vistas</div>
+    <div style="margin:0 6px 6px;border-radius:6px;background:#1A191E;padding:18px;display:flex;flex-direction:column;gap:4px">
+      <div style="display:grid;grid-template-columns:110px 110px minmax(0,1fr) 150px;gap:12px;padding:0 10px 8px;font:650 11px Geist;letter-spacing:.06em;color:rgba(245,245,247,.5)"><span>DESDE</span><span>HACIA</span><span>PUENTE</span><span>DATOS</span></div>
+      <sc-for list="{{ bridges }}" as="b" hint-placeholder-count="9">
+        <div style="display:grid;grid-template-columns:110px 110px minmax(0,1fr) 150px;gap:12px;padding:10px;border-radius:8px;background:{{ b.zebra }};align-items:start">
+          <span style="font:650 13.5px Geist;color:{{ b.fromInk }}">{{ b.from }}</span>
+          <span style="font:650 13.5px Geist;color:{{ b.toInk }}">→ {{ b.to }}</span>
+          <span style="font:450 13.5px/1.5 Geist;color:rgba(245,245,247,.8);text-wrap:pretty">{{ b.what }}</span>
+          <span style="font:550 12px/1.45 Geist;color:{{ b.dataInk }}">{{ b.data }}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:14px">
+    <h2 style="margin:0;font:700 24px Geist;letter-spacing:-.02em">Flujo de ida y vuelta (B, mobile)</h2>
+    <div style="display:flex;gap:10px;overflow-x:auto;padding-bottom:6px">
+      <sc-for list="{{ flow }}" as="f" hint-placeholder-count="6">
+        <div style="flex:none;width:186px;display:flex;flex-direction:column;gap:8px">
+          <div style="height:250px;border-radius:18px;padding:6px;background:#2C2A31">
+            <div style="height:100%;border-radius:13px;background:#121015;display:flex;flex-direction:column;overflow:hidden;position:relative">
+              <div style="height:26px;display:flex;align-items:center;justify-content:center;gap:3px;background:#2A2830"><span style="height:15px;padding:0 6px;border-radius:4px;font:650 7.5px/15px Geist;background:{{ f.t1 }}">Feed</span><span style="height:15px;padding:0 6px;border-radius:4px;font:650 7.5px/15px Geist;background:{{ f.t2 }}">Explorar</span><span style="height:15px;padding:0 6px;border-radius:4px;font:650 7.5px/15px Geist;background:{{ f.t3 }}">Salas</span></div>
+              <div style="flex:1;padding:6px;display:flex;flex-direction:column;gap:5px"><div style="height:40px;border-radius:5px;background:#232228"></div><div style="height:58px;border-radius:5px;background:#232228"></div><div style="height:40px;border-radius:5px;background:#232228"></div></div>
+              <sc-if value="{{ f.sheet }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;left:0;right:0;bottom:0;height:62%;border-radius:12px 12px 0 0;background:#2A2830;box-shadow:0 -6px 20px rgba(0,0,0,.6);padding:8px;display:flex;flex-direction:column;gap:5px"><span style="align-self:center;width:24px;height:3px;border-radius:2px;background:#666"></span><span style="font:650 8px Geist;color:#9ED8FF">{{ f.sheet }}</span><div style="height:56px;border-radius:5px;background:#3A3840"></div><div style="display:flex;gap:4px"><span style="flex:1;height:18px;border-radius:4px;background:#1C7FE6"></span><span style="flex:1;height:18px;border-radius:4px;background:#3A3840"></span></div></div></sc-if>
+              <sc-if value="{{ f.back }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;left:6px;top:30px;height:16px;padding:0 7px;border-radius:8px;font:650 7.5px/16px Geist;background:#F5F5F7;color:#121015">‹ {{ f.back }}</span></sc-if>
+            </div>
+          </div>
+          <span style="font:600 10.5px 'Geist Mono',monospace;color:#9ED8FF">{{ f.n }}</span>
+          <span style="font:450 12.5px/1.45 Geist;color:rgba(245,245,247,.78)">{{ f.txt }}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="border-radius:12px;background:#1A191E;box-shadow:0 0 0 .5px rgba(255,255,255,.08);padding:18px;display:flex;flex-direction:column;gap:6px">
+    <h2 style="margin:0 0 8px;font:700 22px Geist">Comparación lado a lado</h2>
+    <div style="display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:12px;padding:0 10px 8px;font:650 11px Geist;letter-spacing:.06em;color:rgba(245,245,247,.5)"><span>CRITERIO</span><span style="color:#FF9C92">A · SEPARADAS</span><span style="color:#9ED8FF">B · SOCIAL</span></div>
+    <sc-for list="{{ compare }}" as="c" hint-placeholder-count="9">
+      <div style="display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:12px;padding:10px;border-radius:8px;background:{{ c.zebra }}">
+        <span style="font:650 13.5px Geist">{{ c.k }}</span>
+        <span style="font:450 13px/1.45 Geist;color:{{ c.aInk }}">{{ c.a }}</span>
+        <span style="font:450 13px/1.45 Geist;color:{{ c.bInk }}">{{ c.b }}</span>
+      </div>
+    </sc-for>
+  </section>
+
+  <section style="padding:22px;border-radius:12px;background:linear-gradient(180deg,#232228,#1A191E);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 0 .5px rgba(255,255,255,.08);display:flex;flex-direction:column;gap:12px">
+    <h2 style="margin:0;font:700 22px Geist">7 · Mi lectura (no es una decisión)</h2>
+    <p style="margin:0;max-width:820px;font:450 15px/1.6 Geist;color:rgba(245,245,247,.82);text-wrap:pretty">B resuelve mejor dos problemas reales de la auditoría: las Salas escondidas y los Avisos sin lugar. Además habla de myLand como red social y no como un conjunto de herramientas. Su costo es que Explorar pasa a estar a 2 toques, salvo que el Dock recuerde la última vista. Si vas por B, recomiendo un solo ítem <b style="color:#fff">Social</b> en el Dock con tres reglas:</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px">
+      <sc-for list="{{ dockRules }}" as="r" hint-placeholder-count="3">
+        <div style="padding:12px;border-radius:9px;background:rgba(74,168,245,.12);font:500 13.5px/1.5 Geist;text-wrap:pretty">{{ r }}</div>
+      </sc-for>
+    </div>
+    <p style="margin:0;font:450 13px/1.5 Geist;color:rgba(245,245,247,.6)">Para decidir podría ayudar un dato que no tengo: qué porcentaje de las sesiones entra a Explorar sin pasar por el Feed. Si es más de la mitad, A tiene más sentido.</p>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  renderVals() {
+    const off = "#9a98a0", on = "#fff";
+    const dockA = [
+      { l: "Inicio", bg: "#8A6BE8", ink: off }, { l: "Explorar", bg: "#3FA0F2", ink: off }, { l: "Editar", bg: "#E8963A", ink: off },
+      { l: "Feed", bg: "#E2367F", ink: on }, { l: "Vos", bg: "#5B5962", ink: off },
+    ];
+    const dockB = [
+      { l: "Inicio", bg: "#8A6BE8", ink: off }, { l: "Social", bg: "linear-gradient(135deg,#E2367F,#3FA0F2)", ink: on }, { l: "Editar", bg: "#E8963A", ink: off },
+      { l: "Avisos", bg: "#D9201F", ink: off }, { l: "Vos", bg: "#5B5962", ink: off },
+    ];
+    const points = [
+      { n: "2", title: "Selector sin sobrecargar", items: [
+        "Segmentado de 3 opciones dentro de la barra superior (en el lugar del título), no en una fila más: no suma altura.",
+        "Feed un poco más ancho que las otras dos, para que se lea como vista principal.",
+        "Al bajar, la barra se achica a 36 px pero el selector queda visible, nunca se oculta.",
+        "Sin deslizar de costado para cambiar de vista: chocaría con el deslizar de cartas de Descubrir y con los carruseles. Se cambia solo con el selector.",
+        "Un punto en Explorar o Salas cuando hay algo nuevo (cards de quienes seguís, sala activa). Nunca con números.",
+      ] },
+      { n: "3", title: "Feed como predeterminado", items: [
+        "Tocar Social desde otro lugar abre siempre el Feed, aunque antes estuvieras en Salas. Es la puerta de entrada.",
+        "Tocar Social de nuevo estando adentro sube arriba; un tercer toque vuelve al Feed desde Explorar o Salas.",
+        "Mantener apretado Social abre un menú rápido Feed / Explorar / Salas para quien ya sabe a dónde va.",
+        "El escritor de posts vive solo en el Feed; Explorar y Salas tienen un botón «Publicar» que vuelve al Feed con el escritor abierto.",
+      ] },
+      { n: "5", title: "Contexto y posición", items: [
+        "Las tres vistas quedan montadas: cambiar de vista no recarga ni pierde el scroll, los filtros de Explorar ni el chat abierto.",
+        "Ver un perfil o una sala desde un puente abre una hoja superpuesta, no navega. Cerrarla te devuelve al mismo punto.",
+        "Si el puente sí cambia de vista (ej. «Ver todas las salas»), aparece un chip «‹ Feed» arriba a la izquierda durante esa visita.",
+        "Rutas propias (/social, /social/explorar, /social/salas/:id) para compartir y para que funcione el botón atrás del celular.",
+        "El estado de cada vista se guarda en sessionStorage: si recargás, volvés a donde estabas.",
+      ] },
+      { n: "6", title: "Qué gana y qué pierde visibilidad", items: [
+        "Gana · Salas: de pestaña escondida en Explorar a una de las tres vistas, con salas activas en el Feed.",
+        "Gana · Avisos: ocupa el lugar que queda libre en el Dock (hoy está en el dorso de la card).",
+        "Gana · Explorar: aparece adentro del Feed (cards nuevas, perfiles de quienes comentan).",
+        "Pierde · Explorar: deja de tener su botón propio en el Dock y pasa a 2 toques (o 1 manteniendo apretado).",
+        "Pierde · Stickers (hoy Explorar › Stickers): no es social, se va a Editor › Deco › Biblioteca. Ahí lo encuentra quien edita.",
+        "Riesgo · contador del Feed: hoy tiene su globo en el Dock; en B pasa al punto del ítem Social.",
+      ] },
+    ];
+    const bridges = [
+      { from: "Feed", to: "Explorar", what: "Tira de «Cards nuevas de quienes seguís» cada 8 posts, deslizable. Tocar una abre la card en hoja.", data: "Existe (ExplorePanel · Nuevas)", ok: true },
+      { from: "Feed", to: "Explorar", what: "Tocar @ o la foto de un post abre una vista previa de su card con «Ver sala» y «Seguir».", data: "Existe (perfil público)", ok: true },
+      { from: "Feed", to: "Salas", what: "Aviso «N personas que seguís están en [sala]» cuando hay presencia en vivo.", data: "Existe (Presence + RoomLists)", ok: true },
+      { from: "Explorar", to: "Feed", what: "La vista previa de una card muestra su último post y «Ver actividad».", data: "Existe (posts por autor)", ok: true },
+      { from: "Explorar", to: "Salas", what: "En la vista previa de una card, «Está en: [sala]» si esa persona está en una sala pública ahora.", data: "Requiere consulta nueva", ok: false },
+      { from: "Explorar", to: "Explorar", what: "Filtro «En vivo» y favoritos arriba, como hoy, sin pestaña Stickers.", data: "Existe", ok: true },
+      { from: "Salas", to: "Perfiles", what: "Lista de participantes con fotos; tocar uno abre su card en hoja sin salir del chat.", data: "Existe (ChatRoom)", ok: true },
+      { from: "Salas", to: "Feed", what: "En la vista previa de un participante, su último post.", data: "Existe", ok: true },
+      { from: "Salas", to: "Explorar", what: "Al terminar o salir de una sala: «Conocé a quienes estuvieron» con sus cards.", data: "Requiere historial de sala", ok: false },
+    ];
+    const flow = [
+      { n: "1 · Feed", txt: "Scroll en el Feed. Aparece «3 personas que seguís están en gótico 2007».", t1: "#1C7FE6", t2: "transparent", t3: "transparent", sheet: "", back: "" },
+      { n: "2 · Hoja de sala", txt: "Se abre una vista previa de la sala en hoja: quién está y los últimos mensajes. «Entrar» o cerrar.", t1: "#1C7FE6", t2: "transparent", t3: "transparent", sheet: "SALA · GÓTICO 2007", back: "" },
+      { n: "3 · Salas", txt: "Entrás: el selector pasa a Salas y aparece el chip «‹ Feed».", t1: "transparent", t2: "transparent", t3: "#1C7FE6", sheet: "", back: "Feed" },
+      { n: "4 · Participante", txt: "Tocás a alguien del chat: su card en hoja, sin dejar la sala.", t1: "transparent", t2: "transparent", t3: "#1C7FE6", sheet: "CARD · @DRAKOVIN", back: "Feed" },
+      { n: "5 · Seguir", txt: "Lo seguís desde la hoja. Cerrás y seguís en el chat.", t1: "transparent", t2: "transparent", t3: "#1C7FE6", sheet: "", back: "Feed" },
+      { n: "6 · Volver", txt: "Tocás «‹ Feed»: volvés al mismo post donde estabas.", t1: "#1C7FE6", t2: "transparent", t3: "transparent", sheet: "", back: "" },
+    ];
+    const compare = [
+      { k: "Toques a Feed", a: "1", b: "1", w: 0 },
+      { k: "Toques a Explorar", a: "1", b: "2 · 1 manteniendo apretado", w: -1 },
+      { k: "Toques a Salas", a: "2 (Feed › Salas)", b: "2 · y aparecen en el Feed", w: 1 },
+      { k: "Avisos", a: "Campana dentro de Feed y en Vos", b: "Ítem propio en el Dock", w: 1 },
+      { k: "Descubrimiento cruzado", a: "Solo con enlaces sueltos", b: "Puentes como parte de la estructura", w: 1 },
+      { k: "Contexto al cambiar", a: "Bueno: cada ventana guarda el suyo", b: "Bueno: vistas montadas + hojas", w: 0 },
+      { k: "Desktop: ver dos a la vez", a: "Sí, dos ventanas", b: "Sí, separando una pestaña (≥ 1680)", w: 0 },
+      { k: "Modelo mental", a: "Tres apps", b: "Un lugar social con tres modos", w: 1 },
+      { k: "Costo de implementación", a: "Bajo: paneles actuales con nuevo estilo", b: "Medio: contenedor nuevo, rutas y hojas de vista previa", w: -1 },
+    ].map((c, i) => ({ ...c, zebra: i % 2 ? "transparent" : "rgba(255,255,255,.03)", aInk: c.w < 0 ? "#C6F7A8" : "rgba(245,245,247,.75)", bInk: c.w > 0 ? "#C6F7A8" : c.w < 0 ? "#FF9C92" : "rgba(245,245,247,.75)" }));
+    const ink = { Feed: "#FFB3D3", Explorar: "#9ED8FF", Salas: "#C6F7A8", Perfiles: "#E3D2FF" };
+    const dockRules = [
+      "Desde afuera siempre abre el Feed.",
+      "Mantener apretado (o clic derecho en desktop) muestra Feed / Explorar / Salas.",
+      "Desktop: ⌘1, ⌘2 y ⌘3 dentro de la ventana; Ventana › Social en la barra de menú.",
+    ];
+    const dockB2 = [
+      { l: "Inicio", bg: "#8A6BE8", ink: off, badge: "" },
+      { l: "Social", bg: "linear-gradient(135deg,#E2367F,#3FA0F2)", ink: on, badge: "3" },
+      { l: "Editar", bg: "#E8963A", ink: off, badge: "" },
+      { l: "Vos", bg: "url('assets/gutted-pfp.webp') center/cover", ink: off, badge: "" },
+    ];
+    const shortcuts = [
+      { where: "Inicio (tu sala, celular)", to: "Botón «Descubrir» junto a Editar › Explorar › Para ti" },
+      { where: "Perfil ajeno (visitante)", to: "El botón Explorar que ya existe abajo › la siguiente card en modo inmersivo" },
+      { where: "Feed vacío (no seguís a nadie)", to: "Explorar › Para ti, en lugar de un Feed en blanco" },
+      { where: "Vista previa de un perfil", to: "«Más cards» › Explorar › Para ti" },
+      { where: "Después del setup / primera publicación", to: "«Conocé otras cards» › Explorar › Nuevas" },
+      { where: "Desktop: pila de Favoritos en el Dock", to: "Explorar › Favoritos" },
+      { where: "Buscar (⌘K en desktop, lupa en la barra de Social)", to: "Explorar con el buscador abierto" },
+    ];
+    const avisos = [
+      { t: "Ítem propio en el Dock", tag: "Revisión 1", tagInk: "#FF9C92", d: "A 1 toque, pero ocupa un lugar fijo para algo que muchas veces está vacío, y separa los avisos del lugar social del que vienen.", bg: "#1A191E", ring: "none" },
+      { t: "Campana en la barra de Social + número en el ícono Social", tag: "Recomendada", tagInk: "#C6F7A8", d: "La campana se ve en Feed, Explorar y Salas. El número aparece en el ícono del Dock, así que te enterás desde cualquier lugar. 1 toque adentro de Social, 2 desde afuera, y 1 manteniendo apretado Social › Avisos. Respeta la regla 1: los avisos son de la vida social.", bg: "rgba(141,214,111,.1)", ring: "inset 0 0 0 1px rgba(141,214,111,.4)" },
+      { t: "Arriba de todo en Vos + número en tu foto", tag: "Complemento", tagInk: "#9ED8FF", d: "Lo suman como lista completa con filtros (respuestas, favoritos, muro). Es el lugar de historial, no el principal.", bg: "#1A191E", ring: "none" },
+      { t: "Avisos en vivo (toast)", tag: "Complemento", tagInk: "#9ED8FF", d: "Un aviso discreto arriba de la pantalla cuando llega algo mientras usás la app; tocarlo abre el post. Sin sonido y sin vibración por defecto.", bg: "#1A191E", ring: "none" },
+    ];
+    const S = "case\n    when name like 'feed_%' then 'feed'\n    when name in ('explore_salas','chatroom_open','chatroom_join','chatroom_share') then 'salas'\n    when name in ('explore_open','explore_tab','explore_card','search','live_open','favorite_add') then 'explorar'\n  end";
+    const base = `with ev as (\n  select e.actor, e.user_id, e.at, ${S} as sec\n  from events e where e.at > now() - interval '30 days'\n), ses as (\n  select s.id, ev.actor, ev.user_id, ev.at, ev.sec, s.device\n  from ev join presence_sessions s\n    on s.actor = ev.actor\n   and ev.at between s.started_at - interval '1 minute' and s.last_seen + interval '5 minutes'\n  where ev.sec is not null\n)`;
+    const queries = [
+      { t: "A · Sección con la que empieza cada sesión", why: "La primera parte social que se toca en cada sesión, por dispositivo.", sql: `${base}\nselect device, sec as empieza_en, count(*) sesiones\nfrom (select distinct on (id) id, device, sec from ses order by id, at) f\ngroup by 1, 2 order by 1, 3 desc;` },
+      { t: "B · Sesiones que usan 1, 2 o 3 secciones", why: "Mide cuánto se mueve hoy la gente entre Feed, Explorar y Salas en una misma visita.", sql: `${base}\nselect n_secciones, count(*) sesiones,\n  round(100.0 * count(*) / sum(count(*)) over (), 1) pct\nfrom (select id, count(distinct sec) n_secciones from ses group by id) x\ngroup by 1 order by 1;` },
+      { t: "C · Personas que usan solo una sección (30 días)", why: "Tu pregunta clave: quién usa exclusivamente Explorar o Salas.", sql: `${base}\nselect perfil, count(*) personas from (\n  select coalesce(user_id::text, actor) quien,\n    string_agg(distinct sec, ' + ' order by sec) perfil\n  from ses group by 1) p\ngroup by 1 order by 2 desc;` },
+      { t: "D · Pasos de una sección a otra", why: "Hacia dónde va la gente después de cada sección. Es la línea de base para medir los puentes.", sql: `${base}, seq as (\n  select id, sec, lag(sec) over (partition by id order by at) prev from ses)\nselect prev as desde, sec as hacia, count(*) pasos\nfrom seq where prev is not null and prev <> sec\ngroup by 1, 2 order by 3 desc;` },
+    ];
+    const thresholds = [
+      "Si en C más del 25% de las personas usa «solo explorar», Explorar necesita entrada directa: los accesos del punto 2 dejan de ser opcionales.",
+      "Si en B menos del 15% de las sesiones usa 2 secciones o más, hoy casi no hay movimiento cruzado. B tiene mucho para ganar, pero los puentes tienen que ser visibles y no quedar escondidos.",
+      "Si en A Explorar inicia más sesiones que el Feed en mobile, conviene que Social recuerde la última vista en lugar de abrir siempre el Feed.",
+      "En D, el par explorar → feed es casi nulo hoy porque no hay camino. Después de B debería subir; es el primer número a mirar.",
+    ];
+    const gaps = [
+      "explore_open solo se registra en el editor y en Inicio del celular; el Explorar del visitante entra con explore_card. Por eso la consulta los suma.",
+      "En el celular, el Feed se cuenta con feed_open al montar el panel: si alguien solo pasa por la pestaña, igual cuenta. Puede inflar el Feed.",
+      "No hay un evento de salida ni de tiempo por sección. El tiempo se estima por la sesión completa, no por vista.",
+      "Visitantes sin cuenta y personas con cuenta se mezclan por dispositivo (actor). Para separarlos, filtrá con user_id is not null.",
+    ];
+    const loop = [
+      { leg: "Feed → Perfil", state: "Fuerte · ya existe", c: "#C6F7A8", d: "Cada post tiene autor. La vista previa en hoja hace que mirar no cueste nada." },
+      { leg: "Perfil → Feed", state: "Fuerte · ya existe", c: "#C6F7A8", d: "Seguir o agregar a Favoritos hace que sus posts aparezcan en tu Feed: vuelve solo." },
+      { leg: "Feed → Salas", state: "Medio · ya existe", c: "#FFD27A", d: "Funciona si hay gente que seguís en una sala en ese momento. Depende de que haya alguien conectado." },
+      { leg: "Salas → Perfil", state: "Fuerte · ya existe", c: "#C6F7A8", d: "Los participantes son personas reales con card. Es el puente más natural." },
+      { leg: "Explorar → Salas", state: "Débil · consulta nueva", c: "#FF9C92", d: "Mostrar «Está en [sala]» en una card necesita cruzar presencia con salas públicas." },
+      { leg: "Salas → Explorar", state: "Débil · consulta nueva", c: "#FF9C92", d: "«Conocé a quienes estuvieron» necesita guardar quién pasó por cada sala." },
+    ];
+    return { dockB2, shortcuts, avisos, queries, thresholds, gaps, loop, dockA, dockB, points, flow, compare, dockRules,
+      bridges: bridges.map((b, i) => ({ ...b, zebra: i % 2 ? "transparent" : "rgba(255,255,255,.03)", fromInk: ink[b.from], toInk: ink[b.to], dataInk: b.ok ? "#C6F7A8" : "#FFD27A" })) };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;450;500;550;600;650;700;800&family=Geist+Mono:wght@500;600&family=Playfair+Display:wght@700&family=Space+Mono&family=DM+Sans:wght@400;500&family=Pacifico&family=Syne:wght@700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#0B0A0E;color:#F5F5F7;font-family:Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased}a{color:#F5F5F7}a:hover{color:#fff}*{box-sizing:border-box}button,input{font-family:inherit}:focus-visible{outline:2px solid #F5F5F7;outline-offset:2px}@keyframes ml-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@keyframes ml-pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}@keyframes ml-float{0%,100%{transform:translateY(0) rotate(var(--r,0deg))}50%{transform:translateY(-10px) rotate(var(--r,0deg))}}@keyframes ml-river{from{transform:translateX(0)}to{transform:translateX(-50%)}}@keyframes ml-spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){*{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}}</style>
+</helmet>
+<div style="background:#0B0A0E;min-height:100vh">
+<div style="max-width:1640px;margin:0 auto;padding:28px 24px 80px;display:flex;flex-direction:column;gap:18px">
+  <header style="display:flex;flex-direction:column;gap:8px">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><img src="assets/logo.webp" alt="" style="width:30px;height:30px;border-radius:8px"></img><span style="font:600 13px 'Geist Mono',monospace;color:rgba(245,245,247,.6);letter-spacing:.06em">MYLAND OS · ETAPA 8 · ADMIN</span><span style="margin-left:auto;white-space:nowrap;height:26px;padding:0 12px;border-radius:13px;display:inline-flex;align-items:center;font:650 12px Geist;color:#1b1206;background:linear-gradient(180deg,#FFE7A0,#E8B43A)">Para validar</span></div>
+    <h1 style="margin:0;font:700 clamp(26px,3.4vw,40px)/1.05 Geist;letter-spacing:-.03em">La sala de máquinas.</h1>
+    <p style="margin:0;max-width:1000px;font:450 15.5px/1.55 Geist;color:rgba(245,245,247,.72);text-wrap:pretty">El panel admin con sus 11 secciones reales. La landing, el login, el registro y el setup ya funcionan y no se rediseñan. Cambiá de tamaño: el panel se reacomoda en celular, tablet y compu.</p>
+  </header>
+
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;position:sticky;top:0;z-index:200;padding:10px 0;background:rgba(11,10,14,.92);backdrop-filter:blur(10px)">
+    <div style="display:flex;padding:4px;gap:3px;border-radius:24px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);max-width:100%;overflow-x:auto;scrollbar-width:none">
+      <sc-for list="{{ screens }}" as="d" hint-placeholder-count="4"><button onClick="{{ d.pick }}" aria-pressed="{{ d.on }}" style="height:38px;padding:0 16px;border-radius:19px;border:none;cursor:pointer;white-space:nowrap;font:650 13.5px Geist;color:{{ d.ink }};background:{{ d.bg }}">{{ d.l }}</button></sc-for>
+    </div>
+    <div style="display:flex;padding:4px;gap:3px;border-radius:24px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)">
+      <sc-for list="{{ devices }}" as="d" hint-placeholder-count="3"><button onClick="{{ d.pick }}" aria-pressed="{{ d.on }}" style="height:38px;padding:0 14px;border-radius:19px;border:none;cursor:pointer;white-space:nowrap;font:650 13px Geist;color:{{ d.ink }};background:{{ d.bg }}">{{ d.l }}</button></sc-for>
+    </div>
+    <span style="font:500 12.5px 'Geist Mono',monospace;color:rgba(245,245,247,.55)">{{ devLabel }}</span>
+  </div>
+
+  <div style="display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap">
+    <div style="flex:none;width:{{ fW }};height:{{ fH }};border-radius:{{ fR }};overflow:hidden;box-shadow:0 0 0 {{ fBezel }} #222027,0 0 0 1px rgba(255,255,255,.1),0 40px 80px -20px rgba(0,0,0,.8)">
+      <div style="position:relative;width:{{ vW }};height:{{ vH }};transform:scale({{ sc }});transform-origin:0 0;overflow:hidden;background:#121015">
+        <div style="position:absolute;inset:0;overflow-y:auto;overflow-x:hidden">
+
+          <sc-if value="{{ isLanding }}" hint-placeholder-val="{{ true }}">
+            <div style="position:relative;min-height:100%;background:radial-gradient(120% 70% at 80% 0%,rgba(255,95,168,.28),transparent 60%),radial-gradient(90% 60% at 0% 40%,rgba(201,166,232,.2),transparent 60%),#121015">
+              <div style="position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:{{ barPad }}">
+                <div style="display:flex;align-items:center;gap:8px;height:44px;padding:0 14px 0 6px;border-radius:22px;background:rgba(14,13,17,.6);backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(255,255,255,.1)"><img src="assets/logo.webp" alt="" style="width:32px;height:32px;border-radius:9px"></img><span style="font:750 16px Geist;letter-spacing:-.01em">myLand</span></div>
+                <span style="flex:1"></span>
+                <sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}"><div style="display:flex;gap:2px;height:44px;padding:0 6px;align-items:center;border-radius:22px;background:rgba(14,13,17,.6);backdrop-filter:blur(16px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)"><sc-for list="{{ navLinks }}" as="n" hint-placeholder-count="3"><button onClick="{{ n.run }}" style="height:34px;padding:0 12px;border-radius:17px;border:none;cursor:pointer;font:550 13.5px Geist;color:#F5F5F7;background:transparent" style-hover="background:rgba(255,255,255,.1)">{{ n.l }}</button></sc-for></div></sc-if>
+                <button onClick="{{ toLogin }}" style="height:44px;padding:0 18px;border-radius:22px;border:none;cursor:pointer;white-space:nowrap;font:650 14px Geist;color:#121015;background:linear-gradient(180deg,#FFFFFF,#E9E9EE);box-shadow:0 6px 16px rgba(0,0,0,.35)">Entrar</button>
+              </div>
+              <div style="max-width:1200px;margin:0 auto;padding:{{ heroPad }};display:grid;grid-template-columns:{{ heroCols }};gap:{{ heroGap }};align-items:center">
+                <div style="min-width:0;display:flex;flex-direction:column;gap:18px;text-align:{{ heroAlign }};align-items:{{ heroItems }}">
+                  <span style="height:30px;padding:0 12px;border-radius:15px;display:inline-flex;align-items:center;gap:7px;font:600 12.5px Geist;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)"><span style="width:7px;height:7px;border-radius:4px;background:#8DD66F;box-shadow:0 0 8px #8DD66F"></span>Ya somos 10.000 · 312 en vivo ahora</span>
+                  <h2 style="margin:0;font:800 {{ h1Size }}/0.98 Geist;letter-spacing:-.045em;text-wrap:balance">Tu card, tus links,<br></br>tu mundo.</h2>
+                  <p style="margin:0;max-width:520px;font:450 {{ leadSize }}/1.5 Geist;color:rgba(245,245,247,.78);text-wrap:pretty">Armá tu rincón de internet como en 2007: tu card con stickers y efectos, un muro donde te escriben y una sala con tu música. Gratis.</p>
+                  <div style="width:100%;max-width:480px;display:flex;flex-direction:column;gap:8px">
+                    <div style="display:flex;align-items:center;gap:6px;height:58px;padding:0 6px 0 18px;border-radius:29px;background:rgba(14,13,17,.7);backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1px {{ claimRing }},0 10px 30px rgba(0,0,0,.35)">
+                      <span style="font:550 16px Geist;color:rgba(245,245,247,.6);white-space:nowrap">myland.lol/</span>
+                      <input value="{{ claim }}" onInput="{{ setClaim }}" placeholder="tunombre" aria-label="Elegí tu nombre" aria-describedby="claim-msg" autocapitalize="none" spellcheck="false" style="flex:1;min-width:0;height:100%;border:none;outline:none;background:transparent;font:650 16px Geist;color:#F5F5F7"></input>
+                      <button onClick="{{ claimGo }}" style="height:46px;padding:0 18px;border-radius:23px;border:none;cursor:pointer;white-space:nowrap;font:650 14.5px Geist;color:#121015;background:linear-gradient(180deg,#FFFFFF,#E9E9EE);opacity:{{ claimOp }}">Reservarlo</button>
+                    </div>
+                    <span id="claim-msg" role="status" style="min-height:18px;padding:0 18px;font:550 13px Geist;color:{{ claimInk }};text-align:left">{{ claimMsg }}</span>
+                  </div>
+                </div>
+                <div style="min-width:0;position:relative;height:{{ stageH }};display:{{ stageDisp }}">
+                  <sc-for list="{{ heroCards }}" as="c" hint-placeholder-count="3">
+                    <div style="position:absolute;left:{{ c.x }};top:{{ c.y }};width:{{ c.w }};height:{{ c.h }};--r:{{ c.r }};animation:ml-float {{ c.d }} ease-in-out infinite;border-radius:20px;overflow:hidden;background:{{ c.bg }};box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.7),0 24px 50px rgba(0,0,0,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:{{ c.ink }}">
+                      <span style="display:block;width:{{ c.av }};height:{{ c.av }};border-radius:50%;background:{{ c.img }} center/cover;box-shadow:0 0 0 3px #fff"></span><span style="font:{{ c.font }}">{{ c.n }}</span><span style="font:500 11px 'Space Mono',monospace;opacity:.85">@{{ c.h }}</span>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+              <div style="overflow:hidden;padding:10px 0 34px;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)" aria-label="Cards reales de la comunidad">
+                <div style="display:flex;gap:14px;width:max-content;animation:ml-river 40s linear infinite">
+                  <sc-for list="{{ river }}" as="c" hint-placeholder-count="10"><button onClick="{{ c.open }}" style="flex:none;width:130px;height:176px;border-radius:16px;border:none;cursor:pointer;overflow:hidden;background:{{ c.bg }};box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:#fff"><span style="display:block;width:52px;height:52px;border-radius:26px;background:{{ c.img }} center/cover;box-shadow:0 0 0 2px #fff"></span><span style="font:{{ c.font }};text-shadow:0 1px 6px rgba(0,0,0,.5)">{{ c.n }}</span></button></sc-for>
+                </div>
+              </div>
+              <div style="max-width:1200px;margin:0 auto;padding:{{ secPad }};display:grid;grid-template-columns:{{ featCols }};gap:14px">
+                <sc-for list="{{ feats }}" as="f" hint-placeholder-count="3">
+                  <div style="padding:22px;border-radius:22px;background:rgba(26,25,30,.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),inset 0 0 0 1px rgba(255,255,255,.08);display:flex;flex-direction:column;gap:10px">
+                    <span style="width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:{{ f.tile }};box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 14px rgba(0,0,0,.4)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ f.d }}"></path></svg></span>
+                    <span style="font:700 20px Geist;letter-spacing:-.01em">{{ f.t }}</span>
+                    <span style="font:450 14.5px/1.55 Geist;color:rgba(245,245,247,.75);text-wrap:pretty">{{ f.d2 }}</span>
+                  </div>
+                </sc-for>
+              </div>
+              <div style="max-width:1200px;margin:0 auto;padding:{{ secPad }}">
+                <div style="padding:{{ proPad }};border-radius:26px;background:linear-gradient(180deg,rgba(255,231,160,.12),rgba(232,180,58,.06));box-shadow:inset 0 0 0 1px rgba(232,180,58,.35);display:flex;flex-wrap:wrap;gap:18px;align-items:center">
+                  <img src="assets/badge-pro.webp" alt="" style="width:64px;height:64px"></img>
+                  <div style="flex:1;min-width:220px;display:flex;flex-direction:column;gap:4px"><span style="font:700 22px Geist">myLand Pro, desde US$3,49</span><span style="font:450 14.5px/1.5 Geist;color:rgba(245,245,247,.78)">Cajas, blinkies y mascota en tus posts, reproductor retro, insignia y más espacio. Cancelás cuando quieras.</span></div>
+                  <button onClick="{{ toRegister }}" style="height:48px;padding:0 20px;border-radius:24px;border:none;cursor:pointer;white-space:nowrap;font:650 14.5px Geist;color:#1b1206;background:linear-gradient(180deg,#FFE7A0,#E8B43A)">Empezar gratis</button>
+                </div>
+              </div>
+              <footer style="max-width:1200px;margin:0 auto;padding:28px 20px 40px;display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;justify-content:center;font:500 13px Geist;color:rgba(245,245,247,.65)">
+                <span>© 2026 myLand</span><a href="#" onClick="{{ legal }}" style="color:inherit">Términos</a><a href="#" onClick="{{ legal }}" style="color:inherit">Privacidad</a><a href="#" onClick="{{ legal }}" style="color:inherit">Reembolsos</a>
+                <div role="group" aria-label="Idioma / Language" style="display:inline-flex;gap:2px;padding:3px;border-radius:999px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)"><sc-for list="{{ langs }}" as="l" hint-placeholder-count="2"><button onClick="{{ l.pick }}" style="height:30px;padding:0 12px;border-radius:15px;border:none;cursor:pointer;font:650 12px Geist;color:{{ l.ink }};background:{{ l.bg }}">{{ l.l }}</button></sc-for></div>
+              </footer>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ isAuth }}" hint-placeholder-val="{{ false }}">
+            <div style="min-height:100%;display:grid;grid-template-columns:{{ authCols }};background:#121015">
+              <sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}">
+                <aside style="position:relative;margin:12px;border-radius:26px;overflow:hidden;background:radial-gradient(100% 70% at 70% 10%,rgba(255,95,168,.35),transparent 60%),linear-gradient(160deg,#1a1020,#2a1030);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);display:grid;place-items:center">
+                  <div style="width:270px;height:370px;border-radius:22px;overflow:hidden;background:{{ authCardBg }};box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.75),0 30px 60px rgba(0,0,0,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#fff;animation:ml-float 6s ease-in-out infinite">
+                    <span style="display:block;width:96px;height:96px;border-radius:48px;background:url('assets/gutted-pfp.webp') center/cover;box-shadow:0 0 0 3px #fff"></span>
+                    <span style="font:700 28px 'Playfair Display',serif">{{ authName }}</span><span style="font:400 13px 'Space Mono',monospace">myland.lol/{{ authHandle }}</span>
+                  </div>
+                  <span style="position:absolute;left:24px;bottom:22px;right:24px;font:500 13px/1.5 Geist;color:rgba(255,255,255,.75)">Así va a verse tu card. Después la llenás de stickers.</span>
+                </aside>
+              </sc-if>
+              <div style="display:flex;flex-direction:column;justify-content:center;padding:{{ authPad }};gap:16px;max-width:520px;width:100%;margin:0 auto">
+                <button onClick="{{ toLanding }}" style="align-self:flex-start;height:40px;padding:0 12px 0 8px;border-radius:20px;border:none;cursor:pointer;display:flex;align-items:center;gap:4px;font:600 13.5px Geist;color:#F5F5F7;background:rgba(255,255,255,.06)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m15 18-6-6 6-6"></path></svg>myLand</button>
+                <sc-if value="{{ notReset }}" hint-placeholder-val="{{ true }}">
+                  <div role="tablist" style="display:flex;padding:3px;gap:2px;border-radius:16px;background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)"><sc-for list="{{ authTabs }}" as="t" hint-placeholder-count="2"><button role="tab" aria-selected="{{ t.on }}" onClick="{{ t.pick }}" style="flex:1;height:44px;border-radius:13px;border:none;cursor:pointer;font:650 14.5px Geist;color:{{ t.ink }};background:{{ t.bg }}">{{ t.l }}</button></sc-for></div>
+                  <h2 style="margin:0;font:750 30px/1.1 Geist;letter-spacing:-.025em">{{ authTitle }}</h2>
+                  <sc-if value="{{ hasClaimed }}" hint-placeholder-val="{{ false }}"><span style="align-self:flex-start;height:32px;padding:0 12px;border-radius:16px;display:flex;align-items:center;gap:6px;font:600 13px Geist;background:rgba(141,214,111,.12);box-shadow:inset 0 0 0 1px rgba(141,214,111,.4)">✓ myland.lol/{{ claimShow }} reservado para vos</span></sc-if>
+                  <button onClick="{{ google }}" style="height:52px;border-radius:26px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;font:650 15px Geist;color:#121015;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3)"><span style="width:20px;height:20px;border-radius:10px;background:conic-gradient(#EA4335 0 25%,#FBBC05 0 50%,#34A853 0 75%,#4285F4 0)"></span>Continuar con Google</button>
+                  <div style="display:flex;align-items:center;gap:10px;font:500 12.5px Geist;color:rgba(245,245,247,.5)"><span style="flex:1;height:1px;background:rgba(255,255,255,.12)"></span>o con tu email<span style="flex:1;height:1px;background:rgba(255,255,255,.12)"></span></div>
+                  <label style="display:flex;flex-direction:column;gap:6px"><span style="font:600 13px Geist;color:rgba(245,245,247,.75)">Email</span><input type="email" value="{{ email }}" onInput="{{ setEmail }}" autocomplete="email" placeholder="vos@ejemplo.com" style="height:50px;padding:0 16px;border-radius:16px;border:none;outline:none;font:500 16px Geist;color:#F5F5F7;background:#0B0A0E;box-shadow:inset 0 0 0 1px {{ emailRing }}"></input></label>
+                  <label style="display:flex;flex-direction:column;gap:6px"><span style="display:flex;justify-content:space-between;font:600 13px Geist;color:rgba(245,245,247,.75)"><span>Contraseña</span><sc-if value="{{ isLogin }}" hint-placeholder-val="{{ true }}"><button onClick="{{ toReset }}" style="border:none;background:none;cursor:pointer;padding:0;font:600 13px Geist;color:#F5F5F7;text-decoration:underline">¿Te la olvidaste?</button></sc-if></span>
+                    <div style="position:relative"><input type="{{ pwType }}" value="{{ pw }}" onInput="{{ setPw }}" autocomplete="{{ pwAuto }}" placeholder="Mínimo 8 caracteres" style="width:100%;height:50px;padding:0 64px 0 16px;border-radius:16px;border:none;outline:none;font:500 16px Geist;color:#F5F5F7;background:#0B0A0E;box-shadow:inset 0 0 0 1px {{ pwRing }}"></input><button onClick="{{ togPw }}" aria-label="{{ pwShowL }}" style="position:absolute;right:6px;top:6px;height:38px;padding:0 10px;border-radius:12px;border:none;cursor:pointer;font:600 12.5px Geist;color:#F5F5F7;background:rgba(255,255,255,.08)">{{ pwShow }}</button></div>
+                  </label>
+                  <sc-if value="{{ authErr }}" hint-placeholder-val="{{ false }}"><span role="alert" style="padding:10px 14px;border-radius:14px;font:550 13.5px/1.45 Geist;color:#FF9C92;background:rgba(255,69,58,.1);box-shadow:inset 0 0 0 1px rgba(255,69,58,.35)">⚠ {{ authErr }}</span></sc-if>
+                  <button onClick="{{ submit }}" style="height:54px;border-radius:27px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;font:700 15.5px Geist;color:#121015;background:linear-gradient(180deg,#FFFFFF,#E9E9EE);box-shadow:0 8px 20px rgba(0,0,0,.35)"><sc-if value="{{ busy }}" hint-placeholder-val="{{ false }}"><span style="width:16px;height:16px;border-radius:8px;border:2px solid rgba(0,0,0,.2);border-top-color:#121015;animation:ml-spin 700ms linear infinite"></span></sc-if>{{ submitL }}</button>
+                  <span style="font:450 12.5px/1.5 Geist;color:rgba(245,245,247,.55);text-align:center">{{ authFine }}</span>
+                </sc-if>
+                <sc-if value="{{ isReset }}" hint-placeholder-val="{{ false }}">
+                  <h2 style="margin:0;font:750 30px/1.1 Geist;letter-spacing:-.025em">Recuperar tu contraseña</h2>
+                  <span style="font:450 15px/1.5 Geist;color:rgba(245,245,247,.75)">{{ resetText }}</span>
+                  <sc-if value="{{ resetForm }}" hint-placeholder-val="{{ true }}"><input type="email" value="{{ email }}" onInput="{{ setEmail }}" placeholder="vos@ejemplo.com" aria-label="Email" style="height:50px;padding:0 16px;border-radius:16px;border:none;outline:none;font:500 16px Geist;color:#F5F5F7;background:#0B0A0E;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)"></input><button onClick="{{ sendReset }}" style="height:54px;border-radius:27px;border:none;cursor:pointer;font:700 15.5px Geist;color:#121015;background:linear-gradient(180deg,#FFFFFF,#E9E9EE)">Mandame el link</button></sc-if>
+                  <button onClick="{{ toLogin }}" style="height:46px;border-radius:23px;border:none;cursor:pointer;font:600 14px Geist;color:#F5F5F7;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)">Volver a Entrar</button>
+                </sc-if>
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ isSetup }}" hint-placeholder-val="{{ false }}">
+            <div style="min-height:100%;display:flex;align-items:center;justify-content:center;padding:{{ setupPad }};background:radial-gradient(100% 60% at 50% 0%,rgba(201,166,232,.22),transparent 60%),#121015">
+              <div style="width:100%;max-width:{{ setupMax }};display:flex;flex-direction:column;gap:18px;animation:ml-in 260ms ease-out">
+                <div style="display:flex;gap:6px" aria-label="Paso {{ stepN }} de 3"><sc-for list="{{ steps }}" as="p" hint-placeholder-count="3"><span style="flex:1;height:6px;border-radius:3px;background:{{ p.bg }};transition:background 240ms"></span></sc-for></div>
+                <span style="font:650 12px Geist;letter-spacing:.06em;color:rgba(245,245,247,.55)">PASO {{ stepN }} DE 3</span>
+                <sc-if value="{{ step1 }}" hint-placeholder-val="{{ true }}">
+                  <h2 style="margin:0;font:750 {{ setupH }}/1.08 Geist;letter-spacing:-.03em;text-wrap:balance">Elegí tu nombre en myLand</h2>
+                  <span style="font:450 15px/1.5 Geist;color:rgba(245,245,247,.75)">Es tu link para compartir. Lo podés cambiar después en Vos › Cuenta.</span>
+                  <div style="display:flex;align-items:center;height:60px;padding:0 16px;border-radius:20px;background:#0B0A0E;box-shadow:inset 0 0 0 {{ hRingW }} {{ hRing }}"><span style="font:550 17px Geist;color:rgba(245,245,247,.55)">myland.lol/</span><input value="{{ handle }}" onInput="{{ setHandle }}" aria-label="Tu nombre en myLand" aria-describedby="h-status" autocapitalize="none" spellcheck="false" placeholder="tu-nombre" style="flex:1;min-width:0;height:100%;border:none;outline:none;background:transparent;font:700 17px Geist;color:#F5F5F7"></input><span style="font:700 16px Geist;color:{{ hInk }}">{{ hIcon }}</span></div>
+                  <span id="h-status" role="status" style="font:550 13.5px Geist;color:{{ hInk }}">{{ hMsg }}</span>
+                  <sc-if value="{{ hasSugg }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:6px;flex-wrap:wrap"><sc-for list="{{ sugg }}" as="s" hint-placeholder-count="3"><button onClick="{{ s.pick }}" style="height:38px;padding:0 14px;border-radius:19px;border:none;cursor:pointer;font:600 13.5px Geist;color:#F5F5F7;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)">{{ s.l }}</button></sc-for></div></sc-if>
+                </sc-if>
+                <sc-if value="{{ step2 }}" hint-placeholder-val="{{ false }}">
+                  <h2 style="margin:0;font:750 {{ setupH }}/1.08 Geist;letter-spacing:-.03em">Elegí cómo empieza tu card</h2>
+                  <span style="font:450 15px/1.5 Geist;color:rgba(245,245,247,.75)">Es solo el punto de partida: después cambiás todo en Editar.</span>
+                  <div style="display:grid;grid-template-columns:repeat({{ tplCols }},minmax(0,1fr));gap:10px"><sc-for list="{{ tpls }}" as="t" hint-placeholder-count="4"><button onClick="{{ t.pick }}" aria-pressed="{{ t.on }}" style="position:relative;height:190px;border-radius:18px;border:none;cursor:pointer;overflow:hidden;background:{{ t.bg }};box-shadow:{{ t.ring }};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:{{ t.ink }}"><span style="display:block;width:54px;height:54px;border-radius:27px;background:url('assets/gutted-pfp.webp') center/cover;box-shadow:0 0 0 2px #fff"></span><span style="font:{{ t.font }}">{{ t.l }}</span><sc-if value="{{ t.on }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:12px;display:grid;place-items:center;font:800 12px Geist;color:#121015;background:#fff">✓</span></sc-if></button></sc-for></div>
+                </sc-if>
+                <sc-if value="{{ step3 }}" hint-placeholder-val="{{ false }}">
+                  <h2 style="margin:0;font:750 {{ setupH }}/1.08 Geist;letter-spacing:-.03em">¡Listo, @{{ handleShow }}!</h2>
+                  <span style="font:450 15px/1.5 Geist;color:rgba(245,245,247,.75)">Tu sala ya existe en myland.lol/{{ handleShow }}. Te mostramos en 4 pasos cómo editarla, dar vuelta tu card y encontrar gente.</span>
+                  <div style="display:flex;flex-direction:column;gap:8px"><sc-for list="{{ tour }}" as="t" hint-placeholder-count="4"><div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)"><span style="width:36px;height:36px;flex:none;border-radius:11px;display:grid;place-items:center;background:{{ t.tile }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ t.d }}"></path></svg></span><span style="display:flex;flex-direction:column"><span style="font:650 14.5px Geist">{{ t.t }}</span><span style="font:500 12.5px Geist;color:rgba(245,245,247,.65)">{{ t.s }}</span></span></div></sc-for></div>
+                </sc-if>
+                <div style="display:flex;gap:8px;margin-top:6px">
+                  <sc-if value="{{ canBack }}" hint-placeholder-val="{{ false }}"><button onClick="{{ setupBack }}" style="height:54px;padding:0 20px;border-radius:27px;border:none;cursor:pointer;font:650 15px Geist;color:#F5F5F7;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)">Atrás</button></sc-if>
+                  <button onClick="{{ setupNext }}" style="flex:1;height:54px;border-radius:27px;border:none;cursor:pointer;font:700 15.5px Geist;color:#121015;background:linear-gradient(180deg,#FFFFFF,#E9E9EE);box-shadow:0 8px 20px rgba(0,0,0,.35);opacity:{{ nextOp }}">{{ nextL }}</button>
+                </div>
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ isAdmin }}" hint-placeholder-val="{{ false }}">
+            <div style="min-height:100%;display:grid;grid-template-columns:{{ adCols }};background:#0E0D11">
+              <sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}">
+                <nav aria-label="Secciones del admin" style="position:sticky;top:0;height:{{ vH }};overflow-y:auto;padding:14px 10px;display:flex;flex-direction:column;gap:2px;background:#16151A;box-shadow:inset -1px 0 0 rgba(255,255,255,.06)">
+                  <div style="display:flex;align-items:center;gap:8px;padding:4px 8px 14px"><img src="assets/logo.webp" alt="" style="width:26px;height:26px;border-radius:7px"></img><span style="font:750 14.5px Geist">Admin</span><span style="margin-left:auto;font:600 10.5px 'Geist Mono',monospace;color:rgba(245,245,247,.5)">solo vos</span></div>
+                  <sc-for list="{{ adTabs }}" as="t" hint-placeholder-count="11"><button onClick="{{ t.pick }}" aria-current="{{ t.cur }}" style="height:38px;padding:0 10px;border-radius:10px;border:none;cursor:pointer;display:flex;align-items:center;gap:8px;text-align:left;font:{{ t.font }};color:{{ t.ink }};background:{{ t.bg }}" style-hover="background:rgba(255,255,255,.06)"><span style="flex:1">{{ t.l }}</span><sc-if value="{{ t.n }}" hint-placeholder-val="{{ false }}"><span style="min-width:20px;height:20px;padding:0 6px;border-radius:10px;display:grid;place-items:center;font:700 11px Geist;color:#fff;background:#D9201F">{{ t.n }}</span></sc-if></button></sc-for>
+                </nav>
+              </sc-if>
+              <div style="min-width:0;padding:{{ adPad }};display:flex;flex-direction:column;gap:14px">
+                <sc-if value="{{ narrow }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px"><sc-for list="{{ adTabs }}" as="t" hint-placeholder-count="11"><button onClick="{{ t.pick }}" style="flex:none;height:40px;padding:0 14px;border-radius:20px;border:none;cursor:pointer;white-space:nowrap;font:{{ t.font }};color:{{ t.chipInk }};background:{{ t.chipBg }}">{{ t.l }}{{ t.nTxt }}</button></sc-for></div></sc-if>
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0;font:750 24px Geist;letter-spacing:-.02em">{{ adTitle }}</h2><span style="flex:1"></span><sc-if value="{{ adHasRange }}" hint-placeholder-val="{{ true }}"><div style="display:flex;padding:3px;gap:2px;border-radius:12px;background:rgba(255,255,255,.06)"><sc-for list="{{ ranges }}" as="r" hint-placeholder-count="3"><button onClick="{{ r.pick }}" style="height:32px;padding:0 12px;border-radius:9px;border:none;cursor:pointer;font:650 12.5px Geist;color:{{ r.ink }};background:{{ r.bg }}">{{ r.l }}</button></sc-for></div></sc-if></div>
+
+                <sc-if value="{{ adResumen }}" hint-placeholder-val="{{ true }}">
+                  <div style="display:grid;grid-template-columns:repeat({{ statCols }},minmax(0,1fr));gap:10px"><sc-for list="{{ stats }}" as="s" hint-placeholder-count="6"><div style="padding:14px;border-radius:16px;background:#1A191E;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);display:flex;flex-direction:column;gap:4px"><span style="font:600 12px Geist;color:rgba(245,245,247,.6)">{{ s.l }}</span><span style="font:750 26px Geist;letter-spacing:-.02em">{{ s.v }}</span><span style="font:500 11.5px Geist;color:rgba(245,245,247,.55)">{{ s.h }}</span></div></sc-for></div>
+                  <div style="padding:16px;border-radius:16px;background:#1A191E;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);display:flex;flex-direction:column;gap:12px">
+                    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><span style="font:700 15px Geist">Por día</span><span style="flex:1"></span><span style="display:flex;align-items:center;gap:6px;font:550 12px Geist"><span style="width:10px;height:10px;border-radius:3px;background:#FF5FA8"></span>Activos</span><span style="display:flex;align-items:center;gap:6px;font:550 12px Geist"><span style="width:10px;height:10px;border-radius:3px;background:#8DD66F"></span>Registros</span></div>
+                    <div style="height:150px;display:flex;align-items:flex-end;gap:{{ barGap }}"><sc-for list="{{ bars }}" as="b" hint-placeholder-count="14"><div title="{{ b.t }}" style="flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;gap:2px"><span style="display:block;height:{{ b.a }};border-radius:4px 4px 0 0;background:#FF5FA8"></span><span style="display:block;height:{{ b.r }};border-radius:2px;background:#8DD66F"></span></div></sc-for></div>
+                  </div>
+                  <div style="display:grid;grid-template-columns:{{ twoCols }};gap:10px">
+                    <div style="padding:16px;border-radius:16px;background:#1A191E;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);display:flex;flex-direction:column;gap:10px"><span style="font:700 15px Geist">Dónde abandonan</span><sc-for list="{{ funnel }}" as="f" hint-placeholder-count="5"><div style="display:flex;flex-direction:column;gap:4px"><div style="display:flex;justify-content:space-between;font:550 12.5px Geist"><span>{{ f.l }}</span><span style="font-family:'Geist Mono',monospace">{{ f.v }}</span></div><span style="display:block;height:8px;border-radius:4px;background:rgba(255,255,255,.07)"><span style="display:block;height:100%;width:{{ f.w }};border-radius:4px;background:linear-gradient(90deg,#C9A6E8,#FF5FA8)"></span></span></div></sc-for></div>
+                    <div style="padding:16px;border-radius:16px;background:#1A191E;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);display:flex;flex-direction:column;gap:10px"><span style="font:700 15px Geist">Espacio en Supabase</span><sc-for list="{{ meters }}" as="m" hint-placeholder-count="2"><div style="display:flex;flex-direction:column;gap:5px"><div style="display:flex;justify-content:space-between;font:550 12.5px Geist"><span>{{ m.l }}</span><span style="font-family:'Geist Mono',monospace">{{ m.v }}</span></div><span style="display:block;height:10px;border-radius:5px;background:rgba(255,255,255,.07)"><span style="display:block;height:100%;width:{{ m.w }};border-radius:5px;background:{{ m.c }}"></span></span><span style="font:500 11.5px Geist;color:rgba(245,245,247,.55)">{{ m.d }}</span></div></sc-for></div>
+                  </div>
+                </sc-if>
+
+                <sc-if value="{{ adUsuarios }}" hint-placeholder-val="{{ false }}">
+                  <div style="display:flex;gap:8px;flex-wrap:wrap"><input value="{{ uq }}" onInput="{{ setUq }}" placeholder="Buscar @usuario o email" aria-label="Buscar usuarios" style="flex:1;min-width:200px;height:44px;padding:0 14px;border-radius:14px;border:none;outline:none;font:500 15px Geist;color:#F5F5F7;background:#1A191E;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)"></input><div style="display:flex;padding:3px;gap:2px;border-radius:12px;background:rgba(255,255,255,.06)"><sc-for list="{{ uFilters }}" as="r" hint-placeholder-count="3"><button onClick="{{ r.pick }}" style="height:38px;padding:0 12px;border-radius:9px;border:none;cursor:pointer;white-space:nowrap;font:650 12.5px Geist;color:{{ r.ink }};background:{{ r.bg }}">{{ r.l }}</button></sc-for></div></div>
+                  <div style="border-radius:16px;overflow:hidden;background:#1A191E;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)">
+                    <sc-for list="{{ users }}" as="u" hint-placeholder-count="5">
+                      <div style="padding:12px 14px;display:flex;flex-direction:column;gap:10px;box-shadow:inset 0 -1px 0 rgba(255,255,255,.06);background:{{ u.bg }}">
+                        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+                          <span style="display:block;width:38px;height:38px;flex:none;border-radius:19px;background:{{ u.av }} center/cover;opacity:{{ u.op }}"></span>
+                          <span style="flex:1;min-width:160px;display:flex;flex-direction:column;gap:2px"><span style="display:flex;align-items:center;gap:6px;font:650 14.5px Geist">@{{ u.h }}<sc-if value="{{ u.tag }}" hint-placeholder-val="{{ false }}"><span style="height:20px;padding:0 7px;border-radius:6px;display:flex;align-items:center;font:700 10.5px Geist;color:{{ u.tagInk }};background:{{ u.tagBg }}">{{ u.tag }}</span></sc-if></span><span style="font:500 12px Geist;color:rgba(245,245,247,.6)">{{ u.sub }}</span></span>
+                          <div style="display:flex;gap:6px;flex-wrap:wrap"><sc-for list="{{ u.acts }}" as="a" hint-placeholder-count="3"><button onClick="{{ a.run }}" style="height:36px;padding:0 12px;border-radius:18px;border:none;cursor:pointer;white-space:nowrap;font:600 12.5px Geist;color:{{ a.ink }};background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px {{ a.ring }}">{{ a.l }}</button></sc-for></div>
+                        </div>
+                        <sc-if value="{{ u.confirm }}" hint-placeholder-val="{{ false }}">
+                          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:{{ u.cBg }};animation:ml-in 160ms ease-out"><span style="flex:1;min-width:200px;font:550 13px/1.45 Geist">{{ u.cText }}</span><sc-if value="{{ u.cInput }}" hint-placeholder-val="{{ false }}"><input value="{{ u.cVal }}" onInput="{{ u.cSet }}" placeholder="{{ u.cPh }}" aria-label="{{ u.cPh }}" style="height:36px;padding:0 12px;border-radius:10px;border:none;outline:none;font:500 14px Geist;color:#F5F5F7;background:#0B0A0E;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)"></input></sc-if><button onClick="{{ u.cNo }}" style="height:36px;padding:0 12px;border-radius:18px;border:none;cursor:pointer;font:600 12.5px Geist;color:#F5F5F7;background:rgba(255,255,255,.08)">Cancelar</button><button onClick="{{ u.cYes }}" style="height:36px;padding:0 14px;border-radius:18px;border:none;cursor:pointer;font:700 12.5px Geist;color:#fff;background:{{ u.cBtn }};opacity:{{ u.cOp }}">{{ u.cL }}</button></div>
+                        </sc-if>
+                      </div>
+                    </sc-for>
+                  </div>
+                </sc-if>
+
+                <sc-if value="{{ adReportes }}" hint-placeholder-val="{{ false }}">
+                  <div style="display:flex;padding:3px;gap:2px;border-radius:12px;background:rgba(255,255,255,.06);align-self:flex-start;flex-wrap:wrap"><sc-for list="{{ rFilters }}" as="r" hint-placeholder-count="3"><button onClick="{{ r.pick }}" style="height:36px;padding:0 12px;border-radius:9px;border:none;cursor:pointer;white-space:nowrap;font:650 12.5px Geist;color:{{ r.ink }};background:{{ r.bg }}">{{ r.l }}</button></sc-for></div>
+                  <sc-if value="{{ noReports }}" hint-placeholder-val="{{ false }}"><div style="padding:28px;border-radius:16px;text-align:center;font:550 14px Geist;color:rgba(245,245,247,.6);background:#1A191E">No hay reportes. Todo en orden.</div></sc-if>
+                  <div style="display:grid;grid-template-columns:repeat({{ repCols }},minmax(0,1fr));gap:10px"><sc-for list="{{ reports }}" as="r" hint-placeholder-count="3">
+                    <div style="padding:12px;border-radius:16px;background:#1A191E;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);display:flex;flex-direction:column;gap:10px">
+                      <div style="position:relative;height:130px;border-radius:12px;overflow:hidden;background:{{ r.img }}"><span style="position:absolute;inset:0;backdrop-filter:blur({{ r.blur }});-webkit-backdrop-filter:blur({{ r.blur }})"></span><sc-if value="{{ r.blurred }}" hint-placeholder-val="{{ true }}"><button onClick="{{ r.reveal }}" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:34px;padding:0 12px;border-radius:17px;border:none;cursor:pointer;font:650 12.5px Geist;color:#121015;background:#fff">Ver</button></sc-if></div>
+                      <span style="font:550 13px/1.45 Geist">{{ r.t }}</span>
+                      <span style="font:500 12px Geist;color:rgba(245,245,247,.6)">de @{{ r.h }} · {{ r.n }} reportes · {{ r.why }}</span>
+                      <div style="display:flex;gap:6px;flex-wrap:wrap"><button onClick="{{ r.keep }}" style="flex:1;height:38px;border-radius:19px;border:none;cursor:pointer;font:650 12.5px Geist;color:#F5F5F7;background:rgba(141,214,111,.14);box-shadow:inset 0 0 0 1px rgba(141,214,111,.4)">Dejar</button><button onClick="{{ r.del }}" style="flex:1;height:38px;border-radius:19px;border:none;cursor:pointer;font:650 12.5px Geist;color:#FF9C92;background:rgba(255,69,58,.1);box-shadow:inset 0 0 0 1px rgba(255,69,58,.4)">Borrar</button><button onClick="{{ r.ban }}" style="flex:1;height:38px;border-radius:19px;border:none;cursor:pointer;font:650 12.5px Geist;color:#FFB43B;background:rgba(255,180,59,.1);box-shadow:inset 0 0 0 1px rgba(255,180,59,.4)">Banear</button></div>
+                    </div>
+                  </sc-for></div>
+                </sc-if>
+
+                <sc-if value="{{ adOther }}" hint-placeholder-val="{{ false }}">
+                  <div style="display:grid;grid-template-columns:repeat({{ statCols }},minmax(0,1fr));gap:10px"><sc-for list="{{ oStats }}" as="s" hint-placeholder-count="4"><div style="padding:14px;border-radius:16px;background:#1A191E;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);display:flex;flex-direction:column;gap:4px"><span style="font:600 12px Geist;color:rgba(245,245,247,.6)">{{ s.l }}</span><span style="font:750 24px Geist">{{ s.v }}</span><span style="font:500 11.5px Geist;color:rgba(245,245,247,.55)">{{ s.h }}</span></div></sc-for></div>
+                  <div style="display:grid;grid-template-columns:{{ twoCols }};gap:10px"><sc-for list="{{ oBoxes }}" as="b" hint-placeholder-count="4"><div style="padding:16px;border-radius:16px;background:#1A191E;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);display:flex;flex-direction:column;gap:10px"><div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><span style="font:700 15px Geist">{{ b.t }}</span><span style="font:500 11.5px Geist;color:rgba(245,245,247,.5)">{{ b.h }}</span></div><sc-for list="{{ b.rows }}" as="r" hint-placeholder-count="3"><div style="display:flex;align-items:center;gap:10px"><span style="flex:1;min-width:0;font:550 13px Geist;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.l }}</span><span style="width:40%;height:8px;border-radius:4px;background:rgba(255,255,255,.07)"><span style="display:block;height:100%;width:{{ r.w }};border-radius:4px;background:#C9A6E8"></span></span><span style="width:46px;text-align:right;font:600 12px 'Geist Mono',monospace">{{ r.v }}</span></div></sc-for></div></sc-for></div>
+                </sc-if>
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}"><div role="status" style="position:sticky;bottom:24px;margin:0 auto;width:max-content;max-width:90%;z-index:50;height:44px;padding:0 16px;border-radius:22px;display:flex;align-items:center;font:550 14px Geist;background:rgba(30,29,34,.96);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 14px 30px rgba(0,0,0,.5);animation:ml-in 200ms ease-out">{{ toast }}</div></sc-if>
+        </div>
+      </div>
+    </div>
+
+    <div style="flex:1;min-width:300px;max-width:520px;display:flex;flex-direction:column;gap:12px">
+      <sc-for list="{{ specs }}" as="sp" hint-placeholder-count="2"><div style="padding:16px;border-radius:16px;background:#1A191E;box-shadow:0 0 0 .5px rgba(255,255,255,.08);display:flex;flex-direction:column;gap:4px"><span style="font:700 15px Geist;margin-bottom:4px">{{ sp.t }}</span><sc-for list="{{ sp.rows }}" as="r" hint-placeholder-count="4"><span style="font:450 13px/1.5 Geist;color:rgba(245,245,247,.78);text-wrap:pretty;padding:5px 0;box-shadow:inset 0 -1px 0 rgba(255,255,255,.06)"><b style="color:#fff;font-weight:650">{{ r.k }}.</b> {{ r.v }}</span></sc-for></div></sc-for>
+    </div>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const PRI = "linear-gradient(180deg,#FFFFFF,#E9E9EE)";
+const TAKEN = ["ame", "nico", "admin", "krystal", "luna", "myland", "login", "setup", "explorar"];
+const RIVER = [["Ame", "url('assets/ame-chan.webp')", "linear-gradient(160deg,#ffd6ec,#c9a6e8)", "400 17px 'Pacifico',cursive"], ["Krystal", "url('assets/krystal.webp')", "linear-gradient(160deg,#05060a,#1a3a5a)", "700 17px 'Syne',sans-serif"], ["seesawdrk", "url('assets/avatar-pink.webp')", "url('assets/noche.jpg') center/cover", "700 15px 'Playfair Display',serif"], ["LuxetVeritas", "url('assets/gutted-pfp.webp')", "url('assets/noche.jpg') center/cover", "700 14px 'Playfair Display',serif"], ["luna", "url('assets/avatar-pink.webp')", "linear-gradient(180deg,#2a1030,#c2456a 60%,#f0a35e)", "700 17px 'Syne',sans-serif"]];
+const IC = { card: "M7 3.5h10a2.5 2.5 0 0 1 2.5 2.5v12a2.5 2.5 0 0 1-2.5 2.5H7A2.5 2.5 0 0 1 4.5 18V6A2.5 2.5 0 0 1 7 3.5zM9 9a3 3 0 1 0 6 0 3 3 0 0 0-6 0M8 17h8", wall: "M5 4h14v16H5zM8 8h8M8 12h8M8 16h5", social: "M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3 2.5-5 5-5s5 2 5 5M11 20c0-3 2.5-5 5-5s5 2 5 5", edit: "M4 20l4-1 11-11-3-3L5 16zM14 6l3 3", flip: "M7.1 3.5h9.8a2.6 2.6 0 0 1 2.6 2.6v11.8a2.6 2.6 0 0 1-2.6 2.6H7.1a2.6 2.6 0 0 1-2.6-2.6V6.1a2.6 2.6 0 0 1 2.6-2.6zM8 8h8M8 11.5h8M8 15h5", explore: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15.5 8.5l-2 5-5 2 2-5z" };
+const AD_TABS = [["resumen", "Resumen"], ["retencion", "Retención"], ["comunidad", "Comunidad"], ["vivo", "En vivo"], ["actividad", "Actividad"], ["usuarios", "Usuarios"], ["muros", "Muros"], ["relaciones", "Favoritos y visitas"], ["espacio", "Espacio"], ["reportes", "Reportes"], ["historial", "Historial"]];
+const USERS = [{ h: "ame", e: "ame@…", av: "url('assets/ame-chan.webp')", v: true, pro: "Pro", last: "hace 2 min" }, { h: "krystal", e: "krys@…", av: "url('assets/krystal.webp')", v: true, pro: "Fundador", last: "hace 1 h" }, { h: "seesawdrk", e: "see@…", av: "url('assets/avatar-pink.webp')", v: false, pro: "", last: "ayer" }, { h: "spam_bot99", e: "x9@…", av: "url('assets/avatar-pink.webp')", v: false, pro: "", last: "hace 5 min" }, { h: "luna", e: "luna@…", av: "url('assets/avatar-pink.webp')", v: true, pro: "", last: "hace 3 días" }];
+const REPORTS = [{ id: "r1", h: "spam_bot99", t: "Imagen en el muro de @ame", n: 4, why: "spam", img: "url('assets/noche.jpg') center/cover", kind: "blur" }, { id: "r2", h: "seesawdrk", t: "Fragmento: «st-tribal»", n: 1, why: "derechos de autor", img: "url('assets/st-tribal.webp') center/contain no-repeat,#232228", kind: "blur" }, { id: "r3", h: "spam_bot99", t: "Post en el Feed: «gana seguidores gratis»", n: 7, why: "spam", img: "linear-gradient(160deg,#2a1030,#5a2d7a)", kind: "blur" }];
+const OTHER = {
+  retencion: [[["Activas (≤ 3 días)", "4.120", "41 % de 10.034"], ["En riesgo (4–7 días)", "1.310", ""], ["Se fueron (8–30 días)", "2.050", ""], ["Nunca hicieron nada", "1.204", ""]], [["Qué hace que vuelvan", "primer día · con eso / sin eso", [["Publicó su card", 82], ["Recibió un post en el muro", 74], ["Agregó un favorito", 61], ["Entró a una sala", 48]]], ["Lo último antes de irse (7 días)", "", [["Editor › Efectos", 40], ["Explorar", 33], ["Feed", 22], ["Setup", 12]]]]],
+  comunidad: [[["En vivo ahora", "312", "41 ocultan su conexión"], ["Reposts de recursos", "1.840", "7 días"], ["Feed abierto", "22.1k", "7 días · 6.2k personas"], ["Descargas", "9.430", "en total"]], [["Recursos más reposteados", "", [["st-star · @ame", 120], ["st-wings · @krystal", 88], ["st-starburst · @luna", 61]]], ["Quiénes más repostean", "", [["@vale", 74], ["@rawr", 52], ["@ziggy", 31]]]]],
+  vivo: [[["Conectados ahora", "312", "con la página abierta (últ. 3 min)"], ["Visitas (sesiones)", "48.2k", "en 14 días"], ["Tiempo promedio", "11 min", "por visita"], ["Salas abiertas", "17", "6 con 5+ personas"]], [["Conectados ahora", "se actualiza cada 30 s", [["@ame · Editor", 100], ["@krystal · Sala «Noche estrellada»", 100], ["@luna · Feed", 100]]], ["Cuándo se conectan", "hora de Argentina", [["21–23 h", 96], ["18–20 h", 71], ["00–02 h", 54], ["13–15 h", 30]]]]],
+  actividad: [[["Ediciones", "31.4k", "7 días"], ["Publicaciones", "8.120", "7 días"], ["Posts en muros", "5.700", "24 h"], ["Clics en links", "12.9k", "7 días"]], [["Qué hace la gente", "veces, en 7 d", [["Editar la card", 100], ["Abrir el Feed", 81], ["Visitar perfiles", 66], ["Escribir en muros", 40]]], ["Últimas acciones", "", [["@ame publicó su card", 100], ["@vale entró a «Bubblegum»", 100], ["@rawr reposteó un sticker", 100]]]]],
+  muros: [[["Posts en muros", "5.700", "24 h"], ["En muros ajenos", "3.950", "24 h"], ["Con imagen", "1.210", "24 h"], ["Reportados", "11", "sin revisar"]], [["Filtrar", "Todo · Con imagen · En muros ajenos · Sin verificar · Reportados", [["@rawr → @ame: «misery business!!»", 100], ["@spam_bot99 → @luna: «gana seguidores…»", 100], ["@vale → @krystal: «quién se suma??»", 100]]]]],
+  relaciones: [[["Favoritos", "61.2k", "en total"], ["Visitas a perfiles", "190k", "14 días"], ["Sin sesión", "72k", "gente de afuera"], ["Clics en links", "12.9k", "7 días"]], [["Quién visita a quién", "con sesión iniciada", [["@vale → @ame", 42], ["@rawr → @krystal", 31], ["@luna → @nico", 18]]], ["Perfiles más vistos", "14 d", [["@ame", 100], ["@krystal", 84], ["@nico", 70]]]]],
+  espacio: [[["Base de datos", "2,1 GB", "de 8 GB"], ["Archivos", "38 GB", "de 100 GB"], ["Archivos", "412k", "imágenes, GIFs y MP3"], ["Métricas", "640 MB", "events + activity"]], [["Tablas más pesadas", "", [["events", 82], ["presence_sessions", 51], ["wall_posts", 33]]], ["Archivos por persona", "", [["@krystal", 100], ["@ame", 72], ["@luna", 40]]]]],
+  historial: [[["Acciones admin", "143", "30 días"], ["Baneos", "9", "30 días"], ["Borrados", "37", "30 días"], ["Renombres", "4", "30 días"]], [["Últimas acciones", "quién, qué y cuándo", [["Baneaste a @spam_bot12 · spam", 100], ["Borraste un post de @x9 · reportado", 100], ["Renombraste @admin2 → @alex", 100]]]]],
+};
+class Component extends DCLogic {
+  state = { scr: "admin", dev: "mobile", claim: "", claimed: null, mode: "register", email: "", pw: "", showPw: false, err: null, busy: false, reset: "form", step: 1, handle: "nico", tpl: "noche", ad: "resumen", range: 14, uq: "", uf: "all", confirm: null, cval: "", banned: { spam_bot99: false }, deleted: {}, renamed: {}, rf: "blur", done: {}, revealed: {}, lang: "es", toast: null, vw: 1440 };
+  componentDidMount() { this.onR = () => this.setState({ vw: window.innerWidth }); this.onR(); window.addEventListener("resize", this.onR); }
+  componentWillUnmount() { window.removeEventListener("resize", this.onR); clearTimeout(this.tt); clearTimeout(this.bt); }
+  toast(t) { clearTimeout(this.tt); this.setState({ toast: t }); this.tt = setTimeout(() => this.setState({ toast: null }), 2600); }
+  checkHandle(raw) { const h = (raw || "").toLowerCase(); if (!h) return { ok: false, msg: "Escribí un nombre.", icon: "", ink: "rgba(245,245,247,.6)" }; if (!/^[a-z0-9_-]+$/.test(h)) return { ok: false, msg: "Solo letras, números, guion y guion bajo. Sin espacios.", icon: "✕", ink: "#FF9C92" }; if (h.length < 3) return { ok: false, msg: "Mínimo 3 caracteres.", icon: "…", ink: "#FFB43B" }; if (TAKEN.includes(h)) return { ok: false, msg: "myland.lol/" + h + " ya está tomado.", icon: "✕", ink: "#FF9C92", taken: true }; return { ok: true, msg: "¡myland.lol/" + h + " está libre!", icon: "✓", ink: "#8DD66F" }; }
+  seg(opts, cur, set) { return opts.map(([k, l]) => ({ l, on: cur === k, pick: () => set(k), bg: cur === k ? PRI : "transparent", ink: cur === k ? "#121015" : "rgba(245,245,247,.8)" })); }
+  renderVals() {
+    const s = this.state;
+    const DEV = { mobile: [390, 844, "46px", "12px", "Mobile 390 × 844"], tablet: [820, 1180, "28px", "14px", "Tablet 820 × 1180"], desktop: [1280, 800, "12px", "0px", "Desktop 1280 × 800"] }[s.dev];
+    const [vw, vh] = DEV, avail = Math.max(320, Math.min(s.vw, 1640) - 48 - (s.vw > 1200 ? 544 : 0));
+    const sc = Math.min(1, avail / vw, s.dev === "desktop" ? 1 : 900 / vh);
+    const narrow = vw < 700, wide = vw >= 1100, mid = !narrow && !wide;
+    const ch = this.checkHandle(s.claim);
+    const hc = this.checkHandle(s.handle);
+    const isLogin = s.mode === "login";
+    const validEmail = /.+@.+\..+/.test(s.email), validPw = s.pw.length >= 8;
+    const go = (scr, extra) => this.setState({ scr, err: null, ...(extra || {}) });
+    const submit = () => { if (s.busy) return; if (!validEmail) return this.setState({ err: "Revisá el email: falta algo (ej.: vos@ejemplo.com)." }); if (!validPw) return this.setState({ err: "La contraseña necesita 8 caracteres o más." }); if (isLogin && s.pw === "incorrecta") return this.setState({ err: "Email o contraseña incorrectos. Probá de nuevo o recuperala." }); this.setState({ busy: true, err: null }); clearTimeout(this.bt); this.bt = setTimeout(() => { this.setState({ busy: false }); if (isLogin) { this.toast("Entraste · vas a tu sala"); } else { go("setup", { step: 1, handle: s.claimed || s.handle }); this.toast("Cuenta creada. Te mandamos un email para verificarla."); } }, 900); };
+    const users = USERS.filter(u => !s.deleted[u.h]).filter(u => (!s.uq || (u.h + u.e).includes(s.uq.toLowerCase())) && (s.uf === "all" || (s.uf === "verified" ? u.v : !u.v))).map(u => {
+      const banned = !!s.banned[u.h], name = s.renamed[u.h] || u.h, c = s.confirm && s.confirm.h === u.h ? s.confirm.k : null;
+      const cfg = { ban: ["Banear a @" + name + ". No va a poder entrar ni publicar. Motivo:", true, "motivo (spam, acoso…)", "Banear", "#C77400", "rgba(255,180,59,.1)"], del: ["Eliminar la cuenta @" + name + " y todo su contenido. No se puede deshacer. Escribí su @ para confirmar:", true, name, "Eliminar", "#D9201F", "rgba(255,69,58,.1)"], ren: ["Nuevo nombre para @" + name + ":", true, "nuevo-nombre", "Renombrar", "#3A3840", "rgba(255,255,255,.05)"] }[c] || null;
+      const canYes = !cfg ? false : c === "del" ? s.cval === name : c === "ren" ? this.checkHandle(s.cval).ok : s.cval.trim().length > 1;
+      return { h: name, av: u.av, op: banned ? .4 : 1, bg: banned ? "rgba(255,180,59,.05)" : "transparent", sub: u.e + " · " + (u.v ? "verificada" : "sin verificar") + " · " + u.last, tag: banned ? "BANEADA" : u.pro, tagInk: banned ? "#FFB43B" : "#1b1206", tagBg: banned ? "rgba(255,180,59,.15)" : "linear-gradient(180deg,#FFE7A0,#E8B43A)",
+        acts: [banned ? { l: "Desbanear", ink: "#8DD66F", ring: "rgba(141,214,111,.4)", run: () => { this.setState(st => ({ banned: { ...st.banned, [u.h]: false } })); this.toast("@" + name + " desbaneado."); } } : { l: "Banear", ink: "#FFB43B", ring: "rgba(255,180,59,.4)", run: () => this.setState({ confirm: { h: u.h, k: "ban" }, cval: "" }) }, { l: "Renombrar", ink: "#F5F5F7", ring: "rgba(255,255,255,.14)", run: () => this.setState({ confirm: { h: u.h, k: "ren" }, cval: "" }) }, { l: "Ver actividad", ink: "#F5F5F7", ring: "rgba(255,255,255,.14)", run: () => this.toast("Abre la ficha de @" + name + ": visitas, ediciones, favoritos, todo lo que hizo (60 días)") }, { l: "Eliminar", ink: "#FF9C92", ring: "rgba(255,69,58,.4)", run: () => this.setState({ confirm: { h: u.h, k: "del" }, cval: "" }) }],
+        confirm: !!cfg, cText: cfg ? cfg[0] : "", cInput: !!cfg, cPh: cfg ? cfg[2] : "", cVal: s.cval, cSet: e => this.setState({ cval: e.target.value }), cL: cfg ? cfg[3] : "", cBtn: cfg ? cfg[4] : "", cBg: cfg ? cfg[5] : "", cOp: canYes ? 1 : .4, cNo: () => this.setState({ confirm: null }),
+        cYes: () => { if (!canYes) return; if (c === "ban") { this.setState(st => ({ banned: { ...st.banned, [u.h]: true }, confirm: null })); this.toast("@" + name + " baneado · queda en Historial"); } if (c === "del") { this.setState(st => ({ deleted: { ...st.deleted, [u.h]: true }, confirm: null })); this.toast("Cuenta eliminada · queda en Historial"); } if (c === "ren") { this.setState(st => ({ renamed: { ...st.renamed, [u.h]: s.cval.toLowerCase() }, confirm: null })); this.toast("Renombrado a @" + s.cval.toLowerCase()); } } };
+    });
+    const reports = REPORTS.filter(r => (s.rf === "blur" ? !s.done[r.id] : s.rf === "deleted" ? s.done[r.id] === "del" : s.done[r.id] === "ban")).map(r => ({ ...r, blurred: !s.revealed[r.id], blur: s.revealed[r.id] ? "0px" : "14px", reveal: () => this.setState(st => ({ revealed: { ...st.revealed, [r.id]: true } })), keep: () => { this.setState(st => ({ done: { ...st.done, [r.id]: "keep" } })); this.toast("Se queda · reporte cerrado"); }, del: () => { this.setState(st => ({ done: { ...st.done, [r.id]: "del" } })); this.toast("Borrado · está en «Borradas»"); }, ban: () => { this.setState(st => ({ done: { ...st.done, [r.id]: "ban" }, banned: { ...st.banned, [r.h]: true } })); this.toast("@" + r.h + " baneado y contenido borrado"); } }));
+    const openReports = REPORTS.filter(r => !s.done[r.id]).length;
+    const other = OTHER[s.ad];
+    const bars = Array.from({ length: s.range === 7 ? 7 : s.range === 14 ? 14 : 30 }, (_, i) => { const a = 40 + Math.round(35 * Math.sin(i * .7) + 20 * Math.cos(i * 1.3) + i * 1.2), r = 6 + Math.round(10 * Math.abs(Math.sin(i * 1.1))); return { a: Math.min(100, a) + "%", r: r + "%", t: "Día " + (i + 1) + ": " + (a * 41) + " activos · " + (r * 12) + " registros" }; });
+    const sCols = narrow ? 2 : wide ? 6 : 3;
+    return {
+      screens: [["admin", "Admin"]].map(([k, l]) => ({ l, on: s.scr === k, pick: () => go(k), bg: s.scr === k ? PRI : "transparent", ink: s.scr === k ? "#121015" : "rgba(245,245,247,.8)" })),
+      devices: [["mobile", "Mobile"], ["tablet", "Tablet"], ["desktop", "Desktop"]].map(([k, l]) => ({ l, on: s.dev === k, pick: () => this.setState({ dev: k }), bg: s.dev === k ? PRI : "transparent", ink: s.dev === k ? "#121015" : "rgba(245,245,247,.8)" })),
+      devLabel: DEV[4] + (sc < 1 ? " · " + Math.round(sc * 100) + "%" : ""),
+      fW: Math.round(vw * sc) + "px", fH: Math.round(vh * sc) + "px", fR: DEV[2], fBezel: DEV[3], vW: vw + "px", vH: vh + "px", sc,
+      narrow, wide, isLanding: s.scr === "landing", isAuth: s.scr === "auth", isSetup: s.scr === "setup", isAdmin: s.scr === "admin",
+      barPad: narrow ? "12px 12px" : "16px 24px", heroPad: narrow ? "16px 18px 24px" : wide ? "40px 32px 40px" : "28px 32px", heroCols: wide ? "minmax(0,1.05fr) minmax(0,1fr)" : "minmax(0,1fr)", heroGap: wide ? "40px" : "20px", heroAlign: wide ? "left" : "center", heroItems: wide ? "flex-start" : "center",
+      h1Size: narrow ? "46px" : wide ? "76px" : "64px", leadSize: narrow ? "16px" : "18px", stageH: narrow ? "300px" : wide ? "480px" : "380px", stageDisp: "block",
+      heroCards: (narrow ? [[18, 20, 170, 232, "-6deg", "6s", 0], [150, 40, 170, 232, "5deg", "7s", 1]] : [[wide ? 40 : 120, 40, 220, 300, "-7deg", "6s", 0], [wide ? 230 : 330, 100, 220, 300, "6deg", "7s", 1], [wide ? 120 : 220, wide ? 230 : 170, 200, 270, "-2deg", "5.5s", 3]]).map(([x, y, w, h, r, d, i]) => { const c = RIVER[i]; return { x: x + "px", y: y + "px", w: w + "px", h: h + "px", r, d, n: c[0], h2: "", h: c[0].toLowerCase(), img: c[1], bg: c[2], font: c[3], ink: "#fff", av: Math.round(w * .38) + "px" }; }),
+      navLinks: [["Explorar", () => this.toast("Abre Explorar sin cuenta (Etapa 6)")], ["Pro", () => this.toast("Baja a myLand Pro")], ["Novedades", () => this.toast("Abre Novedades")]].map(([l, run]) => ({ l, run })),
+      claim: s.claim, setClaim: e => this.setState({ claim: e.target.value.replace(/\s/g, "") }), claimRing: !s.claim ? "rgba(255,255,255,.14)" : ch.ok ? "rgba(141,214,111,.6)" : "rgba(255,156,146,.55)", claimMsg: s.claim ? ch.msg : "Reservá tu nombre antes que otro.", claimInk: s.claim ? ch.ink : "rgba(245,245,247,.6)", claimOp: ch.ok ? 1 : .5,
+      claimGo: () => { if (!ch.ok) return this.toast(s.claim ? ch.msg : "Escribí un nombre"); go("auth", { claimed: s.claim.toLowerCase(), mode: "register", handle: s.claim.toLowerCase() }); },
+      river: [...RIVER, ...RIVER, ...RIVER, ...RIVER].map(([n, img, bg, font]) => ({ n, img, bg, font, open: () => this.toast("Abre la sala de " + n + " (sin cuenta)") })),
+      secPad: narrow ? "8px 16px 24px" : "8px 32px 32px", featCols: narrow ? "minmax(0,1fr)" : "repeat(3,minmax(0,1fr))", proPad: narrow ? "18px" : "24px 28px",
+      feats: [["Tu card", "Foto, nombre, links, stickers, efectos holo y animaciones. Arrastrás y todo se acomoda solo.", IC.card, "linear-gradient(180deg,#FFE7A0,#E8963A)"], ["Tu muro", "Dá vuelta tu card: ahí te escriben, y tus posts salen en el Feed con tu estilo.", IC.wall, "linear-gradient(180deg,#C9C2B3,#7C7462)"], ["Social", "Feed, Explorar y Salas en vivo para conocer gente con tu misma onda.", IC.social, "linear-gradient(135deg,#FF8FC4,#E2367F 50%,#9B3FD6)"]].map(([t, d2, d, tile]) => ({ t, d2, d, tile })),
+      toLogin: () => go("auth", { mode: "login", reset: "form" }), toRegister: () => go("auth", { mode: "register" }), toLanding: () => go("landing"), legal: e => { e.preventDefault(); this.toast("Abre la página legal (ES/EN)"); },
+      langs: this.seg([["es", "ES"], ["en", "EN"]], s.lang, v => this.setState({ lang: v })),
+      authCols: wide ? "minmax(0,1fr) minmax(0,1fr)" : "minmax(0,1fr)", authPad: narrow ? "20px 18px 36px" : "40px 32px", authCardBg: "url('assets/noche.jpg') center/cover", authName: s.claimed || "Tu nombre", authHandle: s.claimed || "tunombre",
+      notReset: !(s.reset === "ask" || s.reset === "sent"), isReset: s.reset === "ask" || s.reset === "sent",
+      authTabs: [["login", "Entrar"], ["register", "Crear cuenta"]].map(([k, l]) => ({ l, on: s.mode === k, pick: () => this.setState({ mode: k, err: null }), bg: s.mode === k ? PRI : "transparent", ink: s.mode === k ? "#121015" : "rgba(245,245,247,.8)" })),
+      authTitle: isLogin ? "Hola de nuevo" : "Creá tu myLand", isLogin, hasClaimed: !isLogin && !!s.claimed, claimShow: s.claimed || "",
+      google: () => { this.toast("Google → elegís tu nombre en Setup"); go("setup", { step: 1, handle: s.claimed || "nico" }); },
+      email: s.email, setEmail: e => this.setState({ email: e.target.value, err: null }), emailRing: s.err && !validEmail ? "#FF6B6B" : "rgba(255,255,255,.14)",
+      pw: s.pw, setPw: e => this.setState({ pw: e.target.value, err: null }), pwType: s.showPw ? "text" : "password", pwAuto: isLogin ? "current-password" : "new-password", pwRing: s.err && !validPw ? "#FF6B6B" : "rgba(255,255,255,.14)", togPw: () => this.setState({ showPw: !s.showPw }), pwShow: s.showPw ? "Ocultar" : "Ver", pwShowL: s.showPw ? "Ocultar contraseña" : "Mostrar contraseña",
+      authErr: s.err, busy: s.busy, submit, submitL: s.busy ? (isLogin ? "Entrando…" : "Creando…") : isLogin ? "Entrar" : "Crear mi cuenta",
+      authFine: isLogin ? "Tip: escribí «incorrecta» como contraseña para ver el error." : "Al crear tu cuenta aceptás los Términos y la Privacidad. Te mandamos un email para verificarla.",
+      toReset: () => this.setState({ reset: "ask" }), resetForm: s.reset === "ask", resetText: s.reset === "sent" ? "Listo: si " + (s.email || "ese email") + " tiene cuenta, te llegó un link. Abrilo y elegí una contraseña nueva (mínimo 8 caracteres)." : "Escribí tu email y te mandamos un link para elegir una nueva.", sendReset: () => { if (!validEmail) return this.toast("Revisá el email"); this.setState({ reset: "sent" }); },
+      setupPad: narrow ? "24px 18px" : "40px", setupMax: s.step === 2 && !narrow ? "760px" : "520px", setupH: narrow ? "30px" : "38px", stepN: s.step, step1: s.step === 1, step2: s.step === 2, step3: s.step === 3,
+      steps: [1, 2, 3].map(n => ({ bg: n <= s.step ? "#F5F5F7" : "rgba(255,255,255,.12)" })),
+      handle: s.handle, setHandle: e => this.setState({ handle: e.target.value.replace(/\s/g, "") }), hRing: s.handle ? hc.ink : "rgba(255,255,255,.14)", hRingW: s.handle ? "2px" : "1px", hInk: hc.ink, hIcon: hc.icon, hMsg: hc.msg, handleShow: s.handle.toLowerCase(),
+      hasSugg: !!hc.taken, sugg: [s.handle + "_", s.handle + "2007", "its" + s.handle].map(l => ({ l, pick: () => this.setState({ handle: l }) })),
+      tplCols: narrow ? 2 : 4, tpls: [["noche", "Noche", "url('assets/noche.jpg') center/cover", "700 18px 'Playfair Display',serif", "#fff"], ["kawaii", "Kawaii", "linear-gradient(160deg,#ffd6ec,#c9a6e8)", "400 18px 'Pacifico',cursive", "#5a1030"], ["cyber", "Cyber", "linear-gradient(160deg,#05060a,#1a3a5a)", "700 18px 'Syne',sans-serif", "#5fe1ff"], ["blank", "En blanco", "#1A191E", "650 16px Geist", "#F5F5F7"]].map(([k, l, bg, font, ink]) => ({ l, bg, font, ink, on: s.tpl === k, pick: () => this.setState({ tpl: k }), ring: s.tpl === k ? "inset 0 0 0 3px #F5F5F7,0 10px 24px rgba(0,0,0,.4)" : "inset 0 0 0 1px rgba(255,255,255,.18)" })),
+      tour: [["Editá tu card", "Tocá cualquier cosa o abrí Editar", IC.edit, "linear-gradient(180deg,#FFE7A0,#E8963A)"], ["Dá vuelta tu card", "El botón de arriba a la derecha abre tu muro", IC.flip, "linear-gradient(180deg,#C9C2B3,#7C7462)"], ["Encontrá gente", "Social › Explorar y Salas", IC.explore, "linear-gradient(180deg,#8FD3FF,#2A7FD1)"], ["Compartí tu link", "Copiar link en Inicio", IC.card, "linear-gradient(180deg,#9EE6C0,#2E9A63)"]].map(([t, s2, d, tile]) => ({ t, s: s2, d, tile })),
+      canBack: s.step > 1, setupBack: () => this.setState({ step: s.step - 1 }), nextOp: s.step === 1 && !hc.ok ? .45 : 1, nextL: s.step === 1 ? "Usar myland.lol/" + (s.handle.toLowerCase() || "…") : s.step === 2 ? "Seguir" : "Ir a mi sala",
+      setupNext: () => { if (s.step === 1 && !hc.ok) return this.toast(hc.msg); if (s.step < 3) return this.setState({ step: s.step + 1 }); this.toast("Abre tu sala (Inicio) con la guía · en el celular, el editor mobile"); },
+      adCols: wide ? "220px minmax(0,1fr)" : "minmax(0,1fr)", adPad: narrow ? "14px 14px 40px" : "20px 24px 40px",
+      adTabs: AD_TABS.map(([k, l]) => { const on = s.ad === k, n = k === "reportes" ? openReports : 0; return { l, cur: on ? "page" : "false", n: n ? String(n) : "", nTxt: n ? " · " + n : "", font: on ? "650 13.5px Geist" : "550 13.5px Geist", ink: on ? "#fff" : "rgba(245,245,247,.75)", bg: on ? "rgba(255,255,255,.1)" : "transparent", chipBg: on ? PRI : "rgba(255,255,255,.06)", chipInk: on ? "#121015" : "#F5F5F7", pick: () => this.setState({ ad: k, confirm: null }) }; }),
+      adTitle: AD_TABS.find(t => t[0] === s.ad)[1], adHasRange: ["resumen", "actividad", "relaciones", "vivo"].includes(s.ad), ranges: this.seg([[7, "7 d"], [14, "14 d"], [30, "30 d"]], s.range, v => this.setState({ range: v })),
+      adResumen: s.ad === "resumen", adUsuarios: s.ad === "usuarios", adReportes: s.ad === "reportes", adOther: !!other,
+      statCols: sCols, twoCols: narrow ? "minmax(0,1fr)" : "repeat(2,minmax(0,1fr))", barGap: narrow ? "2px" : "4px", repCols: narrow ? 1 : wide ? 3 : 2,
+      stats: [["Cuentas", "10.034", "214 nuevas en " + s.range + " d"], ["Activos hoy", "2.310", "1.980 con sesión"], ["Activos 7 días", "6.120", "5.400 con sesión"], ["Activos 30 días", "8.450", "7.300 con sesión"], ["Visitas a perfiles", "190k", "en " + s.range + " d"], ["Favoritos", "61.2k", "4.100 notas activas"]].map(([l, v, h]) => ({ l, v, h })), bars,
+      funnel: [["Abrieron la landing", "18.400", "100%"], ["Reservaron nombre", "6.900", "37%"], ["Crearon cuenta", "4.100", "22%"], ["Terminaron el setup", "3.300", "18%"], ["Publicaron su card", "2.600", "14%"]].map(([l, v, w]) => ({ l, v, w })),
+      meters: [["Base de datos", "2,1 / 8 GB", "26%", "#8DD66F", "métricas: 640 MB"], ["Archivos (imágenes, GIFs, MP3)", "38 / 100 GB", "38%", "#C9A6E8", "412k archivos"]].map(([l, v, w, c, d]) => ({ l, v, w, c, d })),
+      uq: s.uq, setUq: e => this.setState({ uq: e.target.value }), uFilters: this.seg([["all", "Todas"], ["verified", "Verificadas"], ["unverified", "Sin verificar"]], s.uf, v => this.setState({ uf: v })), users,
+      rFilters: this.seg([["blur", "Para revisar"], ["deleted", "Borradas"], ["ban", "Baneos"]], s.rf, v => this.setState({ rf: v })), reports, noReports: reports.length === 0,
+      oStats: other ? other[0].map(([l, v, h]) => ({ l, v, h })) : [], oBoxes: other ? other[1].map(([t, h, rows]) => ({ t, h, rows: rows.map(([l, v]) => ({ l, v: v + (v <= 100 && s.ad !== "comunidad" && s.ad !== "relaciones" && s.ad !== "espacio" ? "%" : ""), w: Math.min(100, v) + "%" })) })) : [],
+      hasToast: !!s.toast, toast: s.toast || "",
+      specs: [
+        { t: "Admin", rows: [{ k: "Acceso", v: "Solo para admins: cualquier otra persona ve el 404 de siempre. Cada acción se vuelve a chequear en la base." }, { k: "11 secciones", v: "Resumen, Retención, Comunidad, En vivo, Actividad, Usuarios, Muros, Favoritos y visitas, Espacio, Reportes, Historial. En compu, barra lateral; en celular, chips arriba." }, { k: "Acciones con freno", v: "Banear pide motivo; Eliminar pide escribir el @ (no se deshace); Renombrar valida el nombre. Todo queda en Historial." }, { k: "Reportes", v: "Imágenes borrosas hasta que tocás «Ver». Dejar, Borrar o Banear en un toque, con contador en la barra." }] },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

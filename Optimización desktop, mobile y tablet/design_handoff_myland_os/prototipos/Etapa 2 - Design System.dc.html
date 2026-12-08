@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;450;500;600;650;700;800&family=Geist+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#0B0A0E;color:#F5F5F7;font-family:Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased}a{color:#9ED8FF}a:hover{color:#fff}*{box-sizing:border-box}button{font-family:inherit}:focus-visible{outline:2px solid #F5F5F7;outline-offset:2px}@keyframes ml-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@keyframes ml-spin{to{transform:rotate(360deg)}}@keyframes ml-shimmer{0%{background-position:-200px 0}100%{background-position:200px 0}}@media (max-width:760px){[data-rh]{display:none!important}[data-rr]{grid-template-columns:1fr!important}[data-rr] [data-l]::before{content:attr(data-l) " · ";font:650 11px Geist;letter-spacing:.04em;color:rgba(245,245,247,.55)}}@media (prefers-reduced-motion:reduce){*{animation-duration:1ms!important;transition-duration:1ms!important}}</style>
+</helmet>
+<div style="background:#0B0A0E;min-height:100vh">
+<div style="max-width:1240px;margin:0 auto;padding:clamp(16px,4vw,48px) clamp(14px,3vw,32px) 96px;display:flex;flex-direction:column;gap:40px">
+
+  <header style="display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <img src="assets/logo.webp" alt="" style="width:32px;height:32px;border-radius:8px"></img>
+      <span style="font:600 13px 'Geist Mono',monospace;color:rgba(245,245,247,.6);letter-spacing:.06em">MYLAND OS · ETAPA 2 DE 6 · DESIGN SYSTEM</span>
+      <span style="margin-left:auto;height:24px;padding:0 10px;border-radius:12px;display:inline-flex;align-items:center;font:650 12px Geist;color:#121015;background:linear-gradient(180deg,#FFFFFF,#E9E9EE);box-shadow:inset 0 1px 0 #fff,0 0 0 .5px rgba(0,0,0,.6),0 4px 14px rgba(0,0,0,.35)">Para aprobar</span>
+    </div>
+    <h1 style="margin:0;font:700 clamp(30px,5vw,52px)/1.02 Geist;letter-spacing:-.03em;text-wrap:balance">Un sistema operativo, no una skin.</h1>
+    <p style="margin:0;max-width:760px;font:450 17px/1.55 Geist;color:rgba(245,245,247,.75);text-wrap:pretty">La base es el lenguaje v6 (gel, vidrio Aero, barras iOS 6, Geist), llevado a un sistema completo: tokens, componentes y estados, con reglas para desktop, tablet y mobile. Los controles son monocromáticos, blanco sobre grafito y vidrio, con forma de píldora. El lima, el celeste gel y los cuatro estilos de botón de hoy desaparecen.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <sc-for list="{{ toc }}" as="t" hint-placeholder-count="7">
+        <a href="{{ t.href }}" style="height:32px;padding:0 13px;border-radius:16px;display:inline-flex;align-items:center;font:600 13px Geist;color:#F5F5F7;text-decoration:none;background:#232228;box-shadow:0 0 0 .5px rgba(255,255,255,.1)">{{ t.l }}</a>
+      </sc-for>
+    </div>
+  </header>
+
+  <section style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 18px;border-radius:14px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14)">
+    <span style="height:28px;padding:0 12px;border-radius:14px;display:inline-flex;align-items:center;font:650 12.5px Geist;color:#121015;background:linear-gradient(180deg,#FFFFFF,#E9E9EE);box-shadow:inset 0 1px 0 #fff,0 0 0 .5px rgba(0,0,0,.6),0 4px 14px rgba(0,0,0,.35)">Monocromo 2027</span>
+    <span style="flex:1;min-width:240px;font:450 14px/1.5 Geist;color:rgba(245,245,247,.78);text-wrap:pretty">Los controles pasan a ser monocromáticos: el principal es blanco con texto oscuro, el secundario es vidrio con un borde fino y todo lo seleccionable tiene forma de píldora. El color queda para las cards y las salas de cada persona. El rojo solo aparece como texto en las acciones de borrar.</span>
+  </section>
+
+  <section id="principios" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px">
+    <sc-for list="{{ principles }}" as="p" hint-placeholder-count="4">
+      <div style="padding:18px;border-radius:12px;background:#1A191E;box-shadow:0 0 0 .5px rgba(255,255,255,.08);display:flex;flex-direction:column;gap:6px">
+        <span style="font:600 11px 'Geist Mono',monospace;color:#9ED8FF">{{ p.n }}</span>
+        <span style="font:650 17px/1.3 Geist">{{ p.t }}</span>
+        <span style="font:450 14px/1.5 Geist;color:rgba(245,245,247,.72);text-wrap:pretty">{{ p.d }}</span>
+      </div>
+    </sc-for>
+  </section>
+
+  <section id="color" style="display:flex;flex-direction:column;gap:16px">
+    <h2 style="margin:0;font:700 28px Geist;letter-spacing:-.02em">Color</h2>
+    <p style="margin:0;max-width:760px;font:450 15px/1.55 Geist;color:rgba(245,245,247,.72)">Oscuro por defecto y claro desde Vos › Ajustes. Cada token tiene los dos valores, y el ratio es el contraste del texto sobre <span style="font-family:'Geist Mono',monospace">--ml-panel</span>. El color de interacción es el propio texto: <b style="color:#fff">#F5F5F7</b>, con texto oscuro encima (16,9:1). El azul queda solo para los enlaces dentro del texto.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:10px">
+      <sc-for list="{{ colors }}" as="c" hint-placeholder-count="12">
+        <div style="border-radius:10px;overflow:hidden;background:#1A191E;box-shadow:0 0 0 .5px rgba(255,255,255,.08);display:flex">
+          <div style="width:56px;flex:none;display:flex;flex-direction:column">
+            <span style="flex:1;background:{{ c.dark }}"></span><span style="flex:1;background:{{ c.light }}"></span>
+          </div>
+          <div style="padding:10px 12px;display:flex;flex-direction:column;gap:3px;min-width:0">
+            <span style="font:600 12.5px 'Geist Mono',monospace;color:#9ED8FF">{{ c.token }}</span>
+            <span style="font:500 13px/1.4 Geist;color:rgba(245,245,247,.82)">{{ c.use }}</span>
+            <span style="font:500 11.5px 'Geist Mono',monospace;color:rgba(245,245,247,.55)">{{ c.vals }}</span>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section id="tipo" style="display:flex;flex-direction:column;gap:16px">
+    <h2 style="margin:0;font:700 28px Geist;letter-spacing:-.02em">Tipografía</h2>
+    <p style="margin:0;max-width:760px;font:450 15px/1.55 Geist;color:rgba(245,245,247,.72)">Geist para la interfaz y Geist Mono para atajos, contadores y datos técnicos. Las fuentes de las cards (Space Mono, Playfair…) son contenido del usuario y no se usan en la interfaz. Mínimo 12 px. Los campos de texto en mobile van a 16 px para que iOS no haga zoom.</p>
+    <div style="border-radius:12px;background:#1A191E;box-shadow:0 0 0 .5px rgba(255,255,255,.08);display:flex;flex-direction:column">
+      <sc-for list="{{ type }}" as="t" hint-placeholder-count="9">
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,auto);gap:12px;align-items:baseline;padding:14px 18px;border-bottom:1px solid rgba(255,255,255,.06)">
+          <span style="font:{{ t.font }};letter-spacing:{{ t.ls }};text-transform:{{ t.tt }};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ t.sample }}</span>
+          <span style="display:flex;flex-direction:column;gap:2px;text-align:right"><span style="font:600 12px 'Geist Mono',monospace;color:#9ED8FF">{{ t.token }}</span><span style="font:500 11.5px 'Geist Mono',monospace;color:rgba(245,245,247,.55)">{{ t.spec }}</span></span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section id="base" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:14px">
+    <div style="padding:18px;border-radius:12px;background:#1A191E;box-shadow:0 0 0 .5px rgba(255,255,255,.08);display:flex;flex-direction:column;gap:12px">
+      <span style="font:700 19px Geist">Espaciado · base 4</span>
+      <sc-for list="{{ space }}" as="s" hint-placeholder-count="10">
+        <div style="display:grid;grid-template-columns:90px 1fr 120px;gap:10px;align-items:center">
+          <span style="font:600 12px 'Geist Mono',monospace;color:#9ED8FF">{{ s.t }}</span>
+          <span style="height:10px;width:{{ s.w }};border-radius:2px;background:linear-gradient(90deg,rgba(245,245,247,.9),rgba(245,245,247,.5))"></span>
+          <span style="font:450 12px Geist;color:rgba(245,245,247,.6)">{{ s.use }}</span>
+        </div>
+      </sc-for>
+    </div>
+    <div style="padding:18px;border-radius:12px;background:#1A191E;box-shadow:0 0 0 .5px rgba(255,255,255,.08);display:flex;flex-direction:column;gap:12px">
+      <span style="font:700 19px Geist">Radios</span>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px">
+        <sc-for list="{{ radii }}" as="r" hint-placeholder-count="7">
+          <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start">
+            <span style="width:64px;height:48px;border-radius:{{ r.v }};background:#232228;box-shadow:inset 0 0 0 1.5px rgba(245,245,247,.6)"></span>
+            <span style="font:600 11.5px 'Geist Mono',monospace;color:#9ED8FF">{{ r.t }}</span>
+            <span style="font:450 11.5px/1.35 Geist;color:rgba(245,245,247,.6)">{{ r.use }}</span>
+          </div>
+        </sc-for>
+      </div>
+      <span style="font:700 19px Geist;margin-top:8px">Elevación</span>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:14px;padding:10px;border-radius:10px;background:url('assets/noche.jpg') center/cover">
+        <sc-for list="{{ elev }}" as="e" hint-placeholder-count="4">
+          <div style="height:76px;border-radius:10px;background:#1A191E;box-shadow:{{ e.v }};padding:10px;display:flex;flex-direction:column;justify-content:flex-end;gap:2px">
+            <span style="font:600 11.5px 'Geist Mono',monospace;color:#9ED8FF">{{ e.t }}</span><span style="font:450 11px Geist;color:rgba(245,245,247,.65)">{{ e.use }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+
+  <section id="movimiento" style="display:flex;flex-direction:column;gap:16px">
+    <h2 style="margin:0;font:700 28px Geist;letter-spacing:-.02em">Movimiento</h2>
+    <p style="margin:0;max-width:760px;font:450 15px/1.55 Geist;color:rgba(245,245,247,.72)">El movimiento muestra de dónde viene y a dónde va cada cosa: las ventanas salen de su ícono en el Dock y las hojas suben desde abajo. Con movimiento reducido todo pasa a un fundido de 120 ms, sin rebotes ni desplazamientos. Tocá una fila para verla.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:10px">
+      <sc-for list="{{ motion }}" as="m" hint-placeholder-count="6">
+        <button onClick="{{ m.play }}" style="text-align:left;border:none;cursor:pointer;color:inherit;padding:14px;border-radius:10px;background:#1A191E;box-shadow:0 0 0 .5px rgba(255,255,255,.08);display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center">
+          <span style="width:64px;height:44px;border-radius:8px;background:#0B0A0E;display:flex;align-items:center;padding:0 6px;overflow:hidden"><span style="width:18px;height:18px;border-radius:9px;background:#F5F5F7;transform:translateX({{ m.x }});transition:transform {{ m.dur }} {{ m.ease }}"></span></span>
+          <span style="display:flex;flex-direction:column;gap:3px"><span style="font:600 12.5px 'Geist Mono',monospace;color:#9ED8FF">{{ m.t }}</span><span style="font:500 13px/1.4 Geist">{{ m.use }}</span><span style="font:500 11.5px 'Geist Mono',monospace;color:rgba(245,245,247,.55)">{{ m.spec }}</span></span>
+        </button>
+      </sc-for>
+    </div>
+  </section>
+
+  <section id="controles" style="display:flex;flex-direction:column;gap:16px">
+    <h2 style="margin:0;font:700 28px Geist;letter-spacing:-.02em">Controles y estados</h2>
+    <p style="margin:0;max-width:760px;font:450 15px/1.55 Geist;color:rgba(245,245,247,.72)">Los componentes de arriba son reales: pasá el mouse, tocalos y navegalos con Tab. Abajo de cada uno, sus estados uno al lado del otro.</p>
+
+    <div style="border-radius:12px;background:#1A191E;box-shadow:0 0 0 .5px rgba(255,255,255,.08);padding:20px;display:flex;flex-direction:column;gap:16px">
+      <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span style="font:700 19px Geist">Botones</span><span style="font:450 13px Geist;color:rgba(245,245,247,.6)">Hay un solo primario por vista. El principal es blanco, el secundario es vidrio y el terciario es solo texto. Todos tienen forma de píldora.</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
+        <button onClick="{{ fakeSave }}" style="position:relative;overflow:hidden;height:44px;padding:0 22px;border-radius:22px;border:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;font:650 14.5px Geist;color:#121015;background:linear-gradient(180deg,#FFFFFF,#E9E9EE);box-shadow:inset 0 1px 0 #fff,0 0 0 .5px rgba(0,0,0,.6),0 4px 14px rgba(0,0,0,.35);transition:transform 160ms cubic-bezier(.34,1.56,.64,1),filter 120ms" style-hover="filter:brightness(1.08)" style-active="transform:scale(.96);filter:brightness(.9)">
+          <sc-if value="{{ saving }}" hint-placeholder-val="{{ false }}"><span style="width:14px;height:14px;border-radius:7px;border:2px solid rgba(18,16,21,.25);border-top-color:#121015;animation:ml-spin 700ms linear infinite"></span></sc-if>{{ saveLabel }}
+        </button>
+        <button style="height:44px;padding:0 22px;border-radius:22px;border:none;cursor:pointer;font:600 14.5px Geist;color:#F5F5F7;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.08);backdrop-filter:blur(12px);transition:transform 160ms cubic-bezier(.34,1.56,.64,1),background 120ms" style-hover="background:rgba(255,255,255,.12)" style-active="transform:scale(.96)">Secundario</button>
+        <button style="height:44px;padding:0 16px;border-radius:22px;border:none;cursor:pointer;font:600 14.5px Geist;color:rgba(245,245,247,.82);background:transparent" style-hover="background:rgba(255,255,255,.07);color:#fff" style-active="background:rgba(255,255,255,.12)">Terciario</button>
+        <button style="height:44px;padding:0 22px;border-radius:22px;border:none;cursor:pointer;font:600 14.5px Geist;color:#FF7B7B;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)" style-hover="background:rgba(255,80,80,.12)" style-active="transform:scale(.96)">Borrar</button>
+        <button aria-label="Deshacer" style="width:44px;height:44px;border-radius:22px;border:none;cursor:pointer;display:grid;place-items:center;color:#F5F5F7;background:transparent" style-hover="background:rgba(255,255,255,.08)" style-active="transform:scale(.92);background:rgba(255,255,255,.14)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path></svg></button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px">
+        <sc-for list="{{ btnStates }}" as="b" hint-placeholder-count="6">
+          <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start">
+            <span style="height:44px;padding:0 22px;border-radius:22px;display:inline-flex;align-items:center;font:650 14.5px Geist;color:#121015;background:linear-gradient(180deg,#FFFFFF,#E9E9EE);box-shadow:{{ b.shadow }};filter:{{ b.filter }};opacity:{{ b.op }};transform:{{ b.tf }}">Publicar</span>
+            <span style="font:600 11.5px 'Geist Mono',monospace;color:rgba(245,245,247,.6)">{{ b.s }}</span>
+          </div>
+        </sc-for>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:8px">
+        <sc-for list="{{ btnSizes }}" as="s" hint-placeholder-count="3">
+          <div style="padding:10px 12px;border-radius:8px;background:#232228;font:450 13px/1.45 Geist;color:rgba(245,245,247,.78)"><b style="color:#fff">{{ s.k }}</b> {{ s.v }}</div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:14px">
+      <div style="border-radius:12px;background:#1A191E;box-shadow:0 0 0 .5px rgba(255,255,255,.08);padding:20px;display:flex;flex-direction:column;gap:14px">
+        <span style="font:700 19px Geist">Segmentado</span>
+        <div role="tablist" style="position:relative;display:flex;padding:3px;gap:2px;border-radius:22px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)">
+          <span style="position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 10px) / 3);border-radius:19px;background:linear-gradient(180deg,#FFFFFF,#E9E9EE);box-shadow:0 2px 8px rgba(0,0,0,.35);transform:translateX({{ segX }});transition:transform 280ms cubic-bezier(.34,1.56,.64,1)"></span>
+          <sc-for list="{{ segs }}" as="s" hint-placeholder-count="3">
+            <button role="tab" aria-selected="{{ s.on }}" onClick="{{ s.pick }}" style="position:relative;flex:1;height:38px;border:none;background:none;cursor:pointer;border-radius:19px;font:650 14px Geist;color:{{ s.ink }};transition:color 180ms">{{ s.l }}</button>
+          </sc-for>
+        </div>
+        <span style="font:450 13px/1.5 Geist;color:rgba(245,245,247,.7);text-wrap:pretty">Una píldora sobre un riel de vidrio, de 2 a 4 opciones con el mismo ancho. La opción elegida es blanca con texto oscuro y se desliza con un leve rebote. Es el selector Feed · Explorar · Salas. Con las flechas ← → se cambia de opción. Si hay más de 4 opciones, se usan chips.</span>
+      </div>
+
+      <div style="border-radius:12px;background:#1A191E;box-shadow:0 0 0 .5px rgba(255,255,255,.08);padding:20px;display:flex;flex-direction:column;gap:14px">
+        <span style="font:700 19px Geist">Chips</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <sc-for list="{{ chips }}" as="c" hint-placeholder-count="5">
+            <button aria-pressed="{{ c.on }}" onClick="{{ c.tog }}" style="height:36px;padding:0 16px;border-radius:18px;border:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font:{{ c.font }};background:{{ c.bg }};color:{{ c.ink }};box-shadow:{{ c.ring }};transition:background 160ms,transform 160ms cubic-bezier(.34,1.56,.64,1)" style-active="transform:scale(.95)">{{ c.l }}</button>
+          </sc-for>
+        </div>
+        <span style="font:450 13px/1.5 Geist;color:rgba(245,245,247,.7);text-wrap:pretty">Sirven para filtros y opciones. Pueden ser de una opción o de varias. En mobile se desplazan de costado con un fundido en el borde; en desktop pasan a varias líneas.</span>
+      </div>
+
+      <div style="border-radius:12px;background:#1A191E;box-shadow:0 0 0 .5px rgba(255,255,255,.08);padding:20px;display:flex;flex-direction:column;gap:14px">
+        <span style="font:700 19px Geist">Interruptor · deslizador · colores</span>
+        <button role="switch" aria-checked="{{ switchOn }}" onClick="{{ toggleSwitch }}" style="display:flex;align-items:center;gap:12px;width:100%;min-height:48px;border:none;background:none;cursor:pointer;color:inherit;padding:0;text-align:left">
+          <span style="flex:1;font:550 15px Geist">Mostrar el reproductor en mi sala</span>
+          <span style="position:relative;width:51px;height:31px;border-radius:16px;flex:none;background:{{ switchBg }};box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);transition:background 200ms"><span style="position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:14px;background:{{ switchKnob }};box-shadow:0 2px 4px rgba(0,0,0,.4);transform:translateX({{ switchX }});transition:transform 240ms cubic-bezier(.34,1.56,.64,1)"></span></span>
+        </button>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div style="display:flex;justify-content:space-between;font:550 14px Geist"><span>Tamaño</span><span style="font:600 13px 'Geist Mono',monospace;color:#9ED8FF">{{ size }}%</span></div>
+          <input type="range" min="70" max="140" value="{{ size }}" onChange="{{ setSize }}" aria-label="Tamaño" style="width:100%;height:28px;accent-color:#F5F5F7;cursor:pointer"></input>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <sc-for list="{{ swatches }}" as="w" hint-placeholder-count="7">
+            <button aria-label="{{ w.c }}" aria-pressed="{{ w.on }}" onClick="{{ w.pick }}" style="width:32px;height:32px;border-radius:16px;border:none;cursor:pointer;background:{{ w.c }};box-shadow:{{ w.ring }};transition:box-shadow 140ms"></button>
+          </sc-for>
+        </div>
+        <span style="font:450 13px/1.5 Geist;color:rgba(245,245,247,.7);text-wrap:pretty">El interruptor muestra un estado y se aplica en el momento, sin botón Guardar. El valor del deslizador siempre se ve. El color elegido lleva un anillo blanco doble (nunca solo un borde), para que se distinga también en colores claros.</span>
+      </div>
+
+      <div style="border-radius:12px;background:#1A191E;box-shadow:0 0 0 .5px rgba(255,255,255,.08);padding:20px;display:flex;flex-direction:column;gap:14px">
+        <span style="font:700 19px Geist">Campos de texto</span>
+        <label style="display:flex;flex-direction:column;gap:6px">
+          <span style="font:600 13px Geist;color:rgba(245,245,247,.75)">Nombre en la card</span>
+          <input value="{{ name }}" onInput="{{ setName }}" maxlength="40" style="height:44px;padding:0 14px;border-radius:10px;border:none;outline:none;font:500 16px Geist;color:#F5F5F7;background:#0B0A0E;box-shadow:inset 0 1px 2px rgba(0,0,0,.6),0 0 0 1px {{ nameRing }};transition:box-shadow 140ms" style-focus="box-shadow:inset 0 1px 2px rgba(0,0,0,.6),0 0 0 2px #F5F5F7"></input>
+          <span style="display:flex;justify-content:space-between;font:500 12.5px Geist;color:{{ nameHelpInk }}"><span>{{ nameHelp }}</span><span style="font-family:'Geist Mono',monospace">{{ nameCount }}/40</span></span>
+        </label>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px">
+          <sc-for list="{{ fieldStates }}" as="f" hint-placeholder-count="4">
+            <div style="display:flex;flex-direction:column;gap:4px"><span style="height:40px;padding:0 12px;border-radius:10px;display:flex;align-items:center;font:500 14px Geist;color:{{ f.ink }};background:#0B0A0E;box-shadow:{{ f.ring }};opacity:{{ f.op }}">{{ f.v }}</span><span style="font:600 11.5px 'Geist Mono',monospace;color:rgba(245,245,247,.6)">{{ f.s }}</span></div>
+          </sc-for>
+        </div>
+        <span style="font:450 13px/1.5 Geist;color:rgba(245,245,247,.7);text-wrap:pretty">La etiqueta va siempre arriba, nunca solo como texto de ejemplo. Los errores dicen qué pasó y cómo arreglarlo, y se marcan con texto e ícono, no solo con color.</span>
+      </div>
+    </div>
+
+    <div style="border-radius:12px;background:#1A191E;box-shadow:0 0 0 .5px rgba(255,255,255,.08);padding:20px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span style="font:700 19px Geist">Mosaico de opción</span><span style="font:450 13px Geist;color:rgba(245,245,247,.6)">Para elegir entre opciones visuales: efectos, cajas, formas de foto, mascotas.</span></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px">
+        <sc-for list="{{ tiles }}" as="t" hint-placeholder-count="5">
+          <button aria-pressed="{{ t.on }}" onClick="{{ t.pick }}" style="position:relative;border:none;cursor:pointer;color:inherit;padding:8px;border-radius:12px;display:flex;flex-direction:column;gap:8px;align-items:stretch;background:{{ t.bg }};box-shadow:{{ t.ring }};opacity:{{ t.op }};transition:box-shadow 140ms,transform 160ms cubic-bezier(.34,1.56,.64,1)" style-active="transform:scale(.96)">
+            <span style="height:64px;border-radius:8px;background:{{ t.prev }}"></span>
+            <span style="display:flex;align-items:center;gap:5px;font:600 13px Geist;justify-content:center">{{ t.l }}<sc-if value="{{ t.pro }}" hint-placeholder-val="{{ false }}"><span style="font:700 9px Geist;padding:2px 5px;border-radius:4px;color:#1b1206;background:linear-gradient(180deg,#FFE7A0,#E8B43A)">PRO</span></sc-if></span>
+            <sc-if value="{{ t.on }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:10px;display:grid;place-items:center;background:#F5F5F7;box-shadow:0 0 0 2px #1A191E"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#121015" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"></path></svg></span></sc-if>
+          </button>
+        </sc-for>
+      </div>
+      <span style="font:450 13px/1.5 Geist;color:rgba(245,245,247,.7);text-wrap:pretty">Mide 52 px de miniatura en mobile y 64 px en desktop. Elegido: anillo blanco de 2 px y tilde; se distingue sin depender del color. Pro sin suscripción: se puede elegir y previsualizar, y al publicar o cerrar aparece la hoja de planes, nunca un candado que bloquea la prueba.</span>
+    </div>
+  </section>
+
+  <section id="contenedores" style="display:flex;flex-direction:column;gap:16px">
+    <h2 style="margin:0;font:700 28px Geist;letter-spacing:-.02em">Contenedores del sistema</h2>
+    <p style="margin:0;max-width:760px;font:450 15px/1.55 Geist;color:rgba(245,245,247,.72)">Cinco contenedores, uno para cada contexto. Si una pantalla necesita otro, la pantalla está mal pensada.</p>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,560px),1fr));gap:14px">
+      <div style="border-radius:12px;background:#1A191E;box-shadow:0 0 0 .5px rgba(255,255,255,.08);overflow:hidden;display:flex;flex-direction:column">
+        <div style="height:280px;position:relative;background:url('assets/noche.jpg') center/cover;overflow:hidden">
+          <div style="position:absolute;top:0;left:0;right:0;height:28px;display:flex;align-items:center;gap:2px;padding:0 8px;font:500 13px Geist;color:#fff;background:linear-gradient(180deg,rgba(60,58,66,.9),rgba(28,27,32,.92));box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 0 rgba(0,0,0,.8)">
+            <span style="height:22px;padding:0 8px;border-radius:5px;display:flex;align-items:center;gap:6px;font-weight:750"><img src="assets/logo.webp" alt="" style="width:15px;height:15px;border-radius:4px"></img>myLand</span>
+            <button onClick="{{ toggleMenu }}" aria-expanded="{{ menuOpen }}" style="height:22px;padding:0 8px;border-radius:5px;border:none;cursor:pointer;font:500 13px Geist;color:#fff;background:{{ menuBtnBg }}" style-hover="background:rgba(255,255,255,.14)">Editar</button>
+            <span style="height:22px;padding:0 8px;display:flex;align-items:center">Ver</span><span style="height:22px;padding:0 8px;display:flex;align-items:center">Ventana</span>
+            <span style="margin-left:auto;display:flex;align-items:center;gap:6px;font:600 12px Geist"><span style="width:6px;height:6px;border-radius:3px;background:radial-gradient(circle at 35% 28%,#F4FFE6,#8DD66F 45%,#3F8F2A)"></span>En vivo</span>
+          </div>
+          <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+            <div style="position:absolute;top:28px;left:78px;width:240px;padding:5px;border-radius:0 0 10px 10px;background:rgba(30,29,34,.97);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12),0 18px 40px rgba(0,0,0,.55);animation:ml-in 140ms cubic-bezier(.2,.8,.2,1);z-index:2">
+              <sc-for list="{{ menuItems }}" as="i" hint-placeholder-count="6">
+                <sc-if value="{{ i.sep }}" hint-placeholder-val="{{ false }}"><div style="height:1px;margin:4px 6px;background:rgba(255,255,255,.1)"></div></sc-if>
+                <sc-if value="{{ i.item }}" hint-placeholder-val="{{ true }}"><button onClick="{{ toggleMenu }}" style="width:100%;height:30px;padding:0 10px;border-radius:6px;border:none;background:none;cursor:pointer;display:flex;align-items:center;gap:8px;font:500 13.5px Geist;color:#F5F5F7;text-align:left;opacity:{{ i.op }}" style-hover="color:#fff;background:rgba(255,255,255,.12)"><span style="flex:1">{{ i.l }}</span><span style="font:500 12px 'Geist Mono',monospace;opacity:.6">{{ i.k }}</span></button></sc-if>
+              </sc-for>
+            </div>
+          </sc-if>
+          <div style="position:absolute;right:20px;top:46px;width:250px;border-radius:12px;overflow:hidden;background:rgba(110,140,180,.22);backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 0 1px rgba(0,0,0,.75),0 28px 64px -16px rgba(0,0,0,.7)">
+            <div style="height:32px;display:flex;align-items:center;gap:8px;padding:0 6px 0 12px;font:650 13px Geist;color:#fff;text-shadow:0 0 8px rgba(255,255,255,.6),0 1px 0 rgba(0,0,0,.5)"><span style="flex:1">Reproductor</span><span style="width:24px;height:24px;border-radius:12px;display:grid;place-items:center;font:600 11px Geist;color:#F5F5F7;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)">✕</span></div>
+            <div style="margin:0 6px 6px;border-radius:6px;background:#1A191E;padding:12px;display:flex;flex-direction:column;gap:8px"><div style="height:30px;border-radius:7px;background:#232228"></div><div style="height:30px;border-radius:7px;background:#232228"></div><div style="height:30px;border-radius:7px;background:#232228"></div></div>
+          </div>
+        </div>
+        <div style="padding:16px;display:flex;flex-direction:column;gap:6px">
+          <span style="font:700 17px Geist">1 · Ventana + 2 · Menú <span style="font:500 13px Geist;color:rgba(245,245,247,.6)">(desktop y tablet apaisada)</span></span>
+          <sc-for list="{{ winSpec }}" as="s" hint-placeholder-count="4"><span style="font:450 13px/1.5 Geist;color:rgba(245,245,247,.75)"><b style="color:#fff">{{ s.k }}</b> {{ s.v }}</span></sc-for>
+        </div>
+      </div>
+
+      <div style="border-radius:12px;background:#1A191E;box-shadow:0 0 0 .5px rgba(255,255,255,.08);overflow:hidden;display:flex;flex-direction:column">
+        <div style="height:280px;display:flex;justify-content:center;align-items:flex-end;background:#121015;padding-top:14px;gap:20px">
+          <div style="width:180px;height:266px;border-radius:24px 24px 0 0;overflow:hidden;position:relative;box-shadow:0 0 0 5px #2C2A31;background:url('assets/noche.jpg') center/cover">
+            <div style="position:absolute;left:0;right:0;bottom:0;height:{{ sheetH }};border-radius:16px 16px 0 0;background:#1A191E;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 -1px 0 rgba(0,0,0,.6),0 -10px 30px rgba(0,0,0,.4);transition:height 320ms cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;overflow:hidden">
+              <span style="flex:none;height:18px;display:grid;place-items:center"><span style="width:32px;height:4px;border-radius:2px;background:rgba(245,245,247,.4)"></span></span>
+              <div style="padding:0 10px;display:flex;flex-direction:column;gap:6px"><span style="font:700 12px Geist">Foto</span><div style="display:flex;gap:5px"><span style="flex:1;height:34px;border-radius:7px;background:#232228"></span><span style="flex:1;height:34px;border-radius:7px;background:#232228;box-shadow:inset 0 0 0 1.5px #F5F5F7"></span><span style="flex:1;height:34px;border-radius:7px;background:#232228"></span></div><span style="height:26px;border-radius:7px;background:#232228"></span><span style="height:26px;border-radius:7px;background:#232228"></span><span style="height:26px;border-radius:7px;background:#232228"></span></div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;padding-bottom:20px">
+            <sc-for list="{{ detents }}" as="d" hint-placeholder-count="3">
+              <button onClick="{{ d.pick }}" aria-pressed="{{ d.on }}" style="height:34px;padding:0 14px;border-radius:17px;border:none;cursor:pointer;font:600 13px Geist;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);background:{{ d.bg }};color:{{ d.ink }}">{{ d.l }}</button>
+            </sc-for>
+          </div>
+        </div>
+        <div style="padding:16px;display:flex;flex-direction:column;gap:6px">
+          <span style="font:700 17px Geist">3 · Hoja inferior <span style="font:500 13px Geist;color:rgba(245,245,247,.6)">(mobile y tablet retrato)</span></span>
+          <sc-for list="{{ sheetSpec }}" as="s" hint-placeholder-count="4"><span style="font:450 13px/1.5 Geist;color:rgba(245,245,247,.75)"><b style="color:#fff">{{ s.k }}</b> {{ s.v }}</span></sc-for>
+        </div>
+      </div>
+
+      <div style="border-radius:12px;background:#1A191E;box-shadow:0 0 0 .5px rgba(255,255,255,.08);overflow:hidden;display:flex;flex-direction:column">
+        <div style="padding:16px;background:#121015;display:flex;flex-direction:column;gap:14px">
+          <div style="position:relative;height:110px;border-radius:12px;overflow:hidden;background:url('assets/noche.jpg') center/cover">
+            <div style="position:absolute;left:0;right:0;bottom:0;height:100px;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(6,5,9,.8) 58%)"></div>
+            <div style="position:absolute;left:12px;right:12px;bottom:28px;height:28px;transform:perspective(240px) rotateX(46deg);transform-origin:bottom;border-radius:7px;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.08));box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 0 0 .5px rgba(0,0,0,.45)"></div>
+            <div style="position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:space-around;align-items:flex-end">
+              <sc-for list="{{ mDock }}" as="d" hint-placeholder-count="4">
+                <button onClick="{{ d.pick }}" aria-current="{{ d.cur }}" style="border:none;background:none;cursor:pointer;color:#fff;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:64px;padding:0">
+                  <span style="position:relative;width:{{ d.size }};height:{{ d.size }};border-radius:13px;background:{{ d.bg }};box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 0 .5px rgba(0,0,0,.55),0 5px 10px rgba(0,0,0,.45);transition:transform 220ms cubic-bezier(.34,1.56,.64,1)" style-active="transform:scale(.92)"><sc-if value="{{ d.badge }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 6px;border-radius:10px;display:grid;place-items:center;font:700 11px Geist;background:linear-gradient(180deg,#FF6B6B,#D9201F);box-shadow:0 0 0 2px #fff">{{ d.badge }}</span></sc-if></span>
+                  <span style="font:{{ d.font }};text-shadow:0 1px 2px rgba(0,0,0,.7)">{{ d.l }}</span>
+                  <span style="width:5px;height:5px;border-radius:3px;background:{{ d.dot }};box-shadow:{{ d.glow }}"></span>
+                </button>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+        <div style="padding:16px;display:flex;flex-direction:column;gap:6px">
+          <span style="font:700 17px Geist">4 · Dock <span style="font:500 13px Geist;color:rgba(245,245,247,.6)">(los tres entornos)</span></span>
+          <sc-for list="{{ dockSpec }}" as="s" hint-placeholder-count="4"><span style="font:450 13px/1.5 Geist;color:rgba(245,245,247,.75)"><b style="color:#fff">{{ s.k }}</b> {{ s.v }}</span></sc-for>
+        </div>
+      </div>
+
+      <div style="border-radius:12px;background:#1A191E;box-shadow:0 0 0 .5px rgba(255,255,255,.08);overflow:hidden;display:flex;flex-direction:column">
+        <div style="padding:16px;background:#121015;display:flex;flex-direction:column;gap:2px">
+          <span style="padding:6px 8px;font:650 12px Geist;letter-spacing:.06em;color:rgba(245,245,247,.6)">CUENTA</span>
+          <div style="border-radius:12px;overflow:hidden;background:#1A191E;box-shadow:0 0 0 .5px rgba(255,255,255,.08)">
+            <sc-for list="{{ rows }}" as="r" hint-placeholder-count="4">
+              <button style="width:100%;min-height:50px;display:flex;align-items:center;gap:12px;padding:0 12px;border:none;background:none;cursor:pointer;color:#F5F5F7;text-align:left;box-shadow:inset 0 -1px 0 rgba(255,255,255,.06)" style-hover="background:#232228" style-active="background:#2A2930">
+                <span style="width:30px;height:30px;border-radius:8px;flex:none;background:{{ r.bg }};box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 0 .5px rgba(0,0,0,.3)"></span>
+                <span style="flex:1;font:550 15px Geist;color:{{ r.ink }}">{{ r.l }}</span>
+                <span style="font:500 14px Geist;color:rgba(245,245,247,.6)">{{ r.v }}</span>
+                <sc-if value="{{ r.chev }}" hint-placeholder-val="{{ true }}"><svg width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="rgba(245,245,247,.5)" stroke-width="2" stroke-linecap="round"><path d="m1.5 1.5 5 5-5 5"></path></svg></sc-if>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+        <div style="padding:16px;display:flex;flex-direction:column;gap:6px">
+          <span style="font:700 17px Geist">5 · Lista agrupada</span>
+          <span style="font:450 13px/1.5 Geist;color:rgba(245,245,247,.75)"><b style="color:#fff">Uso:</b> en Vos, en Ajustes y en las listas de elementos del editor manual. Filas de 50 px como mínimo, con ícono de 30, etiqueta, valor y flecha. El rojo se usa solo en acciones destructivas, y siempre al final del grupo.</span>
+          <span style="font:450 13px/1.5 Geist;color:rgba(245,245,247,.75)"><b style="color:#fff">Desktop:</b> filas de 40 px y lista a la izquierda con el detalle a la derecha (dos columnas) desde los 900 px.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="feedback" style="display:flex;flex-direction:column;gap:16px">
+    <h2 style="margin:0;font:700 28px Geist;letter-spacing:-.02em">Respuesta y estados del sistema</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:14px">
+      <div style="border-radius:12px;background:#1A191E;box-shadow:0 0 0 .5px rgba(255,255,255,.08);padding:20px;display:flex;flex-direction:column;gap:12px;position:relative;min-height:220px">
+        <span style="font:700 17px Geist">Aviso temporal (toast)</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button onClick="{{ toastOk }}" style="height:36px;padding:0 14px;border-radius:18px;border:none;cursor:pointer;font:600 13.5px Geist;color:#fff;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)">Guardado</button>
+          <button onClick="{{ toastUndo }}" style="height:36px;padding:0 14px;border-radius:18px;border:none;cursor:pointer;font:600 13.5px Geist;color:#fff;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)">Borré un sticker</button>
+          <button onClick="{{ toastErr }}" style="height:36px;padding:0 14px;border-radius:18px;border:none;cursor:pointer;font:600 13.5px Geist;color:#fff;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)">Error al subir</button>
+        </div>
+        <sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+          <div role="status" style="align-self:flex-start;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 6px 0 14px;border-radius:24px;background:rgba(30,29,34,.92);backdrop-filter:blur(20px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 14px 30px rgba(0,0,0,.5);animation:ml-in 200ms cubic-bezier(.2,.8,.2,1)">
+            <span style="width:8px;height:8px;border-radius:4px;background:{{ toastDot }}"></span>
+            <span style="font:550 14px Geist">{{ toastText }}</span>
+            <sc-if value="{{ toastAction }}" hint-placeholder-val="{{ false }}"><button onClick="{{ clearToast }}" style="height:32px;padding:0 10px;border-radius:16px;border:none;cursor:pointer;font:650 13.5px Geist;color:#121015;background:#F5F5F7" style-hover="background:#fff">{{ toastAction }}</button></sc-if>
+          </div>
+        </sc-if>
+        <span style="font:450 13px/1.5 Geist;color:rgba(245,245,247,.7);text-wrap:pretty">En mobile aparece arriba (no tapa el Dock) y en desktop abajo, centrado sobre el Dock. Dura 3 s, o 6 s si tiene acción. Borrar algo nunca pide confirmación: muestra «Deshacer». Se confirma con un diálogo solo lo irreversible (borrar la cuenta, salir de una sala propia).</span>
+      </div>
+
+      <div style="border-radius:12px;background:#1A191E;box-shadow:0 0 0 .5px rgba(255,255,255,.08);padding:20px;display:flex;flex-direction:column;gap:12px">
+        <span style="font:700 17px Geist">Carga y vacío</span>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+          <sc-for list="{{ skel }}" as="s" hint-placeholder-count="3"><span style="height:90px;border-radius:9px;background:linear-gradient(90deg,#232228 0px,#2E2C34 60px,#232228 120px);background-size:400px 100%;animation:ml-shimmer 1.4s linear infinite"></span></sc-for>
+        </div>
+        <div style="padding:16px;border-radius:10px;background:#121015;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center">
+          <span style="font:650 15px Geist">Todavía no seguís a nadie</span>
+          <span style="font:450 13px/1.45 Geist;color:rgba(245,245,247,.7)">Cuando agregues cards a Favoritos, sus posts aparecen acá.</span>
+          <span style="height:40px;padding:0 18px;border-radius:20px;display:inline-flex;align-items:center;font:650 13.5px Geist;color:#121015;background:linear-gradient(180deg,#FFFFFF,#E9E9EE);box-shadow:inset 0 1px 0 #fff,0 0 0 .5px rgba(0,0,0,.6),0 4px 14px rgba(0,0,0,.35)">Ir a Explorar</span>
+        </div>
+        <span style="font:450 13px/1.5 Geist;color:rgba(245,245,247,.7);text-wrap:pretty">Mientras carga se muestra un esqueleto con la forma del contenido, nunca un spinner solo en el medio. Un estado vacío siempre tiene una acción que te saca de ahí.</span>
+      </div>
+
+      <div style="border-radius:12px;background:#1A191E;box-shadow:0 0 0 .5px rgba(255,255,255,.08);padding:20px;display:flex;flex-direction:column;gap:12px">
+        <span style="font:700 17px Geist">Insignias y marcas</span>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">
+          <span style="min-width:20px;height:20px;padding:0 6px;border-radius:10px;display:inline-grid;place-items:center;font:700 11px Geist;color:#fff;background:linear-gradient(180deg,#FF6B6B,#D9201F);box-shadow:0 0 0 2px #fff">3</span>
+          <span style="width:8px;height:8px;border-radius:4px;background:#F5F5F7;box-shadow:0 0 6px 1px rgba(255,255,255,.8)"></span>
+          <span style="font:700 10px Geist;padding:2px 6px;border-radius:5px;color:#1b1206;background:linear-gradient(180deg,#FFE7A0,#E8B43A)">PRO</span>
+          <span style="display:inline-flex;align-items:center;gap:6px;font:600 12.5px Geist"><span style="width:6px;height:6px;border-radius:3px;background:radial-gradient(circle at 35% 28%,#F4FFE6,#8DD66F 45%,#3F8F2A)"></span>En vivo</span>
+          <span style="display:inline-flex;align-items:center;gap:6px;font:600 12.5px Geist"><span style="width:6px;height:6px;border-radius:3px;background:radial-gradient(circle at 35% 28%,#FFF4D6,#FFB43B 45%,#C77400)"></span>Guardando…</span>
+          <img src="assets/badge-pro.webp" alt="Insignia Pro" style="width:36px;height:36px"></img>
+        </div>
+        <span style="font:450 13px/1.5 Geist;color:rgba(245,245,247,.7);text-wrap:pretty"><b style="color:#fff">Número rojo:</b> solo para avisos de otras personas. <b style="color:#fff">Punto blanco:</b> «hay algo nuevo» sin cantidad (Explorar, Salas, Novedades). <b style="color:#fff">PRO dorado:</b> la única marca de suscripción. La insignia ilustrada queda solo para la identidad del usuario.</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="responsive" style="display:flex;flex-direction:column;gap:16px">
+    <h2 style="margin:0;font:700 28px Geist;letter-spacing:-.02em">Cómo cambia cada componente según el dispositivo</h2>
+    <div style="border-radius:12px;background:#1A191E;box-shadow:0 0 0 .5px rgba(255,255,255,.08);padding:10px;display:flex;flex-direction:column;gap:2px">
+      <div data-rh="" style="display:grid;grid-template-columns:minmax(0,.8fr) repeat(3,minmax(0,1fr));gap:12px;padding:8px 10px;font:650 11px Geist;letter-spacing:.06em;color:rgba(245,245,247,.55)"><span>COMPONENTE</span><span>MOBILE &lt; 600</span><span>TABLET 600–1279</span><span>DESKTOP ≥ 1280</span></div>
+      <sc-for list="{{ resp }}" as="r" hint-placeholder-count="9">
+        <div data-rr="" style="display:grid;grid-template-columns:minmax(0,.8fr) repeat(3,minmax(0,1fr));gap:6px 12px;padding:12px 10px;border-radius:8px;background:{{ r.zebra }}">
+          <span style="font:650 14px Geist">{{ r.c }}</span>
+          <span data-l="Mobile" style="font:450 13px/1.45 Geist;color:rgba(245,245,247,.8)">{{ r.m }}</span>
+          <span data-l="Tablet" style="font:450 13px/1.45 Geist;color:rgba(245,245,247,.8)">{{ r.t }}</span>
+          <span data-l="Desktop" style="font:450 13px/1.45 Geist;color:rgba(245,245,247,.8)">{{ r.d }}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section id="a11y" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px">
+    <sc-for list="{{ a11y }}" as="a" hint-placeholder-count="6">
+      <div style="padding:16px;border-radius:12px;background:#1A191E;box-shadow:0 0 0 .5px rgba(255,255,255,.08);display:flex;flex-direction:column;gap:6px">
+        <span style="font:650 15px Geist">{{ a.t }}</span>
+        <span style="font:450 13.5px/1.5 Geist;color:rgba(245,245,247,.75);text-wrap:pretty">{{ a.d }}</span>
+      </div>
+    </sc-for>
+  </section>
+
+  <section style="padding:22px;border-radius:12px;background:linear-gradient(180deg,#232228,#1A191E);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 0 .5px rgba(255,255,255,.08);display:flex;flex-direction:column;gap:10px">
+    <h2 style="margin:0;font:700 22px Geist">Para aprobar y siguiente paso</h2>
+    <p style="margin:0;max-width:820px;font:450 14.5px/1.6 Geist;color:rgba(245,245,247,.8);text-wrap:pretty">Los tokens ya están en código en <span style="font-family:'Geist Mono',monospace;color:#9ED8FF">handoff/myland-os.css</span>, con prefijo <span style="font-family:'Geist Mono',monospace">--ml-</span>, tema claro por <span style="font-family:'Geist Mono',monospace">html[data-editor-theme]</span> (el mismo interruptor de hoy) y movimiento reducido. Reemplazan a <span style="font-family:'Geist Mono',monospace">.gf-*</span>, <span style="font-family:'Geist Mono',monospace">.mn-*</span> y <span style="font-family:'Geist Mono',monospace">v6.css</span>. Cuando lo apruebes, sigue la <b style="color:#fff">Etapa 3: editor de card y muro en el celular</b>, con edición directa y el editor manual (buscador, categorías y capas), construido con estas piezas.</p>
+  </section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { seg: 0, chips: { "Para ti": true }, sw: true, size: 100, color: "#8da6cf", name: "LuxetVeritas", tile: 1, detent: 1, menu: false, toast: null, saving: false, saved: false, dock: 1, motionOn: {} };
+  timer = null;
+  componentWillUnmount() { clearTimeout(this.timer); }
+  showToast(t) { clearTimeout(this.timer); this.setState({ toast: t }); this.timer = setTimeout(() => this.setState({ toast: null }), t.action ? 6000 : 3000); }
+  renderVals() {
+    const s = this.state;
+    const gel = "linear-gradient(180deg,#8CCBFA 0%,#3B97EE 48%,#1A6FD6 52%,#2F88E6 100%)";
+    const toc = [["Principios", "#principios"], ["Color", "#color"], ["Tipografía", "#tipo"], ["Movimiento", "#movimiento"], ["Controles", "#controles"], ["Contenedores", "#contenedores"], ["Responsive", "#responsive"], ["Accesibilidad", "#a11y"]].map(([l, href]) => ({ l, href }));
+    const principles = [
+      { n: "01", t: "Monocromo que se toca", d: "Blanco = acción principal o elegido. Vidrio = todo lo demás. El rosa, el verde y el dorado son de la marca y de los estados, nunca de los botones." },
+      { n: "02", t: "Vidrio para el sistema, opaco para el contenido", d: "Barra de menú, Dock y bordes de ventana son translúcidos. El interior de las ventanas es opaco, para que se lea bien sobre cualquier sala." },
+      { n: "03", t: "La interfaz se corre ante la card", d: "La card y la sala son de la persona. La interfaz es neutra, de grafito, para no competir con fondos y fuentes que no controlamos." },
+      { n: "04", t: "Táctil primero, en todos lados", d: "44 px mínimo en todo, 48 en mobile, sin funciones que solo aparezcan con el mouse encima. El teclado y el hover suman; no reemplazan." },
+    ];
+    const colors = [
+      { token: "--ml-bg", use: "Fondo de pantallas sin sala (Vos, Social)", dark: "#121015", light: "#E7EAEF", vals: "#121015 · #E7EAEF" },
+      { token: "--ml-panel", use: "Interior de ventanas, hojas y grupos", dark: "#1A191E", light: "#FFFFFF", vals: "#1A191E · #FFFFFF" },
+      { token: "--ml-panel-2", use: "Controles en reposo, filas presionadas", dark: "#232228", light: "#F2F4F7", vals: "#232228 · #F2F4F7" },
+      { token: "--ml-well", use: "Campos de texto, pozos, previsualización", dark: "#0B0A0E", light: "#E4E7EC", vals: "#0B0A0E · #E4E7EC" },
+      { token: "--ml-ink", use: "Texto principal · 16,9:1", dark: "#F5F5F7", light: "#1C2230", vals: "#F5F5F7 · #1C2230" },
+      { token: "--ml-ink-2", use: "Texto secundario · 9,6:1", dark: "rgba(245,245,247,.72)", light: "rgba(28,34,48,.75)", vals: ".72 · .75 alfa" },
+      { token: "--ml-ink-3", use: "Etiquetas y ayudas · 5,4:1 (mínimo AA)", dark: "rgba(245,245,247,.58)", light: "rgba(28,34,48,.66)", vals: ".58 · .66 alfa" },
+      { token: "--ml-accent", use: "Botón principal, elegido, foco · texto oscuro encima 16,9:1", dark: "#F5F5F7", light: "#121015", vals: "#F5F5F7 · #121015 (se invierte en claro)" }, { token: "--ml-glass-btn", use: "Botón secundario, chips y riel del segmentado", dark: "rgba(255,255,255,.07)", light: "rgba(0,0,0,.05)", vals: "+ borde 1px .14 · .10" },
+      { token: "--ml-link", use: "Enlaces dentro de un texto (no botones) · 10,2:1", dark: "#9ED8FF", light: "#1560BE", vals: "#9ED8FF · #1560BE" },
+      { token: "--ml-red", use: "Números de avisos y errores. En botones, solo el texto de borrar", dark: "#FF7B7B", light: "#C21A19", vals: "#FF7B7B · #C21A19 · insignia #D9201F" },
+      { token: "--ml-green", use: "En vivo, guardado", dark: "#8DD66F", light: "#3F8F2A", vals: "#8DD66F · #3F8F2A" },
+      { token: "--ml-amber", use: "Cambios sin publicar, avisos suaves", dark: "#FFB43B", light: "#C77400", vals: "#FFB43B · #C77400" },
+      { token: "--ml-pink", use: "Marca myLand (logo, Social). Nunca en controles", dark: "#FF5C9A", light: "#E2367F", vals: "#FF5C9A · #E2367F" },
+      { token: "--ml-gold", use: "Marca PRO", dark: "linear-gradient(180deg,#FFE7A0,#E8B43A)", light: "linear-gradient(180deg,#FFE7A0,#E8B43A)", vals: "#FFE7A0→#E8B43A · texto #1B1206" },
+      { token: "--ml-line", use: "Separadores y bordes de 0,5 px", dark: "rgba(255,255,255,.08)", light: "rgba(0,0,0,.08)", vals: ".08 alfa" },
+      { token: "--ml-glass", use: "Marco de ventana, Dock, barra de menú", dark: "rgba(110,140,180,.22)", light: "rgba(255,255,255,.55)", vals: "+ blur 22 · saturate 140%" },
+    ];
+    const type = [
+      { token: "display", sample: "Tu sala, tu universo", font: "700 34px/1.1 Geist", ls: "-.02em", tt: "none", spec: "34/1.1 · 700 · −2%" },
+      { token: "title-1", sample: "Editor de la card", font: "700 24px/1.2 Geist", ls: "-.01em", tt: "none", spec: "24/1.2 · 700" },
+      { token: "title-2", sample: "Efectos", font: "650 19px/1.25 Geist", ls: "0", tt: "none", spec: "19/1.25 · 650" },
+      { token: "title-3", sample: "Holo y reflejo", font: "650 16px/1.3 Geist", ls: "0", tt: "none", spec: "16/1.3 · 650" },
+      { token: "body", sample: "Ya somos 10000 usuarios. Estoy trabajando en un gran cambio.", font: "450 15px/1.5 Geist", ls: "0", tt: "none", spec: "15/1.5 · 450 (16 en campos mobile)" },
+      { token: "callout", sample: "Mostrar el reproductor en mi sala", font: "550 14px/1.4 Geist", ls: "0", tt: "none", spec: "14/1.4 · 550" },
+      { token: "footnote", sample: "En la compu lo arrastrás a donde quieras.", font: "500 13px/1.45 Geist", ls: "0", tt: "none", spec: "13/1.45 · 500" },
+      { token: "label", sample: "Tus cajas", font: "650 12px/1.3 Geist", ls: ".06em", tt: "uppercase", spec: "12 · 650 · +6% · mayúsculas" },
+      { token: "mono", sample: "⌘Z  ·  3/8  ·  140%", font: "600 12.5px/1.3 'Geist Mono'", ls: "0", tt: "none", spec: "Geist Mono 12.5 · 600" },
+    ];
+    const space = [["space-1", 2, "Anillos"], ["space-2", 4, "Ícono ↔ texto"], ["space-3", 6, "Entre chips"], ["space-4", 8, "Gap base"], ["space-5", 12, "Padding de fila"], ["space-6", 16, "Padding de hoja"], ["space-7", 20, "Padding de ventana"], ["space-8", 24, "Entre grupos"], ["space-9", 32, "Entre secciones"], ["space-10", 48, "Respiración de pantalla"]].map(([t, v, use]) => ({ t: `${t} · ${v}`, w: `${v * 2.5}px`, use }));
+    const radii = [["r-xs · 4", "4px", "Cierre, PRO"], ["r-sm · 6", "6px", "Cuerpo de ventana"], ["r-md · 9", "9px", "Botones"], ["r-lg · 12", "12px", "Ventanas, grupos, mosaicos"], ["r-xl · 18", "18px", "Hojas (arriba)"], ["r-icon · 13", "13px", "Íconos del Dock"], ["r-pill", "999px", "Chips, insignias"]].map(([t, v, use]) => ({ t, v, use }));
+    const elev = [
+      { t: "e0", use: "Plano, en la sala", v: "0 0 0 .5px rgba(255,255,255,.08)" },
+      { t: "e1", use: "Grupos, mosaicos", v: "0 0 0 .5px rgba(255,255,255,.08),0 1px 3px rgba(0,0,0,.25)" },
+      { t: "e2", use: "Menús, toasts", v: "inset 0 0 0 .5px rgba(255,255,255,.12),0 18px 40px rgba(0,0,0,.55)" },
+      { t: "e3", use: "Ventanas, hojas", v: "inset 0 1px 0 rgba(255,255,255,.45),0 0 0 1px rgba(0,0,0,.75),0 28px 64px -16px rgba(0,0,0,.8)" },
+    ];
+    const motionDefs = [
+      { t: "fast · 120ms ease", use: "Hover, color, opacidad", dur: "120ms", ease: "ease", spec: "Cambios de estado de un control" },
+      { t: "base · 200ms out", use: "Pestañas, contenido que entra", dur: "200ms", ease: "cubic-bezier(.2,.8,.2,1)", spec: "fade + 6px hacia arriba" },
+      { t: "press · 160ms spring", use: "Apretar un botón o mosaico", dur: "160ms", ease: "cubic-bezier(.34,1.56,.64,1)", spec: "scale .96 → 1" },
+      { t: "sheet · 320ms out", use: "Hoja: subir o cambiar de altura", dur: "320ms", ease: "cubic-bezier(.2,.8,.2,1)", spec: "Sin rebote; sigue al dedo 1:1" },
+      { t: "window · 380ms spring", use: "Ventana que sale del Dock", dur: "380ms", ease: "cubic-bezier(.34,1.56,.64,1)", spec: "Desde el ícono: scale .18 → 1" },
+      { t: "exit · 160ms in", use: "Todo lo que se cierra", dur: "160ms", ease: "cubic-bezier(.4,0,1,1)", spec: "Cerrar siempre es más rápido que abrir" },
+    ];
+    const motion = motionDefs.map((m, i) => ({ ...m, x: s.motionOn[i] ? "34px" : "0px", play: () => this.setState(st => ({ motionOn: { ...st.motionOn, [i]: !st.motionOn[i] } })) }));
+    const btnStates = [
+      { s: "reposo", shadow: "inset 0 1px 0 #fff,0 0 0 .5px rgba(0,0,0,.6),0 4px 14px rgba(0,0,0,.35)", filter: "none", op: 1, tf: "none" },
+      { s: "hover", shadow: "inset 0 1px 0 #fff,0 0 0 .5px rgba(0,0,0,.6),0 6px 20px rgba(255,255,255,.12)", filter: "brightness(1.04)", op: 1, tf: "none" },
+      { s: "presionado", shadow: "inset 0 1px 3px rgba(0,0,0,.25),0 0 0 .5px rgba(0,0,0,.6)", filter: "brightness(.9)", op: 1, tf: "scale(.96)" },
+      { s: "foco (teclado)", shadow: "inset 0 1px 0 rgba(255,255,255,.5),0 0 0 2px #0B0A0E,0 0 0 4px #F5F5F7", filter: "none", op: 1, tf: "none" },
+      { s: "desactivado", shadow: "none", filter: "grayscale(.6)", op: .4, tf: "none" },
+    ];
+    const btnSizes = [
+      { k: "sm · 32:", v: "Barras de herramientas en desktop. Píldora con radio 16 y área táctil ampliada a 44." },
+      { k: "md · 44:", v: "Por defecto en todos lados. Píldora con radio 22." },
+      { k: "lg · 52:", v: "Acción principal en mobile (Publicar, Guardar). Ancho completo dentro de la hoja." },
+    ];
+    const segLabels = ["Feed", "Explorar", "Salas"];
+    const segs = segLabels.map((l, i) => ({ l, on: s.seg === i, ink: s.seg === i ? "#121015" : "rgba(245,245,247,.72)", pick: () => this.setState({ seg: i }) }));
+    const chipLabels = ["Para ti", "Nuevas", "Más visitadas", "En vivo", "Con holo"];
+    const chips = chipLabels.map(l => { const on = !!s.chips[l]; return { l, on, bg: on ? "linear-gradient(180deg,#FFFFFF,#E9E9EE)" : "rgba(255,255,255,.06)", ink: on ? "#121015" : "rgba(245,245,247,.85)", ring: on ? "0 2px 8px rgba(0,0,0,.3)" : "inset 0 0 0 1px rgba(255,255,255,.12)", font: on ? "650 14px Geist" : "550 14px Geist", tog: () => this.setState(st => ({ chips: { [l]: true } })) }; });
+    const swatchList = ["#8da6cf", "#c9a6e8", "#8fd6a2", "#f3a3c7", "#2b2d33", "#f2f3f5", "#e0418c"];
+    const swatches = swatchList.map(c => ({ c, on: s.color === c, ring: s.color === c ? "0 0 0 2px #1A191E,0 0 0 4px #F5F5F7" : "inset 0 0 0 1px rgba(255,255,255,.18)", pick: () => this.setState({ color: c }) }));
+    const nameErr = s.name.trim().length === 0;
+    const tileDefs = [["Ninguno", "#121015", false], ["Holo", "linear-gradient(135deg,#ff9ad5,#9ad5ff,#d5ff9a,#ffd59a)", false], ["Reflejo", "linear-gradient(160deg,#4a4850 30%,#d8d8de 50%,#4a4850 70%)", false], ["Canto metálico", "linear-gradient(180deg,#e8e8ee,#77777f)", true], ["Partículas", "radial-gradient(circle at 30% 40%,#fff 1.5px,transparent 2px),radial-gradient(circle at 70% 60%,#fff 1.5px,transparent 2px),#2a2830", false]];
+    const tiles = tileDefs.map(([l, prev, pro], i) => ({ l, prev, pro, on: s.tile === i, bg: s.tile === i ? "rgba(255,255,255,.08)" : "#232228", ring: s.tile === i ? "inset 0 0 0 2px #F5F5F7" : "inset 0 0 0 .5px rgba(255,255,255,.08)", op: 1, pick: () => this.setState({ tile: i }) }));
+    const fieldStates = [
+      { s: "reposo", v: "@nico", ink: "#F5F5F7", ring: "inset 0 1px 2px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.1)", op: 1 },
+      { s: "foco", v: "@nico|", ink: "#F5F5F7", ring: "inset 0 1px 2px rgba(0,0,0,.6),0 0 0 2px #F5F5F7", op: 1 },
+      { s: "error", v: "@ni co", ink: "#F5F5F7", ring: "inset 0 1px 2px rgba(0,0,0,.6),0 0 0 2px #FF6B6B", op: 1 },
+      { s: "desactivado", v: "@nico", ink: "rgba(245,245,247,.6)", ring: "none", op: .5 },
+    ];
+    const detentDefs = [["Mínima · 30%", "30%"], ["Media · 55%", "55%"], ["Alta · 88%", "88%"]];
+    const detents = detentDefs.map(([l], i) => ({ l, on: s.detent === i, bg: s.detent === i ? "#F5F5F7" : "#232228", ink: s.detent === i ? "#121015" : "#F5F5F7", pick: () => this.setState({ detent: i }) }));
+    const winSpec = [
+      { k: "Ventana:", v: "Marco de vidrio, título centrado a la izquierda, cierre en píldora de vidrio a la derecha (área táctil de 44), interior opaco. Se mueve arrastrando la barra, se cierra con Esc y lo que fue abierto recupera el foco." },
+      { k: "Tamaños:", v: "S 320 · M 380 (inspector) · L 460 (Social) · XL 720 (vista previa). Como máximo 2 abiertas a la vez; desde 1680 px pueden ir lado a lado." },
+      { k: "Menú:", v: "Se abre desde la barra o con clic derecho. Las filas miden 30 px, con un resaltado de vidrio blanco al pasar el mouse. Siempre muestra el atajo de teclado. Se navega con ↑↓ y Enter, y Esc lo cierra." },
+      { k: "Tablet apaisada:", v: "Mismas ventanas, pero ancladas: el inspector a la derecha y Social a pantalla completa debajo de la barra." },
+    ];
+    const sheetSpec = [
+      { k: "3 alturas:", v: "Mínima (30%: la card queda visible para ver el cambio), media (55%, por defecto) y alta (88%: listas y buscador). Arrastrando el asa o tocándola se pasa a la siguiente." },
+      { k: "Profundidad:", v: "Un solo nivel adentro: lista › detalle, con «‹ Volver» arriba. Nunca una hoja encima de otra hoja." },
+      { k: "Cierre:", v: "Deslizar hacia abajo desde la altura mínima, tocar la card o el botón Listo. Nunca con una ✕ escondida." },
+      { k: "Tablet retrato:", v: "La misma hoja, con un máximo de 640 px de ancho centrado y opciones en 2 columnas." },
+    ];
+    const dockDefs = [["Inicio", "linear-gradient(180deg,#E3D2FF,#8A6BE8)", ""], ["Social", "linear-gradient(135deg,#FF8FC4,#E2367F 45%,#3B97EE)", "3"], ["Editar", "linear-gradient(180deg,#FFE7A0,#E8963A)", ""], ["Vos", "url('assets/gutted-pfp.webp') center/cover", ""]];
+    const mDock = dockDefs.map(([l, bg, badge], i) => { const cur = s.dock === i; return { l, bg, badge, cur: cur ? "page" : "false", size: i === 2 ? "50px" : "44px", font: cur ? "700 11px Geist" : "550 11px Geist", dot: cur ? "#fff" : "transparent", glow: cur ? "0 0 6px 1px rgba(255,255,255,.8)" : "none", pick: () => this.setState({ dock: i }) }; });
+    const dockSpec = [
+      { k: "Mobile (4):", v: "Inicio · Social · Editar · Vos. Áreas de 64×64 con etiqueta siempre visible y un punto de luz debajo del activo. Editar es un poco más grande. Se oculta dentro del editor y en el chat de una sala." },
+      { k: "Tablet:", v: "Los mismos 4 ítems, más anchos, con etiquetas. En apaisada se suman Favoritos y Mi muro, como en desktop." },
+      { k: "Desktop:", v: "Social · Editar | pila de Favoritos | Mi muro. Zoom de 1.12 al pasar el mouse, la etiqueta como globo arriba y rebote al abrir. Clic derecho en Social: Feed / Explorar / Salas / Avisos." },
+      { k: "Números:", v: "El número rojo de Avisos va sobre Social. Nunca más de «9+»." },
+    ];
+    const rows = [
+      { l: "Avisos", v: "3 nuevos", bg: "linear-gradient(180deg,#FF6B6B,#D9201F)", ink: "#F5F5F7", chev: true },
+      { l: "Apariencia", v: "Oscuro", bg: "linear-gradient(180deg,#5B5962,#2C2A31)", ink: "#F5F5F7", chev: true },
+      { l: "myLand Pro", v: "Activo", bg: "linear-gradient(180deg,#FFE7A0,#E8B43A)", ink: "#F5F5F7", chev: true },
+      { l: "Salir", v: "", bg: "linear-gradient(180deg,#5B5962,#2C2A31)", ink: "#FF6B6B", chev: false },
+    ];
+    const menuItems = [
+      { l: "Deshacer", k: "⌘Z", item: true, sep: false, op: 1 }, { l: "Rehacer", k: "⇧⌘Z", item: true, sep: false, op: .4 },
+      { l: "", k: "", item: false, sep: true, op: 1 },
+      { l: "Agregar…", k: "A", item: true, sep: false, op: 1 }, { l: "Capas", k: "L", item: true, sep: false, op: 1 }, { l: "Buscar en tu card", k: "⌘F", item: true, sep: false, op: 1 },
+    ];
+    const resp = [
+      { c: "Navegación", m: "Dock de 4 abajo; barra superior propia en cada pantalla", t: "Retrato: Dock con etiquetas. Apaisada: Dock de desktop y barra de herramientas", d: "Barra de menú + Dock con zoom" },
+      { c: "Edición de opciones", m: "Hoja inferior con 3 alturas", t: "Retrato: hoja de máx. 640 px. Apaisada: inspector lateral de 340", d: "Inspector anclado de 360 px a la derecha" },
+      { c: "Social", m: "Pantalla completa; selector en la barra", t: "Pestañas verticales a la izquierda y columna de contexto", d: "Ventana L con pestañas en el título (⌘1-3) y columna Descubrir" },
+      { c: "Menús", m: "Hoja de acciones desde abajo (filas de 50)", t: "Desplegable con filas de 44", d: "Desplegable con filas de 30 y atajos" },
+      { c: "Diálogos", m: "Hoja de altura fija, con los botones abajo", t: "Diálogo centrado de 420", d: "Diálogo centrado de 420; Enter confirma, Esc cancela" },
+      { c: "Botones", m: "lg 50 para la acción principal; nada por debajo de 44", t: "md 40 con área de 44", d: "md 40 y sm 32 en barras" },
+      { c: "Mosaicos", m: "3 por fila, miniatura de 52", t: "4–5 por fila", d: "Grilla automática de 112 px mínimo" },
+      { c: "Listas", m: "Filas de 50, una columna", t: "Filas de 44; lista y detalle desde 900", d: "Filas de 40; lista y detalle" },
+      { c: "Toasts", m: "Arriba, debajo de la barra", t: "Arriba a la derecha", d: "Abajo, centrado sobre el Dock" },
+    ].map((r, i) => ({ ...r, zebra: i % 2 ? "transparent" : "rgba(255,255,255,.03)" }));
+    const a11y = [
+      { t: "Contraste", d: "Todo texto ≥ 4,5:1 sobre su fondo, con tokens medidos sobre --ml-panel. Sobre una sala o una foto, la interfaz siempre va dentro de vidrio con interior opaco." },
+      { t: "Foco visible", d: "Anillo blanco de 2 px (oscuro en tema claro) separado 2 px (foco por teclado). Nunca outline:none sin reemplazo." },
+      { t: "Teclado", d: "Tab sigue el orden visual. Esc cierra el contenedor de arriba y devuelve el foco. Las flechas se mueven dentro del segmentado, los mosaicos y los menús. ⌘K busca en todos lados." },
+      { t: "Lectores de pantalla", d: "Los botones con solo ícono llevan aria-label. Los toasts usan role=status. Los segmentados son tablist. Los interruptores son role=switch. Elegido = aria-pressed o aria-selected." },
+      { t: "Sin depender del color", d: "Elegido = anillo + tilde. Error = ícono + texto. En vivo = punto + palabra." },
+      { t: "Movimiento reducido", d: "Con prefers-reduced-motion, todo se vuelve un fundido de 120 ms: sin zoom en el Dock, sin rebote ni partículas en la interfaz. Los efectos de la card del usuario se pausan." },
+    ];
+    const toastMap = {
+      ok: { text: "Guardado", dot: "#8DD66F", action: "" },
+      undo: { text: "Borraste «Estrella cromada»", dot: "#FFB43B", action: "Deshacer" },
+      err: { text: "No se pudo subir: pesa más de 8 MB", dot: "#FF6B6B", action: "Elegir otra" },
+    };
+    const t = s.toast ? toastMap[s.toast] : null;
+    const hl = "inset 0 1px 0 rgba(255,255,255,.28), 0 0 0 .5px rgba(0,0,0,.6), 0 2px 6px rgba(0,0,0,.3)";
+    const secG = "linear-gradient(180deg,#34323A,#29272E)";
+    const palettes = [
+      { id: "c1", name: "Índigo eléctrico", note: "Moderno y con energía; se lleva bien con el rosa de la marca sin competir con él.", pri: "linear-gradient(180deg,#6E6BFF,#4F46E5)", priInk: "#fff", priEdge: hl, sec: secG, secEdge: hl, danger: "rgba(244,63,94,.14)", dangerInk: "#FF8FA3", dangerEdge: "inset 0 0 0 1px rgba(244,63,94,.35)", ring: "#7C7AFF", link: "#A5A3FF", hexes: "#4F46E5 · #6E6BFF · borrar #F43F5E" },
+      { id: "c2", name: "Rosa myLand", note: "El color de la marca pasa a ser el de la acción. Es la opción más identitaria.", pri: "linear-gradient(180deg,#FF5FA8,#E2337F)", priInk: "#fff", priEdge: hl, sec: secG, secEdge: hl, danger: "transparent", dangerInk: "#FF7A6B", dangerEdge: "inset 0 0 0 1px rgba(255,122,107,.45)", ring: "#FF5FA8", link: "#FF8FC4", hexes: "#E2337F · #FF5FA8 · borrar #FF7A6B" },
+      { id: "c3", name: "Blanco sobre grafito", note: "Monocromo: el principal es blanco con texto oscuro. Muy actual, y deja todo el color para las cards.", pri: "linear-gradient(180deg,#FFFFFF,#E4E4EA)", priInk: "#121015", priEdge: "inset 0 1px 0 #fff, 0 0 0 .5px rgba(0,0,0,.5), 0 2px 6px rgba(0,0,0,.35)", sec: secG, secEdge: hl, danger: "rgba(255,90,90,.12)", dangerInk: "#FF8080", dangerEdge: "inset 0 0 0 1px rgba(255,90,90,.3)", ring: "#FFFFFF", link: "#F5F5F7", hexes: "#FFFFFF · #E4E4EA · borrar #FF5A5A" },
+      { id: "c4", name: "Violeta Y2K", note: "Lavanda con un borde de cromo suave: lo más cercano al espíritu retro, pero en clave 2026.", pri: "linear-gradient(180deg,#A78BFA,#7C3AED)", priInk: "#fff", priEdge: "inset 0 1px 0 rgba(255,255,255,.4), 0 0 0 1px rgba(196,181,253,.35), 0 2px 8px rgba(124,58,237,.35)", sec: secG, secEdge: hl, danger: "linear-gradient(180deg,#F87171,#DC2626)", dangerInk: "#fff", dangerEdge: hl, ring: "#A78BFA", link: "#C4B5FD", hexes: "#7C3AED · #A78BFA · borrar #DC2626" },
+    ];
+    return {
+      palettes, toc, principles, colors, type, space, radii, elev, motion, btnStates, btnSizes, segs, chips, swatches, tiles, fieldStates, detents, winSpec, sheetSpec, mDock, dockSpec, rows, menuItems, resp, a11y,
+      skel: [1, 2, 3],
+      segX: `calc(${s.seg} * (100% + 2px))`,
+      switchOn: s.sw, switchBg: s.sw ? "#F5F5F7" : "rgba(255,255,255,.1)", switchKnob: s.sw ? "#121015" : "#F5F5F7", switchX: s.sw ? "20px" : "0px", toggleSwitch: () => this.setState({ sw: !s.sw }),
+      size: s.size, setSize: e => this.setState({ size: +e.target.value }),
+      name: s.name, setName: e => this.setState({ name: e.target.value }), nameCount: s.name.length,
+      nameRing: nameErr ? "#FF6B6B" : "rgba(255,255,255,.1)", nameHelp: nameErr ? "⚠ Tu card necesita un nombre. Puede ser un apodo." : "Se ve en tu card y en tus posts.", nameHelpInk: nameErr ? "#FF9C92" : "rgba(245,245,247,.6)",
+      sheetH: detentDefs[s.detent][1],
+      menuOpen: s.menu, menuBtnBg: s.menu ? "rgba(255,255,255,.14)" : "transparent", toggleMenu: () => this.setState({ menu: !s.menu }),
+      saving: s.saving, saveLabel: s.saving ? "Publicando…" : s.saved ? "Publicado" : "Publicar",
+      fakeSave: () => { if (s.saving) return; this.setState({ saving: true }); setTimeout(() => { this.setState({ saving: false, saved: true }); this.showToast("ok"); setTimeout(() => this.setState({ saved: false }), 1800); }, 1100); },
+      toast: !!t, toastText: t ? t.text : "", toastDot: t ? t.dot : "", toastAction: t ? t.action : "",
+      toastOk: () => this.showToast("ok"), toastUndo: () => this.showToast("undo"), toastErr: () => this.showToast("err"), clearToast: () => this.setState({ toast: null }),
+    };
+  }
+}
+</script>
+</body>
+</html>

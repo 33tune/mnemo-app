@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#0B0A0E;color:#F5F5F7;font-family:Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased}a{color:#9ED8FF}a:hover{color:#fff}*{box-sizing:border-box}@media (max-width:760px){[data-mt-head]{display:none!important}[data-mt-row]{grid-template-columns:1fr!important}[data-mt-row] [data-l]::before{content:attr(data-l) " · ";font:650 11px Geist;letter-spacing:.04em;color:rgba(245,245,247,.5);text-decoration:none;display:inline-block;margin-right:4px}}</style>
+</helmet>
+<div style="max-width:1180px;margin:0 auto;padding:clamp(16px,4vw,48px) clamp(14px,3vw,32px) 80px;display:flex;flex-direction:column;gap:28px">
+
+  <header style="display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <img src="assets/logo.webp" alt="" style="width:32px;height:32px;border-radius:8px"></img>
+      <span style="font:600 13px 'Geist Mono',monospace;color:rgba(245,245,247,.55);letter-spacing:.06em">MYLAND OS · ETAPA 1 DE 6</span>
+      <span style="margin-left:auto;height:24px;padding:0 10px;border-radius:12px;display:inline-flex;align-items:center;gap:6px;font:650 12px Geist;color:#fff;background:linear-gradient(180deg,#9EDBFF 0%,#4AA8F5 48%,#1C7FE6 52%,#3FA0F2 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 0 0 .5px rgba(0,40,100,.85)">Para aprobar</span>
+    </div>
+    <h1 style="margin:0;font:700 clamp(30px,5vw,52px)/1.02 Geist;letter-spacing:-.03em;text-wrap:balance">Cada herramienta, donde está lo que estás tocando.</h1>
+    <p style="margin:0;max-width:720px;font:450 17px/1.55 Geist;color:rgba(245,245,247,.72);text-wrap:pretty">Auditoría de arquitectura de información de <b style="color:#fff">mnemo-app@4b33cf6</b>, leída desde el código (ProPanel, WidgetsPanel, PhoneEditorBar, PhoneStudio, WallPanel, RoomInspector, ExplorePanel, FeedPanel) y tus 9 capturas. Esta etapa define <b style="color:#fff">dónde vive cada función</b>; las siguientes la diseñan pantalla por pantalla.</p>
+  </header>
+
+  <section style="border-radius:12px;overflow:hidden;background:rgba(110,140,180,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 0 1px rgba(0,0,0,.75),0 28px 64px -16px rgba(0,0,0,.7)">
+    <div style="height:34px;display:flex;align-items:center;gap:8px;padding:0 12px;font:650 13.5px Geist;color:#fff;text-shadow:0 0 8px rgba(255,255,255,.6)">1 · Diagnóstico — qué está mal ubicado hoy</div>
+    <div style="margin:0 6px 6px;border-radius:6px;background:#1A191E;padding:clamp(14px,2.5vw,24px);display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px">
+      <sc-for list="{{ findings }}" as="f" hint-placeholder-count="8">
+        <div style="display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:10px;background:#232228;box-shadow:0 0 0 .5px rgba(255,255,255,.08)">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font:600 11px 'Geist Mono',monospace;color:#9ED8FF">{{ f.n }}</span>
+            <span style="font:650 11px Geist;letter-spacing:.06em;color:rgba(245,245,247,.55)">{{ f.tag }}</span>
+          </div>
+          <div style="font:650 16px/1.3 Geist;text-wrap:pretty">{{ f.title }}</div>
+          <div style="font:450 14px/1.5 Geist;color:rgba(245,245,247,.72);text-wrap:pretty">{{ f.body }}</div>
+          <div style="font:500 12px 'Geist Mono',monospace;color:rgba(245,245,247,.5)">{{ f.src }}</div>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:14px">
+    <h2 style="margin:0;font:700 26px/1.15 Geist;letter-spacing:-.02em">2 · Cuatro reglas de ubicación</h2>
+    <p style="margin:0;max-width:720px;font:450 15px/1.55 Geist;color:rgba(245,245,247,.72)">Cada decisión del mapa sale de estas reglas. Cuando una función nueva no sepa dónde ir, se resuelve con ellas.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px">
+      <sc-for list="{{ rules }}" as="r" hint-placeholder-count="4">
+        <div style="padding:18px;border-radius:12px;background:#1A191E;box-shadow:0 0 0 .5px rgba(255,255,255,.08);display:flex;flex-direction:column;gap:8px">
+          <span style="width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font:700 14px Geist;color:#fff;background:linear-gradient(180deg,#9EDBFF 0%,#4AA8F5 48%,#1C7FE6 52%,#3FA0F2 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 0 0 .5px rgba(0,40,100,.85)">{{ r.n }}</span>
+          <div style="font:650 17px/1.3 Geist">{{ r.title }}</div>
+          <div style="font:450 14px/1.5 Geist;color:rgba(245,245,247,.72);text-wrap:pretty">{{ r.body }}</div>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="border-radius:12px;overflow:hidden;background:rgba(110,140,180,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 0 1px rgba(0,0,0,.75),0 28px 64px -16px rgba(0,0,0,.7)">
+    <div style="height:34px;display:flex;align-items:center;gap:8px;padding:0 12px;font:650 13.5px Geist;color:#fff;text-shadow:0 0 8px rgba(255,255,255,.6)">3 · Mapa de reubicación — {{ moveCount }} funciones</div>
+    <div style="margin:0 6px 6px;border-radius:6px;background:#1A191E;padding:clamp(10px,2vw,20px);display:flex;flex-direction:column;gap:18px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <sc-for list="{{ groupTabs }}" as="g" hint-placeholder-count="6">
+          <button onClick="{{ g.pick }}" aria-pressed="{{ g.on }}" style="height:36px;padding:0 15px;border-radius:18px;border:none;cursor:pointer;font:600 14px Geist;background:{{ g.bg }};color:{{ g.ink }}">{{ g.label }}</button>
+        </sc-for>
+      </div>
+      <div data-mt-head="" style="display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr);gap:0 16px;padding:0 12px 8px;font:650 11px Geist;letter-spacing:.06em;color:rgba(245,245,247,.5);border-bottom:1px solid rgba(255,255,255,.08)">
+        <span>FUNCIÓN</span><span>HOY</span><span>NUEVO LUGAR</span><span>ATAJO</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:2px;margin-top:-12px">
+        <sc-for list="{{ moves }}" as="m" hint-placeholder-count="8">
+          <div data-mt-row="" style="display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr);gap:4px 16px;padding:12px;border-radius:8px;background:{{ m.zebra }};align-items:start">
+            <span style="font:650 14.5px/1.35 Geist;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap">{{ m.fn }}<sc-if value="{{ m.pro }}" hint-placeholder-val="{{ false }}"><span style="font:700 10px Geist;padding:2px 6px;border-radius:5px;color:#1b1206;background:linear-gradient(180deg,#FFE7A0,#E8B43A)">PRO</span></sc-if></span>
+            <span data-l="Hoy" style="font:450 13.5px/1.45 Geist;color:#FF9C92;text-decoration:line-through;text-decoration-color:rgba(255,156,146,.45)">{{ m.now }}</span>
+            <span data-l="Nuevo lugar" style="font:600 13.5px/1.45 Geist;color:#9ED8FF">{{ m.next }}</span>
+            <span data-l="Atajo" style="font:450 13.5px/1.45 Geist;color:rgba(245,245,247,.72)">{{ m.alt }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:14px">
+    <h2 style="margin:0;font:700 26px/1.15 Geist;letter-spacing:-.02em">4 · Arquitectura nueva por dispositivo</h2>
+    <p style="margin:0;max-width:760px;font:450 15px/1.55 Geist;color:rgba(245,245,247,.72)">El modelo es el mismo en los tres: <b style="color:#fff">Dock</b> para ir a lugares, <b style="color:#fff">el objeto</b> para cambiarlo, <b style="color:#fff">Vos</b> para la cuenta. Lo que cambia es cómo se presenta.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px">
+
+      <div style="border-radius:12px;background:#1A191E;box-shadow:0 0 0 .5px rgba(255,255,255,.08);overflow:hidden;display:flex;flex-direction:column">
+        <div style="height:30px;display:flex;align-items:center;gap:2px;padding:0 8px;font:500 12.5px Geist;color:#fff;background:linear-gradient(180deg,rgba(60,58,66,.95),rgba(28,27,32,.95));box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 0 rgba(0,0,0,.8);overflow:hidden;white-space:nowrap">
+          <b style="padding:0 8px">myLand</b><span style="padding:0 7px">Archivo</span><span style="padding:0 7px">Editar</span><span style="padding:0 7px">Ver</span><span style="padding:0 7px">Ventana</span><span style="padding:0 7px">Ayuda</span>
+        </div>
+        <div style="height:150px;position:relative;background:url('assets/noche.jpg') center/cover">
+          <div style="position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:flex-end;gap:8px;padding:6px 10px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.08));box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 0 .5px rgba(0,0,0,.45)">
+            <sc-for list="{{ deskDock }}" as="d" hint-placeholder-count="6">
+              <span title="{{ d.label }}" style="width:{{ d.size }};height:{{ d.size }};border-radius:9px;background:{{ d.bg }};box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 0 .5px rgba(0,0,0,.55)"></span>
+            </sc-for>
+          </div>
+        </div>
+        <div style="padding:16px;display:flex;flex-direction:column;gap:8px">
+          <div style="font:700 17px Geist">Desktop · ≥ 1280 px</div>
+          <sc-for list="{{ deskSpec }}" as="s" hint-placeholder-count="5">
+            <div style="font:450 13.5px/1.5 Geist;color:rgba(245,245,247,.72)"><b style="color:#fff">{{ s.k }}</b> {{ s.v }}</div>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="border-radius:12px;background:#1A191E;box-shadow:0 0 0 .5px rgba(255,255,255,.08);overflow:hidden;display:flex;flex-direction:column">
+        <div style="height:180px;display:flex;justify-content:center;align-items:flex-end;background:#121015;padding-top:16px">
+          <div style="width:150px;height:164px;border-radius:22px 22px 0 0;overflow:hidden;position:relative;box-shadow:0 0 0 4px #2C2A31;background:url('assets/noche.jpg') center/cover">
+            <div style="position:absolute;left:0;right:0;bottom:0;height:54px;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(6,5,9,.85) 58%)"></div>
+            <div style="position:absolute;left:8px;right:8px;bottom:10px;display:flex;justify-content:space-around;align-items:flex-end">
+              <sc-for list="{{ phoneDock }}" as="d" hint-placeholder-count="5">
+                <span style="display:flex;flex-direction:column;align-items:center;gap:2px"><span style="width:{{ d.size }};height:{{ d.size }};border-radius:6px;background:{{ d.bg }};box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 0 .5px rgba(0,0,0,.55)"></span><span style="font:600 6.5px Geist;color:#fff">{{ d.label }}</span></span>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+        <div style="padding:16px;display:flex;flex-direction:column;gap:8px">
+          <div style="font:700 17px Geist">Mobile · &lt; 600 px</div>
+          <sc-for list="{{ phoneSpec }}" as="s" hint-placeholder-count="5">
+            <div style="font:450 13.5px/1.5 Geist;color:rgba(245,245,247,.72)"><b style="color:#fff">{{ s.k }}</b> {{ s.v }}</div>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="border-radius:12px;background:#1A191E;box-shadow:0 0 0 .5px rgba(255,255,255,.08);overflow:hidden;display:flex;flex-direction:column">
+        <div style="height:180px;display:flex;justify-content:center;align-items:center;background:#121015">
+          <div style="width:220px;height:150px;border-radius:14px;overflow:hidden;position:relative;box-shadow:0 0 0 5px #2C2A31;background:url('assets/noche.jpg') center/cover">
+            <div style="position:absolute;top:0;left:0;right:0;height:16px;background:linear-gradient(180deg,rgba(70,68,76,.97),rgba(30,29,34,.98));box-shadow:inset 0 1px 0 rgba(255,255,255,.2)"></div>
+            <div style="position:absolute;top:22px;right:6px;bottom:30px;width:76px;border-radius:6px;background:rgba(26,25,30,.94);box-shadow:0 0 0 .5px rgba(255,255,255,.15)"></div>
+            <div style="position:absolute;left:50%;bottom:6px;transform:translateX(-50%);display:flex;gap:5px;padding:3px 6px;border-radius:7px;background:rgba(255,255,255,.22)">
+              <span style="width:14px;height:14px;border-radius:4px;background:#4AA8F5"></span><span style="width:14px;height:14px;border-radius:4px;background:#FF5C9A"></span><span style="width:16px;height:16px;border-radius:4px;background:#3FA0F2"></span><span style="width:14px;height:14px;border-radius:4px;background:#8DD66F"></span><span style="width:14px;height:14px;border-radius:4px;background:#C9A6E8"></span>
+            </div>
+          </div>
+        </div>
+        <div style="padding:16px;display:flex;flex-direction:column;gap:8px">
+          <div style="font:700 17px Geist">Tablet · 600–1279 px</div>
+          <sc-for list="{{ tabSpec }}" as="s" hint-placeholder-count="5">
+            <div style="font:450 13.5px/1.5 Geist;color:rgba(245,245,247,.72)"><b style="color:#fff">{{ s.k }}</b> {{ s.v }}</div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+
+    <div style="border-radius:12px;background:#1A191E;box-shadow:0 0 0 .5px rgba(255,255,255,.08);padding:16px;display:flex;flex-direction:column;gap:10px">
+      <div style="font:650 11px Geist;letter-spacing:.06em;color:rgba(245,245,247,.55)">BREAKPOINTS</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:8px">
+        <sc-for list="{{ bps }}" as="b" hint-placeholder-count="6">
+          <div style="padding:12px;border-radius:9px;background:#232228;display:flex;flex-direction:column;gap:4px">
+            <span style="font:600 12px 'Geist Mono',monospace;color:#9ED8FF">{{ b.range }}</span>
+            <span style="font:650 14px Geist">{{ b.name }}</span>
+            <span style="font:450 12.5px/1.45 Geist;color:rgba(245,245,247,.65)">{{ b.what }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+
+  <section style="border-radius:12px;overflow:hidden;background:rgba(110,140,180,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 0 1px rgba(0,0,0,.75),0 28px 64px -16px rgba(0,0,0,.7)">
+    <div style="height:34px;display:flex;align-items:center;gap:8px;padding:0 12px;font:650 13.5px Geist;color:#fff;text-shadow:0 0 8px rgba(255,255,255,.6)">4b · Editor: dos métodos que conviven</div>
+    <div style="margin:0 6px 6px;border-radius:6px;background:#1A191E;padding:clamp(14px,2.5vw,24px);display:flex;flex-direction:column;gap:16px">
+      <p style="margin:0;max-width:760px;font:450 15px/1.55 Geist;color:rgba(245,245,247,.72);text-wrap:pretty"><b style="color:#fff">EDITAR se queda en el Dock del celular.</b> Una card muy personalizada puede tener decenas de stickers, imágenes y textos superpuestos. Tocar no alcanza, así que el editor manual es un camino central, no un repuesto.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px">
+        <sc-for list="{{ methods }}" as="m" hint-placeholder-count="2">
+          <div style="padding:16px;border-radius:10px;background:#232228;box-shadow:0 0 0 .5px rgba(255,255,255,.08);display:flex;flex-direction:column;gap:8px">
+            <span style="align-self:flex-start;height:22px;padding:0 9px;border-radius:11px;display:inline-flex;align-items:center;font:650 11.5px Geist;color:#fff;background:linear-gradient(180deg,#9EDBFF 0%,#4AA8F5 48%,#1C7FE6 52%,#3FA0F2 100%)">{{ m.k }}</span>
+            <div style="font:650 16px/1.3 Geist">{{ m.title }}</div>
+            <div style="font:450 14px/1.5 Geist;color:rgba(245,245,247,.72);text-wrap:pretty">{{ m.body }}</div>
+          </div>
+        </sc-for>
+      </div>
+      <div style="font:650 11px Geist;letter-spacing:.06em;color:rgba(245,245,247,.55)">ESTRUCTURA DEL EDITOR MANUAL (MOBILE)</div>
+      <div style="display:flex;flex-direction:column;gap:2px">
+        <sc-for list="{{ editorParts }}" as="p" hint-placeholder-count="7">
+          <div style="display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px 12px;padding:12px;border-radius:8px;background:rgba(255,255,255,.03)">
+            <span style="grid-row:span 2;width:24px;height:24px;border-radius:6px;display:grid;place-items:center;font:700 12px 'Geist Mono',monospace;color:#9ED8FF;background:rgba(74,168,245,.14)">{{ p.n }}</span>
+            <span style="font:650 14.5px Geist">{{ p.title }}</span>
+            <span style="font:450 13.5px/1.5 Geist;color:rgba(245,245,247,.72);text-wrap:pretty">{{ p.body }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:14px">
+    <h2 style="margin:0;font:700 26px/1.15 Geist;letter-spacing:-.02em">5 · Tareas frecuentes, antes y después</h2>
+    <p style="margin:0;max-width:720px;font:450 15px/1.55 Geist;color:rgba(245,245,247,.72)">Cuento los toques en el celular, desde la sala en reposo hasta el cambio hecho.</p>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <sc-for list="{{ flows }}" as="f" hint-placeholder-count="6">
+        <div style="padding:16px;border-radius:12px;background:#1A191E;box-shadow:0 0 0 .5px rgba(255,255,255,.08);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 20px;align-items:center">
+          <div style="font:650 16px/1.3 Geist">{{ f.task }}</div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <div style="display:flex;align-items:center;gap:8px"><span style="min-width:26px;height:22px;padding:0 6px;border-radius:11px;display:inline-grid;place-items:center;font:700 11px Geist;color:#fff;background:linear-gradient(180deg,#FF8A7E,#D7261B 50%,#B81C12 51%,#D2402F)">{{ f.b }}</span><span style="font:450 13px/1.45 Geist;color:rgba(245,245,247,.6)">{{ f.before }}</span></div>
+            <div style="display:flex;align-items:center;gap:8px"><span style="min-width:26px;height:22px;padding:0 6px;border-radius:11px;display:inline-grid;place-items:center;font:700 11px Geist;color:#fff;background:linear-gradient(180deg,#9EDBFF 0%,#4AA8F5 48%,#1C7FE6 52%,#3FA0F2 100%)">{{ f.a }}</span><span style="font:550 13px/1.45 Geist;color:#fff">{{ f.after }}</span></div>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:14px">
+    <h2 style="margin:0;font:700 26px/1.15 Geist;letter-spacing:-.02em">6 · Bugs y conexiones rotas detectadas</h2>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <sc-for list="{{ bugs }}" as="b" hint-placeholder-count="5">
+        <div style="padding:14px 16px;border-radius:10px;background:#1A191E;box-shadow:0 0 0 .5px rgba(255,255,255,.08);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:6px 20px">
+          <div style="font:600 14px/1.45 Geist">{{ b.what }}</div>
+          <div style="font:450 13.5px/1.5 Geist;color:rgba(245,245,247,.72)">{{ b.fix }}</div>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="padding:20px;border-radius:12px;background:linear-gradient(180deg,#232228,#1A191E);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 0 .5px rgba(255,255,255,.08);display:flex;flex-direction:column;gap:12px">
+    <h2 style="margin:0;font:700 22px Geist">Qué sigue cuando apruebes</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:8px">
+      <sc-for list="{{ stages }}" as="s" hint-placeholder-count="6">
+        <div style="padding:12px;border-radius:9px;background:{{ s.bg }};display:flex;gap:10px;align-items:baseline">
+          <span style="font:600 12px 'Geist Mono',monospace;color:#9ED8FF">{{ s.n }}</span>
+          <span style="font:500 14px/1.4 Geist">{{ s.t }}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { group: "Todas" };
+  renderVals() {
+    const findings = [
+      { n: "01", tag: "PUBLICAR", title: "El diseño de tus posts vive en Pro, no donde publicás", body: "Caja, Globo, Blinkies, Mascota del post y Presets son pestañas de Estudio Pro. Para cambiar cómo se ve un post salís del Feed, abrís Pro y volvés. En v6 era peor: Vos › Pro › Caja.", src: "pro/ProPanel.tsx · TABS" },
+      { n: "02", tag: "WIDGETS", title: "Las mascotas están partidas en dos menús", body: "Las de la sala en Widgets; las de los posts en Estudio Pro › Mascota. El propio panel lo admite con un aviso: «siguen en Estudio Pro › Mascota».", src: "pro/WidgetsPanel.tsx · nota final" },
+      { n: "03", tag: "WIDGETS", title: "El reproductor no se configura desde el reproductor", body: "Fuera del editor, Widgets muestra «Ábrelo desde el editor de tu sala para cambiarlo». El widget que ves en la sala no tiene menú propio.", src: "WidgetsPanel.tsx · onPlayer ausente" },
+      { n: "04", tag: "MOBILE", title: "«Más» junta 8 cosas que no tienen relación", body: "Explorar, Fondo de la sala, Ver mi perfil, Tu celular, Compartir, Tema, Idioma y Salir. Mezcla navegación, edición, cuenta y app en un solo menú.", src: "canvas/PhoneEditorBar.tsx" },
+      { n: "05", tag: "EDITOR", title: "Dos editores distintos para la misma card", body: "En el celular, 11 pestañas planas (Efectos, Fondo, Texto, Foto, Acomodar, Tamaño, Stickers, Redes, Botones, Borde, Animar). En la compu, 4 grupos con 20 partes. Lo que aprendés en uno no sirve en el otro.", src: "PhoneStudio.tsx · ProfileInspector.tsx" },
+      { n: "06", tag: "SOCIAL", title: "Los avisos están en el dorso de la card", body: "Para ver notificaciones hay que dar vuelta tu card o entrar a «Tu celular» desde Más. No hay campana global.", src: "wall/WallPanel.tsx · tab news" },
+      { n: "07", tag: "SISTEMA", title: "El tema claro/oscuro se repite en cada ventana", body: "Pro, Widgets, Feed y Explorar tienen su propio botón de luna, y el celular otro más en Más. Es una preferencia de la app, no de cada panel.", src: "gf/GfThemeButton.tsx (×5)" },
+      { n: "08", tag: "SISTEMA", title: "Cuatro estilos de botón en la misma barra", body: "Explorar, Feed, Widgets (con borde lima) y Pro son pastillas distintas; abajo a la izquierda, una foto con «+» que nadie entiende y un cartel fijo de «Reportar un error».", src: "CanvasBoard · AvatarDock · BetaBits" },
+      { n: "09", tag: "SALA", title: "La sala se configura en tres lugares", body: "Fondo en Más / «Tu sala» del riel, guardar y poner salas enteras en Pro › Mis salas, e idioma de la sala dentro de Tu sala, duplicando el idioma de la app.", src: "RoomInspector.tsx · MisSalas.tsx" },
+    ];
+    const rules = [
+      { n: "1", title: "Se edita desde el objeto o desde la lista", body: "Lo que cambia una cosa se abre tocándola (el reproductor, la caja del post, el nombre) o buscándola en el editor manual. Los dos caminos abren la misma hoja." },
+      { n: "2", title: "Un camino principal y atajos", body: "Cada función tiene un solo lugar donde está completa. Los atajos (menú, teclado, campana) llevan a ese mismo lugar, nunca a una copia." },
+      { n: "3", title: "Pro es una insignia, no un lugar", body: "Las funciones Pro aparecen donde se usan, con su marca PRO. Si no sos Pro, se ven y se prueban; al guardar se abre la hoja de planes." },
+      { n: "4", title: "Vos es la cuenta, no un cajón", body: "Vos guarda lo que es de la persona y de la app: perfil, avisos, ajustes, suscripción, ayuda y salir. Nada de edición de contenido." },
+    ];
+    const allMoves = [
+      { g: "Publicar", fn: "Caja del post (plantillas, crear, editar)", pro: true, now: "Estudio Pro › Caja", next: "Escritor de post › Estilo › Caja", alt: "Mantener apretado un post tuyo › Cambiar estilo" },
+      { g: "Publicar", fn: "Globo del texto", pro: true, now: "Estudio Pro › Globo", next: "Escritor › Estilo › Globo", alt: "—" },
+      { g: "Publicar", fn: "Blinkies (crear, poner, sacar)", pro: true, now: "Estudio Pro › Blinkies", next: "Escritor › Estilo › Blinkies", alt: "—" },
+      { g: "Publicar", fn: "Mascota en los posts", pro: true, now: "Estudio Pro › Mascota", next: "Escritor › Estilo › Mascota", alt: "—" },
+      { g: "Publicar", fn: "Presets de diseño", pro: true, now: "Estudio Pro › Presets", next: "Fila de presets arriba del escritor (1 toque)", alt: "Escritor › Estilo › Guardar como preset" },
+      { g: "Publicar", fn: "Anillo de foto · @ con fuente del nombre · mostrar insignia", pro: true, now: "Estudio Pro › Insignia", next: "Escritor › Estilo › Cómo aparecés", alt: "Vos › Perfil" },
+      { g: "Sala", fn: "Reproductor de música (estilo, color, tamaño, canciones)", pro: true, now: "Widgets (solo desde el editor)", next: "Tocar el reproductor en tu sala › su ventana", alt: "Editor › Agregar › Widgets" },
+      { g: "Sala", fn: "Mascotas de la sala", pro: true, now: "Widgets + Pro › Mascota", next: "Tocar una mascota en tu sala › su ventana", alt: "Editor › Agregar › Widgets" },
+      { g: "Sala", fn: "Fondo de la sala", pro: false, now: "Más › Fondo · riel › Tu sala", next: "Editor › Sala › Fondo", alt: "Tocar el fondo vacío en modo edición" },
+      { g: "Sala", fn: "Guardar / poner una sala entera", pro: true, now: "Estudio Pro › Mis salas", next: "Editor › Sala › Versiones", alt: "Archivo › Guardar versión… (⌘S)" },
+      { g: "Sala", fn: "Agregar objetos (texto, imagen, música, media, links, galería, libro de visitas, stats)", pro: false, now: "Riel › + y botón redondo +", next: "Editor › Agregar", alt: "Tecla A · Editar › Agregar" },
+      { g: "Sala", fn: "Capas y orden", pro: false, now: "Riel › Capas", next: "Editor › Capas", alt: "Tecla L · mantener apretado un objeto" },
+      { g: "Card", fn: "Foto, nombre, @, frase, ubicación, bio, sobre mí", pro: false, now: "Perfil (desktop) · Texto/Foto (celular)", next: "Tocar el elemento en la card › su hoja", alt: "Editor › Contenido" },
+      { g: "Card", fn: "Fondo, borde, tamaño y forma de la card", pro: false, now: "Tarjeta · Fondo/Borde/Tamaño/Acomodar", next: "Editor › Estilo", alt: "Arrastrar las esquinas de la card" },
+      { g: "Card", fn: "Holo, reflejo, partículas, brillo, animación", pro: false, now: "Efectos · Animar", next: "Editor › Efectos", alt: "—" },
+      { g: "Card", fn: "Stickers de la card", pro: false, now: "Stickers", next: "Editor › Deco", alt: "Arrastrar desde Explorar › Stickers" },
+      { g: "Card", fn: "Redes y botones de links", pro: false, now: "Redes · Botones", next: "Editor › Links", alt: "Tocar un ícono en la card" },
+      { g: "Card", fn: "Ajustes del muro (quién publica, reacciones, estilo)", pro: false, now: "Editor › Muro", next: "Dar vuelta la card › Ajustes del muro", alt: "Editor › Contenido › Muro" },
+      { g: "Social", fn: "Avisos", pro: false, now: "Dorso de la card · Más › Tu celular", next: "Campana (barra de menú / Feed)", alt: "Vos › Avisos" },
+      { g: "Social", fn: "Favoritos", pro: false, now: "Explorar + barra de atajos aparte", next: "Explorar › Favoritos", alt: "Pila de favoritos en el Dock (desktop)" },
+      { g: "Social", fn: "Salas de chat", pro: false, now: "Explorar › Salas", next: "Feed › Salas (las tuyas)", alt: "Explorar › Salas (descubrir)" },
+      { g: "Social", fn: "Compartir como historia", pro: false, now: "Más", next: "Botón Compartir en la barra del editor", alt: "Archivo › Compartir · Vos" },
+      { g: "Social", fn: "Ver mi perfil como visitante", pro: false, now: "Más › Ver mi perfil (pestaña nueva)", next: "Botón Ver en la barra del editor (misma pestaña)", alt: "Ver › Vista de visitante" },
+      { g: "App", fn: "Modo claro / oscuro", pro: false, now: "Botón en cada panel + Más", next: "Vos › Ajustes › Apariencia", alt: "Ver › Apariencia (desktop)" },
+      { g: "App", fn: "Idioma (app y sala)", pro: false, now: "Más · Tu sala", next: "Vos › Ajustes › Idioma (un solo idioma)", alt: "—" },
+      { g: "App", fn: "Salir", pro: false, now: "Más", next: "Vos › Cuenta › Salir", alt: "Menú myLand › Salir" },
+      { g: "App", fn: "Reportar un error", pro: false, now: "Cartel fijo abajo a la izquierda", next: "Ayuda › Reportar un error", alt: "Vos › Ayuda" },
+      { g: "App", fn: "Planes, pago y beneficios Pro", pro: false, now: "Pastilla Pro en el Dock / pestaña", next: "Vos › myLand Pro", alt: "Cualquier candado PRO › hoja de planes" },
+      { g: "App", fn: "Novedades", pro: false, now: "NewsDialog / DiscordNews sueltos", next: "Ayuda › Novedades", alt: "Punto azul en el ícono de Ayuda" },
+      { g: "App", fn: "Tour del editor", pro: false, now: "Apunta al riel (que se borra)", next: "Pistas en el primer uso de cada herramienta", alt: "Ayuda › Ver la guía" },
+    ];
+    const groups = ["Todas", "Publicar", "Sala", "Card", "Social", "App"];
+    const moves = allMoves.filter(m => this.state.group === "Todas" || m.g === this.state.group).map((m, i) => ({ ...m, zebra: i % 2 ? "transparent" : "rgba(255,255,255,.03)" }));
+    const groupTabs = groups.map(g => {
+      const on = this.state.group === g;
+      return { label: g, on, bg: on ? "#F5F5F7" : "#232228", ink: on ? "#121015" : "#F5F5F7", pick: () => this.setState({ group: g }) };
+    });
+    const blue = "linear-gradient(180deg,#9EDBFF,#1C7FE6)";
+    const deskDock = [
+      { label: "Explorar", size: "26px", bg: blue },
+      { label: "Feed", size: "26px", bg: "linear-gradient(180deg,#FFB3D3,#E2367F)" },
+      { label: "Salas", size: "26px", bg: "linear-gradient(180deg,#C6F7A8,#3FA34D)" },
+      { label: "Editar", size: "32px", bg: "linear-gradient(180deg,#FFE7A0,#E8963A)" },
+      { label: "Favoritos", size: "26px", bg: "linear-gradient(180deg,#E3D2FF,#8A6BE8)" },
+      { label: "Mi muro", size: "26px", bg: "url('assets/gutted-pfp.webp') center/cover" },
+    ];
+    const phoneDock = [
+      { label: "Inicio", size: "18px", bg: "linear-gradient(180deg,#E3D2FF,#8A6BE8)" },
+      { label: "Explorar", size: "18px", bg: blue },
+      { label: "Editar", size: "22px", bg: "linear-gradient(180deg,#FFE7A0,#E8963A)" },
+      { label: "Feed", size: "18px", bg: "linear-gradient(180deg,#FFB3D3,#E2367F)" },
+      { label: "Vos", size: "18px", bg: "url('assets/gutted-pfp.webp') center/cover" },
+    ];
+    const deskSpec = [
+      { k: "Barra de menú:", v: "myLand · Archivo · Editar · Ver · Ventana · Ayuda. A la derecha: estado En vivo, campana de avisos y tu foto (Vos)." },
+      { k: "Dock:", v: "Explorar · Feed · Salas | Editar | pila de Favoritos | Mi muro. Una sola pieza en lugar de cuatro pastillas y una barra de atajos." },
+      { k: "Ventanas:", v: "Todo panel es una ventana Aero movible, con título, cierre y Esc. Hasta 2 abiertas; la tercera reemplaza a la más vieja." },
+      { k: "Editor:", v: "Inspector anclado a la derecha (360 px) con el mismo modelo que el celular; atajos de teclado en cada menú." },
+    ];
+    const phoneSpec = [
+      { k: "Dock (5):", v: "Inicio · Explorar · Editar · Feed · Vos. Siempre visible fuera del editor; 56 px de alto útil, áreas de 48 px." },
+      { k: "Editar (se queda en el Dock):", v: "Abre el editor manual: buscador, categorías y lista de todos los elementos de la card, el muro y la sala. Convive con la edición directa (tocar un elemento); los dos llevan a la misma hoja de propiedades." },
+      { k: "Feed:", v: "Posts y Salas en un segmentado arriba; campana de avisos; escritor con Estilo a un toque." },
+      { k: "Vos:", v: "Perfil, avisos, ajustes, myLand Pro, ayuda y salir. Reemplaza el menú «Más»." },
+    ];
+    const tabSpec = [
+      { k: "Retrato (600–899):", v: "Dock del celular más ancho y con etiquetas; el editor abre como hoja inferior con 2 columnas de opciones." },
+      { k: "Apaisado (900–1279):", v: "Dock de desktop sin barra de menú; las acciones del menú pasan a una barra de herramientas arriba. Inspector lateral de 340 px." },
+      { k: "Tacto primero:", v: "Aunque haya mouse, áreas de 44 px mínimo y sin depender del hover." },
+    ];
+    const bps = [
+      { range: "< 360", name: "Celular chico", what: "Dock sin etiquetas, con tooltip al mantener apretado." },
+      { range: "360–599", name: "Celular", what: "Diseño base mobile." },
+      { range: "600–899", name: "Tablet retrato", what: "Hoja inferior con 2 columnas y Dock con etiquetas." },
+      { range: "900–1279", name: "Tablet apaisada", what: "Inspector lateral y barra de herramientas." },
+      { range: "1280–1679", name: "Desktop", what: "Barra de menú, Dock con zoom e inspector de 360." },
+      { range: "≥ 1680", name: "Pantalla ancha", what: "Dos ventanas lado a lado sin tapar la card." },
+    ];
+    const flows = [
+      { task: "Cambiar la caja de mis posts", b: "5", before: "Pro › Caja › elegir › volver a Feed › escribir", a: "2", after: "Escritor › Estilo › elegir (vista previa en el mismo post)" },
+      { task: "Agregar una canción al reproductor", b: "5", before: "Editar › Widgets › Reproductor › bajar › Agregar canción", a: "3", after: "Editar › tocar el reproductor › Agregar canción" },
+      { task: "Cambiar el fondo de la sala (celular)", b: "3", before: "Editar › Más › Fondo de la sala", a: "2", after: "Editar › tocar el fondo vacío" },
+      { task: "Corregir mi nombre en la card", b: "4", before: "Editar › Perfil › Nombre › campo", a: "2", after: "Editar › tocar el nombre (se abre el teclado)" },
+      { task: "Cambiar un sticker tapado por otros", b: "4+", before: "Editar › Stickers › adivinar cuál es en la fila › probar", a: "3", after: "Editar › buscar «sticker» › elegirlo (la card lo resalta)" },
+      { task: "Ver mis avisos", b: "3", before: "Editar › Más › Tu celular › Avisos", a: "1", after: "Campana" },
+      { task: "Pasar a modo claro", b: "2", before: "Abrir un panel › luna (distinta en cada uno)", a: "3", after: "Vos › Ajustes › Apariencia: un solo lugar, vale para toda la app" },
+    ];
+    const bugs = [
+      { what: "Widgets fuera del editor no permite cambiar el reproductor (onPlayer no llega).", fix: "La ventana del widget recibe player y onPlayer desde CanvasBoard en ambos modos; si no hay sala cargada, el botón lleva al editor con el widget seleccionado." },
+      { what: "El tema se guarda por panel con GfThemeButton y por la barra del celular con useEditorTheme: pueden quedar distintos.", fix: "Un solo setter (useEditorTheme) expuesto en Vos › Apariencia; se borran los 5 GfThemeButton." },
+      { what: "«Ver mi perfil» abre /handle en pestaña nueva y deja el editor huérfano en el celular.", fix: "Vista de visitante dentro de la misma pestaña (el modo !canEdit que ya existe) con botón Volver a editar." },
+      { what: "Presets guarda el estilo del post (usePostStyle) junto al look, pero al editar Caja se limpia «plain» sin avisar.", fix: "El escritor muestra qué preset está activo y un chip «Sin diseño»; tocar una opción pregunta si actualiza el preset o crea uno nuevo." },
+      { what: "El tour apunta al riel, que deja de existir.", fix: "Pistas contextuales por herramienta (primera vez), guardadas en localStorage con la clave que ya usa EditorTour." },
+    ];
+    const stages = [
+      { n: "1", t: "Arquitectura (esta página)", bg: "rgba(74,168,245,.16)" },
+      { n: "2", t: "Design system: tokens, ventanas, menús, controles y todos sus estados", bg: "#232228" },
+      { n: "3", t: "Editor de card y muro en el celular", bg: "#232228" },
+      { n: "4", t: "Editor en desktop y tablet + barra de menú y Dock", bg: "#232228" },
+      { n: "5", t: "Feed + escritor, Explorar, perfiles, widgets, Pro, Vos, salas", bg: "#232228" },
+      { n: "6", t: "Landing, login, setup, admin + handoff para Claude Code", bg: "#232228" },
+    ];
+    const methods = [
+      { k: "Directo", title: "Tocar el elemento", body: "Para lo que está a la vista. Un toque selecciona; un toque más abre sus propiedades. Si hay varios elementos superpuestos, mantener apretado muestra «¿Cuál de estos?» con miniaturas de todo lo que está debajo del dedo." },
+      { k: "Manual", title: "Editar › buscar o navegar", body: "Para cards saturadas. Nunca hace falta encontrar nada a ojo: todo elemento aparece en una lista con nombre, miniatura y estado. Al elegirlo, la card lo resalta y hace zoom." },
+    ];
+    const editorParts = [
+      { n: "A", title: "Buscador arriba", body: "«Buscar en tu card…» encuentra por nombre de parte (nombre, foto, bio), por tipo (sticker, imagen, texto, widget) y por contenido del texto. Los resultados muestran miniatura y en qué categoría están." },
+      { n: "B", title: "Card · Muro · Sala", body: "Un segmentado define el alcance. Cada vista tiene sus categorías; el buscador puede buscar en las tres." },
+      { n: "C", title: "6 categorías de la card", body: "Contenido (nombre, @, frase, ubicación, bio, sobre mí) · Foto · Links (redes y botones) · Estilo (fondo, borde, tamaño, forma) · Efectos (holo, reflejo, partículas, brillo, animación) · Deco (stickers e imágenes)." },
+      { n: "D", title: "Elementos con cantidad", body: "Cada categoría lista los elementos que existen en tu card: «Stickers · 14», con miniatura, visible/oculto y bloqueado. Vacía, muestra «Agregar…» en lugar de una lista en blanco." },
+      { n: "E", title: "Lo último que tocaste", body: "Arriba de todo, los 3 elementos editados recientemente para volver en un toque." },
+      { n: "F", title: "Hoja de propiedades única", body: "La misma hoja para el toque directo y para la lista: nombre del elemento, ‹ volver a la lista, y sus opciones agrupadas (Contenido · Estilo · Posición). Siempre se ve el cambio en vivo sobre la card." },
+      { n: "G", title: "Capas", body: "Una vista Capas con todo en orden de profundidad: arrastrar para reordenar, ocultar, bloquear y borrar. Es la forma segura de llegar a un sticker tapado por otros." },
+    ];
+    return { methods, editorParts, findings, rules, moves, moveCount: allMoves.length, groupTabs, deskDock, phoneDock, deskSpec, phoneSpec, tabSpec, bps, flows, bugs, stages };
+  }
+}
+</script>
+</body>
+</html>
