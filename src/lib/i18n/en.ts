@@ -76,7 +76,7 @@ export const EN: Record<string, string> = {
   "Confirmar cambio": "Confirm change",
   // ── Common ────────────────────────────────────────────────────────────────
   "Agregar": "Add", "Agregado": "Added", "Quitar": "Remove", "Borrar": "Delete", "Eliminar": "Delete", "Editar": "Edit",
-  "Cerrar": "Close", "Cancelar": "Cancel", "Confirmar": "Confirm", "Listo": "Done", "Entendido": "Got it", "Guardar": "Save",
+  "Cerrar": "Close", "Cambiar altura": "Change height", "Cancelar": "Cancel", "Confirmar": "Confirm", "Listo": "Done", "Entendido": "Got it", "Guardar": "Save",
   "Subir": "Upload", "Cambiar": "Change", "Elegir": "Choose", "Mostrar": "Show", "Ocultar": "Hide", "Buscar": "Search",
   "Copiar link": "Copy link", "Link copiado": "Link copied", "¡Copiado!": "Copied!", "Compartir": "Share", "Probar": "Try",
   "Más": "More", "Más ajustes": "More settings", "Más opciones": "More options", "Ver más": "See more", "Ver anteriores": "See previous",

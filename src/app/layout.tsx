@@ -8,6 +8,8 @@ import "@/ui/editor.css";
 import "@/styles/grafito.css";
 import "@/styles/pro.css";
 import "@/styles/rooms.css";
+// MyLand OS (rediseño, Etapa 1): tokens --ml-* + componentes base (src/ui/os), todo dentro de .ml / .ml-*.
+import "@/styles/myland-os.css";
 import { uiCssVarsStylesheet } from "@/ui/tokens";
 import { DEFAULT_EDITOR_THEME, editorThemeBootScript } from "@/lib/editorTheme";
 import { AppErrorBoundary } from "@/components/error/AppErrorBoundary";
