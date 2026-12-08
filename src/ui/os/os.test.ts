@@ -140,8 +140,10 @@ test("layout.tsx importa myland-os.css (tokens disponibles en toda la app)", () 
   assert.ok(read("src/app/layout.tsx").includes('import "@/styles/myland-os.css"'));
 });
 
-test("/dev/os: 404 en producción y fuera de los buscadores", () => {
+test("/dev/os: 404 en producción (Vercel production o build local), visible en dev y Preview; fuera de los buscadores", () => {
   const page = read("src/app/dev/os/page.tsx");
-  assert.match(page, /process\.env\.NODE_ENV\s*===\s*"production"\)\s*notFound\(\)/);
+  assert.match(page, /if \(vercel\) return vercel === "production";/);
+  assert.match(page, /return process\.env\.NODE_ENV === "production";/);
+  assert.match(page, /if \(isProductionDeploy\(\)\) notFound\(\);/);
   assert.match(page, /robots:\s*\{\s*index:\s*false/);
 });
