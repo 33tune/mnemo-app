@@ -14,7 +14,7 @@ import { PostBox, RingAvatar, ProName } from "./ProBits";
 import { useMe, usePostStyle } from "@/hooks/useWall";
 import { cleanPostStyle, type PostStyle } from "@/lib/wall";
 import { Avatar } from "@/components/wall/WallParts";
-import GfThemeButton, { CloseGlyph } from "@/components/gf/GfThemeButton";
+import { CloseGlyph } from "@/components/gf/GfThemeButton";
 import { PETS, MAX_ROOM_PETS } from "@/lib/pets";
 import { LookFrame, DecoRow, lookInk, BOX_TEMPLATES } from "./Look";
 import Blinkie, { BLINKIE_TEMPLATES } from "./Blinkie";
@@ -135,7 +135,6 @@ export default function ProPanel(p: ProPanelProps) {
         <span style={{ font: `500 12px ${font}`, color: "var(--gf-ink3)" }} aria-live="polite">
           {saved === "saving" ? "Guardando…" : saved === "done" ? "Guardado" : saved === "error" ? "No se pudo guardar" : ""}
         </span>
-        <GfThemeButton />
         {p.onClose && <button type="button" className="gf-btn gf-btn--round" onClick={p.onClose} aria-label="Cerrar Pro" title="Cerrar"><CloseGlyph /></button>}
       </div>
 

@@ -167,8 +167,10 @@ test("Liquid glass L5: the wide editor topbar is two floating capsules; nothing 
   const menu = ed.slice(ed.indexOf("{open && ("));
   for (const k of ["tabs.map(", "onLogout &&"]) assert.ok(menu.includes(k), `"Más" keeps ${k}`);
   assert.ok(ed.includes("moreRef.current?.focus"));
-  // The editor theme toggle cycles the three themes (Tu sala › Apariencia stays).
-  assert.ok(ed.includes("EDITOR_THEMES[(EDITOR_THEMES.indexOf(theme) + 1) % EDITOR_THEMES.length]"));
+  // MyLand OS (Etapa 2, DECISIONES › Arquitectura): the theme lives in ONE place — Vos › Ajustes › Apariencia (all the
+  // editor themes) and Ver in the desktop menu bar; the editor bar has «‹ Inicio» instead.
+  assert.ok(ed.includes("editor.onHome && <HomeBtn"));
+  assert.ok(readFileSync(join(process.cwd(), "src/components/os/VosPanel.tsx"), "utf8").includes("EDITOR_THEMES.map("));
   // Status is a dot, never a count of unpublished changes.
   assert.ok(ed.includes('className="mn-capsule__status" data-dirty={dirty || undefined}'));
 });

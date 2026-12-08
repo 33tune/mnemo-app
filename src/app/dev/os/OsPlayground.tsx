@@ -1,6 +1,6 @@
 "use client";
 /**
- * /dev/os — todos los componentes de la Etapa 1 funcionando, con sus estados, en tema oscuro y claro.
+ * /dev/os — todos los componentes de la Etapa 1 funcionando, con sus estados, en tema oscuro y claro; y el shell de la Etapa 2.
  * El selector de tema usa el mismo interruptor de la app (useEditorTheme): en localhost solo cambia el de localhost.
  */
 import React, { useState } from "react";
@@ -8,6 +8,7 @@ import { useEditorTheme } from "@/lib/useEditorTheme";
 import {
   MlButton, MlSegmented, MlChip, MlChips, MlSwitch, MlSheet, MlWindow, useMlWindows, MlToastProvider, useMlToast,
 } from "@/ui/os";
+import { ShellDemo } from "./ShellDemo";
 
 export default function OsPlayground() {
   return (
@@ -60,7 +61,7 @@ function Playground() {
       <div style={S.wrap}>
         <header style={S.head}>
           <div>
-            <span style={S.label}>MyLand OS · Etapa 1 · solo desarrollo</span>
+            <span style={S.label}>MyLand OS · Etapas 1 y 2 · solo desarrollo</span>
             <h1 style={S.h1}>Componentes base</h1>
           </div>
           <MlSegmented
@@ -180,6 +181,13 @@ function Playground() {
               text: "No se pudo subir: pesa más de 8 MB", tone: "error", action: { label: "Elegir otra", onClick: () => {} },
             })}>Error al subir</MlButton>
           </div>
+        </section>
+
+        {/* ── Etapa 2: shell ── */}
+        <section style={S.card} aria-labelledby="sec-shell">
+          <h2 id="sec-shell" style={S.h2}>Shell (Etapa 2)</h2>
+          <p style={S.note}>Dock del celular (mantener apretado Social o Vos), Inicio, Vos; barra de menú (teclado: ← → ↑ ↓ Esc) y Dock de la compu con sus atajos. Datos de prueba.</p>
+          <ShellDemo />
         </section>
       </div>
 

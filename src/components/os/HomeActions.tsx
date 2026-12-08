@@ -1,0 +1,62 @@
+"use client";
+/**
+ * MyLand OS — Inicio en el celular (Etapa 2): tu sala tal cual la ven los demás y, abajo, tres acciones en vidrio:
+ * Copiar link · Compartir (hoja: link / historia / perfil público) · Nota (escribir en tu muro).
+ * La campana de Avisos pasó a la barra de Social y al número del Dock (Vos › Avisos tiene la lista).
+ */
+import React, { useState } from "react";
+import { MlSheet } from "@/ui/os";
+import { SHELL_ICON, copyText, profileUrl, type ShellIcon } from "./shellLogic";
+import { shellToast } from "./ShellToast";
+
+export async function copyMyLink(handle: string) {
+  const ok = await copyText(profileUrl(handle));
+  shellToast(ok ? "¡Copiado!" : "No se pudo copiar el link");
+}
+
+export function HomeActions({ handle, bottom, onShareStory, onNote }: {
+  handle: string;
+  /** Lo que ocupa el Dock abajo. */
+  bottom: number;
+  onShareStory?: () => void;
+  onNote: () => void;
+}) {
+  const [share, setShare] = useState(false);
+  const h = handle.replace(/^@/, "");
+  const Act = ({ icon, label, run }: { icon: ShellIcon; label: string; run: () => void }) => (
+    <button type="button" className="ml-homeacts__btn" onClick={run}>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={SHELL_ICON[icon]} /></svg>
+      {label}
+    </button>
+  );
+  return (
+    <>
+      <div data-mnemo-ui="" data-export-skip="" className="ml ml-homeacts" style={{ bottom: `calc(${bottom + 12}px + env(safe-area-inset-bottom, 0px))` }}>
+        {Act({ icon: "copy", label: "Copiar link", run: () => { void copyMyLink(h); } })}
+        {Act({ icon: "share", label: "Compartir", run: () => setShare(true) })}
+        {Act({ icon: "note", label: "Nota", run: onNote })}
+      </div>
+      <MlSheet open={share} onClose={() => setShare(false)} title="Compartir" doneLabel="Cerrar" detents={[0.55]} initialDetent={0} modal>
+        <div className="ml-sharelist">
+          <ShareRow icon="copy" label="Copiar link" sub={`myland.lol/${h}`} run={() => { setShare(false); void copyMyLink(h); }} />
+          {onShareStory && <ShareRow icon="share" label="Compartir como historia" sub="Imagen vertical de tu card, lista para Instagram o TikTok" run={() => { setShare(false); onShareStory(); }} />}
+          <ShareRow icon="eye" label="Ver mi perfil público" sub="Tu sala como la ven los demás" href={`/${h}`} />
+        </div>
+      </MlSheet>
+    </>
+  );
+}
+
+function ShareRow({ icon, label, sub, run, href }: { icon: ShellIcon; label: string; sub: string; run?: () => void; href?: string }) {
+  const inner = (
+    <>
+      <span className="ml-vos__icon ml-vos__icon--lg" data-tile={icon} aria-hidden>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><path d={SHELL_ICON[icon]} /></svg>
+      </span>
+      <span className="ml-sharelist__text"><span className="ml-sharelist__label">{label}</span><span className="ml-sharelist__sub">{sub}</span></span>
+    </>
+  );
+  return href
+    ? <a className="ml-sharelist__row" href={href}>{inner}</a>
+    : <button type="button" className="ml-sharelist__row" onClick={run}>{inner}</button>;
+}

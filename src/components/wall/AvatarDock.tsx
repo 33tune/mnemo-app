@@ -66,7 +66,7 @@ export default function AvatarDock(p: AvatarDockProps) {
   );
 }
 
-function ComposeSheet({ meId, left, bottom, onClose }: { meId: string; left: number; bottom: number; onClose: () => void }) {
+export function ComposeSheet({ meId, left, bottom, onClose }: { meId: string; left: number; bottom: number; onClose: () => void }) {
   const w = useWall(meId, false);
   const ref = useRef<HTMLDivElement>(null);
   const [done, setDone] = useState(false);

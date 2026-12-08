@@ -11,7 +11,7 @@ import "@/styles/rooms.css";
 // MyLand OS (rediseño, Etapa 1): tokens --ml-* + componentes base (src/ui/os), todo dentro de .ml / .ml-*.
 import "@/styles/myland-os.css";
 import { uiCssVarsStylesheet } from "@/ui/tokens";
-import { DEFAULT_EDITOR_THEME, editorThemeBootScript } from "@/lib/editorTheme";
+import { DEFAULT_EDITOR_THEME, editorThemeBootScript, gfThemeBootScript } from "@/lib/editorTheme";
 import { AppErrorBoundary } from "@/components/error/AppErrorBoundary";
 import PresencePing from "@/components/PresencePing";
 import { VerifyGate } from "@/components/verify/Verify";
@@ -63,8 +63,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             from src/ui/tokens.ts — the single source. editor.css only
             references them. */}
         <style id="mnemo-ui-tokens" dangerouslySetInnerHTML={{ __html: uiCssVarsStylesheet() }} />
-        {/* Grafito (2026-11-28): Feed / Explorar claro u oscuro (lib/gfTheme.ts), before paint. */}
-        <script id="myland-gf-theme" dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem("myland.gfTheme")==="dark")document.documentElement.setAttribute("data-gf-theme","dark")}catch(e){}` }} />
+        {/* Grafito: Feed / Explorar claro u oscuro. MyLand OS (Etapa 2): follows the editor theme (one switch, Vos › Apariencia). */}
+        <script id="myland-gf-theme" dangerouslySetInnerHTML={{ __html: gfThemeBootScript() }} />
       </head>
       <body>
         <AppErrorBoundary>{children}</AppErrorBoundary>

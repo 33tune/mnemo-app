@@ -42,7 +42,7 @@ import DiscordNews, { discordNewsDue } from "./DiscordNews";
 import PhoneEditorBar from "./PhoneEditorBar";
 import PublicBrandPill from "./PublicBrandPill";
 import { PresencePill } from "@/components/presence/Presence";
-import { EditorBeta } from "@/components/beta/BetaBits";
+import { EditorBeta, BugReport } from "@/components/beta/BetaBits";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { mobileView, cardViewRect, phoneScreenRect, onPhoneScreen, type MobileFit } from "@/lib/mobileFit";
 import { desktopViewFit, dropOutsideRoomElements } from "@/lib/roomBounds";
@@ -53,11 +53,11 @@ import { PaywallHost, openPaywall, LockedNotice, type ProSegment } from "@/compo
 import { ChatRoomHost } from "@/components/rooms/ChatRoom";
 import { ProfileRoom } from "@/components/rooms/RoomLists";
 import { useUiFlags } from "@/lib/chatRooms";
-import WidgetsPanel, { WidgetsButton, WIDGETS_DOCK_W } from "@/components/pro/WidgetsPanel";
+import WidgetsPanel, { WidgetsButton } from "@/components/pro/WidgetsPanel";
 import { useProOf } from "@/components/pro/ProBits";
 import RetroPlayer, { PAUSE_ROOM_MUSIC } from "@/components/pro/RetroPlayer";
 import { OPEN_PRO_STUDIO } from "@/components/pro/DesignPicker";
-import ProPanel, { ProButton, PRO_DOCK_W } from "@/components/pro/ProPanel";
+import ProPanel from "@/components/pro/ProPanel";
 import { roomPetsOf } from "@/lib/proCore";
 import Pet from "@/components/pro/Pet";
 import { safeTextHtml, storedTextToPlain } from "@/lib/safeText";
@@ -93,14 +93,26 @@ import { useUnreadActivity } from "@/hooks/useWall";
 import WallPanel from "@/components/wall/WallPanel";
 import { resourcesOf } from "@/lib/resources";
 import { takeExploreReopen } from "@/lib/exploreMemory";
-import AvatarDock from "@/components/wall/AvatarDock";
+import AvatarDock, { ComposeSheet } from "@/components/wall/AvatarDock";
 import { wallShown } from "@/lib/wall";
 import { cardIsLight } from "@/lib/cardColors";
 import { SHORTCUTS_BAR_H } from "./ShortcutsBar";
 import ExplorePanel, { ExploreButton, EXPLORE_DOCK_W } from "@/components/explore/ExplorePanel";
 import FeedPanel, { FeedButton, FEED_DOCK_W } from "@/components/feed/FeedPanel";
 import { useFeedBadge } from "@/components/feed/feedBadge";
-import PhoneTabs, { PhoneHome, PHONE_TABS_H, type PhoneTab } from "@/components/explore/PhoneTabs";
+import { PhoneDock, PHONE_DOCK_H } from "@/components/os/PhoneDock";
+import { DeskDock, DESK_DOCK_H } from "@/components/os/DeskDock";
+import { MenuBar, MENU_BAR_H, type MenuDef } from "@/components/os/MenuBar";
+import { VosPanel, useLang, type VosPage } from "@/components/os/VosPanel";
+import { PhoneSocial, type SocialView } from "@/components/os/PhoneSocial";
+import { HomeActions, copyMyLink } from "@/components/os/HomeActions";
+import { ShellToasts, shellToast } from "@/components/os/ShellToast";
+import { useShellShortcuts } from "@/components/os/useShellShortcuts";
+import type { DeskDockId, PhoneDockId } from "@/components/os/shellLogic";
+import { gfFromEditor } from "@/lib/gfTheme";
+import { useEditorTheme } from "@/lib/useEditorTheme";
+/** MyLand OS (Etapa 2): the phone's places = the Dock (Inicio · Social · Editar · Vos) + Estudio Pro (from Vos). */
+type PhoneTab = PhoneDockId | "pro";
 import { isFinished as cardIsFinished, publicCardOf } from "@/lib/explore";
 import { publishExploreThumb } from "@/lib/export/exploreThumb";
 import { stickerEditing } from "@/lib/stickerEditing";
@@ -659,7 +671,12 @@ export default function CanvasBoard({
   const isMobile     = useIsMobile();
   const isReadOnly   = !canEdit;
   // Block pointer interactions on touch-only devices — drag/resize/rotate require mouse
-  const canInteract  = canEdit && !isMobile && !phoneEdit;
+  // MyLand OS (Etapa 2): on a computer the owner lands on Inicio (the room as visitors see it, the menu bar and the
+  // Dock) when the card is finished; Editar (the Dock, ⌘E) opens the editor and "‹ Inicio" goes back. In Inicio
+  // nothing on the canvas can be grabbed.
+  const deskShell = canEdit && !phoneEdit && !mobileFit;
+  const [deskHome, setDeskHome] = useState(false);
+  const canInteract  = canEdit && !isMobile && !phoneEdit && !deskHome;
   const [isDragOver,  setIsDragOver]  = useState(false);
 
   // Mobile canvas uses a fixed 390px logical width; desktop uses the live viewport width
@@ -782,7 +799,7 @@ export default function CanvasBoard({
   const [phoneZoom, setPhoneZoom] = useState<{ cx: number; cy: number; k: number } | null>(null);
   const phoneFitRef = useRef<{ s: number; areaH: number; vw: number } | null>(null);
   const phoneScreenH = viewerScreen?.h ?? viewportH;
-  const phoneSheetH = !phoneEdit ? 0 : phonePreview ? PHONE_TABS_H + 70 : phoneSheetOpen ? Math.round(Math.max(240, Math.min(phoneScreenH * 0.52, phoneScreenH - phoneBarH - 230))) : PHONE_STUDIO_H;
+  const phoneSheetH = !phoneEdit ? 0 : phonePreview ? PHONE_DOCK_H + 70 : phoneSheetOpen ? Math.round(Math.max(240, Math.min(phoneScreenH * 0.52, phoneScreenH - phoneBarH - 230))) : PHONE_STUDIO_H;
   const viewFit = phoneEdit ? (() => {
     // Editor de celular: the card (and its stickers) fitted between the top
     // bar and the sheet — the same geometry the phone profile uses.
@@ -1003,7 +1020,7 @@ export default function CanvasBoard({
   const [wallTab, setWallTab] = useState<"wall" | "resources" | "news">("wall");
   const wallOwnerId = canEdit ? currentUserId : ownerUserId;
   const wallCount = useCommentCount(wallOwnerId || undefined);
-  const unreadActivity = useUnreadActivity(canEdit && phoneEdit);
+  const unreadActivity = useUnreadActivity(canEdit && (phoneEdit || !mobileFit));
   const openWall = useCallback((tab: "wall" | "resources" | "news" = "wall") => { setWallTab(tab); setWallClosing(false); setWallOpen(true); }, []);
   const toggleWall = useCallback(() => { if (wallOpen) setWallClosing(true); else openWall(); }, [wallOpen, openWall]);
   useEffect(() => { if (wallOpen) { crumb("wall"); track("wall_flip", { own: !!canEdit, tab: wallTab }); } }, [wallOpen]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1483,11 +1500,18 @@ export default function CanvasBoard({
     else if (roomsNewsDue()) setRoomsNewsOpen(true);
     else if (proAdDue()) setNewsOpen(true);
   }, [phoneEdit, isLoading, visProfiles, images, texts, wallpaper]);
+  // Compu (MyLand OS, Etapa 2): the same rule — a finished card opens on Inicio, an unfinished one in the editor.
+  const deskHomeDecided = useRef(false);
+  useEffect(() => {
+    if (!deskShell || isLoading || deskHomeDecided.current || !visProfiles.length) return;
+    deskHomeDecided.current = true;
+    if (cardIsFinished(visProfiles[0], { images, texts, wallpaper } as unknown as CanvasState)) setDeskHome(true);
+  }, [deskShell, isLoading, visProfiles, images, texts, wallpaper]);
   // Explorar over the whole phone screen: the room behind sleeps (hidden +
   // effects paused), so the phone only draws the grid — the same reason the
   // card sleeps behind the Muro (iPhones reload the page when out of memory).
   // (Feed too, 2026-11-28: a full screen over the room.)
-  const phoneExploreShown = (phoneEdit && (phoneTab === "explorar" || phoneTab === "feed" || phoneTab === "pro")) || (!canEdit && !!mobileFit && (exploreOpen || feedOpen));
+  const phoneExploreShown = (phoneEdit && (phoneTab === "social" || phoneTab === "pro" || phoneTab === "vos")) || (!canEdit && !!mobileFit && (exploreOpen || feedOpen));
   useEffect(() => {
     const el = canvasWrapperRef.current;
     if (!el || !phoneExploreShown) return;
@@ -1787,6 +1811,131 @@ export default function CanvasBoard({
   // mount so server and client render the same markup.
   const [isMacUi, setIsMacUi] = useState(false);
   useEffect(() => { setIsMacUi(isMacPlatform()); }, []);
+
+  // ── MyLand OS (Etapa 2): the shell — Dock, menu bar, Vos, Social ──────────────────────────────────────────────
+  const myHandle = (userHandle || "").replace(/^@/, "");
+  const [socialView, setSocialView] = useState<SocialView>("feed");
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [bugOpen, setBugOpen] = useState(false);
+  /** Compu: the Salas list and Vos as side panels (Feed / Explorar / Pro / Widgets already had theirs). */
+  const [salasOpen, setSalasOpen] = useState(false);
+  const [vosOpen, setVosOpen] = useState<VosPage | true | false>(false);
+  const [shellTheme, setShellTheme] = useEditorTheme();
+  const [shellLang, setShellLang] = useLang();
+  const deskPanelTop = deskHome ? MENU_BAR_H + 12 : sheetMode ? UIT.ui.size.editorTopbarH + UIT.ui.size.dockMargin : UIT.ui.size.dockMargin;
+  const deskPanelBottom = deskHome ? DESK_DOCK_H + 18 : UIT.ui.size.dockMargin;
+  const closeDeskPanels = () => { setExploreOpen(false); setFeedOpen(false); setProOpen(false); setWidgetsOpen(false); setSalasOpen(false); setVosOpen(false); };
+  type DeskPanel = "feed" | "explorar" | "salas" | "pro" | "widgets" | "vos";
+  const deskPanelOpen: Record<DeskPanel, boolean> = { feed: feedOpen, explorar: exploreOpen, salas: salasOpen, pro: proOpen, widgets: widgetsOpen, vos: !!vosOpen };
+  const toggleDeskPanel = (k: DeskPanel, force?: boolean) => {
+    const open = force ?? !deskPanelOpen[k];
+    closeDeskPanels();
+    if (!open) return;
+    if (k === "feed") setFeedOpen(true); else if (k === "explorar") setExploreOpen(true); else if (k === "salas") setSalasOpen(true);
+    else if (k === "pro") setProOpen(true); else if (k === "widgets") setWidgetsOpen(true); else setVosOpen(true);
+  };
+  /** Compu: back to Inicio (the room as visitors see it); nothing stays selected. */
+  const goDeskHome = () => { setSelectedIds(new Set()); closeInspector(); setMenuOpen(false); setAddingText(false); setDeskHome(true); };
+  const openDeskEditor = () => { closeDeskPanels(); if (wallOpen) setWallClosing(true); setDeskHome(false); };
+  /** Avisos live on the back of your card (the wall's "news" tab): on a phone they open from Inicio. */
+  const openNotices = () => {
+    if (phoneEdit && phoneTabRef.current !== "inicio") goPhoneTab("inicio");
+    if (wallOpen && wallTab === "news") { setWallClosing(true); return; }
+    openWall("news");
+  };
+  const openPro = () => {
+    if (myPro === null && !uiFlags?.widgets) { window.location.href = "/pro"; return; }
+    if (phoneEdit) goPhoneTab("pro"); else toggleDeskPanel("pro", true);
+  };
+  const openGuide = () => {
+    if (phoneEdit) {
+      goPhoneTab("editar");
+      try { localStorage.removeItem(PHONE_TIP_KEY); } catch { /* storage blocked */ }
+      setPhoneTip(true);
+      return;
+    }
+    try { localStorage.removeItem(TOUR_KEY); } catch { /* storage blocked */ }
+    openDeskEditor();
+    setTourStep("card");
+  };
+  const proLabel = myPro ? (myPro.tier === "founder" ? (myPro.serial ? `Fundador #${String(myPro.serial).padStart(4, "0")}` : "Fundador") : "Pro") : "Gratis";
+  const vosProps = {
+    handle: myHandle, name: visProfiles[0]?.name, avatarUrl: visProfiles[0]?.photo || null, unread: unreadActivity, proLabel,
+    onNotices: openNotices, onCompose: () => setComposeOpen(true), onPro: openPro, onGuide: openGuide,
+    onNews: (w: "salas" | "discord") => { if (w === "salas") setRoomsNewsOpen(true); else setDiscordOpen(true); },
+    onBug: () => setBugOpen(true), onLogout: () => { void handleLogout(); }, onCopyLink: () => { void copyMyLink(myHandle); },
+    onShare: visProfiles.length ? openShare : undefined,
+  };
+  const runDeskDock = (id: DeskDockId) => {
+    switch (id) {
+      case "inicio": closeDeskPanels(); if (wallOpen) setWallClosing(true); if (!deskHome) goDeskHome(); break;
+      case "social": if (feedOpen || exploreOpen || salasOpen) closeDeskPanels(); else toggleDeskPanel(socialView === "explorar" ? "explorar" : socialView === "salas" && uiFlags?.salas ? "salas" : "feed", true); break;
+      case "editar": openDeskEditor(); break;
+      case "feed": setSocialView("feed"); toggleDeskPanel("feed"); break;
+      case "explorar": setSocialView("explorar"); toggleDeskPanel("explorar"); break;
+      case "favoritos": toggleDeskPanel("explorar", true); break;
+      case "salas": setSocialView("salas"); toggleDeskPanel("salas"); break;
+      case "muro": if (wallOpen && wallTab !== "news") setWallClosing(true); else openWall("wall"); break;
+      case "avisos": openNotices(); break;
+      case "widgets": toggleDeskPanel("widgets"); break;
+    }
+  };
+  const runShortcut = (k: "editor" | "copyLink" | "compose" | "social" | "notices" | "closeAll") => {
+    if (k === "editor") { if (deskHome) openDeskEditor(); else goDeskHome(); }
+    else if (k === "copyLink") void copyMyLink(myHandle);
+    else if (k === "compose") setComposeOpen(true);
+    else if (k === "social") { if (!deskHome) goDeskHome(); runDeskDock("social"); }
+    else if (k === "notices") openNotices();
+    else { closeDeskPanels(); setComposeOpen(false); if (wallOpen) setWallClosing(true); }
+  };
+  useShellShortcuts(deskShell && !isLoading && !shareOpen, isMacUi, runShortcut);
+  const mk = (mac: string, pc: string) => (isMacUi ? mac : pc);
+  const deskMenus: MenuDef[] = [
+    { label: "myLand", logo: true, items: [
+      { label: "Acerca de myLand", run: () => shellToast("myLand · tu rincón de internet") },
+      { label: "Novedades", run: () => { closeDeskPanels(); setVosOpen("news"); } },
+      { label: "myLand Pro…", run: openPro },
+      "sep",
+      { label: "Salir", run: () => { void handleLogout(); } },
+    ] },
+    { label: "Archivo", items: [
+      { label: "Copiar mi link", keys: mk("⇧⌘C", "Ctrl+Shift+C"), run: () => { void copyMyLink(myHandle); } },
+      { label: "Compartir como historia", run: openShare, disabled: !visProfiles.length },
+      { label: "Ver mi perfil público", run: () => { window.open(`/${myHandle}`, "_blank", "noopener"); } },
+    ] },
+    { label: "Editar", items: [
+      { label: deskHome ? "Abrir el editor" : "Volver a Inicio", keys: mk("⌘E", "Ctrl+E"), run: () => runShortcut("editor") },
+      { label: "Escribir en mi muro", keys: mk("⌥N", "Alt+N"), run: () => setComposeOpen(true) },
+    ] },
+    { label: "Ver", items: [
+      { label: "Social", keys: mk("⌥1", "Alt+1"), run: () => runShortcut("social") },
+      { label: "Avisos", keys: mk("⌥2", "Alt+2"), run: openNotices },
+      "sep",
+      { label: "Modo oscuro", checked: gfFromEditor(shellTheme) === "dark", run: () => setShellTheme("limeDark") },
+      { label: "Modo claro", checked: gfFromEditor(shellTheme) === "light", run: () => setShellTheme("limeLight") },
+      { label: "Apariencia…", run: () => { closeDeskPanels(); setVosOpen("look"); } },
+      "sep",
+      { label: "Español", checked: shellLang === "es", run: () => setShellLang("es") },
+      { label: "English", checked: shellLang === "en", run: () => setShellLang("en") },
+    ] },
+    { label: "Ventana", items: [
+      { label: "Feed", run: () => runDeskDock("feed") },
+      { label: "Explorar", run: () => runDeskDock("explorar") },
+      ...(uiFlags?.salas ? [{ label: "Salas", run: () => runDeskDock("salas") }] : []),
+      { label: "Favoritos", run: () => runDeskDock("favoritos") },
+      { label: "Mi muro", run: () => runDeskDock("muro") },
+      { label: "Vos", run: () => toggleDeskPanel("vos", true) },
+      ...(uiFlags?.widgets ? [{ label: "Widgets", run: () => runDeskDock("widgets") }] : []),
+      "sep",
+      { label: "Cerrar todas", keys: mk("⌥W", "Alt+W"), run: () => runShortcut("closeAll") },
+    ] },
+    { label: "Ayuda", items: [
+      { label: "Guía", run: openGuide },
+      { label: "Novedades", run: () => { closeDeskPanels(); setVosOpen("news"); } },
+      { label: "Reportar un error", run: () => setBugOpen(true) },
+      { label: "Términos y privacidad", run: () => { window.open("/terminos", "_blank", "noopener"); } },
+    ] },
+  ];
   // The canvas focus ring is for keyboard users only: Chrome counts a
   // programmatic focus() after a click as :focus-visible, which drew a white
   // frame around the whole canvas on every click (2026-10-27). The ring shows
@@ -4267,7 +4416,7 @@ export default function CanvasBoard({
         const phonePublic = !canEdit && !!mobileFit && !exploreOpen && !feedOpen;
         const desktop = !phoneEdit && !mobileFit && !exploreOpen && !feedOpen && !proOpen && !widgetsOpen;
         const busy = shareOpen || wallOpen || isLoading || !!tourStep;
-        const bottomBar = phoneHome ? PHONE_TABS_H + 70 : phonePublic ? 70 : 78;
+        const bottomBar = phoneHome ? PHONE_DOCK_H + 70 : phonePublic ? 70 : deskHome ? DESK_DOCK_H + 24 : 78;
         return (<>
           {roomPet && !busy && (phoneHome || phonePublic || desktop) && roomPets.map((k, i) => <Pet key={k + i} kind={k} scale={phoneHome || phonePublic ? 0.75 : 1} bottom={bottomBar} />)}
           {roomPlayer && !busy && (phoneHome || (phonePublic && roomPlayer.tracks.length > 0)) && (
@@ -4278,17 +4427,22 @@ export default function CanvasBoard({
           )}
         </>);
       })()}
+      {/* MyLand OS (Etapa 2): Inicio's three glass actions (Copiar link · Compartir · Nota). The notices bell moved to
+          Social's bar, the Dock's number and Vos › Avisos. */}
       {phoneEdit && phoneTab === "inicio" && !shareOpen && !wallOpen && !isLoading && (
-        <PhoneHome handle={(userHandle || "").replace(/^@/, "")} onShare={visProfiles.length ? openShare : undefined}
-          onNotices={() => openWall("news")} unread={unreadActivity} />
+        <HomeActions handle={userHandle} bottom={PHONE_DOCK_H} onShareStory={visProfiles.length ? openShare : undefined} onNote={() => setComposeOpen(true)} />
       )}
       {phoneEdit && phoneTab === "inicio" && !shareOpen && !wallOpen && !isLoading && (
         <VerifyPill compact style={{ top: "calc(env(safe-area-inset-top, 0px) + 18px)", left: 14, zIndex: 2147481100 }} />
       )}
-      {phoneEdit && phoneTab === "explorar" && <ExplorePanel mode="screen" bottom={PHONE_TABS_H} />}
-      {phoneEdit && phoneTab === "feed" && <FeedPanel mode="screen" bottom={PHONE_TABS_H} />}
+      {phoneEdit && phoneTab === "social" && (
+        <PhoneSocial view={socialView} onView={setSocialView} unread={unreadActivity} onNotices={openNotices} salas={!!uiFlags?.salas} bottom={PHONE_DOCK_H} />
+      )}
+      {phoneEdit && phoneTab === "vos" && (
+        <VosPanel mode="screen" bottom={PHONE_DOCK_H} {...vosProps} />
+      )}
       {phoneEdit && phoneTab === "pro" && (
-        <ProPanel mode="screen" bottom={PHONE_TABS_H} player={visProfiles[0]?.proPlayer} widgetsOn={!!uiFlags?.widgets} presets={{ save: saveRoomPreset, apply: applyRoomPreset }}
+        <ProPanel mode="screen" bottom={PHONE_DOCK_H} player={visProfiles[0]?.proPlayer} widgetsOn={!!uiFlags?.widgets} presets={{ save: saveRoomPreset, apply: applyRoomPreset }}
           onPlayer={next => { if (visProfiles[0]) updateProfile(visProfiles[0].id, { proPlayer: next }); }} onUploadSong={uploadSong} />
       )}
       {phoneEdit && uiFlags?.widgets && phoneTab === "inicio" && !shareOpen && !wallOpen && !isLoading && !widgetsOpen && (
@@ -4297,11 +4451,25 @@ export default function CanvasBoard({
         </div>
       )}
       {phoneEdit && widgetsOpen && phoneTab === "inicio" && (
-        <WidgetsPanel mode="screen" bottom={PHONE_TABS_H} onClose={() => setWidgetsOpen(false)} player={visProfiles[0]?.proPlayer}
+        <WidgetsPanel mode="screen" bottom={PHONE_DOCK_H} onClose={() => setWidgetsOpen(false)} player={visProfiles[0]?.proPlayer}
           onPlayer={next => { if (visProfiles[0]) updateProfile(visProfiles[0].id, { proPlayer: next }); }} onUploadSong={uploadSong} />
       )}
       {phoneEdit && phoneTab !== "editar" && !shareOpen && !isLoading && !wallOpen && (
-        <PhoneTabs tab={phoneTab} feedCount={feedCount} showPro onTab={t => { if (t === "pro" && myPro === null) { window.location.href = "/pro"; return; } setPhoneZoom(null); if (t !== "editar") setWallOpen(false); goPhoneTab(t); }} />
+        <PhoneDock active={phoneTab === "pro" ? "vos" : phoneTab} unread={unreadActivity} avatarUrl={visProfiles[0]?.photo || null}
+          onGo={t => { setPhoneZoom(null); if (t !== "editar") setWallOpen(false); goPhoneTab(t); }}
+          quick={{
+            social: [
+              { label: "Feed", run: () => { setSocialView("feed"); goPhoneTab("social"); } },
+              { label: "Explorar", run: () => { setSocialView("explorar"); goPhoneTab("social"); } },
+              ...(uiFlags?.salas ? [{ label: "Salas", run: () => { setSocialView("salas"); goPhoneTab("social"); } }] : []),
+              { label: "Avisos", badge: unreadActivity, run: openNotices },
+            ],
+            vos: [
+              { label: "Escribir en mi muro", run: () => setComposeOpen(true) },
+              { label: "Copiar mi link", run: () => { void copyMyLink(userHandle); } },
+              { label: "Ver mi perfil público", run: () => { window.location.href = `/${myHandle}`; } },
+            ],
+          }} />
       )}
       {phoneEdit && <input ref={phonePhotoInputRef} type="file" accept="image/*" hidden onChange={onPhonePhotoPicked} />}
       {phoneEdit && phoneTab === "editar" && !phoneSheetOpen && !isLoading && !shareOpen && !wallOpen && !readyOpen && visProfiles[0] && (
@@ -4326,8 +4494,8 @@ export default function CanvasBoard({
       {phoneEdit && !phonePreview && (
         <PhoneEditorBar handle={userHandle}
           onPreview={() => { setPhoneZoom(null); setPhonePreview(true); }}
-          onSearch={() => goPhoneTab("explorar")}
-          onFavorites={() => goPhoneTab("explorar")}
+          onSearch={() => { setSocialView("explorar"); goPhoneTab("social"); }}
+          onFavorites={() => { setSocialView("explorar"); goPhoneTab("social"); }}
           onBack={() => { setPhoneZoom(null); setPhoneSheetOpen(false); goPhoneTab("inicio"); }}
           canUndo={histFlags.canUndo} canRedo={histFlags.canRedo}
           onUndo={() => runHistoryRef.current("undo")} onRedo={() => runHistoryRef.current("redo")}
@@ -4347,10 +4515,9 @@ export default function CanvasBoard({
           <button type="button" className="mn-phonetip__ok" onClick={() => closePhoneTip("skip")}>Entendido</button>
         </div>
       )}
-      {canEdit && !mobileFit && !phoneEdit && <Topbar
+      {canEdit && !mobileFit && !phoneEdit && !deskHome && <Topbar
         wallpaper={wallpaper}
         handle={userHandle}
-        onLogout={canEdit ? handleLogout : undefined}
         onBack={!canEdit && viewerLoggedIn ? () => router.push("/dashboard") : undefined}
         canvasMode={canEdit ? canvasMode : (viewerLoggedIn ? "space" : undefined)}
         onModeChange={canEdit
@@ -4368,6 +4535,7 @@ export default function CanvasBoard({
           undoKeys: isMacUi ? "⌘Z" : "Ctrl+Z", redoKeys: isMacUi ? "⇧⌘Z" : "Ctrl+Y",
           compact: inspLayout.mode === "sheet",
           right: UIT.ui.size.dockMargin + fabShift,
+          onHome: goDeskHome,
         } : undefined}
       />}
 
@@ -5067,34 +5235,39 @@ export default function CanvasBoard({
           in the editor (beside the rail, clear of the dock) and on other
           people's profiles while signed in (computer). */}
       {/* Explorar + Feed (2026-11-28): two buttons side by side, centered in what the dock leaves free. */}
-      {railShown && !tourStep && (() => {
-        const right = exploreOpen ? EXPLORE_DOCK_W + 14 : feedOpen ? FEED_DOCK_W + 14 : proOpen ? PRO_DOCK_W + 14 : widgetsOpen ? WIDGETS_DOCK_W + 14 : inspectorShown ? (inspectorCollapsed ? INSPECTOR_COLLAPSED_W : inspLayout.width + UIT.ui.size.dockMargin) : 0;
-        return (
-          <div data-export-skip="" style={{ position: "fixed", bottom: 16, left: `calc((100vw - ${right}px) / 2)`, transform: "translateX(-50%)", zIndex: 2147480900, display: "flex", alignItems: "center", gap: 10 }}>
-            <div className="gf-glass" style={{ display: "flex", gap: 2, padding: 4, borderRadius: 999 }}>
-              <ExploreButton inline open={exploreOpen} onToggle={() => { if (!exploreOpen) { closeInspector(); setMenuOpen(false); setProOpen(false); setWidgetsOpen(false); } toggleExplore(); }} />
-              <FeedButton open={feedOpen} count={feedCount} onToggle={() => { if (!feedOpen) { closeInspector(); setMenuOpen(false); setProOpen(false); setWidgetsOpen(false); } toggleFeed(); }} />
-            </div>
-            {uiFlags?.widgets && <WidgetsButton open={widgetsOpen} onToggle={() => { if (!widgetsOpen) { closeInspector(); setMenuOpen(false); setExploreOpen(false); setFeedOpen(false); setProOpen(false); } setWidgetsOpen(o => !o); }} />}
-            {/* myLand Pro: its own pill, for everyone (2026-12-01: who is not Pro sees the subscription). */}
-            {<ProButton open={proOpen} onToggle={() => { if (myPro === null && !uiFlags?.widgets) { window.location.href = "/pro"; return; } if (!proOpen) { closeInspector(); setMenuOpen(false); setExploreOpen(false); setFeedOpen(false); setWidgetsOpen(false); } setProOpen(o => !o); }} />}
-          </div>
-        );
-      })()}
-      {railShown && !tourStep && proOpen && (
-        <ProPanel mode="dock" top={sheetMode ? UIT.ui.size.editorTopbarH + UIT.ui.size.dockMargin : UIT.ui.size.dockMargin} onClose={() => setProOpen(false)}
+      {/* MyLand OS (Etapa 2): the Explorar · Feed / Widgets / Pro pills moved to the Dock (Inicio) and to Vos › myLand Pro. */}
+      {deskShell && deskHome && !isLoading && !shareOpen && !tourStep && (
+        <>
+          <MenuBar menus={deskMenus} unread={unreadActivity} onBell={openNotices}
+            status={publishState === "pending" || publishState === "publishing" ? { label: "Guardando…", tone: "busy" } : { label: "En vivo", tone: "live" }}
+            avatarUrl={visProfiles[0]?.photo || null} avatarOpen={!!vosOpen} onAvatar={() => toggleDeskPanel("vos")} />
+          <DeskDock unread={unreadActivity} salas={!!uiFlags?.salas} widgets={!!uiFlags?.widgets} mac={isMacUi} onRun={runDeskDock}
+            open={{ inicio: !feedOpen && !exploreOpen && !salasOpen && !proOpen && !widgetsOpen && !vosOpen && !wallOpen, social: feedOpen || exploreOpen || salasOpen,
+              feed: feedOpen, explorar: exploreOpen, salas: salasOpen, muro: wallOpen && wallTab !== "news", avisos: wallOpen && wallTab === "news", widgets: widgetsOpen }} />
+          {!wallOpen && <VerifyPill style={{ top: MENU_BAR_H + 12, left: 14, zIndex: 2147481100 }} />}
+        </>
+      )}
+      {deskShell && salasOpen && !tourStep && (
+        <ExplorePanel mode="dock" only="salas" top={deskPanelTop} bottom={deskPanelBottom} onClose={() => setSalasOpen(false)} />
+      )}
+      {deskShell && vosOpen && !tourStep && (
+        <VosPanel key={typeof vosOpen === "string" ? vosOpen : "root"} mode="dock" top={deskPanelTop} bottom={deskPanelBottom}
+          initialPage={typeof vosOpen === "string" ? vosOpen : undefined} onClose={() => setVosOpen(false)} {...vosProps} />
+      )}
+      {(railShown || deskHome) && !tourStep && proOpen && (
+        <ProPanel mode="dock" top={deskPanelTop} bottom={deskPanelBottom} onClose={() => setProOpen(false)}
           widgetsOn={!!uiFlags?.widgets} presets={{ save: saveRoomPreset, apply: applyRoomPreset }}
           player={visProfiles[0]?.proPlayer} onPlayer={next => { if (visProfiles[0]) updateProfile(visProfiles[0].id, { proPlayer: next }); }} onUploadSong={uploadSong} />
       )}
-      {railShown && !tourStep && widgetsOpen && (
-        <WidgetsPanel mode="dock" top={sheetMode ? UIT.ui.size.editorTopbarH + UIT.ui.size.dockMargin : UIT.ui.size.dockMargin} onClose={() => setWidgetsOpen(false)}
+      {(railShown || deskHome) && !tourStep && widgetsOpen && (
+        <WidgetsPanel mode="dock" top={deskPanelTop} bottom={deskPanelBottom} onClose={() => setWidgetsOpen(false)}
           player={visProfiles[0]?.proPlayer} onPlayer={next => { if (visProfiles[0]) updateProfile(visProfiles[0].id, { proPlayer: next }); }} onUploadSong={uploadSong} />
       )}
-      {railShown && !tourStep && exploreOpen && (
-        <ExplorePanel mode="dock" top={sheetMode ? UIT.ui.size.editorTopbarH + UIT.ui.size.dockMargin : UIT.ui.size.dockMargin} onClose={() => setExploreOpen(false)} />
+      {(railShown || deskHome) && !tourStep && exploreOpen && (
+        <ExplorePanel mode="dock" top={deskPanelTop} bottom={deskPanelBottom} onClose={() => setExploreOpen(false)} />
       )}
-      {railShown && !tourStep && feedOpen && (
-        <FeedPanel mode="dock" newTab top={sheetMode ? UIT.ui.size.editorTopbarH + UIT.ui.size.dockMargin : UIT.ui.size.dockMargin} onClose={() => setFeedOpen(false)} />
+      {(railShown || deskHome) && !tourStep && feedOpen && (
+        <FeedPanel mode="dock" newTab top={deskPanelTop} bottom={deskPanelBottom} onClose={() => setFeedOpen(false)} />
       )}
       {!canEdit && !shareOpen && !wallOpen && visProfiles.length > 0 && (
         mobileFit ? (
@@ -5117,7 +5290,7 @@ export default function CanvasBoard({
       {/* Muro (2026-11-25): tu card en miniatura (bottom-left, everywhere) → tu celular. */}
       {!shareOpen && !tourStep && !phoneEdit && (
         canEdit
-          ? railShown && <AvatarDock bottom={64} onHome={unread => openWall(unread ? "news" : "wall")} />
+          ? null /* MyLand OS (Etapa 2): your own photo bubble became the Dock's Mi muro / Avisos and Editar › Escribir en mi muro (⌥N). */
           : <AvatarDock />
       )}
       {/* Compartir tu card (2026-11-04): on the public profile, a small
@@ -5395,6 +5568,12 @@ export default function CanvasBoard({
 
       {/* ── Beta notice + "Reportar un error" (BetaBits.tsx) ── */}
       {railShown && <EditorBeta dockOpen={inspectorShown && !sheetMode} />}
+      {canEdit && <BugReport open={bugOpen} onOpenChange={setBugOpen} />}
+      {canEdit && composeOpen && currentUserId && (
+        <ComposeSheet meId={currentUserId} left={phoneEdit ? 14 : 24} bottom={phoneEdit ? PHONE_DOCK_H + 8 : deskHome ? DESK_DOCK_H + 16 : 24}
+          onClose={() => setComposeOpen(false)} />
+      )}
+      {canEdit && (phoneEdit || deskShell) && <ShellToasts bottom={phoneEdit ? undefined : deskHome ? DESK_DOCK_H + 18 : 24} />}
 
       {/* ── First-visit tour (only where the editor's rail is: computers) ── */}
       {tourStep && railShown && (
@@ -5404,8 +5583,8 @@ export default function CanvasBoard({
 
       {/* ── Novedades (once per browser, NewsDialog.tsx) ── */}
       {discordOpen && !tourStep && !(phoneEdit && isLoading) && !shareOpen && <DiscordNews onClose={() => setDiscordOpen(false)} />}
-      {roomsNewsOpen && (railShown || (phoneEdit && !isLoading)) && !tourStep && <RoomsNews onClose={() => setRoomsNewsOpen(false)} />}
-      {newsOpen && myPro === null && !lockedRow && (railShown || (phoneEdit && !isLoading)) && !tourStep && <NewsDialog segment={adSegment} onClose={closeNews} onOpenFragments={visProfiles[0] && wallOn ? () => openWall("resources") : undefined} />}
+      {roomsNewsOpen && (railShown || deskHome || (phoneEdit && !isLoading)) && !tourStep && <RoomsNews onClose={() => setRoomsNewsOpen(false)} />}
+      {newsOpen && myPro === null && !lockedRow && (railShown || deskHome || (phoneEdit && !isLoading)) && !tourStep && <NewsDialog segment={adSegment} onClose={closeNews} onOpenFragments={visProfiles[0] && wallOn ? () => openWall("resources") : undefined} />}
 
       {/* ── SpaceMusic global player ── */}
       {spaceMusic?.url && (

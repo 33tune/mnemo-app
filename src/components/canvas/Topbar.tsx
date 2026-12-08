@@ -1,9 +1,7 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import type { CanvasMode, PublishState } from "@/types";
-import { T, Icon, type IconName } from "@/ui";
-import { useEditorTheme } from "@/lib/useEditorTheme";
-import { EDITOR_THEMES, type EditorTheme } from "@/lib/editorTheme";
+import { T, Icon } from "@/ui";
 import { EDITOR_UI_ATTR } from "@/lib/editorGuards";
 
 /** Editor v3 Phase D: what the EDITOR variant of the topbar needs (only the
@@ -29,6 +27,8 @@ export interface EditorTopbarProps {
   /** Liquid glass (L5): the actions capsule's right edge — clears the
    * floating dock while it is open (16 otherwise). */
   right?: number;
+  /** MyLand OS (Etapa 2): «‹ Inicio» — back to the room as visitors see it, with the menu bar and the Dock. */
+  onHome?: () => void;
 }
 
 const MONO = "'Space Mono', monospace";
@@ -352,7 +352,6 @@ function EditorTopbar({ editor, tabs, publishState, onPublish, onLogout }: {
   onPublish?: () => void;
   onLogout?: () => Promise<void>;
 }) {
-  const [theme, setTheme] = useEditorTheme();
   const [open, setOpen] = useState(false);
   const moreRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -376,8 +375,6 @@ function EditorTopbar({ editor, tabs, publishState, onPublish, onLogout }: {
     if (refocus) requestAnimationFrame(() => moreRef.current?.focus({ preventScroll: true }));
   };
   const run = (fn?: () => void) => () => { close(false); fn?.(); };
-  const nextTheme = EDITOR_THEMES[(EDITOR_THEMES.indexOf(theme) + 1) % EDITOR_THEMES.length];
-  const themeTip = `Tema del editor: ${THEME_LABEL[theme]} · cambiar a ${THEME_LABEL[nextTheme]}`;
   const dirty = publishState === "pending";
 
   // Liquid glass (L5, DS Editor shell): no full-width bar — two floating
@@ -390,6 +387,7 @@ function EditorTopbar({ editor, tabs, publishState, onPublish, onLogout }: {
   return (
     <header {...{ [EDITOR_UI_ATTR]: "" }} className="mn-shellbar" style={{ fontFamily: T.uiFont.sans }}>
       <div className="mn-capsule mn-capsule--brand" style={{ left: T.ui.size.dockMargin }}>
+        {editor.onHome && <HomeBtn onClick={editor.onHome} />}
         <img src="/logo.webp" alt="" width={34} height={34} draggable={false} className="mn-capsule__logo" />
         <span className="mn-capsule__name">myLand</span>
         <span className="mn-capsule__path">{editor.path}</span>
@@ -409,10 +407,6 @@ function EditorTopbar({ editor, tabs, publishState, onPublish, onLogout }: {
           aria-label="Rehacer" aria-disabled={!editor.canRedo || undefined}
           onClick={() => { if (editor.canRedo) editor.onRedo(); }}>
           <Icon name="redo" size={17} />
-        </button>
-        <button type="button" className="mn-gbtn mn-tip" data-tip-side="bottom" data-tip={themeTip}
-          aria-label={themeTip} onClick={() => setTheme(nextTheme)}>
-          <Icon name={THEME_ICON[theme]} size={17} />
         </button>
         {editor.previewHref && (
           <a className="mn-gbtn mn-tip" data-tip-side="bottom" data-tip="Vista previa" href={editor.previewHref} target="_blank" rel="noopener noreferrer"
@@ -464,8 +458,6 @@ function EditorTopbar({ editor, tabs, publishState, onPublish, onLogout }: {
 }
 
 const WIDE_MORE_MENU_ID = "mnemo-shell-more";
-const THEME_LABEL: Record<EditorTheme, string> = { dark: "Oscuro", light: "Claro", og: "OG", limeDark: "Lima oscuro", limeLight: "Lima claro" };
-const THEME_ICON: Record<EditorTheme, IconName> = { dark: "moon", light: "sun", og: "sparkles", limeDark: "moon", limeLight: "sun" };
 
 // Phase D review (1.4.10 Reflow): the editor topbar on narrow viewports —
 // design screen 10 keeps the wordmark, Deshacer and Publicar (44px targets);
@@ -510,6 +502,7 @@ function CompactEditorTopbar({ editor, tabs, publishState, onPublish, onLogout }
         fontFamily: T.uiFont.sans,
       }}
     >
+      {editor.onHome && <HomeBtn onClick={editor.onHome} />}
       <span className="mn-topbar__wordmark">myland</span>
       <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 4 }}>
         <button type="button" className="mn-topbar__btn mn-topbar__btn--touch" aria-label="Deshacer" title={`Deshacer ${editor.undoKeys}`}
@@ -566,5 +559,16 @@ function CompactEditorTopbar({ editor, tabs, publishState, onPublish, onLogout }
         </div>
       )}
     </header>
+  );
+}
+
+/** MyLand OS (Etapa 2): «‹ Inicio» in the editor's bar. The theme moved to Vos › Apariencia (and Ver in the menu bar). */
+function HomeBtn({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" className="mn-gbtn mn-tip" data-tip-side="bottom" data-tip="Volver a Inicio · ⌘E" aria-label="Volver a Inicio"
+      onClick={onClick} style={{ width: "auto", padding: "0 10px 0 6px", gap: 2, font: "600 13.5px var(--ml-font, inherit)" }}>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m15 18-6-6 6-6" /></svg>
+      Inicio
+    </button>
   );
 }

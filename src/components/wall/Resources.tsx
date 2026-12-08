@@ -30,7 +30,7 @@ import {
   setResourceMeta, deleteResourceData, downloadResource,
 } from "@/hooks/useResources";
 import HRow from "@/components/explore/HRow";
-import GfThemeButton, { CloseGlyph } from "@/components/gf/GfThemeButton";
+import { CloseGlyph } from "@/components/gf/GfThemeButton";
 import { Avatar, CloseIcon, FlagIcon, MoreIcon, SendIcon, TrashIcon, roundBtn, UI_FONT } from "./WallParts";
 
 const SB_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
@@ -258,7 +258,6 @@ export function ResourceViewer({ target, accent, newTab, initial, onChange, onCl
         {!wide && (
           <div className="gf-head gf-head--phone">
             <h2 className="gf-title gf-title--sm">Fragmento</h2>
-            <GfThemeButton />
             <button type="button" className="gf-btn gf-btn--round" onClick={onClose} aria-label="Cerrar" title="Cerrar"><CloseGlyph /></button>
           </div>
         )}
@@ -267,7 +266,6 @@ export function ResourceViewer({ target, accent, newTab, initial, onChange, onCl
           {wide && (
             <div className="gf-head">
               <h2 className="gf-title gf-title--sm">Fragmento</h2>
-              <GfThemeButton />
               <button type="button" className="gf-btn gf-btn--round" onClick={onClose} aria-label="Cerrar" title="Cerrar"><CloseGlyph /></button>
             </div>
           )}

@@ -9,7 +9,7 @@ import { useDragWindow } from "@/lib/useDragWindow";
 import { useMyPro, saveMyProPrefs, limitsOf, roomPetsOf, type ProPrefs } from "@/lib/pro";
 import type { ProPlayer } from "@/types";
 import { PETS, MAX_ROOM_PETS } from "@/lib/pets";
-import GfThemeButton, { CloseGlyph } from "@/components/gf/GfThemeButton";
+import { CloseGlyph } from "@/components/gf/GfThemeButton";
 import { PlayerSection } from "./ProPanel";
 import { Tile } from "./Maker";
 
@@ -75,7 +75,6 @@ export default function WidgetsPanel({ mode, top, right, bottom, onClose, player
       <div className={dock ? "gf-head" : "gf-head gf-head--phone"} {...drag.headProps}>
         <h2 className="gf-title">Widgets</h2>
         <span style={{ font: `500 12px ${font}`, color: "var(--gf-ink3)" }} aria-live="polite">{saved === "saving" ? "Guardando…" : saved === "done" ? "Guardado" : saved === "error" ? "No se pudo guardar" : ""}</span>
-        <GfThemeButton />
         {onClose && <button type="button" className="gf-btn gf-btn--round" onClick={onClose} aria-label="Cerrar Widgets" title="Cerrar"><CloseGlyph /></button>}
       </div>
       <div style={{ flex: 1, overflowY: "auto", padding: `14px ${dock ? 16 : 12}px 28px`, overscrollBehavior: "contain", display: "grid", gap: 14, alignContent: "start" }}>

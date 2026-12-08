@@ -24,7 +24,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useViewerId } from "@/lib/viewer";
 import { track } from "@/lib/track";
 import { loadExplore, saveExplore, markExploreReopen } from "@/lib/exploreMemory";
-import GfThemeButton, { CloseGlyph } from "@/components/gf/GfThemeButton";
+import { CloseGlyph } from "@/components/gf/GfThemeButton";
 
 export const EXPLORE_PANEL_ID = "mnemo-explore";
 /** The dock's width on a computer (2026-11-28: wider, more presence). */
@@ -66,8 +66,16 @@ function FavAvatar({ s, changed, onOpen }: { s: Shortcut; changed: boolean; onOp
   );
 }
 
-export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, right = 14 }: {
+export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, right = 14, screenTop = 0, embedded, only, hideSalas }: {
   mode: "dock" | "screen"; onClose?: () => void; top?: number; bottom?: number; right?: number;
+  /** MyLand OS (Etapa 2): full-screen panel starting below a bar (Social's). */
+  screenTop?: number | string;
+  /** MyLand OS: inside Social — no own title / close (Social's bar has them). */
+  embedded?: boolean;
+  /** MyLand OS: Social › Salas shows only the rooms (no search, no Cards / Stickers). */
+  only?: "salas";
+  /** MyLand OS: Social › Explorar — Salas has its own view in Social, so not repeated here. */
+  hideSalas?: boolean;
 }) {
   useDisplayFont();
   const viewer = useViewerId();
@@ -84,6 +92,7 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
   useEffect(() => { try { sessionStorage.setItem("ml_explore_part", part); } catch { /* private mode */ } }, [part]);
   const ui = useUiFlags();
   const showSalas = !!ui?.salas;
+  const salasTab = showSalas && !hideSalas;
   const [items, setItems] = useState<ExploreItem[] | null>(mem?.items ?? null);
   const [more, setMore] = useState(mem?.more ?? false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -217,17 +226,35 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
     // Solid (no backdrop blur): the room behind animates, and the blur was
     // redone on every frame while scrolling the cards.
     ? { position: "fixed", top, right, bottom, width: `min(${EXPLORE_DOCK_W}px, calc(100vw - 28px))`, borderRadius: 26, zIndex: 2147481050 }
-    : { position: "fixed", inset: 0, bottom, zIndex: 2147481050 };
+    : { position: "fixed", inset: 0, top: screenTop, bottom, zIndex: 2147481050 };
   const pad = dock ? 16 : 12;
+
+  if (only === "salas") {
+    return (
+      <section ref={drag.ref as React.RefObject<HTMLElement>} data-mnemo-ui="" data-export-skip="" aria-label="Salas" className="gf-win"
+        style={{ ...shell, ...drag.style, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+        {!embedded && (
+          <div className={dock ? "gf-head" : "gf-head gf-head--phone"} {...drag.headProps}>
+            <h2 className="gf-title">Salas</h2>
+            {onClose && <button type="button" className="gf-btn gf-btn--round" onClick={onClose} aria-label="Cerrar Salas" title="Cerrar"><CloseGlyph /></button>}
+          </div>
+        )}
+        <div style={{ flex: 1, overflowY: "auto", overflowX: "hidden", touchAction: "pan-y", padding: `0 ${pad}px 24px`, WebkitOverflowScrolling: "touch" }}>
+          {showSalas ? <SalasTab /> : <p style={{ color: "var(--gf-ink2)", margin: "24px 4px" }}>Las salas no están disponibles ahora.</p>}
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section ref={drag.ref as React.RefObject<HTMLElement>} id={EXPLORE_PANEL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Explorar" className="gf-win"
       style={{ ...shell, ...drag.style, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-      <div className={dock ? "gf-head" : "gf-head gf-head--phone"} {...drag.headProps}>
-        <h2 className="gf-title">Explorar</h2>
-        <GfThemeButton />
-        {onClose && <button type="button" className="gf-btn gf-btn--round" onClick={onClose} aria-label="Cerrar Explorar" title="Cerrar"><CloseGlyph /></button>}
-      </div>
+      {!embedded && (
+        <div className={dock ? "gf-head" : "gf-head gf-head--phone"} {...drag.headProps}>
+          <h2 className="gf-title">Explorar</h2>
+          {onClose && <button type="button" className="gf-btn gf-btn--round" onClick={onClose} aria-label="Cerrar Explorar" title="Cerrar"><CloseGlyph /></button>}
+        </div>
+      )}
 
       <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", overflowX: "hidden", touchAction: "pan-y", padding: `0 ${pad}px 24px`, WebkitOverflowScrolling: "touch" }}>
         <div style={{ height: 14 }} />
@@ -255,11 +282,11 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
         ) : (
           <>
             <div role="tablist" aria-label="Qué explorar" className="gf-seg" style={{ margin: "12px 0 4px" }}>
-              {(showSalas ? [["cards", "Cards"], ["salas", "Salas"], ["stickers", "Stickers"]] as const : [["cards", "Cards"], ["stickers", "Stickers"]] as const).map(([k, l]) => (
+              {(salasTab ? [["cards", "Cards"], ["salas", "Salas"], ["stickers", "Stickers"]] as const : [["cards", "Cards"], ["stickers", "Stickers"]] as const).map(([k, l]) => (
                 <button key={k} type="button" role="tab" aria-selected={part === k} onClick={() => { setPart(k); if (k === "salas") track("explore_salas"); }} style={{ flex: 1, height: 32, font: `600 14px ${font}` }}>{l}</button>
               ))}
             </div>
-            {part === "salas" && showSalas ? <SalasTab /> : part === "stickers" ? <div style={{ marginTop: 12 }}><StickerWall dock={dock} /></div> : <>
+            {part === "salas" && salasTab ? <SalasTab /> : part === "stickers" ? <div style={{ marginTop: 12 }}><StickerWall dock={dock} /></div> : <>
             {viewer && sc.list && (
               <>
                 <Label action={favs.length > 0 && (

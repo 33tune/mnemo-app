@@ -29,7 +29,7 @@ import { isVerifyError, requestVerify } from "@/lib/verify";
 import { track } from "@/lib/track";
 import { markFeedSeen } from "./feedBadge";
 import { useGfTheme, gfInk } from "@/lib/gfTheme";
-import GfThemeButton, { CloseGlyph } from "@/components/gf/GfThemeButton";
+import { CloseGlyph } from "@/components/gf/GfThemeButton";
 import { FeedRoomPost, useFeedRooms } from "@/components/rooms/RoomLists";
 
 export const FEED_PANEL_ID = "mnemo-feed";
@@ -39,8 +39,12 @@ const ACC = "#FF3D8B";
 const font = "var(--gf-font)";
 const PULL = 70;
 
-export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right = 14, newTab }: {
+export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right = 14, newTab, screenTop = 0, embedded }: {
   mode: "dock" | "screen"; onClose?: () => void; top?: number; bottom?: number; right?: number; newTab?: boolean;
+  /** MyLand OS (Etapa 2): full-screen panel starting below a bar (Social's). */
+  screenTop?: number | string;
+  /** MyLand OS: inside Social — no own title / close (Social's bar has them); Actualizar stays. */
+  embedded?: boolean;
 }) {
   const viewer = useViewerId();
   const [gfT] = useGfTheme();
@@ -266,7 +270,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   const drag = useDragWindow(dock);
   const shell: React.CSSProperties = dock
     ? { position: "fixed", top, right, bottom, width: `min(${FEED_DOCK_W}px, calc(100vw - 28px))`, borderRadius: 26, zIndex: 2147481050 }
-    : { position: "fixed", inset: 0, bottom, zIndex: 2147481050 };
+    : { position: "fixed", inset: 0, top: screenTop, bottom, zIndex: 2147481050 };
   const pad = dock ? 16 : 12;
   const thumbBtn: React.CSSProperties = { position: "relative", padding: 0, border: "none", borderRadius: 9, overflow: "hidden", cursor: "pointer" };
 
@@ -275,13 +279,12 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
       onMouseDown={e => e.stopPropagation()} onKeyDown={e => { if (e.key !== "Escape") e.stopPropagation(); }}
       style={{ ...shell, ...drag.style, display: "flex", flexDirection: "column", overflow: "hidden" }}>
       <div className={dock ? "gf-head" : "gf-head gf-head--phone"} {...drag.headProps}>
-        <h2 className="gf-title">Feed</h2>
-        <GfThemeButton />
+        {embedded ? <span style={{ flex: 1 }} /> : <h2 className="gf-title">Feed</h2>}
         <button type="button" className="gf-btn gf-btn--round" onClick={() => refresh("button")} aria-label="Actualizar" title="Actualizar" disabled={refreshing}>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden
             style={{ animation: refreshing ? "mnemo-feed-spin .8s linear infinite" : undefined }}><path d="M21 12a9 9 0 1 1-2.6-6.4" /><path d="M21 4v5h-5" /></svg>
         </button>
-        {onClose && <button type="button" className="gf-btn gf-btn--round" onClick={onClose} aria-label="Cerrar Feed" title="Cerrar"><CloseGlyph /></button>}
+        {onClose && !embedded && <button type="button" className="gf-btn gf-btn--round" onClick={onClose} aria-label="Cerrar Feed" title="Cerrar"><CloseGlyph /></button>}
       </div>
       <style>{`@keyframes mnemo-feed-spin{to{transform:rotate(360deg)}}`}</style>
 

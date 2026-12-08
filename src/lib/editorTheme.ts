@@ -88,3 +88,12 @@ export function editorThemeBootScript(): string {
   const dflt = JSON.stringify(DEFAULT_EDITOR_THEME);
   return `(function(){var t=${dflt};try{var v=window.localStorage.getItem(${key});if(${valid}.indexOf(v)>=0)t=v;}catch(e){}document.documentElement.setAttribute(${attr},t);})();`;
 }
+
+/**
+ * MyLand OS (Etapa 2): the social panels' `<html data-gf-theme>` (grafito.css) follows the editor theme — one
+ * switch for the whole app. Inline <head> script (layout.tsx), before paint; ES5. Light family = claro.
+ */
+export function gfThemeBootScript(): string {
+  const key = JSON.stringify(EDITOR_THEME_KEY);
+  return `(function(){var d="dark";try{var v=window.localStorage.getItem(${key});if(v==="light"||v==="limeLight"||v==="og")d="light";}catch(e){}document.documentElement.setAttribute("data-gf-theme",d);})();`;
+}
