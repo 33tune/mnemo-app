@@ -487,6 +487,7 @@ export const EN: Record<string, string> = {
   "Avisos · Alt+2": "Notifications · Alt+2",
   "Widgets de tu sala": "Your room's widgets",
   "Volver a Inicio · ⌘E": "Back to Home · ⌘E",
+  "Volver a Inicio · Ctrl+E": "Back to Home · Ctrl+E",
   "Las salas no están disponibles ahora.": "Rooms aren't available right now.",
   // MyLand OS — Etapa 3a (Estudio del celular).
   "Vista previa: ver mi sala": "Preview: see my room",

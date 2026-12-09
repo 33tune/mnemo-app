@@ -4897,7 +4897,7 @@ export default function CanvasBoard({
           live={publishState ? publishState !== "pending" : undefined} />
       )}
       {phoneEdit && phoneTab === "inicio" && !shareOpen && !wallOpen && !isLoading && (
-        <VerifyPill compact style={{ top: "calc(env(safe-area-inset-top, 0px) + 18px)", left: 14, zIndex: 2147481100 }} />
+        <VerifyPill compact style={{ top: "calc(env(safe-area-inset-top, 0px) + 56px)", left: 14, zIndex: 2147481100 }} />
       )}
       {phoneEdit && phoneTab === "social" && (
         <PhoneSocial view={socialView} onView={setSocialView} exploreTab={socialTab} unread={unreadActivity} onNotices={openNotices} salas={!!uiFlags?.salas} bottom={PHONE_DOCK_H} />
@@ -4910,7 +4910,7 @@ export default function CanvasBoard({
           onPlayer={next => { if (visProfiles[0]) updateProfile(visProfiles[0].id, { proPlayer: next }); }} onUploadSong={uploadSong} />
       )}
       {phoneEdit && uiFlags?.widgets && phoneTab === "inicio" && !shareOpen && !wallOpen && !isLoading && !widgetsOpen && (
-        <div style={{ position: "fixed", top: "calc(env(safe-area-inset-top, 0px) + 66px)", left: 14, zIndex: 2147481100 }}>
+        <div style={{ position: "fixed", top: "calc(env(safe-area-inset-top, 0px) + 100px)", left: 14, zIndex: 2147481100 }}>
           <WidgetsButton compact open={widgetsOpen} onToggle={() => setWidgetsOpen(true)} />
         </div>
       )}
@@ -5077,7 +5077,8 @@ export default function CanvasBoard({
                 floating={!deskFilesPinned} onClose={() => { if (deskFilesPinned) setDeskFilesHidden(true); else setDeskFilesOpen(false); }} searchRef={deskFilesSearchRef} />
             )}
             <DeskStudioDock apps={apps} open={openApps} onApp={deskStudioApp} keyOf={id => deskDockKey(studioScope, !!uiFlags?.widgets, id)}
-              addOpen={menuOpen} onAdd={() => setMenuOpen(m => !m)} left={dockLeft} />
+              addOpen={menuOpen} onAdd={() => setMenuOpen(m => !m)} left={dockLeft}
+              onHome={tourOn ? undefined : goDeskHome} homeKeys={isMacUi ? "⌘E" : "Ctrl+E"} />
             {deskCtx && <DeskContextMenu x={deskCtx.x} y={deskCtx.y} title={deskCtx.title} items={deskCtx.items} onPick={deskCtx.run} onClose={() => setDeskCtx(null)} />}
           </>
         );

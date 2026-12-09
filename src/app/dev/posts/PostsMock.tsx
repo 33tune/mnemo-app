@@ -12,6 +12,7 @@ export default function PostsMock() {
   useEffect(() => { setV(new URLSearchParams(window.location.search).get("v") ?? "composer"); }, []);
   if (!v) return null;
   if (v === "pro") return <div style={{ minHeight: "100vh", background: "radial-gradient(circle at 50% 30%, #3a2f55, #121015)" }}><ProPanel mode="dock" top={40} right={40} bottom={40} onClose={() => {}} /></div>;
+  if (v === "prophone") return <div style={{ minHeight: "100vh", background: "radial-gradient(circle at 50% 30%, #3a2f55, #121015)" }}><ProPanel mode="screen" bottom={84} onClose={() => {}} /></div>;
   return (
     <div style={{ minHeight: "100vh", background: "#0e0d11", display: "grid", placeItems: "start center", padding: "40px 12px" }}>
       <div data-shot style={{ width: "min(560px, 100%)", padding: 14, borderRadius: 22, background: "#141318", color: "#f4f2f7", boxShadow: "0 24px 60px rgba(0,0,0,.5)" }}>

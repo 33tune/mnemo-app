@@ -102,7 +102,7 @@ function Desk({ onExit }: { onExit: () => void }) {
       )}
       <DeskStudioDock apps={apps} open={Object.fromEntries(apps.map(a => [a.id, a.id === "files" ? pinned || filesOpen : !!object && a.tabs.some(t => t.object === object)]))}
         onApp={a => { if (a.id === "files") { if (!pinned) setFilesOpen(o => !o); return; } const o = deskAppObject(a); if (o) open(o); else shellToast(`(prueba) ${a.title}`); }}
-        keyOf={id => deskDockKey(scope, true, id)} addOpen={addOpen} onAdd={() => setAddOpen(o => !o)} left={left + (vw - left - (object ? inspW + 16 : 0)) / 2} />
+        keyOf={id => deskDockKey(scope, true, id)} addOpen={addOpen} onAdd={() => setAddOpen(o => !o)} left={left + (vw - left - (object ? inspW + 16 : 0)) / 2} onHome={onExit} homeKeys="⌘E" />
       {ctx && <DeskContextMenu x={ctx.x} y={ctx.y} title={ctx.title} items={ctx.items} onPick={ctx.run} onClose={() => setCtx(null)} />}
       <ShellToasts />
     </div>

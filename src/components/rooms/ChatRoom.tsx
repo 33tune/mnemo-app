@@ -434,13 +434,13 @@ export function CreateRoom({ phone, onClose }: { phone: boolean; onClose: () => 
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 2147481300, background: phone ? undefined : "rgba(0,0,0,.4)", display: "grid", placeItems: phone ? "stretch" : "center" }}
       data-mnemo-ui="" data-export-skip="" onMouseDown={e => { e.stopPropagation(); if (e.target === e.currentTarget) onClose(); }} onKeyDown={e => { if (e.key === "Escape") onClose(); e.stopPropagation(); }}>
-      <section className="gf-win" role="dialog" aria-label="Abrir una sala de chat"
+      <section className="gf-win ml-glasswin" role="dialog" aria-label="Abrir una sala de chat"
         style={{ width: phone ? "100%" : "min(440px, calc(100vw - 28px))", height: phone ? "100%" : "auto", maxHeight: phone ? "100%" : "calc(100vh - 40px)", borderRadius: phone ? 0 : 18, display: "flex", flexDirection: "column", overflow: "hidden" }}>
         <div className={phone ? "gf-head gf-head--phone" : "gf-head"}>
           <h2 className="gf-title" style={{ flex: 1, fontSize: 20 }}>Abrir una sala de chat</h2>
           <button type="button" className="gf-btn gf-btn--round" onClick={onClose} aria-label="Cerrar"><RIco d={RI.close} s={14} /></button>
         </div>
-        <div style={{ flex: 1, overflowY: "auto", padding: "0 16px 18px" }}>
+        <div style={{ flex: 1, overflowY: "auto", padding: "4px 16px 18px" }}>
           {!(rules && rules.tier === null && rules.trials_left === 0) && <div style={{ display: "grid", placeItems: "center", padding: "16px 0 4px" }}><SalaCard room={preview} style={{ width: "min(320px, 100%)", pointerEvents: "none" }} /></div>}
           {rules === undefined ? <p style={{ color: "var(--gf-ink3)" }}>Cargando…</p> : rules === null ? <p>No se pudo cargar. Prueba de nuevo.</p> : rules.beta_closed ? (
             <p className="gf-group" style={{ padding: 14, marginTop: 14 }}>Las salas están en prueba. Muy pronto podrás abrir la tuya.</p>

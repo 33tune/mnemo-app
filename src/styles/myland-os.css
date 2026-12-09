@@ -1367,6 +1367,7 @@ html[data-desk-studio] .mn-panel--docked .mn-inspector__footer { margin: -6px 6p
 .gf-win.ml-glasswin { padding: 0 6px 6px; background: var(--ml-glass); backdrop-filter: blur(24px) saturate(140%);
   box-shadow: inset 0 0 0 1px var(--ml-glass-edge, rgba(255, 255, 255, .16)), var(--ml-e3); }
 .ml-glasswin > .gf-head { padding: 8px 4px 6px 8px; border-bottom: none; background: transparent; }
+.ml-glasswin > .gf-head--phone { padding-top: calc(env(safe-area-inset-top, 0px) + 10px); }
 .ml-glasswin > .gf-head .gf-title { font: 700 15px var(--ml-font); color: var(--ml-win-title, #fff); text-shadow: var(--ml-win-title-glow); }
 .ml-glasswin > :not(.gf-head):not(.ml-protabs):not(.ml-pro__body) { background: var(--ml-panel, #1A191E); border-radius: 8px; }
 .ml-glasswin > .ml-pro__body { margin: 0; }

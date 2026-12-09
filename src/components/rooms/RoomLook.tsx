@@ -192,7 +192,7 @@ export function RoomLookEditor({ room, start, phone, onClose }: { room: string |
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 2147481400, background: phone ? undefined : "rgba(0,0,0,.4)", display: "grid", placeItems: phone ? "stretch" : "center" }}
       data-mnemo-ui="" data-export-skip="" onMouseDown={e => { e.stopPropagation(); if (e.target === e.currentTarget) onClose(); }} onKeyDown={e => { if (e.key === "Escape") onClose(); e.stopPropagation(); }}>
-      <section className="gf-win" role="dialog" aria-label="Personalizar mis salas"
+      <section className="gf-win ml-glasswin" role="dialog" aria-label="Personalizar mis salas"
         style={{ width: phone ? "100%" : "min(520px, calc(100vw - 28px))", height: phone ? "100%" : "min(800px, calc(100vh - 40px))", borderRadius: phone ? 0 : 18, display: "flex", flexDirection: "column", overflow: "hidden" }}>
         <div className={phone ? "gf-head gf-head--phone" : "gf-head"}>
           <h2 className="gf-title" style={{ flex: 1, fontSize: 20 }}>{making ? (making.existing ? "Editar estilo" : "Crear un estilo") : room ? "Personalizar la sala" : "Personalizar mis salas"}</h2>

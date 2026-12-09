@@ -7,6 +7,7 @@
 import React from "react";
 import { EDITOR_UI_ATTR } from "@/lib/editorGuards";
 import { STUDIO_ICON, type StudioApp, type StudioAppId } from "./studioLogic";
+import { SHELL_ICON } from "../shellLogic";
 
 /** id del botón Agregar (la guía lo señala; antes era el «+» del rail). */
 export const DESK_ADD_BUTTON_ID = "mnemo-rail-add";
@@ -17,7 +18,7 @@ const Tile = ({ d }: { d: string }) => (
   </span>
 );
 
-export function DeskStudioDock({ apps, open, onApp, keyOf, addOpen, onAdd, left }: {
+export function DeskStudioDock({ apps, open, onApp, keyOf, addOpen, onAdd, left, onHome, homeKeys }: {
   apps: readonly StudioApp[];
   /** Apps con su panel abierto (punto de luz). */
   open: Partial<Record<StudioAppId, boolean>>;
@@ -27,9 +28,23 @@ export function DeskStudioDock({ apps, open, onApp, keyOf, addOpen, onAdd, left 
   onAdd: () => void;
   /** Centro del lienzo visible (px desde la izquierda). */
   left: number;
+  /** Salir del editor y volver a Inicio (tu sala tal cual la ven los demás). */
+  onHome?: () => void;
+  homeKeys?: string;
 }) {
   return (
     <nav {...{ [EDITOR_UI_ATTR]: "" }} data-export-skip="" aria-label="Herramientas del editor" className="ml ml-ddock ml-ddock--studio" style={{ left }}>
+      {onHome && <>
+        <button type="button" className="ml-ddock__item" data-app="inicio" aria-label="Volver a Inicio" onClick={onHome}>
+          <span className="ml-ddock__tile">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={SHELL_ICON.home} /></svg>
+          </span>
+          <span className="ml-ddock__label">Inicio</span>
+          <span className="ml-ddock__dot" aria-hidden />
+          <span className="ml-ddock__tip" aria-hidden>{`Volver a Inicio${homeKeys ? ` · ${homeKeys}` : ""}`}</span>
+        </button>
+        <span className="ml-ddock__sep" aria-hidden />
+      </>}
       <button id={DESK_ADD_BUTTON_ID} type="button" className="ml-ddock__item" data-studio="add" aria-expanded={addOpen}
         aria-controls="mnemo-add-menu" aria-label="Agregar texto o imagen" data-open={addOpen ? "" : undefined} onClick={onAdd}>
         <Tile d="M12 5v14M5 12h14" />
