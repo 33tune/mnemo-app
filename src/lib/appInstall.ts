@@ -57,3 +57,18 @@ export function currentPlatform(): Platform {
 
 /** Dentro de Instagram / TikTok / Facebook: no se puede instalar ahí, hay que abrir el navegador. */
 export const inAppBrowser = (ua = typeof navigator === "undefined" ? "" : navigator.userAgent) => /Instagram|FBAN|FBAV|TikTok|musical_ly|Line\//i.test(ua);
+
+/** Versión de Safari (Version/18.2 → 18). iOS 26 deja fija la versión del sistema en el UA, pero Safari dice 26. */
+export function safariMajor(ua = typeof navigator === "undefined" ? "" : navigator.userAgent): number | null {
+  const m = ua.match(/Version\/(\d+)/);
+  return m ? Number(m[1]) : null;
+}
+export const isMacUA = (ua = typeof navigator === "undefined" ? "" : navigator.userAgent) => /Macintosh/i.test(ua);
+/** Navegador de la compu, para dar los pasos justos. */
+export function desktopBrowser(ua = typeof navigator === "undefined" ? "" : navigator.userAgent): "safari" | "edge" | "chrome" | "firefox" | "other" {
+  if (/Edg\//.test(ua)) return "edge";
+  if (/Firefox\//.test(ua)) return "firefox";
+  if (/Chrome\//.test(ua)) return "chrome";
+  if (/Safari\//.test(ua) && /Version\//.test(ua)) return "safari";
+  return "other";
+}

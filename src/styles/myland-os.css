@@ -1479,7 +1479,8 @@ html[data-desk-studio][data-dock-clash-r] .mn-panel.mn-panel--docked[data-mnemo-
 
 /* ── App instalable (2026-12-09): /app y el aviso al entrar ── */
 .ml-appdl {
-  min-height: 100dvh; box-sizing: border-box; padding: calc(env(safe-area-inset-top, 0px) + 36px) 18px calc(env(safe-area-inset-bottom, 0px) + 28px);
+  /* Su propio contenedor con scroll: el body de la app es de alto fijo. */
+  position: fixed; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; box-sizing: border-box; padding: calc(env(safe-area-inset-top, 0px) + 36px) 18px calc(env(safe-area-inset-bottom, 0px) + 28px);
   display: flex; flex-direction: column; align-items: center; gap: 16px; color: var(--ml-ink); font-family: var(--ml-font);
   background: radial-gradient(circle at 50% -10%, #3a2f55 0%, #121015 60%);
 }
@@ -1536,3 +1537,37 @@ html[data-desk-studio][data-dock-clash-r] .mn-panel.mn-panel--docked[data-mnemo-
 .ml a.ml-btn--primary { color: var(--ml-accent-ink); }
 .ml-noteit[data-dragging] { cursor: grabbing; z-index: 2147481200; }
 .ml-noteit[data-dragging] .ml-noteit__stack { transform: scale(1.12) rotate(-3deg); filter: drop-shadow(0 14px 18px rgba(0,0,0,.45)); }
+/* /app: dibujos de cada paso (cómo se ve la pantalla, con lo que hay que tocar marcado) */
+.ml-appdl__small { font-size: 13px !important; }
+.ml-appdl__art { margin-top: 8px; }
+.ml-appdl__mock {
+  border-radius: 14px; padding: 8px; background: #2a2930; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+  font: 500 13px/1.2 var(--ml-font); color: rgba(245,245,247,.85); max-width: 290px;
+}
+.ml-appdl__row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.ml-appdl__mock--bar { display: flex; flex-direction: column; gap: 8px; }
+.ml-appdl__url {
+  display: flex; align-items: center; justify-content: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 9px;
+  background: rgba(255,255,255,.08); font-size: 12px; color: rgba(245,245,247,.75);
+}
+.ml-appdl__url--pill { flex: 1; border-radius: 13px; }
+.ml-appdl__ico { width: 34px; height: 30px; display: grid; place-items: center; color: #4a9dff; border-radius: 9px; flex: none; }
+.ml-appdl__ico--on { background: rgba(74,157,255,.16); box-shadow: 0 0 0 2px #4a9dff; animation: ml-appdl-ring 1.6s ease-in-out infinite; }
+@keyframes ml-appdl-ring { 50% { box-shadow: 0 0 0 5px rgba(74,157,255,.35); } }
+.ml-appdl__mock--list { display: flex; flex-direction: column; gap: 2px; padding: 6px; }
+.ml-appdl__item { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 9px; }
+.ml-appdl__item svg { color: rgba(245,245,247,.6); }
+.ml-appdl__item--on { background: rgba(74,157,255,.16); box-shadow: inset 0 0 0 2px #4a9dff; color: #fff; animation: ml-appdl-ring 1.6s ease-in-out infinite; }
+.ml-appdl__item--on svg { color: #4a9dff; }
+.ml-appdl__head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 6px 8px; font-size: 12px; }
+.ml-appdl__head b { font-weight: 650; color: #fff; }
+.ml-appdl__head--mac { justify-content: flex-start; gap: 14px; }
+.ml-appdl__head--mac b { padding: 2px 6px; border-radius: 4px; background: #4a9dff; }
+.ml-appdl__hot { color: #4a9dff; font-weight: 700; padding: 3px 7px; border-radius: 7px; box-shadow: 0 0 0 2px #4a9dff; animation: ml-appdl-ring 1.6s ease-in-out infinite; }
+.ml-appdl__sw { margin-left: auto; width: 34px; height: 20px; border-radius: 10px; background: #34c759; position: relative; }
+.ml-appdl__sw::after { content: ""; position: absolute; right: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
+.ml-appdl__mock--home { display: flex; gap: 14px; padding: 12px; align-items: flex-start; background: linear-gradient(160deg, #3a2f55, #1d1b24); }
+.ml-appdl__app { width: 44px; height: 44px; border-radius: 11px; background: rgba(255,255,255,.12); flex: none; }
+.ml-appdl__app--me { background: none; display: flex; flex-direction: column; align-items: center; gap: 4px; height: auto; }
+.ml-appdl__app--me img { border-radius: 11px; box-shadow: 0 0 0 2px #4a9dff; }
+.ml-appdl__app--me em { font: 600 10px var(--ml-font); font-style: normal; color: #fff; }

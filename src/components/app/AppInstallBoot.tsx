@@ -6,7 +6,7 @@
  */
 import React, { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { bootAppInstall, isStandalone, currentPlatform } from "@/lib/appInstall";
+import { bootAppInstall, isStandalone, currentPlatform, canPromptInstall, promptInstall } from "@/lib/appInstall";
 
 const SKIP = /^\/(app|admin|terminos|privacidad|reembolsos|login|auth|reset-password|setup|crear|dev|pro)(\/|$)/;
 
@@ -31,7 +31,11 @@ export default function AppInstallBoot() {
   if (!show) return null;
   return (
     <div className="ml ml-apppromo" data-mnemo-ui="" data-export-skip="" role="status">
-      <a href="/app" className="ml-apppromo__main" onClick={() => setShow(false)}>
+      <a href="/app" className="ml-apppromo__main" onClick={e => {
+        setShow(false);
+        // Android / compu con el aviso del navegador listo: instala directo, sin pasar por /app.
+        if (canPromptInstall()) { e.preventDefault(); void promptInstall(); }
+      }}>
         <img src="/app/icon-192.png" alt="" width={40} height={40} />
         <span>
           <b>Descarga la app</b>
