@@ -74,6 +74,7 @@ import WidgetsPanel, { WidgetsButton } from "@/components/pro/WidgetsPanel";
 import { useProOf } from "@/components/pro/ProBits";
 import RetroPlayer, { PAUSE_ROOM_MUSIC } from "@/components/pro/RetroPlayer";
 import { OPEN_PRO_STUDIO } from "@/components/pro/DesignPicker";
+import { OPEN_POST_DESIGNER } from "@/lib/postDesign";
 import ProPanel from "@/components/pro/ProPanel";
 import { roomPetsOf } from "@/lib/proCore";
 import Pet from "@/components/pro/Pet";
@@ -1893,6 +1894,13 @@ export default function CanvasBoard({
   const myHandle = (userHandle || "").replace(/^@/, "");
   const [socialView, setSocialView] = useState<SocialView>("feed");
   const [composeOpen, setComposeOpen] = useState(false);
+  /** Diseñar post (2026-12-09): el escritor se abre directo en «Diseñar post». */
+  const [composeDesign, setComposeDesign] = useState(false);
+  useEffect(() => {
+    const open = () => { setComposeDesign(true); setComposeOpen(true); };
+    window.addEventListener(OPEN_POST_DESIGNER, open);
+    return () => window.removeEventListener(OPEN_POST_DESIGNER, open);
+  }, []);
   const [bugOpen, setBugOpen] = useState(false);
   /** Compu: the Salas list and Vos as side panels (Feed / Explorar / Pro / Widgets already had theirs). */
   const [salasOpen, setSalasOpen] = useState(false);
@@ -1949,6 +1957,7 @@ export default function CanvasBoard({
       case "inicio": closeDeskPanels(); if (wallOpen) setWallClosing(true); if (!deskHome) goDeskHome(); break;
       case "social": if (feedOpen || exploreOpen || salasOpen) closeDeskPanels(); else toggleDeskPanel(socialView === "explorar" ? "explorar" : socialView === "salas" && uiFlags?.salas ? "salas" : "feed", true); break;
       case "editar": openDeskEditor(); break;
+      case "post": setComposeDesign(false); setComposeOpen(o => !o); break;
       case "feed": setSocialView("feed"); toggleDeskPanel("feed"); break;
       case "explorar": setSocialView("explorar"); toggleDeskPanel("explorar"); break;
       case "favoritos": toggleDeskPanel("explorar", true); break;
@@ -6057,7 +6066,7 @@ export default function CanvasBoard({
       {canEdit && <BugReport open={bugOpen} onOpenChange={setBugOpen} hideButton bottom={phoneEdit ? PHONE_DOCK_H + 8 : deskHome ? DESK_DOCK_H + 16 : 16} />}
       {canEdit && composeOpen && currentUserId && (
         <ComposeSheet meId={currentUserId} left={phoneEdit ? 14 : 24} bottom={phoneEdit ? PHONE_DOCK_H + 8 : deskHome ? DESK_DOCK_H + 16 : 24}
-          onClose={() => setComposeOpen(false)} />
+          design={composeDesign} onClose={() => { setComposeOpen(false); setComposeDesign(false); }} />
       )}
       {!canEdit && <ShellToasts bottom={mobileFit ? (currentUserId ? PHONE_DOCK_H + 8 : 84) : currentUserId ? DESK_DOCK_H + 18 : 84} />}
       {canEdit && (phoneEdit || deskShell) && <ShellToasts bottom={phoneEdit ? undefined : deskHome ? DESK_DOCK_H + 18 : 24} />}

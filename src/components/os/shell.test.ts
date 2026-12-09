@@ -21,7 +21,7 @@ test("Dock del celular: Inicio · Social · Editar · Vos, y solo Social y Vos t
 test("Dock de la compu: 3 principales y los accesos directos; Salas y Widgets solo con su flag", () => {
   const all = deskDockItems({ salas: true, widgets: true, mac: true });
   assert.deepEqual(all.filter(i => i.main).map(i => i.label), ["Inicio", "Social", "Editar"]);
-  assert.deepEqual(all.filter(i => !i.main).map(i => i.label), ["Feed", "Explorar", "Salas", "Mi muro", "Favoritos", "Avisos", "Widgets"]);
+  assert.deepEqual(all.filter(i => !i.main).map(i => i.label), ["Post", "Feed", "Explorar", "Salas", "Mi muro", "Favoritos", "Avisos", "Widgets"]);
   const none = deskDockItems({ salas: false, widgets: false, mac: false });
   assert.ok(!none.some(i => i.id === "salas" || i.id === "widgets"));
   assert.match(none.find(i => i.id === "editar")!.tip, /Ctrl\+E/);

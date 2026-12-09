@@ -66,7 +66,7 @@ export default function AvatarDock(p: AvatarDockProps) {
   );
 }
 
-export function ComposeSheet({ meId, left, bottom, onClose }: { meId: string; left: number; bottom: number; onClose: () => void }) {
+export function ComposeSheet({ meId, left, bottom, onClose, design }: { meId: string; left: number; bottom: number; onClose: () => void; design?: boolean }) {
   const w = useWall(meId, false);
   const ref = useRef<HTMLDivElement>(null);
   const [done, setDone] = useState(false);
@@ -87,7 +87,7 @@ export function ComposeSheet({ meId, left, bottom, onClose }: { meId: string; le
       {done ? (
         <p role="status" style={{ margin: "8px 4px 6px", textAlign: "center", color: "#f4f2f7" }}>Publicado en tu muro</p>
       ) : (
-        <Composer ink="#f4f2f7" accent={ACCENT} wallBg="#141318" placeholder="¿Qué estás pensando?" autoFocus
+        <Composer ink="#f4f2f7" accent={ACCENT} wallBg="#141318" placeholder="¿Qué estás pensando?" autoFocus startDesign={design}
           onSend={async (body, style) => {
             const e = await w.post(body, style, null);
             if (!e) { setDone(true); window.setTimeout(onClose, 1100); }

@@ -30,6 +30,7 @@ export const SHELL_ICON = {
   out: "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10",
   fav: "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z",
   mail: "M3 6h18v12H3zM3 7l9 6 9-6",
+  post: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4M14 20h6",
 } as const;
 export type ShellIcon = keyof typeof SHELL_ICON;
 
@@ -52,7 +53,7 @@ export const LONG_PRESS_MS = 450;
 export const LONG_PRESS_SLOP = 10;
 
 /** Dock de la compu: 3 principales | accesos directos. */
-export type DeskDockId = "inicio" | "social" | "editar" | "feed" | "explorar" | "salas" | "muro" | "favoritos" | "avisos" | "widgets";
+export type DeskDockId = "inicio" | "social" | "editar" | "post" | "feed" | "explorar" | "salas" | "muro" | "favoritos" | "avisos" | "widgets";
 export type DeskDockItem = { id: DeskDockId; label: string; icon: ShellIcon; tip: string; main: boolean };
 export function deskDockItems(opts: { salas: boolean; widgets: boolean; mac: boolean }): DeskDockItem[] {
   const k = (mac: string, pc: string) => (opts.mac ? mac : pc);
@@ -60,6 +61,7 @@ export function deskDockItems(opts: { salas: boolean; widgets: boolean; mac: boo
     { id: "inicio", label: "Inicio", icon: "home", tip: "Inicio · tu sala", main: true },
     { id: "social", label: "Social", icon: "social", tip: `Social · ${k("⌥1", "Alt+1")}`, main: true },
     { id: "editar", label: "Editar", icon: "edit", tip: `Editar · ${k("⌘E", "Ctrl+E")}`, main: true },
+    { id: "post", label: "Post", icon: "post", tip: `Escribe y diseña un post · ${k("⌥N", "Alt+N")}`, main: false },
     { id: "feed", label: "Feed", icon: "feed", tip: "Feed", main: false },
     { id: "explorar", label: "Explorar", icon: "explore", tip: "Explorar", main: false },
     { id: "salas", label: "Salas", icon: "rooms", tip: "Salas de chat", main: false, when: opts.salas },

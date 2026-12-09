@@ -92,6 +92,17 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   Mascotas e insignias con caché de 1 semana (`next.config.ts`): si cambia una imagen, cambiarle el nombre. Juntar los
   cambios en pocas subidas a `main` (cada subida es un build). Perfiles públicos: ISR 60 s, el usuario no quiere tocarlo.
 
+## Diseñar post (2026-12-09, rama `myland-os`)
+- Escritor (Feed, muro, Post del Dock): fila «DISEÑOS» (`src/components/post/DesignRow.tsx`: chips, «Ver todos», «Diseñar»)
+  en vez de «Diseño ▾» y «Aa» (las respuestas siguen con «Aa»). «Diseñar» abre `PostDesigner.tsx` (ventana en la compu,
+  pantalla completa en el celular): Texto · Globo · Animación gratis (animación Pro en cuentas gratis nuevas); Caja,
+  forma del globo, Blinkies y Mascota Pro, se pueden probar → «Tu diseño usa cosas Pro» (borrador en localStorage
+  `ml_post_design_draft`, se aplica solo al pasar a Pro). Lógica pura en `src/lib/postDesign.ts`.
+- Gratis: hasta 2 diseños (solo estilo) en `profiles.post_style.designs` vía `set_post_designs` (migración
+  `20261209120000_post_designs.sql`, aplicada; `set_post_style` ahora mezcla en vez de pisar).
+- Dock de la compu: «Post» abre el escritor. Estudio Pro: pestaña «Posts» con «Diseñar post» y los diseños guardados
+  (renombrar/borrar); mascotas de sala, Mis salas, Insignia y Música siguen ahí.
+
 ## Salas de chat (2026-12-01, en main; todos abren desde el 2026-12-01)
 - Sala efímera con tema (= título): 30 min / 1 h / 3 h; al terminar se borran todos los mensajes (la fila queda 1 día
   para la pantalla "La sala terminó"). **Gratis verificadas: 3 salas de 30 min en total (`chat_trials`), después

@@ -8,7 +8,9 @@
  */
 import { ProBadge, PostBox, RingAvatar, ProName, useBoxAnim } from "@/components/pro/ProBits";
 import { LookFrame, DecoRow, lookInk } from "@/components/pro/Look";
-import DesignPicker, { Popover, designState, saveIntoPreset, saveAsNewPreset, undoToPreset, LookSample } from "@/components/pro/DesignPicker";
+import { Popover, designState, saveIntoPreset, saveAsNewPreset, undoToPreset, LookSample } from "@/components/pro/DesignPicker";
+import PostDesigner, { useApplyDesignDraft, savedDraftSeed, type DesignerSeed } from "@/components/post/PostDesigner";
+import DesignRow from "@/components/post/DesignRow";
 import { ensureFont, isGothic, GOTHIC_FONTS } from "@/lib/gothicFonts";
 import { useMyPro, limitsOf } from "@/lib/pro";
 import { cleanLook, postPetsOf } from "@/lib/proCore";
@@ -316,7 +318,7 @@ function FxGrid({ value, onPick, color }: { value?: PostFx; onPick: (f?: PostFx)
 }
 
 // ── Composer (write with a style) ────────────────────────────────────────────
-export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelReply, autoFocus, wallBg, lima, attachFor, isReply, focusKey }: {
+export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelReply, autoFocus, wallBg, lima, attachFor, isReply, focusKey, startDesign }: {
   ink: string; accent: string; wallBg: string;
   /** Grafito panels (Feed): the send button in lime gel. */
   lima?: boolean;
@@ -331,6 +333,8 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
   isReply?: boolean;
   /** Focus the box each time this changes (a tap on "responder"); opening a thread alone does not (the phone keyboard hid the replies). */
   focusKey?: number;
+  /** Abrir «Diseñar post» apenas aparece (el Dock «Post» / Estudio Pro › Diseñar posts). */
+  startDesign?: boolean;
 }) {
   // Pro (2026-11-30): 280 free, 450 Pro, 650 Founder (the database checks it again).
   const pro = useMyPro();
@@ -348,6 +352,24 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
   const [aaTab, setAaTab] = useState<"Letra" | "Color" | "Globo" | "Tamaño" | "Animación">("Letra");
   const me = useMe();
   const reply = !!replyTo || !!isReply;
+  // Diseñar post (2026-12-09): la pantalla para todo el diseño; la fila «Diseños» reemplaza a «Diseño ▾» y «Aa».
+  const [designer, setDesigner] = useState<DesignerSeed | null>(null);
+  useApplyDesignDraft();
+  const openDesigner = (seed: DesignerSeed | null) => {
+    if (seed) { setDesigner(seed); return; }
+    const draft = pro ? null : savedDraftSeed();
+    if (draft) { setDesigner(draft); return; }
+    const { style: _s, ...look } = pro && !pro.prefs.plain ? pro.prefs.look ?? {} : {};
+    setDesigner({ look, style: ps.style, presetId: pro && !pro.prefs.plain ? pro.prefs.active : undefined });
+  };
+  const startedDesign = useRef(false);
+  useEffect(() => {
+    if (!startDesign || startedDesign.current || pro === undefined) return;
+    startedDesign.current = true;
+    setOpen(true);
+    openDesigner(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startDesign, pro]);
   const ds = pro && !reply ? designState(pro.prefs, ps.style) : null;
   // The active design brings its letter and colors when the writer opens (changes after that = "modificado").
   const activeStyle = pro && !pro.prefs.plain ? pro.prefs.presets?.find(x => x.id === pro.prefs.active)?.look.style : undefined;
@@ -429,12 +451,12 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
       </div>
       {open && (
         <div role="toolbar" aria-label="Estilo" style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", color: ink }}>
-          {pro && !reply && <DesignPicker prefs={pro.prefs} text={text} style={ps.style} setStyle={ps.setStyle} onBusy={setLookBusy} handle={me?.handle ?? "tu"} />}
-          <button type="button" aria-label="Letra, colores, tamaño y animación" aria-expanded={!!aaOpen} onClick={e => { const el = e.currentTarget; setAaOpen(o => (o ? null : el)); }}
+          {!reply && <DesignRow text={text} onDesign={openDesigner} onBusy={setLookBusy} />}
+          {reply && <button type="button" aria-label="Letra, colores, tamaño y animación" aria-expanded={!!aaOpen} onClick={e => { const el = e.currentTarget; setAaOpen(o => (o ? null : el)); }}
             style={{ ...tool(!!aaOpen), minWidth: 40, fontFamily: postFontFamily(st.font), fontSize: 15, gap: 5 }}>
             <span aria-hidden style={{ color: st.color, background: st.bg, borderRadius: 6, padding: "1px 5px", boxShadow: `0 0 0 1px ${hexAlpha(ink, 0.25)}` }}>Aa</span>
             <span aria-hidden style={{ opacity: .55, fontFamily: UI_FONT, fontSize: 11 }}>{aaOpen ? "▴" : "▾"}</span>
-          </button>
+          </button>}
           {ds?.modified && (
             <span style={{ display: "flex", gap: 4, marginLeft: "auto" }}>
               <button type="button" onClick={() => { setLookBusy(true); saveIntoPreset(pro!.prefs, ps.style).finally(() => setLookBusy(false)); }} style={{ ...tool(true), fontSize: 12, fontWeight: 700 }}>Guardar en {ds.name}</button>
@@ -469,6 +491,7 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
         </Popover>
       )}
       {err && <p role="status" style={{ margin: "0 6px", fontSize: 12, color: accent }}>{err}</p>}
+      {designer && <PostDesigner seed={designer} text={text} onText={setText} onClose={() => setDesigner(null)} />}
       {picking && attachFor && <AttachPicker viewer={attachFor} onClose={() => setPicking(false)} onPick={a => { setAttach(a); setPicking(false); input.current?.focus({ preventScroll: true }); }} />}
     </form>
   );

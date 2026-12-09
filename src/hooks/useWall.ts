@@ -13,6 +13,7 @@ import { bumpCommentCount } from "@/hooks/useComments";
 import { cleanPostStyle, wallError, postSortAt, type ActivityItem, type PostAuthor, type PostStyle, type WallPost } from "@/lib/wall";
 import { isVerifyError, requestVerify } from "@/lib/verify";
 import { track } from "@/lib/track";
+import { cleanFreeDesigns, type FreeDesign } from "@/lib/postDesign";
 
 const json = apiJson;
 
@@ -226,6 +227,43 @@ export function useWallSettings(): { off: boolean; setOff: (v: boolean) => void 
 // ── The style I write with (remembered: last + recent) ───────────────────────
 
 let styleCache: { last: PostStyle | null; recent: PostStyle[] } | null = null;
+// 2026-12-09: the free designs (up to 2) live in the same post_style (designs), read by the same query.
+let designsCache: FreeDesign[] | null = null;
+const designSubs = new Set<(d: FreeDesign[]) => void>();
+const setDesignsCache = (d: FreeDesign[]) => { designsCache = d; designSubs.forEach(f => f(d)); };
+let styleLoad: Promise<void> | null = null;
+function loadPostStyle(viewer: string): Promise<void> {
+  if (styleCache) return Promise.resolve();
+  if (!styleLoad) {
+    styleLoad = Promise.resolve(createClient().from("profiles").select("post_style").eq("user_id", viewer).maybeSingle()).then(({ data }) => {
+      const ps = (data?.post_style ?? null) as { last?: PostStyle; recent?: PostStyle[]; designs?: unknown } | null;
+      styleCache = { last: ps?.last ? cleanPostStyle(ps.last) : null, recent: (ps?.recent ?? []).map(cleanPostStyle) };
+      setDesignsCache(cleanFreeDesigns(ps?.designs));
+    }, () => { styleLoad = null; });
+  }
+  return styleLoad;
+}
+
+/** My saved free designs (Diseñar post › Guardar diseño) and how to save the whole list. */
+export function useFreeDesigns(): { designs: FreeDesign[]; save: (next: FreeDesign[]) => Promise<boolean> } {
+  const viewer = useViewerId();
+  const [designs, setDesigns] = useState<FreeDesign[]>(() => designsCache ?? []);
+  useEffect(() => {
+    designSubs.add(setDesigns);
+    if (designsCache) setDesigns(designsCache);
+    else if (viewer) void loadPostStyle(viewer);
+    return () => { designSubs.delete(setDesigns); };
+  }, [viewer]);
+  const save = useCallback(async (next: FreeDesign[]) => {
+    const clean = cleanFreeDesigns(next);
+    const prev = designsCache ?? [];
+    setDesignsCache(clean);
+    const { error } = await createClient().rpc("set_post_designs", { p: clean });
+    if (error) { setDesignsCache(prev); return false; }
+    return true;
+  }, []);
+  return { designs, save };
+}
 
 export function usePostStyle(): { style: PostStyle; setStyle: (s: PostStyle) => void; recent: PostStyle[]; remember: (s: PostStyle) => void } {
   const viewer = useViewerId();
@@ -233,9 +271,8 @@ export function usePostStyle(): { style: PostStyle; setStyle: (s: PostStyle) => 
   const [recent, setRecent] = useState<PostStyle[]>(() => styleCache?.recent ?? []);
   useEffect(() => {
     if (!viewer || styleCache) return;
-    createClient().from("profiles").select("post_style").eq("user_id", viewer).maybeSingle().then(({ data }) => {
-      const ps = (data?.post_style ?? null) as { last?: PostStyle; recent?: PostStyle[] } | null;
-      styleCache = { last: ps?.last ? cleanPostStyle(ps.last) : null, recent: (ps?.recent ?? []).map(cleanPostStyle) };
+    void loadPostStyle(viewer).then(() => {
+      if (!styleCache) return;
       if (styleCache.last) setStyle(styleCache.last);
       setRecent(styleCache.recent);
     });
