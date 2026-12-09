@@ -3,10 +3,11 @@
 import React from "react";
 
 export const C = {
-  bg: "#0E0C12", panel: "#17141d", line: "rgba(255,255,255,.08)", text: "#f2eef6", dim: "rgba(242,238,246,.58)",
+  // MyLand OS (Etapa 6): the prototype's admin palette.
+  bg: "#0E0D11", panel: "#1A191E", side: "#16151A", line: "rgba(255,255,255,.07)", text: "#F5F5F7", dim: "rgba(245,245,247,.6)",
   pink: "#ff4fa3", green: "#4ade80", red: "#ff5b6b", amber: "#fbbf24", blue: "#60a5fa",
 };
-export const FONT = "'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif";
+export const FONT = "var(--ml-font, system-ui, -apple-system, 'Segoe UI', sans-serif)";
 
 export const STEP_LABEL: Record<string, string> = {
   landing_view: "Entró a la landing", claim_click: "Tocó Reclamar", login_view: "Abrió login / registro",
@@ -52,7 +53,7 @@ export const who = (handle: string | null | undefined, actor?: string | null) =>
 
 export function Box({ title, children, right }: { title?: string; children: React.ReactNode; right?: React.ReactNode }) {
   return (
-    <section style={{ background: C.panel, border: `1px solid ${C.line}`, borderRadius: 18, padding: 18, minWidth: 0 }}>
+    <section style={{ background: C.panel, boxShadow: `inset 0 0 0 1px ${C.line}`, borderRadius: 16, padding: 16, minWidth: 0 }}>
       {title && <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12, flexWrap: "wrap" }}><h2 style={{ margin: 0, fontSize: 15 }}>{title}</h2><div style={{ marginLeft: "auto" }}>{right}</div></div>}
       {children}
     </section>
@@ -88,3 +89,48 @@ export const cell: React.CSSProperties = { display: "flex", flexDirection: "colu
 export const th: React.CSSProperties = { padding: "6px 4px", fontWeight: 600, fontSize: 12, textAlign: "left" };
 export const td: React.CSSProperties = { padding: "6px 4px", borderTop: `1px solid ${C.line}` };
 export const row: React.CSSProperties = { display: "flex", gap: 10, alignItems: "baseline", padding: "7px 0", borderBottom: `1px solid ${C.line}`, flexWrap: "wrap" };
+
+/** An image someone flagged: blurred until the admin taps «Ver» (Etapa 6). */
+export function RevealImg({ src, size, dim, href }: { src: string; size: number; dim?: boolean; href?: string }) {
+  const [shown, setShown] = React.useState(false);
+  const img = (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img data-mod-review="" src={src} alt="" style={{ width: size, height: size, objectFit: "contain", borderRadius: 10, background: "#222", display: "block",
+      filter: shown ? "none" : "blur(18px)", opacity: dim ? 0.4 : 1, transition: "filter .2s" }} />
+  );
+  return (
+    <span style={{ position: "relative", display: "block", width: size, height: size, flex: "none", overflow: "hidden", borderRadius: 10 }}>
+      {shown && href ? <a href={href} target="_blank" rel="noreferrer">{img}</a> : img}
+      {!shown && (
+        <button type="button" onClick={() => setShown(true)} aria-label="Ver la imagen"
+          style={{ position: "absolute", inset: 0, margin: "auto", width: 64, height: 32, borderRadius: 16, border: "none", cursor: "pointer",
+            font: `700 12.5px ${FONT}`, color: C.bg, background: C.text }}>Ver</button>
+      )}
+    </span>
+  );
+}
+
+/** Banear from a report: asks the reason first (it goes to Historial). */
+export function BanButton({ userId, handle, onDone }: { userId: string; handle: string | null; onDone: () => void }) {
+  const [open, setOpen] = React.useState(false);
+  const [why, setWhy] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const [err, setErr] = React.useState<string | null>(null);
+  if (!open) return <button type="button" onClick={() => setOpen(true)} style={btn(C.amber)}>Banear</button>;
+  return (
+    <span style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", width: "100%" }}>
+      <input autoFocus value={why} onChange={e => setWhy(e.target.value)} placeholder={`Motivo para banear a ${handle ? "@" + handle : "esta cuenta"}`}
+        aria-label="Motivo del baneo" style={{ ...input, flex: 1, minWidth: 180 }} />
+      <button type="button" disabled={!why.trim() || busy} style={{ ...btn(C.amber), opacity: !why.trim() || busy ? 0.5 : 1 }}
+        onClick={async () => {
+          setBusy(true); setErr(null);
+          const { createClient } = await import("@/lib/supabase/client");
+          const { error } = await createClient().rpc("admin_ban", { p_user: userId, p_reason: why.trim() });
+          setBusy(false);
+          if (error) setErr(error.message); else { setOpen(false); onDone(); }
+        }}>{busy ? "Baneando…" : "Banear"}</button>
+      <button type="button" onClick={() => setOpen(false)} style={btn()}>Cancelar</button>
+      {err && <span style={{ color: C.red, fontSize: 12.5 }}>{err}</span>}
+    </span>
+  );
+}

@@ -1495,6 +1495,7 @@ export default function CanvasBoard({
   const ownerPro = useProOf(canEdit ? null : ownerUserId);
   const roomPro = canEdit ? myPro : ownerPro;
   const [proOpen, setProOpen] = useState(false);
+  const deskPanelRef = useRef<((k: DeskPanel, force?: boolean) => void) | null>(null);
   // Widgets (2026-12-01): music player + room pets, out of Estudio Pro (only admins see it for now: ui_flags).
   const [widgetsOpen, setWidgetsOpen] = useState(false);
   const uiFlags = useUiFlags();
@@ -1502,6 +1503,8 @@ export default function CanvasBoard({
   useEffect(() => {
     const open = () => {
       if (phoneEdit) { goPhoneTab("pro"); return; }
+      // MyLand OS: one desk panel at a time (closes Social, Vos and Widgets too).
+      if (deskPanelRef.current) { deskPanelRef.current("pro", true); return; }
       setFeedOpen(false); setExploreOpen(false); setProOpen(true);
     };
     window.addEventListener(OPEN_PRO_STUDIO, open);
@@ -1908,6 +1911,7 @@ export default function CanvasBoard({
     if (k === "feed") setFeedOpen(true); else if (k === "explorar") setExploreOpen(true); else if (k === "salas") setSalasOpen(true);
     else if (k === "pro") setProOpen(true); else if (k === "widgets") setWidgetsOpen(true); else setVosOpen(true);
   };
+  deskPanelRef.current = deskShell ? toggleDeskPanel : null;
   /** Compu: back to Inicio (the room as visitors see it); nothing stays selected. */
   const goDeskHome = () => { setSelectedIds(new Set()); closeInspector(); setMenuOpen(false); setAddingText(false); setDeskHome(true); };
   const openDeskEditor = () => { closeDeskPanels(); if (wallOpen) setWallClosing(true); setDeskHome(false); };

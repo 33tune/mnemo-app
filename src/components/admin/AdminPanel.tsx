@@ -8,7 +8,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { C, FONT, STEP_LABEL, EVENT_LABEL, fmtN, fmtB, fmtD, ago, Box, Stat, grid, chip, btn, input, badge, cell, th, td } from "./adminUi";
+import { C, FONT, STEP_LABEL, EVENT_LABEL, fmtN, fmtB, fmtD, ago, Box, Stat, grid, chip, btn, input, badge, cell, th, td, RevealImg, BanButton } from "./adminUi";
 import { Live, Feed, Relations, Space, UserDetail } from "./AdminInsights";
 import Retention from "./AdminRetention";
 import AdminCommunity from "./AdminCommunity";
@@ -50,44 +50,102 @@ type Tab = "resumen" | "retencion" | "comunidad" | "vivo" | "actividad" | "usuar
 const TABS: [Tab, string][] = [["resumen", "Resumen"], ["retencion", "Retención"], ["comunidad", "Comunidad"], ["vivo", "En vivo"], ["actividad", "Actividad"], ["usuarios", "Usuarios"], ["muros", "Muros"],
   ["relaciones", "Favoritos y visitas"], ["espacio", "Espacio"], ["reportes", "Reportes"], ["historial", "Historial"]];
 
+/** The section in the URL (#usuarios), so a reload keeps it. */
+const tabFromHash = (): Tab => {
+  if (typeof window === "undefined") return "resumen";
+  const h = window.location.hash.slice(1);
+  return (TABS.find(([t]) => t === h)?.[0]) ?? "resumen";
+};
+
 export default function AdminPanel() {
-  const [tab, setTab] = useState<Tab>("resumen");
+  const [tab, setTabState] = useState<Tab>("resumen");
+  // MyLand OS (Etapa 6): desktop = 220 px sidebar; phone and narrow windows = chips on top.
+  const [wide, setWide] = useState(true);
+  useEffect(() => {
+    setTabState(tabFromHash());
+    const mq = window.matchMedia("(min-width: 900px)");
+    const on = () => setWide(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    const onHash = () => setTabState(tabFromHash());
+    window.addEventListener("hashchange", onHash);
+    return () => { mq.removeEventListener("change", on); window.removeEventListener("hashchange", onHash); };
+  }, []);
+  const setTab = (t: Tab) => {
+    setTabState(t);
+    try { history.replaceState(null, "", `#${t}`); } catch { /* ignore */ }
+    document.getElementById("ml-admin-main")?.scrollTo({ top: 0 });
+  };
   useEffect(() => {
     const b = document.body; const prev = b.style.background;
     b.style.background = C.bg;
     return () => { b.style.background = prev; };
   }, []);
+  // Phone: keep the current chip in view (e.g. a reload on #reportes).
+  useEffect(() => {
+    if (wide) return;
+    document.querySelector<HTMLElement>("#ml-admin-chips [aria-current=page]")?.scrollIntoView({ inline: "center", block: "nearest" });
+  }, [tab, wide]);
+  const title = TABS.find(([t]) => t === tab)?.[1] ?? "";
+  const brand = (
+    <a href="/dashboard" title="Volver a myLand" style={{ display: "flex", alignItems: "center", gap: 8, color: C.text, textDecoration: "none" }}>
+      <img src="/logo.webp" alt="" width={26} height={26} style={{ borderRadius: 7 }} />
+      <b style={{ font: `750 14.5px ${FONT}` }}>Admin</b>
+    </a>
+  );
   return (
     // Its own scroller: the app keeps html/body from scrolling (canvas pages).
-    <div style={{ position: "fixed", inset: 0, overflowY: "auto", background: C.bg, color: C.text, fontFamily: FONT, fontSize: 14 }}>
-      <div style={{ maxWidth: 1180, margin: "0 auto", padding: "24px 16px 64px" }}>
-        <header style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", marginBottom: 22 }}>
-          <a href="/dashboard" style={{ display: "flex", alignItems: "center", gap: 10, color: C.text, textDecoration: "none" }}>
-            <img src="/logo.webp" alt="" width={34} height={34} />
-            <b style={{ fontSize: 18 }}>myLand</b>
-          </a>
-          <span style={{ padding: "4px 10px", borderRadius: 999, background: C.pink, color: "#fff", fontWeight: 700, fontSize: 11, letterSpacing: ".08em" }}>ADMIN</span>
-          <nav role="tablist" style={{ display: "flex", flexWrap: "wrap", gap: 4, marginLeft: "auto", background: C.panel, padding: 4, borderRadius: 999, border: `1px solid ${C.line}` }}>
-            {TABS.map(([t, label]) => (
-              <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-                style={{ border: 0, borderRadius: 999, padding: "8px 14px", cursor: "pointer", font: `600 13px ${FONT}`,
-                  background: tab === t ? C.text : "transparent", color: tab === t ? C.bg : C.dim }}>
-                {label}
-              </button>
-            ))}
-          </nav>
-        </header>
-        {tab === "resumen" && <Summary />}
-        {tab === "retencion" && <Retention />}
-        {tab === "comunidad" && <AdminCommunity />}
-        {tab === "vivo" && <Live />}
-        {tab === "actividad" && <Feed />}
-        {tab === "relaciones" && <Relations />}
-        {tab === "espacio" && <Space />}
-        {tab === "usuarios" && <Users />}
-        {tab === "muros" && <Walls />}
-        {tab === "reportes" && <Reports />}
-        {tab === "historial" && <History />}
+    <div style={{ position: "fixed", inset: 0, display: "grid", gridTemplateColumns: wide ? "220px minmax(0, 1fr)" : "minmax(0, 1fr)", background: C.bg, color: C.text, fontFamily: FONT, fontSize: 14 }}>
+      {wide && (
+        <nav aria-label="Secciones del admin" style={{ height: "100%", overflowY: "auto", padding: "14px 10px", display: "flex", flexDirection: "column", gap: 2,
+          background: C.side, boxShadow: `inset -1px 0 0 ${C.line}`, boxSizing: "border-box" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 8px 14px" }}>
+            {brand}
+            <span style={{ marginLeft: "auto", font: `600 10.5px ui-monospace, 'Geist Mono', monospace`, color: C.dim }}>solo tú</span>
+          </div>
+          {TABS.map(([t, label]) => (
+            <button key={t} type="button" onClick={() => setTab(t)} aria-current={tab === t ? "page" : undefined} className="ml-admin-side"
+              style={{ height: 38, padding: "0 10px", borderRadius: 10, border: "none", cursor: "pointer", display: "flex", alignItems: "center", textAlign: "left",
+                font: `${tab === t ? 650 : 550} 13.5px ${FONT}`, color: tab === t ? C.text : C.dim, background: tab === t ? "rgba(255,255,255,.1)" : "transparent" }}>
+              {label}
+            </button>
+          ))}
+        </nav>
+      )}
+      <div id="ml-admin-main" style={{ minWidth: 0, overflowY: "auto" }}>
+        <div style={{ maxWidth: 1180, margin: "0 auto", padding: wide ? "22px 24px 64px" : "14px 14px 64px", display: "flex", flexDirection: "column", gap: 14 }}>
+          {!wide && (
+            <>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                {brand}
+                <span style={{ marginLeft: "auto", font: `600 10.5px ui-monospace, 'Geist Mono', monospace`, color: C.dim }}>solo tú</span>
+              </div>
+              <nav id="ml-admin-chips" aria-label="Secciones del admin" style={{ display: "flex", gap: 6, overflowX: "auto", scrollbarWidth: "none", margin: "0 -14px", padding: "0 14px" }}>
+                {TABS.map(([t, label]) => (
+                  <button key={t} type="button" onClick={() => setTab(t)} aria-current={tab === t ? "page" : undefined}
+                    style={{ flex: "none", height: 40, padding: "0 14px", borderRadius: 20, border: "none", cursor: "pointer", whiteSpace: "nowrap",
+                      font: `${tab === t ? 650 : 550} 13.5px ${FONT}`, color: tab === t ? C.bg : C.text, background: tab === t ? C.text : "rgba(255,255,255,.07)" }}>
+                    {label}
+                  </button>
+                ))}
+              </nav>
+            </>
+          )}
+          <h1 style={{ margin: 0, font: `750 24px ${FONT}`, letterSpacing: "-.02em" }}>{title}</h1>
+          <div>
+            {tab === "resumen" && <Summary />}
+            {tab === "retencion" && <Retention />}
+            {tab === "comunidad" && <AdminCommunity />}
+            {tab === "vivo" && <Live />}
+            {tab === "actividad" && <Feed />}
+            {tab === "relaciones" && <Relations />}
+            {tab === "espacio" && <Space />}
+            {tab === "usuarios" && <Users />}
+            {tab === "muros" && <Walls />}
+            {tab === "reportes" && <Reports />}
+            {tab === "historial" && <History />}
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -378,8 +436,8 @@ function UserCard({ u, open, onToggle, act }: {
               onGo={async () => { if (await act("admin_rename", { p_user: u.user_id, p_handle: val }, `${name} ahora es @${val}.`)) setMode(""); }} />
           )}
           {mode === "ban" && (
-            <Confirm label="Motivo (opcional, solo lo ves tú). Su perfil deja de existir y no puede entrar." value={val} onChange={setVal}
-              action="Banear" color={C.amber} onCancel={() => setMode("")}
+            <Confirm label="Motivo del baneo (solo lo ves tú; queda en Historial). Su perfil deja de existir y no puede entrar." value={val} onChange={setVal}
+              action="Banear" color={C.amber} disabled={!val.trim()} onCancel={() => setMode("")}
               onGo={async () => { if (await act("admin_ban", { p_user: u.user_id, p_reason: val }, `${name} baneado.`)) setMode(""); }} />
           )}
           {mode === "delete" && (
@@ -480,12 +538,7 @@ function ModerationReports() {
       {rows?.map(r => (
         <Box key={r.name}>
           <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-            {r.status === "blur" ? (
-              <a href={base + r.name} target="_blank" rel="noreferrer">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img data-mod-review="" src={base + r.name} alt="" style={{ width: 120, height: 120, objectFit: "contain", borderRadius: 8, background: "#222" }} />
-              </a>
-            ) : <div style={{ width: 120, height: 60, display: "grid", placeItems: "center", borderRadius: 8, background: "rgba(127,127,127,.15)", color: C.dim, fontSize: 12 }}>archivo borrado</div>}
+            {r.status === "blur" ? <RevealImg src={base + r.name} href={base + r.name} size={120} /> : <div style={{ width: 120, height: 60, display: "grid", placeItems: "center", borderRadius: 8, background: "rgba(127,127,127,.15)", color: C.dim, fontSize: 12 }}>archivo borrado</div>}
             <div style={{ flex: 1, minWidth: 200, color: C.dim, fontSize: 12.5, display: "grid", gap: 4 }}>
               <span>{r.handle ? <a href={`/${r.handle}`} target="_blank" rel="noreferrer" style={{ color: C.text }}>@{r.handle}</a> : "?"}
                 {r.banned && <span style={badge(C.red)}>BANEADA</span>}{r.backfill && <span style={badge(C.dim)}>SUBIDA ANTES DEL MODERADOR</span>}</span>
@@ -493,10 +546,10 @@ function ModerationReports() {
               {top(r.scores) && <span>{top(r.scores)}</span>}
             </div>
             {r.status === "blur" && (
-              <div style={{ display: "flex", gap: 6 }}>
-                <button type="button" onClick={() => decide(r, "ok")} style={btn()}>Está bien</button>
-                <button type="button" onClick={() => decide(r, "delete")}
-                  style={{ padding: "5px 12px", borderRadius: 8, border: `1px solid ${C.red}`, background: "transparent", color: C.red, cursor: "pointer" }}>Borrar</button>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                <button type="button" onClick={() => decide(r, "ok")} style={btn()} title="Está bien: queda nítida">Dejar</button>
+                <button type="button" onClick={() => decide(r, "delete")} style={btn(C.red)}>Borrar</button>
+                {r.owner_id && !r.banned && <BanButton userId={r.owner_id} handle={r.handle} onDone={load} />}
               </div>
             )}
           </div>
@@ -527,7 +580,7 @@ function PostReports() {
           <div style={{ marginTop: 8, whiteSpace: "pre-wrap", overflowWrap: "anywhere", lineHeight: 1.45, opacity: r.still_there ? 1 : 0.5 }}>{r.body}</div>
           {r.still_there && r.comment_id ? (
             <button type="button" onClick={() => { if (confirm("¿Borrar este post?")) createClient().rpc("admin_delete_comment", { p_id: r.comment_id }).then(load); }}
-              style={{ marginTop: 8, padding: "5px 12px", borderRadius: 8, border: `1px solid ${C.red}`, background: "transparent", color: C.red, cursor: "pointer" }}>Borrar post</button>
+              style={{ ...btn(C.red), marginTop: 8 }}>Borrar post</button>
           ) : <div style={{ marginTop: 6, color: C.dim, fontSize: 12 }}>Ya no está.</div>}
         </Box>
       ))}
@@ -548,14 +601,15 @@ function ResourceReports() {
       {rows.length === 0 && <Box><span style={{ color: C.dim }}>Ninguno.</span></Box>}
       {rows.map(r => (
         <Box key={r.owner + r.rkey}>
-          <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-            {r.src && <a href={r.src} target="_blank" rel="noreferrer"><img src={r.src} alt="" style={{ width: 72, height: 72, objectFit: "contain", borderRadius: 8, background: "#222", opacity: r.removed ? 0.4 : 1 }} /></a>}
+          <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+            {r.src && <RevealImg src={r.src} href={r.src} size={72} dim={r.removed} />}
             <div style={{ flex: 1, minWidth: 0, color: C.dim, fontSize: 12.5, display: "grid", gap: 4 }}>
               <span>de {r.handle ? <a href={`/${r.handle}?muro=recursos`} target="_blank" rel="noreferrer" style={{ color: C.text }}>@{r.handle}</a> : "?"} · {fmtN(r.reports)} {r.reports === 1 ? "reporte" : "reportes"}</span>
               <span>último: {fmtD(r.last)}{r.removed ? " · quitado" : ""}</span>
             </div>
             <button type="button" onClick={() => { if (r.removed || confirm("¿Quitar este recurso para todos? También se borran sus reposts.")) createClient().rpc("admin_remove_resource", { p_owner: r.owner, p_rkey: r.rkey, p_removed: !r.removed }).then(load); }}
-              style={{ padding: "5px 12px", borderRadius: 8, border: `1px solid ${r.removed ? C.dim : C.red}`, background: "transparent", color: r.removed ? C.text : C.red, cursor: "pointer" }}>{r.removed ? "Devolver" : "Quitar"}</button>
+              style={btn(r.removed ? undefined : C.red)}>{r.removed ? "Devolver" : "Borrar"}</button>
+            <BanButton userId={r.owner} handle={r.handle} onDone={load} />
           </div>
         </Box>
       ))}
