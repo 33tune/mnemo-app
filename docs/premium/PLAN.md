@@ -84,13 +84,15 @@ Reglas:
 
 ## Paddle (lo hace el usuario en el panel; pasos en `docs/premium/PADDLE.md`)
 
-Price IDs (completar cuando estén):
-- Sandbox Premium: `pri_…`
-- Live Premium: `pri_…`
+- **Live Premium: `pri_01m9ebs24efrkrv7sna5nvtny5`** (producto "myLand Premium", 3,99 USD, One-time, Exclude tax, SaaS).
+- Sandbox: **no se usa** (decisión del usuario: todo directo en Live). En el código, `PRICE_IDS.premium` lleva el ID de
+  Live en los dos ambientes; la prueba es una compra real del usuario + reembolso desde Paddle.
+- Webhook de Live: ya tiene sumados `transaction.completed`, `adjustment.created` y `adjustment.updated` (2026-12-09).
 
 ## Prompt para la otra sesión
 
 > Programa myLand Premium siguiendo `docs/premium/PLAN.md` y las maquetas de `docs/premium/mockups/`. Rama nueva desde
 > `main`. Primero la migración (muéstramela antes de aplicarla), después webhook, después app. Antes de commit:
-> `npm test`, `npx tsc --noEmit --incremental false`, `npx next build`. Probar el pago en Sandbox con la tarjeta de
-> prueba de Paddle (4242 4242 4242 4242).
+> `npm test`, `npx tsc --noEmit --incremental false`, `npx next build`. Precio de Premium en Live:
+> `pri_01m9ebs24efrkrv7sna5nvtny5` (no hay Sandbox). Al terminar, el usuario compra Premium de verdad con su cuenta,
+> revisa que aparezca la insignia, se hace el reembolso desde Paddle y revisa que se quite.
