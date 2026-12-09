@@ -1422,7 +1422,7 @@ html[data-desk-studio][data-dock-clash-r] .mn-panel.mn-panel--docked[data-mnemo-
   display: flex; flex-direction: column; align-items: center; gap: 8px; -webkit-tap-highlight-color: transparent;
 }
 .ml-noteit__stack { position: relative; width: 72px; height: 70px; transition: transform 200ms var(--ml-spring); }
-.ml-noteit:hover .ml-noteit__stack { transform: translateY(-3px) rotate(-2deg); }
+@media (hover: hover) { .ml-noteit:hover .ml-noteit__stack { transform: translateY(-3px) rotate(-2deg); } }
 .ml-noteit:active .ml-noteit__stack { transform: scale(.96); }
 .ml-noteit__blank { width: 64px; height: 64px; background: #FFEE8A; color: #2b2614; display: grid; place-items: center; transform: rotate(-4deg); }
 .ml-noteit__label {

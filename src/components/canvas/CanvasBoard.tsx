@@ -4847,6 +4847,9 @@ export default function CanvasBoard({
       ...(!canEdit ? { height: "100dvh", minHeight: "100dvh", overflow: "hidden", overscrollBehavior: "none" } : {}),
       // MyLand OS: your room on a computer (Inicio and the editor) is one screen too — never a scroll.
       ...(canEdit && !phoneEdit && !mobileFit ? { height: "100dvh", minHeight: "100dvh", overflow: "hidden", overscrollBehavior: "none" } : {}),
+      // 2026-12-09 (scrolleaba en el celular): tu sala en el celular también es una pantalla. 100vh en iOS cuenta la barra
+      // del navegador y dejaba bajar unos píxeles.
+      ...(canEdit && phoneEdit ? { height: "100dvh", minHeight: "100dvh", overflow: "hidden", overscrollBehavior: "none" } : {}),
       display: "flex", alignItems: "flex-start",
       cursor: addingText?"text":rotating?"crosshair":creatingCard?"crosshair":dragging?"grabbing":(spaceCursor?.url?`url(${spaceCursor.url}) 0 0, auto`:"default"),
       fontFamily: spaceFont ? `"${spaceFont.name}", ${SANS}` : SANS,

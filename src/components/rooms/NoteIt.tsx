@@ -62,6 +62,7 @@ export function NoteIt({ owner, ownerHandle, isOwner, phone, top, bottom, demo }
   const [open, setOpen] = useState(false);
   const [vp, setVp] = useState<{ w: number; h: number } | null>(null);
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
+  const skipClick = useRef(false);
   const press = useRef<{ t: number | null; sx: number; sy: number; ox: number; oy: number; on: boolean; moved: boolean } | null>(null);
   const reload = useCallback(() => { if (demo) return; loadNoteBoard(owner).then(setBoard, () => setBoard(null)); }, [owner, demo]);
   useEffect(() => { reload(); }, [reload]);
@@ -109,27 +110,29 @@ export function NoteIt({ owner, ownerHandle, isOwner, phone, top, bottom, demo }
     const lim = placeNoteIt([1, 1], vp.w, vp.h, W, H, top, bottom), min = placeNoteIt([0, 0], vp.w, vp.h, W, H, top, bottom);
     setDrag({ x: Math.min(lim.x, Math.max(min.x, p.ox + dx)), y: Math.min(lim.y, Math.max(min.y, p.oy + dy)) });
   };
+  // Abrir va en el click, no al soltar: en la tablet el toque abría la ventana al soltar y el «mousedown» que el
+  // navegador manda después caía en el fondo de la ventana y la cerraba.
   const up = () => {
     const p = press.current; end();
-    if (p?.on && drag) {
+    if (p?.on && drag && (drag.x !== p.ox || drag.y !== p.oy)) {
       const f = fracOf(drag.x, drag.y, vp.w, vp.h, W, H, top, bottom);
       const pos = { ...(board.pos ?? {}), [key]: f };
       setBoard({ ...board, pos }); setDrag(null);
+      skipClick.current = true;
       if (!demo) void setNotePos({ [key]: f });
       return;
     }
     setDrag(null);
-    if (p && !p.moved) setOpen(true);
+    if (p?.moved) skipClick.current = true;
   };
 
   return (
     <>
       <button type="button" className="ml-noteit" data-mnemo-ui="" data-export-skip="" data-dragging={drag ? "" : undefined}
         style={{ left: at.x, top: at.y, touchAction: isOwner ? "none" : undefined }}
-        onClick={() => { if (!isOwner) setOpen(true); }}
+        onClick={() => { if (skipClick.current) { skipClick.current = false; return; } setOpen(true); }}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { end(); setDrag(null); }}
         onContextMenu={e => { if (isOwner) e.preventDefault(); }}
-        onKeyDown={e => { if (isOwner && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setOpen(true); } }}
         title={isOwner ? "Mantén apretado para moverla" : undefined}
         aria-label={n ? `Note it: ${n} notitas` : "Note it: deja una notita"}>
         <span className="ml-noteit__stack" aria-hidden>
@@ -193,7 +196,7 @@ function NoteViewer({ board, owner, ownerHandle, isOwner, demo, onClose, onChang
   if (typeof document === "undefined") return null;
   const stage = 280;
   return createPortal(
-    <div className="ml-noteit-scrim" data-mnemo-ui="" data-export-skip="" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}
+    <div className="ml-noteit-scrim" data-mnemo-ui="" data-export-skip="" onClick={e => { if (e.target === e.currentTarget) onClose(); }}
       onPointerDown={e => e.stopPropagation()} onKeyDown={e => { if (e.key !== "Escape") e.stopPropagation(); }}>
       <section ref={drag.ref as React.RefObject<HTMLElement>} role="dialog" aria-modal="true" aria-label="Note it"
         className="gf-win ml-glasswin ml-noteitwin" style={drag.style}>
