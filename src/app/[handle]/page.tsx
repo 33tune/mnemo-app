@@ -15,7 +15,7 @@ export const revalidate = 60;
 export const dynamicParams = true;
 export function generateStaticParams() { return []; }
 
-const RESERVED = new Set(["login", "dashboard", "space", "auth", "api", "admin", "settings"]);
+const RESERVED = new Set(["login", "dashboard", "space", "auth", "api", "admin", "settings", "app"]);
 
 type ProfileRow = { user_id: string; handle: string; display_name: string | null; onboarding_completed: boolean | null };
 type Loaded = { profile: ProfileRow; data: unknown; ready: string[] } | null;

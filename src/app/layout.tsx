@@ -1,6 +1,6 @@
 import Translator from "@/components/i18n/Translator";
 import DragScroll from "@/components/ui/DragScroll";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Geist, Geist_Mono, Instrument_Serif, Inter } from "next/font/google";
 import "./globals.css";
 // Block 2: editor-only stylesheet, every rule scoped to [data-mnemo-editor]/[data-mnemo-ui] — see its header.
@@ -20,12 +20,16 @@ import { VerifyGate } from "@/components/verify/Verify";
 import ModerationShield from "@/components/moderation/ModerationShield";
 import ThumbFallback from "@/components/thumbs/ThumbFallback";
 import ModerationNotice from "@/components/moderation/ModerationNotice";
+import AppInstallBoot from "@/components/app/AppInstallBoot";
 
 export const metadata: Metadata = {
   title: "myLand",
   // Absolute URLs for the link previews (og:image of /[handle]).
   metadataBase: new URL("https://www.myland.lol"),
+  // App instalable (2026-12-09): «Agregar a inicio» en el iPhone abre en pantalla completa con este nombre.
+  appleWebApp: { capable: true, title: "myLand", statusBarStyle: "black" },
 };
+export const viewport: Viewport = { themeColor: "#121015" };
 
 // MYLAND Editor v3 (Phase A): the EDITOR's typefaces, self-hosted by
 // next/font (hashed family names). They only define CSS variables on
@@ -77,6 +81,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ModerationNotice />
         <Translator />
         <DragScroll />
+        <AppInstallBoot />
       </body>
     </html>
   );

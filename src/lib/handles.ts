@@ -11,6 +11,8 @@ export const RESERVED_HANDLES = new Set([
   "pro", "terminos", "privacidad", "reembolsos", "precios", "legal",
   // MyLand OS (Etapa 4b): /social, /social/explorar, /social/salas/:id.
   "social",
+  // App instalable (2026-12-09): /app es la página de descarga.
+  "app", "descargar",
 ]);
 
 export function isClaimableHandle(h: string): boolean {

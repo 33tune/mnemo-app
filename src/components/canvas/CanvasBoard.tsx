@@ -67,6 +67,7 @@ import { imageSlots, withinImageLimit } from "@/lib/canvasLimits";
 import { myLimits, myProNow, musicLockedForMe, myNewFreeAccount, loadMyPro, useMyPro } from "@/lib/pro";
 import { loadMyLocked, lockExtras, clearMyLocked, type LockedRow } from "@/lib/proLocked";
 import { PaywallHost, openPaywall, LockedNotice, type ProSegment } from "@/components/pro/Paywall";
+import { NoteIt } from "@/components/rooms/NoteIt";
 import { ChatRoomHost } from "@/components/rooms/ChatRoom";
 import { ProfileRoom } from "@/components/rooms/RoomLists";
 import { useUiFlags } from "@/lib/chatRooms";
@@ -4892,6 +4893,11 @@ export default function CanvasBoard({
         const busy = shareOpen || wallOpen || isLoading || tourOn;
         const bottomBar = phoneHome ? PHONE_DOCK_H + 70 : phonePublic ? (currentUserId ? PHONE_DOCK_H + 10 : 84) : deskHome || (!canEdit && currentUserId) ? DESK_DOCK_H + 24 : 78;
         return (<>
+          {/* Note it (2026-12-09): la pila de notitas, en la sala de cualquiera (no en el editor). */}
+          {!!wallOwnerId && !busy && (phoneHome || phonePublic || (desktop && (!canEdit || deskHome))) && (
+            <NoteIt owner={wallOwnerId} ownerHandle={(userHandle || visProfiles[0]?.handle || "").replace(/^@/, "")} isOwner={!!canEdit}
+              pos={phoneHome || phonePublic ? { right: 12, bottom: bottomBar + 6 } : { left: 24, bottom: bottomBar }} />
+          )}
           {roomPet && !busy && (phoneHome || phonePublic || desktop) && roomPets.map((k, i) => <Pet key={k + i} kind={k} scale={phoneHome || phonePublic ? 0.75 : 1} bottom={bottomBar} />)}
           {roomPlayer && !busy && (phoneHome || (phonePublic && roomPlayer.tracks.length > 0)) && (
             <div data-export-skip="" style={{ position: "fixed", left: "50%", transform: "translateX(-50%)", zIndex: 2147480950,
