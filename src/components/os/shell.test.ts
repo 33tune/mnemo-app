@@ -90,8 +90,10 @@ test("reubicación: lo que salió del «Más» del celular, de las píldoras y d
     "<ExplorePanel mode=\"dock\"", "Modo oscuro", "English", "<BugReport", "<ComposeSheet", "onHome: goDeskHome", "<BetaBanner top={MENU_BAR_H + 10}"]) {
     assert.ok(board.includes(t), `CanvasBoard: falta ${t}`);
   }
-  // La burbuja del muro sigue en los perfiles ajenos.
-  assert.match(board, /: <AvatarDock \/>/);
+  // La burbuja del muro de los perfiles ajenos pasó a tu Dock (Etapa 5): Mi muro, Avisos y escribir en tu muro.
+  assert.match(board, /<VisitorDock /);
+  const visitor = read("src/components/os/Visitor.tsx");
+  for (const t of ["Escribir en mi muro", "run(\"avisos\")", "run(\"muro\")"]) assert.ok(visitor.includes(t), `Visitor: falta ${t}`);
   // El motor de la card no se toca: el Dock no importa nada de cardSolver ni del layout.
   for (const f of ["PhoneDock", "DeskDock", "MenuBar", "VosPanel", "PhoneSocial", "HomeActions"]) {
     assert.doesNotMatch(read(`src/components/os/${f}.tsx`), /cardSolver|profileCardLayout/);

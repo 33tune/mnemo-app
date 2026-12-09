@@ -59,8 +59,6 @@ import {
   type StudioApp, type StudioAppId, type StudioScope, type StudioWin,
 } from "@/components/os/studio/studioLogic";
 import { stickerRect } from "@/lib/stickerGeometry";
-import PublicBrandPill from "./PublicBrandPill";
-import { PresencePill } from "@/components/presence/Presence";
 import { BetaBanner, BugReport } from "@/components/beta/BetaBits";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { mobileView, cardViewRect, phoneScreenRect, onPhoneScreen, type MobileFit } from "@/lib/mobileFit";
@@ -108,18 +106,17 @@ import { RAIL_ADD_BUTTON_ID } from "./EditorRail";
 import { CanvasGrid, useGridPreference, useGridSnapPreference, GRID_STEP } from "./CanvasGrid";
 import type { RoomOp } from "./RoomInspector";
 import ShareCardDialog from "@/components/share/ShareCardDialog";
-import { HeartPill } from "./StatsRow";
 import { useCommentCount } from "@/hooks/useComments";
 import { useUnreadActivity } from "@/hooks/useWall";
 import WallPanel from "@/components/wall/WallPanel";
 import { resourcesOf } from "@/lib/resources";
 import { takeExploreReopen } from "@/lib/exploreMemory";
-import AvatarDock, { ComposeSheet } from "@/components/wall/AvatarDock";
+import { ComposeSheet } from "@/components/wall/AvatarDock";
+import { VisitorBar, VisitorCta, VisitorDock } from "@/components/os/Visitor";
 import { wallShown } from "@/lib/wall";
 import { cardIsLight } from "@/lib/cardColors";
-import ExplorePanel, { ExploreButton, EXPLORE_DOCK_W } from "@/components/explore/ExplorePanel";
-import FeedPanel, { FeedButton, FEED_DOCK_W } from "@/components/feed/FeedPanel";
-import { useFeedBadge } from "@/components/feed/feedBadge";
+import ExplorePanel, { ExploreButton } from "@/components/explore/ExplorePanel";
+import FeedPanel from "@/components/feed/FeedPanel";
 import { PhoneDock, PHONE_DOCK_H } from "@/components/os/PhoneDock";
 import { DeskDock, DESK_DOCK_H } from "@/components/os/DeskDock";
 import { MenuBar, MENU_BAR_H, type MenuDef } from "@/components/os/MenuBar";
@@ -813,7 +810,6 @@ export default function CanvasBoard({
   const [exploreOpen, setExploreOpen] = useState(false);
   // Feed (2026-11-28): its own panel next to Explorar (only one open at a time).
   const [feedOpen, setFeedOpen] = useState(false);
-  const feedCount = useFeedBadge(!!currentUserId && !feedOpen);
   const toggleExplore = useCallback(() => { setFeedOpen(false); setExploreOpen(o => !o); }, []);
   const toggleFeed = useCallback(() => { setExploreOpen(false); setFeedOpen(o => !o); }, []);
   // The notch / status bar (env(safe-area-inset-top)): the top bar grows by it.
@@ -1539,13 +1535,24 @@ export default function CanvasBoard({
       return { src: r.publicUrl, title: file.name.replace(/\.mp3$/i, "").slice(0, 60) || "Canción" };
     } catch { return null; }
   }
+  // MyLand OS (Etapa 5): ?editar=1 (Editar in your Dock on someone else's profile) opens the editor, not Inicio.
+  const wantsEditor = () => {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      if (sp.get("editar") !== "1") return false;
+      sp.delete("editar");
+      const q = sp.toString();
+      window.history.replaceState(window.history.state, "", window.location.pathname + (q ? `?${q}` : "") + window.location.hash);
+      return true;
+    } catch { return false; }
+  };
   // Celular (2026-11-26): a finished card opens on Inicio (your room); an
   // unfinished one goes straight to the editor. Decided once per visit.
   const phoneTabDecided = useRef(false);
   useEffect(() => {
     if (!phoneEdit || isLoading || phoneTabDecided.current || !visProfiles.length) return;
     phoneTabDecided.current = true;
-    if (cardIsFinished(visProfiles[0], { images, texts, wallpaper } as unknown as CanvasState)) setPhoneTab("inicio");
+    if (!wantsEditor() && cardIsFinished(visProfiles[0], { images, texts, wallpaper } as unknown as CanvasState)) setPhoneTab("inicio");
     // Anuncio Pro: on phones too (every third entry). The rooms news first, once.
     if (discordNewsDue()) { /* the Discord invitation shows instead */ }
     else if (roomsNewsDue()) setRoomsNewsOpen(true);
@@ -1556,7 +1563,7 @@ export default function CanvasBoard({
   useEffect(() => {
     if (!deskShell || isLoading || deskHomeDecided.current || !visProfiles.length) return;
     deskHomeDecided.current = true;
-    if (cardIsFinished(visProfiles[0], { images, texts, wallpaper } as unknown as CanvasState)) setDeskHome(true);
+    if (!wantsEditor() && cardIsFinished(visProfiles[0], { images, texts, wallpaper } as unknown as CanvasState)) setDeskHome(true);
   }, [deskShell, isLoading, visProfiles, images, texts, wallpaper]);
   // MyLand OS (Etapa 4b): /social, /social/explorar?tab=…, /social/salas/:id land here with ?social= (next.config.ts):
   // Social opens on that view, after the first tab was decided (so Inicio does not replace it).
@@ -4839,15 +4846,19 @@ export default function CanvasBoard({
         )}
       </div>
       {/* Perfil público en compu: la pastilla (volver, logo, myLand, @usuario), sin la barra vieja. */}
-      {!canEdit && !mobileFit && <PublicBrandPill handle={userHandle} ownerId={ownerUserId} />}
-      {!canEdit && mobileFit && !exploreOpen && !feedOpen && <PresencePill userId={ownerUserId} />}
+      {/* MyLand OS (Etapa 5): someone else's profile — a floating bar on top (volver · @ · ♥ · Compartir · ⋯ · Siguiente
+          card); replaces the brand pill (computer), the presence pill (phone) and the ♥ / Compartir of the bottom right. */}
+      {!canEdit && !shareOpen && !(mobileFit && (exploreOpen || feedOpen)) && (
+        <VisitorBar handle={userHandle || ""} ownerId={ownerUserId} viewerId={authResolved ? (currentUserId ?? null) : undefined} phone={!!mobileFit}
+          onShare={visProfiles.length ? openShare : undefined} onWall={t => openWall(t)} />
+      )}
       {/* myLand Pro (2026-11-30): the pet walking along the bottom, and the player's compact bar on phones. */}
       {(() => {
         const phoneHome = phoneEdit && phoneTab === "inicio";
         const phonePublic = !canEdit && !!mobileFit && !exploreOpen && !feedOpen;
         const desktop = !phoneEdit && !mobileFit && !exploreOpen && !feedOpen && !proOpen && !widgetsOpen;
         const busy = shareOpen || wallOpen || isLoading || tourOn;
-        const bottomBar = phoneHome ? PHONE_DOCK_H + 70 : phonePublic ? 70 : deskHome ? DESK_DOCK_H + 24 : 78;
+        const bottomBar = phoneHome ? PHONE_DOCK_H + 70 : phonePublic ? (currentUserId ? PHONE_DOCK_H + 10 : 84) : deskHome || (!canEdit && currentUserId) ? DESK_DOCK_H + 24 : 78;
         return (<>
           {roomPet && !busy && (phoneHome || phonePublic || desktop) && roomPets.map((k, i) => <Pet key={k + i} kind={k} scale={phoneHome || phonePublic ? 0.75 : 1} bottom={bottomBar} />)}
           {roomPlayer && !busy && (phoneHome || (phonePublic && roomPlayer.tracks.length > 0)) && (
@@ -5765,51 +5776,19 @@ export default function CanvasBoard({
         <WidgetsPanel mode="dock" top={deskPanelTop} bottom={deskPanelBottom} onClose={() => setWidgetsOpen(false)}
           player={visProfiles[0]?.proPlayer} onPlayer={next => { if (visProfiles[0]) updateProfile(visProfiles[0].id, { proPlayer: next }); }} onUploadSong={uploadSong} />
       )}
-      {!canEdit && !shareOpen && !wallOpen && visProfiles.length > 0 && (
-        mobileFit ? (
-          <div data-export-skip="" style={{ position: "fixed", left: 70, bottom: "calc(16px + env(safe-area-inset-bottom, 0px))", zIndex: 2147480900, display: "flex", gap: 8 }}>
-            <ExploreButton inline compact iconOnly={!!currentUserId} open={exploreOpen} onToggle={toggleExplore} />
-            {!!currentUserId && <FeedButton compact open={feedOpen} count={feedCount} onToggle={toggleFeed} />}
-          </div>
-        ) : (() => {
-          const right = exploreOpen ? EXPLORE_DOCK_W + 14 : feedOpen ? FEED_DOCK_W + 14 : 0;
-          return (
-            <div data-export-skip="" className="gf-glass" style={{ position: "fixed", bottom: 16, left: `calc((100vw - ${right}px) / 2)`, transform: "translateX(-50%)", zIndex: 2147480900, display: "flex", gap: 2, padding: 4, borderRadius: 999 }}>
-              <ExploreButton inline open={exploreOpen} onToggle={toggleExplore} />
-              {!!currentUserId && <FeedButton open={feedOpen} count={feedCount} onToggle={toggleFeed} />}
-            </div>
-          );
-        })()
+      {/* MyLand OS (Etapa 5): at the bottom of someone else's profile, YOUR Dock (signed in: Inicio back to your room,
+          Feed / Explorar here) or «Haz tu myLand gratis» (signed out). Replaces the Explorar · Feed pill and your avatar. */}
+      {!canEdit && !shareOpen && !wallOpen && visProfiles.length > 0 && authResolved && (
+        currentUserId
+          ? <VisitorDock phone={!!mobileFit} mac={isMacUi} salas={!!uiFlags?.salas} feedOpen={feedOpen} exploreOpen={exploreOpen} onFeed={toggleFeed} onExplore={toggleExplore} />
+          : !(mobileFit && exploreOpen) && <VisitorCta path={`/${(userHandle || "").replace(/^@/, "")}`} explore={<ExploreButton inline compact iconOnly open={exploreOpen} onToggle={toggleExplore} />} />
       )}
-      {!canEdit && exploreOpen && (mobileFit ? <ExplorePanel mode="screen" onClose={() => setExploreOpen(false)} /> : <ExplorePanel mode="dock" onClose={() => setExploreOpen(false)} />)}
-      {!canEdit && feedOpen && (mobileFit ? <FeedPanel mode="screen" onClose={() => setFeedOpen(false)} /> : <FeedPanel mode="dock" onClose={() => setFeedOpen(false)} />)}
-      {/* Muro (2026-11-25): tu card en miniatura (bottom-left, everywhere) → tu celular. */}
-      {!shareOpen && !tourOn && !phoneEdit && (
-        canEdit
-          ? null /* MyLand OS (Etapa 2): your own photo bubble became the Dock's Mi muro / Avisos and Editar › Escribir en mi muro (⌥N). */
-          : <AvatarDock />
-      )}
-      {/* Compartir tu card (2026-11-04): on the public profile, a small
-          button; in the editor, the top bar's share button. */}
-      {!canEdit && visProfiles.length > 0 && !shareOpen && (
-        <div data-export-skip="" style={{ position: "fixed", right: 16, bottom: "calc(16px + env(safe-area-inset-bottom, 0px))", zIndex: 2147481000,
-          display: "flex", alignItems: "center", gap: 8 }}>
-        {/* Favoritos (2026-11-06): the heart to give one always lives here
-            (the card only shows the count). */}
-        <HeartPill ownerUserId={ownerUserId} />
-        <button type="button" onClick={openShare} aria-label="Compartir esta card como historia"
-          style={{
-            display: "flex", alignItems: "center", gap: 8, height: 44, padding: "0 16px", borderRadius: 999,
-            border: "1px solid rgba(255,255,255,0.18)", background: "rgba(14,14,18,0.6)", color: "#fff",
-            backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)",
-            font: "600 14px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif", cursor: "pointer" }}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" x2="12" y1="2" y2="15" />
-          </svg>
-          Compartir
-        </button>
-        </div>
-      )}
+      {!canEdit && exploreOpen && (mobileFit
+        ? <ExplorePanel mode="screen" bottom={currentUserId ? PHONE_DOCK_H : 0} onClose={() => setExploreOpen(false)} />
+        : <ExplorePanel mode="dock" bottom={currentUserId ? DESK_DOCK_H + 18 : 14} onClose={() => setExploreOpen(false)} />)}
+      {!canEdit && feedOpen && (mobileFit
+        ? <FeedPanel mode="screen" bottom={PHONE_DOCK_H} onClose={() => setFeedOpen(false)} />
+        : <FeedPanel mode="dock" bottom={DESK_DOCK_H + 18} onClose={() => setFeedOpen(false)} />)}
       {wallOpen && visProfiles[0] && !shareOpen && !!wallOwnerId && (
         <WallPanel
           card={visProfiles[0]}
@@ -6076,6 +6055,7 @@ export default function CanvasBoard({
         <ComposeSheet meId={currentUserId} left={phoneEdit ? 14 : 24} bottom={phoneEdit ? PHONE_DOCK_H + 8 : deskHome ? DESK_DOCK_H + 16 : 24}
           onClose={() => setComposeOpen(false)} />
       )}
+      {!canEdit && <ShellToasts bottom={mobileFit ? (currentUserId ? PHONE_DOCK_H + 8 : 84) : currentUserId ? DESK_DOCK_H + 18 : 84} />}
       {canEdit && (phoneEdit || deskShell) && <ShellToasts bottom={phoneEdit ? undefined : deskHome ? DESK_DOCK_H + 18 : 24} />}
 
       {/* ── First-visit tour (only where the editor's rail is: computers) ── */}

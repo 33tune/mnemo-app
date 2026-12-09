@@ -83,6 +83,9 @@ export const EN: Record<string, string> = {
   "Nada": "None", "Ninguno": "None", "Ninguno activo": "None active", "Todos": "Everyone", "Toda": "All", "Volver": "Back",
   "Favorito": "Favorite", "En favoritos": "In favorites", "Ver su sala": "See their room", "Escribir en su muro": "Write on their wall",
   "Ver mi muro": "See my wall", "Está en la sala": "Is in the room", "Esta cuenta ya no existe.": "This account no longer exists.",
+  "Siguiente card": "Next card", "Ver Fragmentos": "See Fragments", "Bloquear en mi muro": "Block on my wall",
+  "Haz tu myLand gratis": "Make your myLand for free", "Crear el mío": "Make mine",
+  "No se pudo bloquear. Prueba de nuevo.": "Could not block. Try again.",
   "Descubrir": "Discover", "Ver todo": "See all", "Salas ahora": "Rooms now", "Cerrar Social": "Close Social", "Cerrar (esc)": "Close (esc)",
   "Filtrar salas": "Filter rooms", "1 post nuevo": "1 new post", "1 post nuevo. Actualizar": "1 new post. Refresh",
   "No se pudieron cargar las cards.": "The cards could not load.",
@@ -554,5 +557,8 @@ export const EN_PATTERNS: [RegExp, (m: RegExpMatchArray, t: (s: string) => strin
   [/^(\d+\+?) posts nuevos\. Actualizar$/, m => `${m[1]} new posts. Refresh`],
   [/^Tus favoritos · (\d+)$/, m => `Your favorites · ${m[1]}`],
   [/^Vista previa de @(.+)$/, m => `Preview of @${m[1]}`],
+  [/^Siguiente card: @(.+)$/, m => `Next card: @${m[1]}`],
+  [/^Siguiente: @(.+)$/, m => `Next: @${m[1]}`],
+  [/^Bloqueaste a @(.+) en tu muro$/, m => `You blocked @${m[1]} on your wall`],
   [/^Volver a (Feed|Explorar|Salas)$/, (m, t) => `Back to ${t(m[1])}`],
 ];

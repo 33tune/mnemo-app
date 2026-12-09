@@ -949,3 +949,59 @@ html[data-editor-theme="light"], html[data-editor-theme="limeLight"], html[data-
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 4px 10px -6px rgba(0, 0, 0, .5);
 }
 .ml-bridgeback:focus-visible { outline: 2px solid var(--ml-focus); outline-offset: 2px; }
+
+/* ── Perfil ajeno (Etapa 5): barra flotante de arriba + «Haz tu myLand gratis» ── */
+.ml-vbar {
+  position: fixed; z-index: 2147480500; top: 14px; left: 14px; display: flex; align-items: center; gap: 6px; height: 52px;
+  box-sizing: border-box; padding: 4px; border-radius: 26px; color: #fff; font: 600 14px var(--ml-font, system-ui);
+  background: rgba(14, 13, 17, .62); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 0 0 1px rgba(255, 255, 255, .1), 0 10px 28px -12px rgba(0, 0, 0, .55);
+}
+/* A narrow desktop window: drop the extras so ⋯ never leaves the screen. */
+.ml-vbar { max-width: calc(100vw - 28px); }
+.ml-vbar--phone { top: calc(env(safe-area-inset-top, 0px) + 6px); left: 8px; right: 8px; height: 44px; gap: 2px; padding: 0 2px; }
+.ml-vbar--phone .ml-vbar__acts > button[aria-pressed] { width: 38px !important; height: 38px !important; }
+.ml-vbar__btn {
+  flex: none; width: 40px; height: 40px; border-radius: 20px; border: none; cursor: pointer; display: grid; place-items: center;
+  color: inherit; background: transparent;
+}
+.ml-vbar__btn:hover { background: rgba(255, 255, 255, .1); }
+.ml-vbar__btn:focus-visible, .ml-vbar__next:focus-visible { outline: 2px solid var(--ml-focus); outline-offset: 1px; }
+.ml-vbar__logo { flex: none; display: block; }
+.ml-vbar__who { display: flex; align-items: center; gap: 5px; min-width: 0; padding: 0 6px 0 2px; }
+.ml-vbar--phone .ml-vbar__who { flex: 1; }
+.ml-vbar__handle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ml-vbar__presence { margin-left: 4px; font-weight: 500; }
+.ml-vbar__acts { display: flex; align-items: center; gap: 4px; flex: none; }
+.ml-vbar__acts > button[aria-pressed] { border: none !important; background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+.ml-vbar__next {
+  display: inline-flex; align-items: center; gap: 2px; height: 40px; padding: 0 8px 0 14px; border-radius: 20px; text-decoration: none;
+  color: #15171A; background: #C6F432; font: 650 13.5px var(--ml-font, system-ui); white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6);
+}
+.ml-vbar--phone .ml-vbar__next { width: 38px; height: 38px; padding: 0; justify-content: center; }
+@media (max-width: 760px) { .ml-vbar__presence, .ml-vbar__logo { display: none !important; } }
+@media (max-width: 520px) { .ml-vbar__next { width: 38px; height: 38px; padding: 0 !important; justify-content: center; font-size: 0; } }
+.ml-vmenu {
+  position: absolute; top: calc(100% + 8px); right: 0; min-width: 230px; padding: 6px; border-radius: 14px; display: grid;
+  background: rgba(24, 23, 28, .96); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 18px 40px -14px rgba(0, 0, 0, .7);
+}
+.ml-vmenu button {
+  text-align: left; height: 38px; padding: 0 12px; border: none; border-radius: 9px; background: transparent; color: #fff; cursor: pointer;
+  font: 550 14px var(--ml-font, system-ui);
+}
+.ml-vmenu button:hover, .ml-vmenu button:focus-visible { background: rgba(198, 244, 50, .18); outline: none; }
+.ml-vcta {
+  position: fixed; z-index: 2147480900; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  display: flex; align-items: center; gap: 8px; height: 56px; box-sizing: border-box; padding: 0 6px 0 12px; border-radius: 28px;
+  max-width: calc(100vw - 16px); color: #fff; background: rgba(14, 13, 17, .7); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 0 0 1px rgba(255, 255, 255, .1), 0 12px 30px -12px rgba(0, 0, 0, .6);
+}
+.ml-vcta img { flex: none; display: block; }
+.ml-vcta__txt { font: 650 14.5px var(--ml-font, system-ui); white-space: nowrap; margin-right: 4px; }
+.ml-vcta__btn {
+  flex: none; display: inline-flex; align-items: center; height: 42px; padding: 0 16px; border-radius: 21px; text-decoration: none;
+  font: 650 14px var(--ml-font, system-ui); color: #fff; background: rgba(255, 255, 255, .12); white-space: nowrap;
+}
+.ml-vcta__btn--main { color: #15171A; background: #C6F432; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6); }
+@media (max-width: 520px) { .ml-vcta__txt { display: none; } }

@@ -34,8 +34,8 @@ test("compu: el Dock y los menús siguen llevando a cada vista", () => {
   assert.match(board, /case "social": [^\n]*closeDeskPanels\(\)[^\n]*toggleDeskPanel\(/);
   assert.match(board, /onView=\{v => \{ setSocialView\(v\); toggleDeskPanel\(v, true\); \}\}/);
   // Visitors on a computer keep their own Explorar / Feed panels (Etapa 4b-5 changes the other profile).
-  assert.match(board, /!canEdit && exploreOpen && \(mobileFit \?/);
-  assert.match(board, /!canEdit && feedOpen && \(mobileFit \?/);
+  assert.match(board, /!canEdit && exploreOpen && \(mobileFit\s/);
+  assert.match(board, /!canEdit && feedOpen && \(mobileFit\s/);
 });
 
 test("Feed: escritor, actualizar, tirar para actualizar, fijados, salas, Descubrir y «posts nuevos»", () => {
@@ -84,4 +84,20 @@ test("Etapa 4b: puentes — vista previa desde cards, favoritos, búsqueda, auto
   assert.match(phone, /<BridgeBack /);
   assert.match(desk, /<BridgeBack /);
   assert.match(board, /socialFromQuery\(window\.location\.search\)/);
+});
+
+test("Etapa 5: perfil ajeno — nada de lo que tenía se perdió", () => {
+  const visitor = read("src/components/os/Visitor.tsx");
+  // Arriba: volver, @ con tilde / Pro / presencia, ♥, Compartir, ⋯ y Siguiente card.
+  for (const t of ["aria-label=\"Volver\"", "VerifiedMark", "ProBadge", "PresenceLabel", "<HeartPill", "Compartir esta card como historia",
+    "Copiar link", "Compartir como historia", "Escribir en su muro", "Ver Fragmentos", "Bloquear en mi muro", "Siguiente card"]) assert.ok(visitor.includes(t), t);
+  // Abajo: tu Dock (con cuenta) o «Haz tu myLand gratis» con Explorar (sin cuenta).
+  for (const t of ["Haz tu myLand gratis", "Crear el mío", "Entrar", "<DeskDock", "<PhoneDock"]) assert.ok(visitor.includes(t), t);
+  assert.match(board, /<VisitorBar /);
+  assert.match(board, /<VisitorCta /);
+  assert.match(board, /explore=\{<ExploreButton /);
+  // Lo viejo ya no está suelto.
+  assert.doesNotMatch(board, /<PublicBrandPill|<PresencePill|<AvatarDock|<HeartPill|<FeedButton/);
+  // La sala del dueño sigue flotando en su perfil.
+  assert.match(board, /<ProfileRoom ownerId=\{ownerUserId\}/);
 });
