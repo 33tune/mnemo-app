@@ -64,11 +64,11 @@ import { useIsMobile } from "@/hooks/useIsMobile";
 import { mobileView, cardViewRect, phoneScreenRect, onPhoneScreen, type MobileFit } from "@/lib/mobileFit";
 import { desktopViewFit, dropOutsideRoomElements } from "@/lib/roomBounds";
 import { imageSlots, withinImageLimit } from "@/lib/canvasLimits";
-import { myLimits, myProNow, musicLockedForMe, myNewFreeAccount, loadMyPro, useMyPro, useMyPremium, myPremiumNow, premiumLockedForMe, premiumUse, usesPremium, premiumChips, stripPremiumFx } from "@/lib/pro";
+import { myLimits, myProNow, musicLockedForMe, myNewFreeAccount, loadMyPro, useMyPro, useMyPremium, myPremiumNow, premiumLockedForMe, premiumUse, usesPremium, premiumChips, stripPremiumFx, premiumFxUsed } from "@/lib/pro";
 import { PremiumUseBar } from "@/components/premium/PremiumUseBar";
 import { ProEndedNotice } from "@/components/premium/PremiumPaywall";
 import { loadMyLocked, lockExtras, clearMyLocked, type LockedRow } from "@/lib/proLocked";
-import { PaywallHost, openPaywall, LockedNotice, type ProSegment } from "@/components/pro/Paywall";
+import { PaywallHost, openPaywall, LockedNotice, type ProSegment, type PaywallReason } from "@/components/pro/Paywall";
 import { NoteIt } from "@/components/rooms/NoteIt";
 import { ChatRoomHost } from "@/components/rooms/ChatRoom";
 import { ProfileRoom } from "@/components/rooms/RoomLists";
@@ -2628,8 +2628,22 @@ export default function CanvasBoard({
   const runHistoryRef = useRef(runHistory);
   runHistoryRef.current = runHistory;
 
+  // myLand Premium (2026-12-09): a new account without Premium can't turn on a Premium effect or add a sticker or a
+  // room image: the paywall opens and nothing changes (closing it leaves the card as it was).
+  function premiumBlock(op: CanvasOp): PaywallReason | null {
+    if (op.type === "add_image") return "images";
+    if (op.type !== "update_profile") return null;
+    const cur = elementsRef.current.find(e => e.elementType === "profile" && e.id === op.id) as unknown as ProfileCardData | undefined;
+    if (op.patch.effects !== undefined) {
+      const before = premiumFxUsed(cur?.effects);
+      if (premiumFxUsed(op.patch.effects).some(l => !before.includes(l))) return "cardFx";
+    }
+    if (Array.isArray(op.patch.stickers) && op.patch.stickers.length > (cur?.stickers?.length ?? 0)) return "stickers";
+    return null;
+  }
   function enqueueOp(op: CanvasOp, opts: { record?: boolean } = {}) {
     if (!canEdit) return;
+    if (premiumLockedForMe()) { const why = premiumBlock(op); if (why) { openPaywall(why); return; } }
     userInteractedRef.current = true;
     if (opts.record !== false) recordOp(op);
     if (!firstEditRef.current && currentUserId) {

@@ -237,7 +237,7 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
       <>
         <Hint>Toca para sumar · toca de nuevo para ajustar</Hint>
         {premiumLockedForMe() && (
-          <p className="ml-premhint">Son Premium: pruébalos gratis, se ven solo en tu editor hasta que tengas Premium.{" "}
+          <p className="ml-premhint">Estos efectos son Premium (pago único).{" "}
             <button type="button" onClick={() => openPaywall("cardFx")}>Ver Premium</button></p>
         )}
         <div className="mn-studio__section">Brillos</div>

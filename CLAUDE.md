@@ -101,18 +101,18 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   (`source='pro'`, trigger `pro_members_gives_premium`).
 - Base (migración `20261210120000_premium.sql`, aplicada): `premium_members` (paddle/gift/pro/manual, `revoked_at`),
   `gift_codes`, `premium_of()`, `premium_list()`, `_room_limits()`, trigger `canvases_premium_guard` (recorta SOLO
-  `data.published` de cuentas creadas desde el corte `_premium_from()` = `PREMIUM_FROM` en `src/lib/premiumCore.ts`:
-  **poner la fecha real del lanzamiento en los dos**), `premium_lapse_tick` (cron `premium-lapse`, 10 min: ex-Pro → lo de
+  `data.published` de cuentas creadas desde el corte `_premium_from()` = `PREMIUM_FROM` en `src/lib/premiumCore.ts`,
+  migración `20261209224000_premium_from_now.sql`), `premium_lapse_tick` (cron `premium-lapse`, 10 min: ex-Pro → lo de
   más a `pro_locked` 3 días), `premium_apply` (webhook, idempotente), `redeem_gift` / `gift_info`, `_post_style_for`
   (`post_wall_v2` guarda sin estilo a las cuentas del corte sin Premium), `author_rooms.premium`.
   `20261210150000_premium_revoke_trim.sql` (reembolso → recorta lo publicado en el momento), aplicada.
 - Webhook `paddle-webhook`: `transaction.completed` con el precio Premium → `premium_apply` (`custom_data`: `user_id`,
   `kind` premium|gift, `gift_to`, `message`); `adjustment.*` aprobado (refund/chargeback) → revoca por `transaction_id`.
 - Cuentas viejas: mismos límites que tenían (10/10 o 3/3), pero sin insignia si no pagan.
-- **Probar antes de pagar**: la cuenta nueva sin Premium prende todo en su editor (Efectos con etiqueta «Premium» vía
-  `PremiumTilesContext` en `EffectRow`); `PremiumUseBar` (CanvasBoard): «Publicar sin ellas» / «Desbloquear · 3,99 USD».
-  La foto de Explorar no se saca mientras usa cosas Premium. Diseñar post: estilo = Premium (`postDesignLockedForMe`),
-  borrador `ml_post_design_draft` se aplica solo al pagar.
+- **Cuentas nuevas desde el 2026-12-09 22:40 UTC** (`_premium_from()` = `PREMIUM_FROM`) sin Premium: 0 stickers, 0 imágenes,
+  sin efectos Premium ni diseño de post. **Tocar algo Premium abre el paywall y no se aplica** (pedido del usuario: nada de
+  "se ve solo en tu editor"; guardia `premiumBlock` en `enqueueOp` de CanvasBoard, `myLimits()` 0/0, `set` de
+  PostDesigner). Etiqueta «Premium» en los efectos (`PremiumTilesContext`). La base además recorta lo publicado.
 - UI: `src/components/premium/` (`PremiumPaywall`, `GiftDialog`, `ProEndedNotice` = maqueta 7, `GiftRedeem` en
   `/regalo/[code]`, `PendingGiftBoot`), `src/lib/premiumBuy.ts` (checkout directo desde el paywall y espera a la base),
   `src/styles/premium.css`. `openPaywall(reason)`: razones Premium → paywall Premium; `gift` → regalar.

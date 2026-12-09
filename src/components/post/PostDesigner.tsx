@@ -139,7 +139,10 @@ export default function PostDesigner({ seed, text, onText, onClose }: {
   const jumping = useRef(0);
 
   const setLook = (patch: Partial<PostLook>) => setLookState(l => dropEmpty({ ...l, ...patch }));
-  const set = (patch: PostStyle) => setStyleState(s => cleanPostStyle({ ...s, ...patch }));
+  const set = (patch: PostStyle) => {
+    if (styleLocked) { openPaywall("postDesign"); return; }
+    setStyleState(s => cleanPostStyle({ ...s, ...patch }));
+  };
   const st = resolvePostStyle(style);
   const box: Box = look.box ?? {};
   const deco: PostDeco = look.deco ?? { items: [], size: 1, place: "below" };
@@ -313,7 +316,7 @@ export default function PostDesigner({ seed, text, onText, onClose }: {
         <span className={pro || styleLocked ? "ml-pd__tag ml-pd__tag--pro" : "ml-pd__tag"}>{pro ? "PRO" : styleLocked ? "PREMIUM" : "GRATIS"}</span>
       </div>
       {pro && !isPro && <p className="ml-pd__note">Pruébalo: lo ves en tu post. Para publicarlo necesitas Pro.</p>}
-      {!pro && styleLocked && <p className="ml-pd__note">Pruébalo: lo ves en tu post. Para publicarlo necesitas Premium (pago único).</p>}
+      {!pro && styleLocked && <p className="ml-pd__note">Es Premium (pago único): tócalo para desbloquearlo.</p>}
       {hint && <p className="ml-pd__note">{hint}</p>}
       {children}
     </section>

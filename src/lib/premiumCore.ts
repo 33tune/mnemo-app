@@ -9,7 +9,7 @@
  */
 
 /** Same moment as public._premium_from() in the database. */
-export const PREMIUM_FROM = Date.parse("2026-12-11T03:00:00Z");
+export const PREMIUM_FROM = Date.parse("2026-12-09T22:40:00Z");
 export const isPremiumEraAccount = (createdAt: string | null | undefined) => !!createdAt && Date.parse(createdAt) >= PREMIUM_FROM;
 
 /** What a Premium account (without Pro) may publish. */

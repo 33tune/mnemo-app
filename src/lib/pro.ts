@@ -48,13 +48,16 @@ export function loadMyPro(force = false): Promise<ProInfo | null> {
 }
 /** Current value without waiting (null until loaded / not Pro). */
 export const myProNow = () => mine ?? null;
-export const myLimits = () => (mine?.tier ? limitsOf(mine.tier) : freeLimitsFor(myCreatedAt));
+export const myLimits = () => (mine?.tier ? limitsOf(mine.tier)
+  // myLand Premium (2026-12-09): a new account without Premium has no stickers or room images; Premium = 3 / 3.
+  : isPremiumEraAccount(myCreatedAt) ? { ...freeLimitsFor(myCreatedAt), images: myPremiumRow ? 3 : 0, stickers: myPremiumRow ? 3 : 0 }
+  : freeLimitsFor(myCreatedAt));
 /** A free account created after the paywall (2026-12-01): room music is Pro. */
 export const musicLockedForMe = () => !mine?.tier && isNewFreeAccount(myCreatedAt);
 /** Am I Premium? (bought, gifted, or Pro, which includes it). */
 export const myPremiumNow = () => !!mine?.tier || myPremiumRow;
-/** An account of the Premium era (created from PREMIUM_FROM) without Premium: effects, stickers, images and post
- * design can be tried in the editor but are not published. */
+/** An account of the Premium era (created from PREMIUM_FROM) without Premium: turning on an effect, adding a sticker
+ * or an image, or a post design opens the Premium paywall and is not applied. */
 export const premiumLockedForMe = () => isPremiumEraAccount(myCreatedAt) && !myPremiumNow();
 /** Text effects (animations) on new posts: Premium for the accounts of the paywall (2026-12-01) and after. */
 export const effectsLockedForMe = () => isNewFreeAccount(myCreatedAt) && !myPremiumNow();

@@ -232,7 +232,7 @@ export function CardEffectsSection({ borderFooter, ...props }: Props & { borderF
   return (
     <PremiumTilesContext.Provider value={premiumTiles}>
       {premiumTiles.size > 0 && (
-        <p className="ml-premhint">Pruébalos gratis: se ven solo en tu editor hasta que tengas Premium.{" "}
+        <p className="ml-premhint">Estos efectos son Premium (pago único).{" "}
           <button type="button" onClick={() => openPaywall("cardFx")}>Ver Premium</button></p>
       )}
       {/* What makes the card feel like a collectible: a foil that moves

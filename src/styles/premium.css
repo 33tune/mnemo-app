@@ -8,7 +8,7 @@
 }
 
 /* ── Scrim, window, sheet ───────────────────────────────────────────────── */
-.ml-prem__scrim { position: fixed; inset: 0; z-index: 2147482150; display: grid; place-items: center; padding: 16px;
+.ml-prem__scrim { position: fixed; inset: 0; z-index: 2147482500; display: grid; place-items: center; padding: 16px;
   background: rgba(6,5,9,.55); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
 .ml-prem__scrim[data-phone] { place-items: end stretch; padding: 0; }
 .ml-prem__win { width: min(420px, 100%); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; overflow: hidden; border-radius: 14px; }
