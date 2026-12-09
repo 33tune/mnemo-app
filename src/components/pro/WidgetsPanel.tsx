@@ -69,13 +69,13 @@ export default function WidgetsPanel({ mode, top, right, bottom, onClose, player
   );
 
   return (
-    <section ref={drag.ref as React.RefObject<HTMLElement>} id={WIDGETS_PANEL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Widgets" className="gf-win"
+    <section ref={drag.ref as React.RefObject<HTMLElement>} id={WIDGETS_PANEL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Widgets" className="gf-win ml-glasswin"
       onMouseDown={e => e.stopPropagation()} onKeyDown={e => { if (e.key !== "Escape") e.stopPropagation(); }}
       style={{ ...shell, ...drag.style, display: "flex", flexDirection: "column", overflow: "hidden" }}>
       <div className={dock ? "gf-head" : "gf-head gf-head--phone"} {...drag.headProps}>
         <h2 className="gf-title">Widgets</h2>
         <span style={{ font: `500 12px ${font}`, color: "var(--gf-ink3)" }} aria-live="polite">{saved === "saving" ? "Guardando…" : saved === "done" ? "Guardado" : saved === "error" ? "No se pudo guardar" : ""}</span>
-        {onClose && <button type="button" className="gf-btn gf-btn--round" onClick={onClose} aria-label="Cerrar Widgets" title="Cerrar"><CloseGlyph /></button>}
+        {onClose && <button type="button" className="ml-btn ml-btn--primary ml-pro__done" onClick={onClose} aria-label="Cerrar Widgets" title="Cerrar">Listo</button>}
       </div>
       <div style={{ flex: 1, overflowY: "auto", padding: `14px ${dock ? 16 : 12}px 28px`, overscrollBehavior: "contain", display: "grid", gap: 14, alignContent: "start" }}>
         {locked && (

@@ -14,8 +14,10 @@ export async function copyMyLink(handle: string) {
   shellToast(ok ? "¡Copiado!" : "No se pudo copiar el link");
 }
 
-export function HomeActions({ handle, bottom, onShareStory, onNote }: {
+export function HomeActions({ handle, bottom, onShareStory, onNote, live }: {
   handle: string;
+  /** Prototipo Etapa 5: arriba a la derecha «En vivo» (publicada) o «Sin publicar». undefined = no se muestra. */
+  live?: boolean;
   /** Lo que ocupa el Dock abajo. */
   bottom: number;
   onShareStory?: () => void;
@@ -31,6 +33,16 @@ export function HomeActions({ handle, bottom, onShareStory, onNote }: {
   );
   return (
     <>
+      {/* Prototipo Etapa 5: arriba, tu link (tocar = copiarlo) y si tu sala está en vivo. */}
+      <div data-mnemo-ui="" data-export-skip="" className="ml ml-hometop">
+        <button type="button" className="ml-hometop__link" onClick={() => { void copyMyLink(h); }} aria-label={`Copiar mi link: myland.lol/${h}`}>
+          <img src="/logo.webp" alt="" width={18} height={18} />
+          <span data-no-i18n="">myland.lol/{h}</span>
+        </button>
+        {live !== undefined && (
+          <span className="ml-hometop__live" data-live={live || undefined}><i aria-hidden />{live ? "En vivo" : "Sin publicar"}</span>
+        )}
+      </div>
       <div data-mnemo-ui="" data-export-skip="" className="ml ml-homeacts" style={{ bottom: `calc(${bottom + 12}px + env(safe-area-inset-bottom, 0px))` }}>
         {Act({ icon: "copy", label: "Copiar link", run: () => { void copyMyLink(h); } })}
         {Act({ icon: "share", label: "Compartir", run: () => setShare(true) })}

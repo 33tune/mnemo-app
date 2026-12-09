@@ -1337,3 +1337,40 @@ html[data-desk-studio] .mn-panel--docked .mn-inspector__footer { margin: -6px 6p
 .ml-swin .mn-studio__row--grid .mn-studio__opt[data-on]::after { content: "ON"; position: absolute; top: 4px; right: 4px; padding: 2px 6px; border-radius: 999px;
   font: 800 9.5px var(--ml-font); color: #fff; background: #121015; box-shadow: 0 0 0 1px rgba(255, 255, 255, .5); }
 .ml-swin .mn-studio__opt[data-on] .mn-studio__tile, .ml-swin .mn-studio__opt[data-on] { --ui-accent-edit: #fff; }
+/* Inicio en el celular (prototipo Etapa 5): tu link arriba a la izquierda y «En vivo» a la derecha. */
+.ml-hometop { position: fixed; z-index: 2147481090; top: calc(12px + env(safe-area-inset-top, 0px)); left: 14px; right: 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; pointer-events: none; }
+.ml-hometop > * { pointer-events: auto; }
+.ml-hometop__link, .ml-hometop__live { height: 34px; display: inline-flex; align-items: center; gap: 7px; padding: 0 13px 0 8px; border: none; border-radius: 17px;
+  font: 650 13px var(--ml-font); color: #fff; background: rgba(14, 13, 17, .6); backdrop-filter: blur(16px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); min-width: 0; }
+.ml-hometop__link { cursor: pointer; max-width: 70%; }
+.ml-hometop__link span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ml-hometop__link img { flex: none; border-radius: 5px; }
+.ml-hometop__live { padding: 0 12px; flex: none; }
+.ml-hometop__live i { width: 7px; height: 7px; border-radius: 4px; background: var(--ml-amber, #F5B342); }
+.ml-hometop__live[data-live] i { background: var(--ml-green, #4CD964); }
+.ml-hometop__link:focus-visible { outline: 2px solid var(--ml-focus); outline-offset: 2px; }
+/* Estudio Pro (prototipo Etapa 7): «Listo» blanco, pestañas de carpeta con PRO y el interior opaco. */
+.ml-pro__done { height: 30px; padding: 0 16px; font-size: 13.5px; flex: none; }
+.ml-protabs { flex: none; display: flex; gap: 2px; padding: 4px 8px 0; overflow-x: auto; scrollbar-width: none; }
+.ml-protabs::-webkit-scrollbar { display: none; }
+.ml-protab { flex: none; height: 34px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; border: none; cursor: pointer;
+  border-radius: 10px 10px 0 0; background: transparent; color: rgba(255, 255, 255, .72); font: 650 13.5px var(--ml-font); white-space: nowrap; }
+.ml-protab[aria-selected="true"] { color: var(--ml-ink); background: var(--ml-panel, #1A191E); }
+.ml-protab:focus-visible { outline: 2px solid var(--ml-focus); outline-offset: -2px; }
+.ml-protab__pro { padding: 1px 5px; border-radius: 4px; font: 800 9px var(--ml-font); letter-spacing: .04em; color: var(--ml-gold-ink, #1B1206); background: var(--ml-gold); }
+.ml-pro__body { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 0 6px 6px; border-radius: 0 8px 8px 8px; background: var(--ml-panel, #1A191E); overflow: hidden; }
+.ml-pro__preview { padding: 10px 12px 14px; border-radius: 12px; background: rgba(0, 0, 0, .28); box-shadow: inset 0 0 0 1px var(--ml-line); max-height: 260px; overflow-y: auto; }
+.ml-pro__label { margin: 0 0 8px; font: 700 11px var(--ml-font); letter-spacing: .08em; text-transform: uppercase; color: var(--ml-ink-3); }
+/* Ventanas de vidrio (Estudio Pro, Widgets): marco de vidrio, título con brillo, interior opaco. */
+.gf-win.ml-glasswin { padding: 0 6px 6px; background: var(--ml-glass); backdrop-filter: blur(24px) saturate(140%);
+  box-shadow: inset 0 0 0 1px var(--ml-glass-edge, rgba(255, 255, 255, .16)), var(--ml-e3); }
+.ml-glasswin > .gf-head { padding: 8px 4px 6px 8px; border-bottom: none; background: transparent; }
+.ml-glasswin > .gf-head .gf-title { font: 700 15px var(--ml-font); color: var(--ml-win-title, #fff); text-shadow: var(--ml-win-title-glow); }
+.ml-glasswin > :not(.gf-head):not(.ml-protabs):not(.ml-pro__body) { background: var(--ml-panel, #1A191E); border-radius: 8px; }
+.ml-glasswin > .ml-pro__body { margin: 0; }
+.ml-glasswin > :last-child:not(.gf-head) { flex: 1 1 auto; min-height: 0; }
+/* Perfil ajeno en la compu (prototipo Etapa 7): la barra centrada arriba, el @ al medio y las acciones a la derecha. */
+.ml-vbar:not(.ml-vbar--phone) { left: 50%; transform: translateX(-50%); min-width: 420px; }
+.ml-vbar:not(.ml-vbar--phone) .ml-vbar__who { flex: 1; justify-content: center; }

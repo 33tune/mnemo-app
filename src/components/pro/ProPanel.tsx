@@ -91,7 +91,7 @@ export default function ProPanel(p: ProPanelProps) {
   ];
 
   return (
-    <section ref={drag.ref as React.RefObject<HTMLElement>} id={PRO_PANEL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Estudio Pro" className="gf-win"
+    <section ref={drag.ref as React.RefObject<HTMLElement>} id={PRO_PANEL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Estudio Pro" className="gf-win ml-glasswin"
       onMouseDown={e => e.stopPropagation()} onKeyDown={e => { if (e.key !== "Escape") e.stopPropagation(); }}
       style={{ ...shell, ...drag.style, display: "flex", flexDirection: "column", overflow: "hidden" }}>
       <div className={dock ? "gf-head" : "gf-head gf-head--phone"} {...drag.headProps}>
@@ -99,16 +99,26 @@ export default function ProPanel(p: ProPanelProps) {
         <span style={{ font: `500 12px ${font}`, color: "var(--gf-ink3)" }} aria-live="polite">
           {saved === "saving" ? "Guardando…" : saved === "done" ? "Guardado" : saved === "error" ? "No se pudo guardar" : ""}
         </span>
-        {p.onClose && <button type="button" className="gf-btn gf-btn--round" onClick={p.onClose} aria-label="Cerrar Pro" title="Cerrar"><CloseGlyph /></button>}
+        {p.onClose && <button type="button" className="ml-btn ml-btn--primary ml-pro__done" onClick={p.onClose} aria-label="Cerrar Estudio Pro" title="Cerrar">Listo</button>}
       </div>
 
       {!pro ? <div style={{ padding: 16, overflowY: "auto" }}>
-        <button type="button" className="gf-btn gf-btn--pill gf-btn--lima" onClick={() => { p.onClose?.(); window.dispatchEvent(new Event(OPEN_POST_DESIGNER)); }}
-          style={{ width: "100%", height: 48, marginBottom: 12, font: `700 15px ${font}` }}>Diseñar post · pruébalo</button>
+        <button type="button" className="ml-btn ml-btn--primary" onClick={() => { p.onClose?.(); window.dispatchEvent(new Event(OPEN_POST_DESIGNER)); }}
+          style={{ width: "100%", height: 46, marginBottom: 12, font: `700 15px ${font}` }}>Diseñar post · pruébalo</button>
         <NotPro />{p.widgetsOn && <div style={{ marginTop: 16 }}><Label>Mis salas</Label><MisSalas locked /></div>}</div> : <>
+        {/* Prototipo Etapa 7: pestañas de carpeta sobre el vidrio, cada una con su marca PRO. */}
+        <div role="tablist" aria-label="Herramientas" className="ml-protabs">
+          {TABS.map(t => (
+            <button key={t.id} role="tab" type="button" aria-selected={tab === t.id} className="ml-protab" onClick={() => setTab(t.id)}>
+              {t.label}<span className="ml-protab__pro" aria-hidden>PRO</span>
+            </button>
+          ))}
+        </div>
+        <div className="ml-pro__body">
         {/* The post, live, always in view */}
-        <div style={{ padding: `10px ${dock ? 16 : 12}px 0` }}>
-          <div style={{ padding: "14px 12px", borderRadius: 16, background: "#16141c", maxHeight: 260, overflowY: "auto", }}>
+        <div style={{ padding: `12px ${dock ? 12 : 10}px 0` }}>
+          <div className="ml-pro__preview">
+            <div className="ml-pro__label">Así se ve tu post</div>
             <LookFrame look={look} handle={me?.handle ?? "tu"} live>
               <div style={{ display: "flex", gap: 9, alignItems: "flex-start" }}>
                 <RingAvatar ring={founder ? ring : undefined} size={32}>{me ? <Avatar a={me} size={32} /> : <span style={{ width: 32, height: 32, display: "block", background: "#ccc" }} />}</RingAvatar>
@@ -128,21 +138,11 @@ export default function ProPanel(p: ProPanelProps) {
           {prefs.plain && <Note warn>Ahora publicas sin diseño. Elige un diseño en el escritor o toca cualquier opción para volver a usarlo.</Note>}
         </div>
 
-        {/* Tools */}
-        {(
-          <div role="tablist" aria-label="Herramientas" className="gf-hrow" style={{ display: "flex", gap: 6, overflowX: "auto", padding: `10px ${dock ? 16 : 12}px 4px`, scrollbarWidth: "none", flex: "none" }}>
-            {TABS.map(t => (
-              <button key={t.id} role="tab" type="button" aria-selected={tab === t.id} className="gf-chip" onClick={() => setTab(t.id)}
-                style={{ flex: "none", height: 36, padding: "0 14px", font: `650 13.5px ${font}` }}>{t.label}</button>
-            ))}
-          </div>
-        )}
-
         <div role="tabpanel" style={{ flex: 1, overflowY: "auto", padding: `10px ${dock ? 16 : 12}px 28px`, overscrollBehavior: "contain" }}>
           {tab === "posts" ? (
             <>
-              <button type="button" className="gf-btn gf-btn--pill gf-btn--lima" onClick={() => { p.onClose?.(); window.dispatchEvent(new Event(OPEN_POST_DESIGNER)); }}
-                style={{ width: "100%", height: 48, font: `700 15px ${font}` }}>Diseñar post</button>
+              <button type="button" className="ml-btn ml-btn--primary" onClick={() => { p.onClose?.(); window.dispatchEvent(new Event(OPEN_POST_DESIGNER)); }}
+                style={{ width: "100%", height: 46, font: `700 15px ${font}` }}>Diseñar post</button>
               <Note>Letra, colores, globo, animación, caja, blinkies y mascotas: todo en una sola pantalla. También la abres con «Diseñar» al escribir un post o con «Post» en el Dock.</Note>
               <Label>Tus diseños guardados</Label>
               <Presets prefs={prefs} look={look} change={change} />
@@ -202,6 +202,7 @@ export default function ProPanel(p: ProPanelProps) {
           ) : p.onPlayer ? (
             <PlayerSection player={p.player} onPlayer={p.onPlayer} onUploadSong={p.onUploadSong} maxSongs={lim.songs} songMb={lim.songMb} />
           ) : null}
+        </div>
         </div>
       </>}
     </section>

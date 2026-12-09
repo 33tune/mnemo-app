@@ -4893,7 +4893,8 @@ export default function CanvasBoard({
       {/* MyLand OS (Etapa 2): Inicio's three glass actions (Copiar link · Compartir · Nota). The notices bell moved to
           Social's bar, the Dock's number and Vos › Avisos. */}
       {phoneEdit && phoneTab === "inicio" && !shareOpen && !wallOpen && !isLoading && (
-        <HomeActions handle={userHandle} bottom={PHONE_DOCK_H} onShareStory={visProfiles.length ? openShare : undefined} onNote={() => setComposeOpen(true)} />
+        <HomeActions handle={userHandle} bottom={PHONE_DOCK_H} onShareStory={visProfiles.length ? openShare : undefined} onNote={() => setComposeOpen(true)}
+          live={publishState ? publishState !== "pending" : undefined} />
       )}
       {phoneEdit && phoneTab === "inicio" && !shareOpen && !wallOpen && !isLoading && (
         <VerifyPill compact style={{ top: "calc(env(safe-area-inset-top, 0px) + 18px)", left: 14, zIndex: 2147481100 }} />

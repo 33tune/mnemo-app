@@ -54,7 +54,7 @@ function PhoneShell({ onExit }: { onExit: () => void }) {
   const [tab, setTab] = useState<PhoneDockId>("inicio");
   return (
     <Backdrop onExit={onExit}>
-      {tab === "inicio" && <HomeActions handle="nico" bottom={PHONE_DOCK_H} onShareStory={noop("Compartir como historia")} onNote={noop("Nota")} />}
+      {tab === "inicio" && <HomeActions handle="nico" bottom={PHONE_DOCK_H} onShareStory={noop("Compartir como historia")} onNote={noop("Nota")} live />}
       {tab === "vos" && <VosPanel mode="screen" bottom={PHONE_DOCK_H} {...vosDemo} />}
       {(tab === "social" || tab === "editar") && (
         <p className="ml" style={{ position: "fixed", top: "40%", left: 0, right: 0, textAlign: "center", font: "var(--ml-t-title3)", color: "#fff" }}>
