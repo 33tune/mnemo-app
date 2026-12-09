@@ -1199,6 +1199,8 @@ export default function CanvasBoard({
   const inspectorShown = ((!!inspectorProfile || !!inspectorElement || layersOpen || searchOpen || commentsStyleOpen) && canInteract) || roomShown || (phoneEdit && !!editorSel.target);
   // First-visit tour (EditorTour.tsx): its step follows what the user does.
   const [tourStep, setTourStep] = useState<TourStep | null>(null);
+  /** The guide only counts while it is drawn (the computer's editor): in Inicio it never hides the menu bar or the Dock. */
+  const tourOn = !!tourStep && railShown;
   const [newsOpen, setNewsOpen] = useState(false);
   // Novedades: Salas de chat (2026-12-01): once per browser, instead of the Pro ad that visit.
   const [roomsNewsOpen, setRoomsNewsOpen] = useState(false);
@@ -1634,10 +1636,10 @@ export default function CanvasBoard({
   }, [canEdit, currentUserId]);
   const cardDone = !!visProfiles[0] && cardIsFinished(visProfiles[0], { images, texts, wallpaper } as unknown as CanvasState);
   useEffect(() => {
-    if (!canEdit || isLoading || !cardDone || readyOpen || newsOpen || roomsNewsOpen || tourStep || shareOpen || firstPostAsked.current || firstPostSeen()) return;
+    if (!canEdit || isLoading || !cardDone || readyOpen || newsOpen || roomsNewsOpen || tourOn || shareOpen || firstPostAsked.current || firstPostSeen()) return;
     const t = window.setTimeout(() => { void askFirstPost(); }, 2500);
     return () => window.clearTimeout(t);
-  }, [canEdit, isLoading, cardDone, readyOpen, newsOpen, roomsNewsOpen, tourStep, shareOpen, askFirstPost]);
+  }, [canEdit, isLoading, cardDone, readyOpen, newsOpen, roomsNewsOpen, tourOn, shareOpen, askFirstPost]);
   const postFirst = async (text: string) => {
     if (!currentUserId) return "Inicia sesión para escribir.";
     const { error } = await createClient().rpc("post_wall_v2", { p_owner: currentUserId, p_body: text, p_parent: null, p_style: null, p_attach: null });
@@ -4824,7 +4826,7 @@ export default function CanvasBoard({
         const phoneHome = phoneEdit && phoneTab === "inicio";
         const phonePublic = !canEdit && !!mobileFit && !exploreOpen && !feedOpen;
         const desktop = !phoneEdit && !mobileFit && !exploreOpen && !feedOpen && !proOpen && !widgetsOpen;
-        const busy = shareOpen || wallOpen || isLoading || !!tourStep;
+        const busy = shareOpen || wallOpen || isLoading || tourOn;
         const bottomBar = phoneHome ? PHONE_DOCK_H + 70 : phonePublic ? 70 : deskHome ? DESK_DOCK_H + 24 : 78;
         return (<>
           {roomPet && !busy && (phoneHome || phonePublic || desktop) && roomPets.map((k, i) => <Pet key={k + i} kind={k} scale={phoneHome || phonePublic ? 0.75 : 1} bottom={bottomBar} />)}
@@ -4982,7 +4984,7 @@ export default function CanvasBoard({
         })() : [];
         return (
           <>
-            {!tourStep && (
+            {!tourOn && (
               <MenuBar menus={buildEditorMenus()} label="Barra de menú del editor"
                 right={<DeskEditorTools scope={studioScope} onScope={deskStudioScope}
                   canUndo={histFlags.canUndo} canRedo={histFlags.canRedo}
@@ -4991,7 +4993,7 @@ export default function CanvasBoard({
                   publishState={isSpaceCanvas(canvasMode) ? publishState : undefined} onPublish={isSpaceCanvas(canvasMode) ? publishSpace : undefined}
                   previewHref={userHandle ? `/${userHandle}` : undefined} onShare={visProfiles.length ? openShare : undefined} />} />
             )}
-            {tourStep && (
+            {tourOn && (
               // The guide points at Publicar: the bar stays, without menus to wander off to.
               <MenuBar menus={[]} label="Barra de menú del editor"
                 right={<DeskEditorTools scope={studioScope} onScope={() => {}} canUndo={false} canRedo={false} onUndo={() => {}} onRedo={() => {}}
@@ -5031,7 +5033,7 @@ export default function CanvasBoard({
       {/* Verificación opcional (2026-11-27): the old "Toca algo para editarlo"
           hint pill was removed (user decision); in its place, for accounts
           that are not verified, the invitation to verify. */}
-      {railShown && !tourStep && !isActive && (
+      {railShown && !tourOn && !isActive && (
         <VerifyPill style={{ left: railW + (viewportW - railW) / 2, bottom: 24 + DESK_STUDIO_DOCK_H, transform: "translateX(-50%)" }} />
       )}
 
@@ -5709,7 +5711,7 @@ export default function CanvasBoard({
           people's profiles while signed in (computer). */}
       {/* Explorar + Feed (2026-11-28): two buttons side by side, centered in what the dock leaves free. */}
       {/* MyLand OS (Etapa 2): the Explorar · Feed / Widgets / Pro pills moved to the Dock (Inicio) and to Vos › myLand Pro. */}
-      {deskShell && deskHome && !isLoading && !shareOpen && !tourStep && (
+      {deskShell && deskHome && !isLoading && !shareOpen && !tourOn && (
         <>
           <MenuBar menus={deskMenus} unread={unreadActivity} onBell={openNotices}
             status={publishState === "pending" || publishState === "publishing" ? { label: "Guardando…", tone: "busy" } : { label: "En vivo", tone: "live" }}
@@ -5720,26 +5722,26 @@ export default function CanvasBoard({
           {!wallOpen && <VerifyPill style={{ top: MENU_BAR_H + 12, left: 14, zIndex: 2147481100 }} />}
         </>
       )}
-      {deskShell && salasOpen && !tourStep && (
+      {deskShell && salasOpen && !tourOn && (
         <ExplorePanel mode="dock" only="salas" top={deskPanelTop} bottom={deskPanelBottom} onClose={() => setSalasOpen(false)} />
       )}
-      {deskShell && vosOpen && !tourStep && (
+      {deskShell && vosOpen && !tourOn && (
         <VosPanel key={typeof vosOpen === "string" ? vosOpen : "root"} mode="dock" top={deskPanelTop} bottom={deskPanelBottom}
           initialPage={typeof vosOpen === "string" ? vosOpen : undefined} onClose={() => setVosOpen(false)} {...vosProps} />
       )}
-      {(railShown || deskHome) && !tourStep && proOpen && (
+      {(railShown || deskHome) && !tourOn && proOpen && (
         <ProPanel mode="dock" top={deskPanelTop} bottom={deskPanelBottom} initialTab={proTab} onClose={() => { setProOpen(false); setProTab(undefined); }}
           widgetsOn={!!uiFlags?.widgets} presets={{ save: saveRoomPreset, apply: applyRoomPreset }}
           player={visProfiles[0]?.proPlayer} onPlayer={next => { if (visProfiles[0]) updateProfile(visProfiles[0].id, { proPlayer: next }); }} onUploadSong={uploadSong} />
       )}
-      {(railShown || deskHome) && !tourStep && widgetsOpen && (
+      {(railShown || deskHome) && !tourOn && widgetsOpen && (
         <WidgetsPanel mode="dock" top={deskPanelTop} bottom={deskPanelBottom} onClose={() => setWidgetsOpen(false)}
           player={visProfiles[0]?.proPlayer} onPlayer={next => { if (visProfiles[0]) updateProfile(visProfiles[0].id, { proPlayer: next }); }} onUploadSong={uploadSong} />
       )}
-      {(railShown || deskHome) && !tourStep && exploreOpen && (
+      {(railShown || deskHome) && !tourOn && exploreOpen && (
         <ExplorePanel mode="dock" top={deskPanelTop} bottom={deskPanelBottom} onClose={() => setExploreOpen(false)} />
       )}
-      {(railShown || deskHome) && !tourStep && feedOpen && (
+      {(railShown || deskHome) && !tourOn && feedOpen && (
         <FeedPanel mode="dock" newTab top={deskPanelTop} bottom={deskPanelBottom} onClose={() => setFeedOpen(false)} />
       )}
       {!canEdit && !shareOpen && !wallOpen && visProfiles.length > 0 && (
@@ -5761,7 +5763,7 @@ export default function CanvasBoard({
       {!canEdit && exploreOpen && (mobileFit ? <ExplorePanel mode="screen" onClose={() => setExploreOpen(false)} /> : <ExplorePanel mode="dock" onClose={() => setExploreOpen(false)} />)}
       {!canEdit && feedOpen && (mobileFit ? <FeedPanel mode="screen" onClose={() => setFeedOpen(false)} /> : <FeedPanel mode="dock" onClose={() => setFeedOpen(false)} />)}
       {/* Muro (2026-11-25): tu card en miniatura (bottom-left, everywhere) → tu celular. */}
-      {!shareOpen && !tourStep && !phoneEdit && (
+      {!shareOpen && !tourOn && !phoneEdit && (
         canEdit
           ? null /* MyLand OS (Etapa 2): your own photo bubble became the Dock's Mi muro / Avisos and Editar › Escribir en mi muro (⌥N). */
           : <AvatarDock />
@@ -5937,7 +5939,7 @@ export default function CanvasBoard({
       {/* ── Trash FAB ── */}
       {/* Phase D: with the rail, only the trash shows here (during a drag);
           "+" lives in the rail. Narrow viewports keep the floating "+". */}
-      {!isReadOnly && !phoneEdit && (!fabHidden || isActive) && (!railShown || isActive) && (
+      {!isReadOnly && !phoneEdit && !deskHome && (!fabHidden || isActive) && (!railShown || isActive) && (
       <div ref={trashRef} style={{position:"fixed",bottom:20+fabLift,right:20+fabShift,zIndex:1000}}>
         {isActive?(
           <div style={{width:38,height:38,borderRadius:"50%",border:overTrash?"1px solid rgba(255,80,60,0.5)":"1px solid rgba(255,255,255,0.08)",background:overTrash?"rgba(255,50,30,0.15)":"rgba(10,10,12,0.9)",display:"flex",alignItems:"center",justifyContent:"center",backdropFilter:"blur(12px)"}}>
@@ -6062,9 +6064,9 @@ export default function CanvasBoard({
       )}
 
       {/* ── Novedades (once per browser, NewsDialog.tsx) ── */}
-      {discordOpen && !tourStep && !(phoneEdit && isLoading) && !shareOpen && <DiscordNews onClose={() => setDiscordOpen(false)} />}
-      {roomsNewsOpen && (railShown || deskHome || (phoneEdit && !isLoading)) && !tourStep && <RoomsNews onClose={() => setRoomsNewsOpen(false)} />}
-      {newsOpen && myPro === null && !lockedRow && (railShown || deskHome || (phoneEdit && !isLoading)) && !tourStep && <NewsDialog segment={adSegment} onClose={closeNews} onOpenFragments={visProfiles[0] && wallOn ? () => openWall("resources") : undefined} />}
+      {discordOpen && !tourOn && !(phoneEdit && isLoading) && !shareOpen && <DiscordNews onClose={() => setDiscordOpen(false)} />}
+      {roomsNewsOpen && (railShown || deskHome || (phoneEdit && !isLoading)) && !tourOn && <RoomsNews onClose={() => setRoomsNewsOpen(false)} />}
+      {newsOpen && myPro === null && !lockedRow && (railShown || deskHome || (phoneEdit && !isLoading)) && !tourOn && <NewsDialog segment={adSegment} onClose={closeNews} onOpenFragments={visProfiles[0] && wallOn ? () => openWall("resources") : undefined} />}
 
       {/* ── SpaceMusic global player ── */}
       {spaceMusic?.url && (
