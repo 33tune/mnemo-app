@@ -10,10 +10,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Badges, SamplePost } from "./ProShowcase";
 import { priceLabel } from "@/lib/paddle";
+import { PETS } from "@/lib/pets";
 import { LIMITS, myLimits } from "@/lib/pro";
 import type { LockedRow } from "@/lib/proLocked";
 
-export type PaywallReason = "images" | "stickers" | "music" | "effects" | "notes";
+export type PaywallReason = "images" | "stickers" | "music" | "effects" | "notes" | "pets";
 export type ProSegment = "poster" | "decorator" | "general";
 const EVT = "mnemo:paywall";
 export const openPaywall = (reason: PaywallReason) => { if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EVT, { detail: reason })); };
@@ -92,6 +93,19 @@ function Player() {
   );
 }
 
+/** Tres mascotas quietas (primer cuadro de «idle»), en pixel art. */
+function PetsArt() {
+  return (
+    <div aria-hidden style={{ display: "flex", justifyContent: "center", alignItems: "flex-end", gap: 10, height: 110, padding: "6px 0 10px",
+      borderRadius: 12, background: "linear-gradient(180deg, transparent 60%, rgba(255,255,255,.06) 60%)" }}>
+      {PETS.slice(0, 4).map(p => (
+        <span key={p.id} style={{ width: 72, height: 72, imageRendering: "pixelated", transform: p.fly ? "translateY(-14px)" : undefined,
+          background: `url(${p.sheet}) 0 ${-p.anims.idle.row * 72}px / ${p.cols * 72}px auto no-repeat` }} />
+      ))}
+    </div>
+  );
+}
+
 /** Tres notitas apiladas, dibujadas. */
 function NotesArt() {
   const n = [["#C6E4FF", 7, "M20 60 Q45 30 70 60 T120 60"], ["#FFC9DE", -5, "M25 70 L60 40 L95 70"], ["#FFEE8A", 2, "M25 55 Q50 85 75 55 Q100 25 120 55"]] as const;
@@ -108,7 +122,9 @@ function NotesArt() {
 
 export function Paywall({ reason, onClose, limits }: { reason: PaywallReason; onClose: () => void; limits?: ReturnType<typeof myLimits> }) {
   const lim = limits ?? myLimits();
-  const head = reason === "notes"
+  const head = reason === "pets"
+    ? { title: "Mascotas en tu sala", sub: "Caminan por tu sala, duermen, bostezan y van a donde tocas. Son de myLand Pro." }
+    : reason === "notes"
     ? { title: "Note it es de Pro", sub: "Terminó tu prueba de 3 días. Con Pro tu sala sigue recibiendo notitas y dibujos, y vuelven las que ya te dejaron." }
     : reason === "music"
     ? { title: "Ponle música a tu sala", sub: "Tu canción suena cuando alguien entra a tu myLand." }
@@ -122,10 +138,12 @@ export function Paywall({ reason, onClose, limits }: { reason: PaywallReason; on
       <div className="mpw__hero"><Badges size={44} /></div>
       <h3 id="mnemo-pw-title" className="mpw__h">{head.title}</h3>
       <p className="mpw__sub">{head.sub}</p>
-      {reason === "notes" ? <NotesArt /> : reason === "music" ? <Player /> : reason === "effects"
+      {reason === "pets" ? <PetsArt /> : reason === "notes" ? <NotesArt /> : reason === "music" ? <Player /> : reason === "effects"
         ? <div className="mpw__screen" aria-hidden><SamplePost i={1} /></div>
         : <Meter have={reason === "stickers" ? lim.stickers : lim.images} pro={reason === "stickers" ? P.stickers : P.images} />}
-      <Perks items={reason === "notes"
+      <Perks items={reason === "pets"
+        ? [`Hasta 3 mascotas en tu sala y en tus posts`, `${P.images} imágenes, ${P.stickers} stickers y música`, "Cajas y blinkies en tus posts", "Tus posts llegan a más gente"]
+        : reason === "notes"
         ? ["Note it: notitas y dibujos en tu sala", `${P.images} imágenes, ${P.stickers} stickers y música`, "Cajas, blinkies y mascotas en tus posts", "Tus posts llegan a más gente"]
         : [`${P.images} imágenes y ${P.stickers} stickers`, "Música en tu sala y efectos de texto", "Cajas, blinkies y mascotas en tus posts", "Tus posts llegan a más gente"]} />
       <Cta href={`/pro?from=${reason}`} label="Ver planes" onClose={onClose} />

@@ -141,14 +141,15 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   vez por navegador (clave `mnemo_news_2026_12_03_discord`) para todos los que entran (su sala o un perfil, con o sin
   cuenta). Esa visita no sale ningún otro anuncio. Post fijado de @nico = "Hola, métanse a discord".
 
-## Widgets y Mis salas (2026-12-01, solo admins los ven: `app_flags.widgets_visible_all = false`)
+## Widgets y Mis salas (2026-12-01; desde 2026-12-09 Widgets lo ven todos: `widgets_visible_all = true`)
+- Widgets: todos lo ven; reproductor y mascotas solo Pro (a una cuenta gratis, tocar el interruptor o el widget abre el
+  paywall `music` / `pets`). Note it: prueba gratis de 3 días, después paywall `notes`.
 - **Widgets** (`src/components/pro/WidgetsPanel.tsx`): botón junto a Explorar · Feed (compu) / botón en Inicio
   (celular). Reproductor de música (WMP/iPod/Cassette, canciones, arriba/abajo en el celular) y mascotas de la sala salen
   de Estudio Pro. Todos lo ven; sin Pro, con candado "Hazte Pro para activarlo". Las mascotas de los posts siguen en Pro.
 - **Mis salas** (`MisSalas.tsx`, Estudio Pro › Mis salas; migración `20261201170000_room_presets.sql`): guarda la sala
   completa (card + sala) y la pone de nuevo (borrador y publicada; recarga el editor). Pro 3, Fundador 5; sin Pro quedan
   guardadas con candado. La limpieza de archivos (cron y `runStorageCleanup`) respeta `room_presets` y `pro_locked`.
-- Mostrar a todos: `update public.app_flags set enabled = true where key = 'widgets_visible_all';`
 
 ## Note it, redes y app instalable (2026-12-09)
 - **Redes**: 46 redes con ícono (`src/lib/networks.ts`, `NetworkPicker.tsx`: buscador + «pega tu link»), en Tarjeta › Íconos.

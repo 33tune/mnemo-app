@@ -29,6 +29,7 @@ export default function PostsMock() {
     return <div style={{ minHeight: "100vh", background: "radial-gradient(circle at 50% 30%, #3a2f55, #121015)" }}><NoteIt owner="x" ownerHandle="nico" isOwner={v === "noteit-owner"} phone={false} top={64} bottom={100} demo={demo} /></div>;
   }
   if (v === "net") return <div style={{ minHeight: "100vh", background: "#121015", padding: 24 }}><div className="gf-win ml-glasswin" style={{ width: 380, padding: 14 }}><NetworkGrid onPick={() => {}} onCustom={() => {}} /></div></div>;
+  if (v === "paywall-pets") return <div style={{ minHeight: "100vh", background: "#121015" }}><Paywall reason="pets" onClose={() => {}} /></div>;
   if (v === "paywall") return <div style={{ minHeight: "100vh", background: "radial-gradient(circle at 50% 30%, #3a2f55, #121015)" }}><Paywall reason="music" onClose={() => {}} /></div>;
   if (v === "sheet") return <div style={{ minHeight: "100vh", background: "radial-gradient(circle at 50% 30%, #3a2f55, #121015)" }}><ComposeSheet meId="00000000-0000-0000-0000-000000000000" left={24} bottom={110} onClose={() => {}} /></div>;
   return (

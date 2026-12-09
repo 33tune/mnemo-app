@@ -756,6 +756,11 @@ export const EN: Record<string, string> = {
   "Nueva ventana": "New window",
   "Agregar al Dock…": "Add to Dock…",
   "Copiar": "Copy",
+  "Caminan por tu sala, duermen, bostezan y van a donde tocas. Son de myLand Pro.": "They walk around your room, sleep, yawn and go where you tap. They're myLand Pro.",
+  "Hasta 3 mascotas en tu sala y en tus posts": "Up to 3 pets in your room and your posts",
+  "Cajas y blinkies en tus posts": "Boxes and blinkies in your posts",
+  "Hazte Pro para activarlo": "Go Pro to turn it on",
+  "Tus posts llegan a más gente": "Your posts reach more people",
 };
 
 /** Texts that carry a value: "2/4 · Tu foto", "Sala de @x en myLand"… */

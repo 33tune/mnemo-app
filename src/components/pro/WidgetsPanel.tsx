@@ -14,7 +14,7 @@ import { PlayerSection } from "./ProPanel";
 import { Tile } from "./Maker";
 import { MlSwitch } from "@/ui/os/MlSwitch";
 import { useViewerId } from "@/lib/viewer";
-import { openPaywall } from "./Paywall";
+import { openPaywall, type PaywallReason } from "./Paywall";
 import { loadNoteBoard, setNoteShown, noteBoardChanged, trialDaysLeft, type NoteBoard } from "@/lib/noteIt";
 
 /** Note it en Widgets: el interruptor (gratis con prueba de 3 días, Pro siempre). */
@@ -57,17 +57,19 @@ export const WIDGETS_PANEL_ID = "mnemo-widgets";
 export const WIDGETS_DOCK_W = 440;
 const font = "var(--gf-font)";
 
-function Locked({ children, locked }: { children: React.ReactNode; locked: boolean }) {
+/** Cuentas gratis: el widget se ve, pero tocarlo abre el paywall de Pro. */
+function Locked({ children, locked, reason }: { children: React.ReactNode; locked: boolean; reason: PaywallReason }) {
   if (!locked) return <>{children}</>;
   return (
     <div style={{ position: "relative" }}>
-      <div aria-hidden style={{ opacity: .45, pointerEvents: "none", filter: "grayscale(.4)" }}>{children}</div>
-      <a href="/pro" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", textDecoration: "none" }} aria-label="Hazte Pro para activarlo">
-        <span className="gf-btn gf-btn--lima" style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 38, padding: "0 16px", borderRadius: 999, boxShadow: "0 6px 18px rgba(0,0,0,.25)" }}>
+      <div aria-hidden style={{ opacity: .55, pointerEvents: "none", filter: "grayscale(.3)" }}>{children}</div>
+      <button type="button" onClick={() => openPaywall(reason)} aria-label="Hazte Pro para activarlo"
+        style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", border: "none", background: "none", cursor: "pointer", padding: 0 }}>
+        <span className="ml-btn ml-btn--primary ml-btn--sm" style={{ boxShadow: "0 6px 18px rgba(0,0,0,.25)" }}>
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
           Hazte Pro para activarlo
         </span>
-      </a>
+      </button>
     </div>
   );
 }
@@ -99,9 +101,9 @@ export default function WidgetsPanel({ mode, top, right, bottom, onClose, player
   const pl: ProPlayer = player ?? { on: false, skin: "wmp", tracks: [] };
 
   /** Cada widget con su interruptor para ponerlo y sacarlo de la sala. */
-  const Head = ({ title, on, note, onChange }: { title: string; on: boolean; note: string; onChange?: (v: boolean) => void }) => (
+  const Head = ({ title, on, note, onChange, reason }: { title: string; on: boolean; note: string; onChange?: (v: boolean) => void; reason: PaywallReason }) => (
     <div style={{ margin: "-8px -8px 6px" }}>
-      <MlSwitch checked={on && !locked} disabled={locked || !onChange} onChange={v => onChange?.(v)} label={title} description={note} />
+      <MlSwitch checked={on && !locked} disabled={!locked && !onChange} onChange={v => (locked ? openPaywall(reason) : onChange?.(v))} label={title} description={note} />
     </div>
   );
 
@@ -124,8 +126,8 @@ export default function WidgetsPanel({ mode, top, right, bottom, onClose, player
         )}
         <div className="gf-group" style={{ padding: 14 }}>
           <Head title="Reproductor de música" on={pl.on} note="WMP, iPod o Cassette en tu sala, con tus canciones"
-            onChange={onPlayer ? v => onPlayer({ ...pl, on: v }) : undefined} />
-          <Locked locked={locked}>
+            onChange={onPlayer ? v => onPlayer({ ...pl, on: v }) : undefined} reason="music" />
+          <Locked locked={locked} reason="music">
             {onPlayer ? (
               <PlayerSection player={pl} onPlayer={onPlayer} onUploadSong={onUploadSong} maxSongs={lim.songs} songMb={lim.songMb} />
             ) : <p style={{ margin: 0, font: `500 13px ${font}`, color: "var(--gf-ink2)" }}>Ábrelo desde el editor de tu sala para cambiarlo.</p>}
@@ -133,8 +135,8 @@ export default function WidgetsPanel({ mode, top, right, bottom, onClose, player
         </div>
         <div className="gf-group" style={{ padding: 14 }}>
           <Head title="Mascotas en tu sala" on={!prefs.petsOff && pets.length > 0} note={`Hasta ${MAX_ROOM_PETS}. Caminan por tu sala y van a donde tocas.`}
-            onChange={v => change({ ...prefs, petsOff: v ? undefined : true, roomPet: undefined, roomPets: v && pets.length === 0 ? [PETS[0].id] : pets })} />
-          <Locked locked={locked}>
+            onChange={v => change({ ...prefs, petsOff: v ? undefined : true, roomPet: undefined, roomPets: v && pets.length === 0 ? [PETS[0].id] : pets })} reason="pets" />
+          <Locked locked={locked} reason="pets">
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
               {PETS.map(pet => {
                 const on = pets.includes(pet.id);
