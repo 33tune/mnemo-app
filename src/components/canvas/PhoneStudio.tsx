@@ -236,7 +236,8 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
     body = (
       <>
         <Hint>Toca para sumar · toca de nuevo para ajustar</Hint>
-        <Row>
+        <div className="mn-studio__section">Brillos</div>
+        <Row grid>
           <Opt label="Holo" on={fxOn.holo} onClick={() => tap("holo")}><Swatch bg="linear-gradient(135deg,#ff4fd8,#62d4ff 50%,#fff36b)" /></Opt>
           <Opt label="Reflejo" on={fxOn.glare} onClick={() => tap("glare")}><Swatch bg="linear-gradient(135deg,#777,#fff 45%,#888)" /></Opt>
           <Opt label="Glitter" on={fxOn.glitter} onClick={() => tap("glitter")}><Glyph fill d={<path d="M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z" />} /></Opt>
@@ -608,8 +609,8 @@ function FontList({ value, sample, label, onPick, onClose }: { value: string; sa
   );
 }
 
-function Row({ children }: { children: React.ReactNode }) {
-  return <div className="mn-studio__row">{children}</div>;
+function Row({ children, grid }: { children: React.ReactNode; grid?: boolean }) {
+  return <div className={grid ? "mn-studio__row mn-studio__row--grid" : "mn-studio__row"}>{children}</div>;
 }
 function Hint({ children }: { children: React.ReactNode }) {
   return <div className="mn-studio__hintrow">{children}</div>;

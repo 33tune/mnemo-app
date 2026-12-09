@@ -45,7 +45,7 @@ import { StudioPill, type PillRect } from "@/components/os/studio/StudioPill";
 import { StudioWhich, type WhichItem } from "@/components/os/studio/StudioWhich";
 import { getProfileCardEffects } from "@/lib/profileCardEffects";
 import { cardBaseColor } from "@/lib/cardColors";
-import { DeskEditorTools } from "@/components/os/studio/DeskEditorTools";
+import { DeskEditorTools, DeskScopeSwitch } from "@/components/os/studio/DeskEditorTools";
 import { DeskStudioDock } from "@/components/os/studio/DeskStudioDock";
 import { DeskFiles, type DeskRoomRow } from "@/components/os/studio/DeskFiles";
 import { DeskContextMenu } from "@/components/os/studio/DeskContextMenu";
@@ -5045,8 +5045,9 @@ export default function CanvasBoard({
                   onUndo={() => runHistoryRef.current("undo")} onRedo={() => runHistoryRef.current("redo")}
                   undoKeys={isMacUi ? "⌘Z" : "Ctrl+Z"} redoKeys={isMacUi ? "⇧⌘Z" : "Ctrl+Y"}
                   publishState={isSpaceCanvas(canvasMode) ? publishState : undefined} onPublish={isSpaceCanvas(canvasMode) ? publishSpace : undefined}
-                  previewHref={userHandle ? `/${userHandle}` : undefined} onShare={visProfiles.length ? openShare : undefined} />} />
+                  previewHref={userHandle ? `/${userHandle}` : undefined} onShare={visProfiles.length ? openShare : undefined} hideScope />} />
             )}
+            {!tourOn && <DeskScopeSwitch scope={studioScope} onScope={deskStudioScope} left={dockLeft} top={MENU_BAR_H + 12} />}
             {tourOn && (
               // The guide points at Publicar: the bar stays, without menus to wander off to.
               <MenuBar menus={[]} label="Barra de menú del editor"

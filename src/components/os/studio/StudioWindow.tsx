@@ -6,10 +6,12 @@
  */
 import React, { useEffect, useRef } from "react";
 import { useEscLayer } from "@/ui/os/osLayers";
-import type { StudioTab } from "./studioLogic";
+import { STUDIO_ICON, type StudioIcon, type StudioTab } from "./studioLogic";
 
-export function StudioWindow({ title, tabs, tab, onTab, height, tall, onTall, fine, onFine, onAll, onClose, children }: {
+export function StudioWindow({ title, icon, tabs, tab, onTab, height, tall, onTall, fine, onFine, onAll, onClose, children }: {
   title: string;
+  /** El ícono de la app en la barra de la ventana (como en el Dock). */
+  icon?: StudioIcon;
   tabs: readonly StudioTab[];
   tab: string;
   onTab: (id: string) => void;
@@ -37,6 +39,11 @@ export function StudioWindow({ title, tabs, tab, onTab, height, tall, onTall, fi
         <button type="button" className="ml-swin__grab" aria-label={tall ? "Ventana más baja" : "Ventana más alta"} onClick={onTall}>
           <span aria-hidden />
         </button>
+        {icon && (
+          <span className="ml-swin__appicon" data-studio={icon} aria-hidden>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d={STUDIO_ICON[icon]} /></svg>
+          </span>
+        )}
         <h2 className="ml-swin__title">{title}</h2>
         <div className="ml-swin__acts">
           {fine !== null && (

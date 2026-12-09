@@ -12,7 +12,19 @@ const I = ({ d }: { d: string }) => (
   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>
 );
 
-export function DeskEditorTools({ scope, onScope, canUndo, canRedo, onUndo, onRedo, undoKeys, redoKeys, publishState, onPublish, previewHref, onShare }: {
+/** Etapa 4 (prototipo): Card · Muro · Sala flotando arriba del lienzo, centrado (fuera de la barra de menú). */
+export function DeskScopeSwitch({ scope, onScope, left, top }: { scope: StudioScope; onScope: (s: StudioScope) => void; left: number; top: number }) {
+  return (
+    <div className="ml ml-dscope" data-export-skip="" data-mnemo-ui="" style={{ left, top }}>
+      <MlSegmented<StudioScope> aria-label="Qué editar" value={scope} onChange={onScope} className="ml-dscope__seg"
+        options={STUDIO_SCOPES.map(s => ({ value: s.id, label: s.label }))} />
+    </div>
+  );
+}
+
+export function DeskEditorTools({ scope, onScope, canUndo, canRedo, onUndo, onRedo, undoKeys, redoKeys, publishState, onPublish, previewHref, onShare, hideScope }: {
+  /** El segmentado va aparte (DeskScopeSwitch). */
+  hideScope?: boolean;
   scope: StudioScope;
   onScope: (s: StudioScope) => void;
   canUndo: boolean; canRedo: boolean;
@@ -27,9 +39,11 @@ export function DeskEditorTools({ scope, onScope, canUndo, canRedo, onUndo, onRe
   const busy = publishState === "publishing";
   return (
     <div className="ml-etools">
-      <MlSegmented<StudioScope> aria-label="Qué editar" value={scope} onChange={onScope} className="ml-etools__seg"
-        options={STUDIO_SCOPES.map(s => ({ value: s.id, label: s.label }))} />
-      <span className="ml-etools__sep" aria-hidden />
+      {!hideScope && <>
+        <MlSegmented<StudioScope> aria-label="Qué editar" value={scope} onChange={onScope} className="ml-etools__seg"
+          options={STUDIO_SCOPES.map(s => ({ value: s.id, label: s.label }))} />
+        <span className="ml-etools__sep" aria-hidden />
+      </>}
       <button type="button" className="ml-menubar__icon" aria-label="Deshacer" title={`Deshacer (${undoKeys})`}
         aria-disabled={!canUndo || undefined} onClick={() => { if (canUndo) onUndo(); }}>
         <I d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />
@@ -39,8 +53,8 @@ export function DeskEditorTools({ scope, onScope, canUndo, canRedo, onUndo, onRe
         <I d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3" />
       </button>
       {previewHref && (
-        <a className="ml-menubar__icon" href={previewHref} target="_blank" rel="noopener noreferrer" aria-label="Vista previa: ver mi perfil público" title="Vista previa">
-          <I d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" />
+        <a className="ml-etools__text" href={previewHref} target="_blank" rel="noopener noreferrer" aria-label="Vista previa: ver mi perfil público" title="Ver mi perfil público">
+          Vista previa
         </a>
       )}
       {onShare && (

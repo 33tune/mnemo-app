@@ -67,7 +67,7 @@ export function StudioFiles({ card, ctx, onOpen, onSticker, onChange, only, acti
       </label>
       {groups.map(g => (
         <div key={g.id} className="ml-sfiles__group" role="group" aria-label={g.label}>
-          <div className="ml-sfiles__folder">{g.label}</div>
+          <div className="ml-sfiles__folder">{g.label}<span data-no-i18n=""> · {g.rows.length}</span></div>
           {g.rows.map(r => {
             const hide = hidePartPatch(r.id, card);
             const sub = r.chip.placeholder ? "Vacío" : r.chip.spoken || r.chip.text;

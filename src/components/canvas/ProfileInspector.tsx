@@ -142,7 +142,7 @@ export default function ProfileInspector({
     const fineObject: ObjectId = win.object ?? tab?.object ?? (tab?.tool && tab.tool !== "text" ? "cardFx" : object);
     const title = win.app === "part" ? caption(fineObject) : studioApp(win.app)?.title ?? "";
     return (
-      <StudioWindow title={title} tabs={studioTabs(win, caption)} tab={tab?.id ?? win.tab} height={studio.winHeight}
+      <StudioWindow title={title} icon={win.app === "part" ? "text" : studioApp(win.app)?.icon} tabs={studioTabs(win, caption)} tab={tab?.id ?? win.tab} height={studio.winHeight}
         onTab={id => studio.onWin({ app: win.app, tab: id, tall: win.tall, object: win.app === "part" ? win.object : undefined })}
         tall={!!win.tall} onTall={() => studio.onWin({ ...win, tall: !win.tall, focus: undefined })}
         fine={files ? null : quick ? fine : null} onFine={() => studio.onWin({ ...win, fine: !fine, tall: !fine ? true : win.tall, object: undefined })}

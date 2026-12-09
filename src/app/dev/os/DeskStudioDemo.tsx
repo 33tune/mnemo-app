@@ -13,7 +13,7 @@ import { cardBaseColor } from "@/lib/cardColors";
 import { getProfileCardEffects } from "@/lib/profileCardEffects";
 import { chipLabel, inspectorObject, type ObjectId } from "@/lib/inspectorObjects";
 import { MenuBar, MENU_BAR_H, type MenuDef } from "@/components/os/MenuBar";
-import { DeskEditorTools } from "@/components/os/studio/DeskEditorTools";
+import { DeskEditorTools, DeskScopeSwitch } from "@/components/os/studio/DeskEditorTools";
 import { DeskFiles } from "@/components/os/studio/DeskFiles";
 import { DeskStudioDock } from "@/components/os/studio/DeskStudioDock";
 import { DeskContextMenu } from "@/components/os/studio/DeskContextMenu";
@@ -64,13 +64,16 @@ function Desk({ onExit }: { onExit: () => void }) {
     { label: "Ayuda", items: [{ label: "Guía", run: () => {} }] },
   ];
   const apps = deskDockApps(scope, true);
+  // Como CanvasBoard: el editor de la compu marca <html data-desk-studio> (estilos del inspector como ventana).
+  React.useEffect(() => { document.documentElement.setAttribute("data-desk-studio", ""); return () => document.documentElement.removeAttribute("data-desk-studio"); }, []);
   const parts: ObjectId[] = scope === "muro" ? ["wallMain", "wallText"] : ["photo", "name", "handle", "views", "links"];
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 700, background: "radial-gradient(circle at 50% 30%, #3a2f55, #121015)" }}>
       <MenuBar menus={menus} label="Barra de menú del editor"
         right={<DeskEditorTools scope={scope} onScope={s => { setScope(s); setObject(s === "muro" ? "wallMain" : s === "sala" ? null : "photo"); }}
           canUndo canRedo={false} onUndo={() => {}} onRedo={() => {}} undoKeys="⌘Z" redoKeys="⇧⌘Z"
-          publishState={pub} onPublish={() => { setPub("publishing"); window.setTimeout(() => setPub("success"), 600); }} previewHref="/nico" onShare={() => {}} />} />
+          publishState={pub} onPublish={() => { setPub("publishing"); window.setTimeout(() => setPub("success"), 600); }} previewHref="/nico" onShare={() => {}} hideScope />} />
+      <DeskScopeSwitch scope={scope} onScope={s => { setScope(s); setObject(s === "muro" ? "wallMain" : s === "sala" ? null : "photo"); }} left={left + (vw - left - (object ? inspW + 16 : 0)) / 2} top={MENU_BAR_H + 12} />
       {(pinned || filesOpen) && (
         <DeskFiles scope={scope} card={card} ctx={{ card, effective: getProfileCardEffects(card), baseColor: cardBaseColor(card), viewCount: 12 }}
           active={object} onOpen={open} onSticker={() => open("stickers")} onChange={change}
@@ -78,7 +81,7 @@ function Desk({ onExit }: { onExit: () => void }) {
             selected: new Set(), onSelect: () => {}, onToggleLock: () => {}, onLayers: () => shellToast("(prueba) Capas"), onSettings: () => shellToast("(prueba) Ajustes de la sala") }}
           top={MENU_BAR_H + 10} bottom={pinned ? 12 : 98} floating={!pinned} onClose={() => setFilesOpen(false)} />
       )}
-      <div data-profile-card="" style={{ position: "absolute", left: left + (vw - left - inspW - 16) / 2, top: 90, transform: "translateX(-50%)", width: 260, height: 380,
+      <div data-profile-card="" style={{ position: "absolute", left: left + (vw - left - inspW - 16) / 2, top: 110, transform: "translateX(-50%)", width: 260, height: 380,
         borderRadius: 20, background: "rgba(255,255,255,.08)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.2)", display: "flex", flexDirection: "column", gap: 8, padding: 14, boxSizing: "border-box" }}>
         {parts.map(p => (
           <div key={p} data-role={p} role="button" tabIndex={0} style={{ height: 40, borderRadius: 8, background: "rgba(255,255,255,.14)", color: "#fff", display: "grid", placeItems: "center", cursor: "pointer" }}
