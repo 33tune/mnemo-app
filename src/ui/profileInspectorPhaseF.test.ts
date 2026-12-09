@@ -34,7 +34,7 @@ const card = (over: Partial<ProfileCardData> = {}): ProfileCardData => ({
 test("Liquid glass header: the part's glyph, its name, the route in mono; the part picker fixed under it", () => {
   assert.ok(INSPECTOR.includes("path={`tarjeta / ${chipLabel(obj).toLowerCase()}`}"));
   assert.ok(INSPECTOR.includes("title={chipLabel(obj)}") && INSPECTOR.includes("icon={partIcon(object)}"));
-  assert.ok(/headerExtra=\{\s*<ObjectList/.test(INSPECTOR), "the part picker lives in the header, not in the scrolling body");
+  assert.ok(/headerExtra=\{desk && mode === "dock"\s*\? <DeskFolderTabs[^]*?: <ObjectList/.test(INSPECTOR), "the part picker (computer: the app's folder tabs) lives in the header, not in the scrolling body");
   assert.ok(HEADER.includes("{!searchRow && children}"), "InspectorHeader renders the fixed extra (hidden while searching)");
   assert.ok(HEADER.includes("const btn = sheet ? 44 : 36;"), "36px filled buttons (DS), 44px in the sheet");
 });

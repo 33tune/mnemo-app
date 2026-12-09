@@ -85,6 +85,14 @@ export const EN: Record<string, string> = {
   "Rehacer": "Redo", "Deshecho": "Undone", "Rehecho": "Redone", "Nada para deshacer": "Nothing to undo", "Nada para rehacer": "Nothing to redo",
   "Activado": "On", "Desactivado": "Off", "Apagado": "Off", "Activadas": "On", "Activados": "On", "Activar": "Turn on", "Pausado": "Paused",
   "Pausar": "Pause", "Reproducir": "Play", "Visible": "Visible", "Oculto": "Hidden", "Fijado": "Pinned", "Fijar": "Pin", "Desfijar": "Unpin",
+  // MyLand OS — Etapa 3b (editor de la compu)
+  "Barra de menú del editor": "Editor menu bar", "Vista previa: ver mi perfil público": "Preview: see my public profile",
+  "Herramientas del editor": "Editor tools", "Agregar texto o imagen": "Add text or image", "Agregar · A": "Add · A",
+  "Mi sala": "My room", "Ajustes de la sala": "Room settings", "Capas y orden": "Layers and order",
+  "Tu sala está vacía. Agrega un texto o una imagen desde el Dock.": "Your room is empty. Add a text or an image from the Dock.",
+  "Duplicar": "Duplicate", "Buscar en los ajustes": "Search settings", "Sticker": "Sticker", "Editar sticker": "Edit sticker",
+  "Traer adelante": "Bring forward", "Enviar atrás": "Send backward", "Traer al frente": "Bring to front", "Enviar al fondo": "Send to back",
+  "Objeto": "Object",
   "Bloqueado": "Locked", "Bloquear": "Lock", "Desbloquear": "Unlock", "Seleccionar": "Select", "Soltar": "Drop", "Aplicar": "Apply",
   "Enviar": "Send", "Enviando…": "Sending…", "Cargando": "Loading", "Cargando…": "Loading…", "Subiendo…": "Uploading…",
   "Guardando…": "Saving…", "En vivo": "Live", "Error": "Error", "Sin conexión": "Offline", "Automático": "Automatic",
@@ -533,4 +541,8 @@ export const EN_PATTERNS: [RegExp, (m: RegExpMatchArray, t: (s: string) => strin
   [/^Más de (.+)$/, (m, t) => `More: ${t(m[1])}`],
   [/^Ocultar (Visitas|Muro|sticker \d+)$/, (m, t) => `Hide ${t(m[1].replace(/^sticker/, "Sticker"))}`],
   [/^Mostrar (Visitas|Muro|sticker \d+)$/, (m, t) => `Show ${t(m[1].replace(/^sticker/, "Sticker"))}`],
+  [/^Deshacer \((.+)\)$/, m => `Undo (${m[1]})`],
+  [/^Rehacer \((.+)\)$/, m => `Redo (${m[1]})`],
+  [/^Bloquear (.+)$/, m => `Lock ${m[1]}`],
+  [/^Desbloquear (.+)$/, m => `Unlock ${m[1]}`],
 ];

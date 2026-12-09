@@ -8,7 +8,7 @@
 import React, { useMemo, useState } from "react";
 import type { CardSticker, ProfileCardData } from "@/types";
 import { Icon } from "@/ui";
-import { INSPECTOR_OBJECTS, PART_GROUPS, chipLabel, type ChipContext, type ObjectId } from "@/lib/inspectorObjects";
+import { INSPECTOR_OBJECTS, PART_GROUPS, chipLabel, type ChipContext, type ObjectId, type PartGroupId } from "@/lib/inspectorObjects";
 import { partIcon } from "@/components/canvas/ObjectList";
 
 /** Las partes que ya se pueden ocultar, y cómo. */
@@ -33,8 +33,14 @@ function Eye({ hidden, label, onToggle }: { hidden: boolean; label: string; onTo
   );
 }
 
-export function StudioFiles({ card, ctx, onOpen, onSticker, onChange }: {
+export function StudioFiles({ card, ctx, onOpen, onSticker, onChange, only, active, searchRef }: {
   card: ProfileCardData;
+  /** Etapa 3b (compu): solo estas carpetas (Card = Tarjeta, Perfil, Contenido; Muro = Muro). */
+  only?: readonly PartGroupId[];
+  /** La parte abierta (se marca). */
+  active?: ObjectId | null;
+  /** ⌘K / Ctrl+K enfoca el buscador. */
+  searchRef?: React.Ref<HTMLInputElement>;
   ctx: ChipContext;
   onOpen: (id: ObjectId) => void;
   onSticker: (id: string) => void;
@@ -42,14 +48,14 @@ export function StudioFiles({ card, ctx, onOpen, onSticker, onChange }: {
 }) {
   const [q, setQ] = useState("");
   const query = q.trim().toLowerCase();
-  const groups = useMemo(() => PART_GROUPS.map(g => ({
+  const groups = useMemo(() => PART_GROUPS.filter(g => !only || only.includes(g.id)).map(g => ({
     ...g,
     rows: g.parts.map(id => {
       const o = INSPECTOR_OBJECTS.find(x => x.id === id)!;
       const chip = o.chip(ctx);
       return { id, name: o.caption, short: chipLabel(o), chip };
     }).filter(r => !query || r.name.toLowerCase().includes(query) || (!r.chip.placeholder && r.chip.text.toLowerCase().includes(query))),
-  })).filter(g => g.rows.length), [ctx, query]);
+  })).filter(g => g.rows.length), [ctx, query, only]);
   const stickers: CardSticker[] = [...(card.stickers ?? [])].reverse();
   const setSticker = (id: string, p: Partial<CardSticker>) => onChange({ stickers: (card.stickers ?? []).map(s => (s.id === id ? { ...s, ...p } : s)) });
 
@@ -57,7 +63,7 @@ export function StudioFiles({ card, ctx, onOpen, onSticker, onChange }: {
     <div className="ml-sfiles">
       <label className="ml-sfiles__search">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-        <input value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar una parte" aria-label="Buscar una parte" />
+        <input ref={searchRef} value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar una parte" aria-label="Buscar una parte" />
       </label>
       {groups.map(g => (
         <div key={g.id} className="ml-sfiles__group" role="group" aria-label={g.label}>
@@ -67,8 +73,8 @@ export function StudioFiles({ card, ctx, onOpen, onSticker, onChange }: {
             const sub = r.chip.placeholder ? "Vacío" : r.chip.spoken || r.chip.text;
             return (
               <React.Fragment key={r.id}>
-                <div className="ml-sfiles__row" data-hidden={hide?.hidden || undefined}>
-                  <button type="button" className="ml-sfiles__open" onClick={() => onOpen(r.id)}>
+                <div className="ml-sfiles__row" data-hidden={hide?.hidden || undefined} data-active={active === r.id || undefined}>
+                  <button type="button" className="ml-sfiles__open" aria-current={active === r.id ? "true" : undefined} onClick={() => onOpen(r.id)}>
                     <span className="ml-sfiles__thumb" aria-hidden
                       style={r.chip.thumb ? { backgroundImage: `url("${r.chip.thumb}")` } : r.chip.swatch ? { background: [r.chip.swatch.gradient, r.chip.swatch.image && `url("${r.chip.swatch.image}") center / cover`, r.chip.swatch.color].filter(Boolean).join(", ") } : undefined}>
                       {!r.chip.thumb && !r.chip.swatch && <Icon name={partIcon(r.id)} size={18} />}

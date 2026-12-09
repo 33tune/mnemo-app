@@ -71,9 +71,9 @@ test("Tu sala: the room settings moved out of the + menu with IDENTICAL operatio
   assert.ok(ROOM.includes("useEditorTheme()"), "Apariencia: Light / Dark / OG");
 });
 
-test("Tu sala opens on demand from the rail (user decision) and only with nothing selected", () => {
-  assert.ok(RAIL.includes('<RailButton icon="gear" label="Tu sala" tip="Ajustes de tu sala" id={RAIL_ROOM_BUTTON_ID} expanded={roomOpen}'));
-  assert.ok(BOARD.includes("onRoom={() => { if (roomOpen) closeInspector(); else { setMenuOpen(false); openRoom(); } }}"));
+test("Tu sala opens on demand (Etapa 3b: Sala › Fondo / Música in the Dock, Ver › Ajustes de la sala) and only with nothing selected", () => {
+  assert.ok(BOARD.includes('if (a.sala === "room") { if (roomOpen) closeInspector(); else { setSelectedIds(new Set()); openRoom(); } return; }'));
+  assert.ok(BOARD.includes('if (next === "sala") { setSelectedIds(new Set()); openRoom(); return; }'));
   // openRoom = clear the selection, then open the room target.
   const s1 = reduce({ selectedIds: new Set(["a"]), target: null }, { type: "select", ids: new Set() });
   const s2 = reduce(s1, { type: "open", target: { kind: "room" } });
@@ -81,15 +81,17 @@ test("Tu sala opens on demand from the rail (user decision) and only with nothin
   assert.equal(reduce(s2, { type: "select", ids: new Set(["a"]) }).target, null, "touching an object closes Tu sala");
 });
 
-test("rail: wide viewports only; V / A / L only with focus on the canvas; + menu next to it", () => {
+test("computer editor (was the rail): wide viewports only; V / A / L / 1–7 only with focus on the canvas; + menu over the Dock", () => {
   assert.ok(BOARD.includes('const railShown = editorShell && canInteract && inspLayout.mode === "dock";'), "no rail in the narrow layout");
   const guard = BOARD.indexOf("if (!canvasShortcutAllowed(e.target as GuardElement | null, document.activeElement as GuardElement | null)) return;");
   const keys = BOARD.indexOf("railKeyRef.current?.(e.key.toLowerCase())");
   assert.ok(guard > 0 && keys > guard, "plain-letter tools run after the positive canvas guard");
-  assert.ok(RAIL.includes('aria-label="Herramientas"') && RAIL.includes("[EDITOR_UI_ATTR]"));
-  // Phase E: Capas (L) is live — it opens the Layers panel in the dock.
-  assert.ok(RAIL.includes('label="Capas" keys="L" id={RAIL_LAYERS_BUTTON_ID} expanded={layersOpen}'), "Capas opens Layers (Phase E)");
-  assert.ok(BOARD.includes("left:RAIL_ADD_MENU_POS.left,top:RAIL_ADD_MENU_POS.top"));
+  const DOCK = read("src/components/os/studio/DeskStudioDock.tsx");
+  assert.ok(DOCK.includes('aria-label="Herramientas del editor"') && DOCK.includes("[EDITOR_UI_ATTR]"));
+  // Phase E: Capas (L) is live — it opens the Layers panel in the dock (also Ver › Capas and Mi card › Capas y orden).
+  assert.ok(BOARD.includes('if (key === "l") { if (editorSel.target?.kind === "layers") closeInspector(); else { setMenuOpen(false); openLayers(); } return true; }'));
+  assert.ok(BOARD.includes('{ label: "Capas", keys: "L", run: () => { setMenuOpen(false); openLayers(); } }'));
+  assert.ok(BOARD.includes("left:addMenuLeft(),bottom:DESK_STUDIO_DOCK_H + 14"));
   assert.ok(BOARD.includes("(!railShown || isActive)"), "with the rail the floating + is gone; the trash still shows during a drag");
 });
 
@@ -175,11 +177,10 @@ test("Liquid glass L5: the wide editor topbar is two floating capsules; nothing 
   assert.ok(ed.includes('className="mn-capsule__status" data-dirty={dirty || undefined}'));
 });
 
-test("Liquid glass L5: floating rail capsule, dock 16px from the top, Agregar menu and the empty-canvas hint", () => {
+test("Liquid glass L5 / Etapa 3b: inspector under the menu bar, Agregar menu and the empty-canvas hint", () => {
   assert.equal(T.ui.size.railW, 16 + 56, "margin + capsule (44 + 2 x 6)");
   assert.ok(T.ui.size.railW + 16 + getFreeformCardBounds().maxW + 16 + T.ui.size.inspectorW + T.ui.size.dockMargin <= T.ui.breakpoint.inspectorSheet);
-  assert.ok(RAIL.includes('className="mn-rail__ind"') && RAIL.includes("translateY(${active * RAIL_STEP}px)"));
-  assert.ok(BOARD.includes("top={phoneEdit ? phoneBarH : editorShell ? (sheetMode ? UIT.ui.size.editorTopbarH + UIT.ui.size.dockMargin : UIT.ui.size.dockMargin) : CANVAS_TOP_OFFSET}"));
+  assert.ok(BOARD.includes("top={phoneEdit ? phoneBarH : deskStudio ? MENU_BAR_H + 10 : editorShell ? (sheetMode ? UIT.ui.size.editorTopbarH + UIT.ui.size.dockMargin : UIT.ui.size.dockMargin) : CANVAS_TOP_OFFSET}"));
   for (const k of ['label:"Texto"', 'label:"Imagen"', 'className="mn-addmenu__well"']) assert.ok(BOARD.includes(k), k);
   // Music players are out of the app (2026-10-27): only the room's own music.
   assert.ok(!BOARD.includes('label:"Music"'), "no Music in Agregar");

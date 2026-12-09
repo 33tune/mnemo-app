@@ -43,14 +43,25 @@ import { StudioTopBar } from "@/components/os/studio/StudioTopBar";
 import { StudioDock } from "@/components/os/studio/StudioDock";
 import { StudioPill, type PillRect } from "@/components/os/studio/StudioPill";
 import { StudioWhich, type WhichItem } from "@/components/os/studio/StudioWhich";
+import { getProfileCardEffects } from "@/lib/profileCardEffects";
+import { cardBaseColor } from "@/lib/cardColors";
+import { DeskEditorTools } from "@/components/os/studio/DeskEditorTools";
+import { DeskStudioDock } from "@/components/os/studio/DeskStudioDock";
+import { DeskFiles, type DeskRoomRow } from "@/components/os/studio/DeskFiles";
+import { DeskContextMenu } from "@/components/os/studio/DeskContextMenu";
+import { hidePartPatch } from "@/components/os/studio/StudioFiles";
+import {
+  DESK_STUDIO_DOCK_H, deskAppObject, deskDockApps, deskDockKey, deskElementMenu, deskFilesSpace, deskPartMenu, deskStickerMenu,
+  type DeskMenuAction, type DeskMenuEntry,
+} from "@/components/os/studio/deskStudio";
 import {
   STUDIO_DOCK_H, STUDIO_HOLD_MS, STUDIO_HOLD_SLOP, studioApps, studioPill, studioPlaceOf, studioTab, studioWinHeight,
-  type StudioApp, type StudioScope, type StudioWin,
+  type StudioApp, type StudioAppId, type StudioScope, type StudioWin,
 } from "@/components/os/studio/studioLogic";
 import { stickerRect } from "@/lib/stickerGeometry";
 import PublicBrandPill from "./PublicBrandPill";
 import { PresencePill } from "@/components/presence/Presence";
-import { EditorBeta, BugReport } from "@/components/beta/BetaBits";
+import { BetaBanner, BugReport } from "@/components/beta/BetaBits";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { mobileView, cardViewRect, phoneScreenRect, onPhoneScreen, type MobileFit } from "@/lib/mobileFit";
 import { desktopViewFit, dropOutsideRoomElements } from "@/lib/roomBounds";
@@ -81,7 +92,7 @@ import { T as UIT, Icon, type IconName, ActionButton, SliderRow, ColorRow, MenuS
 import { INSPECTOR_COLLAPSED_W, INSPECTOR_SHEET_COLLAPSED_H, INSPECTOR_EXPAND_ID } from "@/ui/InspectorShell";
 import { isSearchShortcut, openSettingsSearch } from "@/ui/SettingsSearch";
 import { inspectorLayout, inspectorViewOffset, inspectorSheetHeight, inspectorSheetOffset, freezeViewOffset, shouldFreezeOnPointerDown, stickyElementOffset, SHEET_OPENER_RESERVE } from "@/lib/inspectorViewOffset";
-import { useEditorSelection, profileTargetId, targetId, elementTarget, elementEditButtonId, elementInspectorId, type ElementTargetKind } from "@/lib/editorSelection";
+import { useEditorSelection, profileTargetId, targetId, elementTarget, elementEditButtonId, elementInspectorId, profileInspectorId, type ElementTargetKind } from "@/lib/editorSelection";
 import { resizeMinimums } from "@/lib/resizeMath";
 import { CANVAS_TEXT_DEFAULTS } from "@/lib/canvasText";
 import { resolvePartClick, isPartRole, PART_ROLES, type PartClick, type PartRole } from "@/lib/partNavigation";
@@ -93,7 +104,7 @@ import type { MeasureSpec } from "./ElementInspectorParts";
 import { EditorHost, type ProfileEditorFacts, RAIL_LAYERS_BUTTON_ID, LAYERS_PANEL_ID, SEARCH_PANEL_ID, RAIL_SEARCH_BUTTON_ID } from "./EditorHost";
 import { toLayerItems, visualOrder, reorder as reorderLayers, moveWithinLayer, setLayer as setElementLayer, bringToFront, layerLabels, positionAfter, LAYER_NAMES as LAYER_TITLES, type LayerPatch } from "@/lib/layerOrder";
 import type { LayerRow } from "./LayersPanel";
-import { EditorRail, RAIL_ADD_BUTTON_ID, RAIL_ADD_MENU_POS } from "./EditorRail";
+import { RAIL_ADD_BUTTON_ID } from "./EditorRail";
 import { CanvasGrid, useGridPreference, useGridSnapPreference, GRID_STEP } from "./CanvasGrid";
 import type { RoomOp } from "./RoomInspector";
 import ShareCardDialog from "@/components/share/ShareCardDialog";
@@ -106,7 +117,6 @@ import { takeExploreReopen } from "@/lib/exploreMemory";
 import AvatarDock, { ComposeSheet } from "@/components/wall/AvatarDock";
 import { wallShown } from "@/lib/wall";
 import { cardIsLight } from "@/lib/cardColors";
-import { SHORTCUTS_BAR_H } from "./ShortcutsBar";
 import ExplorePanel, { ExploreButton, EXPLORE_DOCK_W } from "@/components/explore/ExplorePanel";
 import FeedPanel, { FeedButton, FEED_DOCK_W } from "@/components/feed/FeedPanel";
 import { useFeedBadge } from "@/components/feed/feedBadge";
@@ -1021,7 +1031,14 @@ export default function CanvasBoard({
   // narrow layout of the design has none, the "+" stays a floating button).
   const editorShell = canEdit;
   const railShown = editorShell && canInteract && inspLayout.mode === "dock";
-  const railW = railShown ? UIT.ui.size.railW : 0;
+  /** MyLand OS (Etapa 3b): the computer's editor — menu bar, «Mi card» on the left, folder tabs, Dock. It replaces
+   * the tool rail and the topbar capsules (same functions: deskStudio.ts › DESK_RELOCATION). */
+  const deskStudio = railShown;
+  const deskFilesPinned = deskStudio && deskFilesSpace(viewportW) > 0;
+  const [deskFilesOpen, setDeskFilesOpen] = useState(false);
+  const deskFilesSearchRef = useRef<HTMLInputElement>(null);
+  const [deskCtx, setDeskCtx] = useState<{ x: number; y: number; title: string; items: DeskMenuEntry[]; run: (a: DeskMenuAction) => void } | null>(null);
+  const railW = deskStudio ? deskFilesSpace(viewportW) : 0;
   /** "Tu sala" (target kind "room") is open. */
   const roomOpen = editorSel.target?.kind === "room";
   /** Editor v3 Phase E: Capas (the Layers panel) is open. */
@@ -1250,6 +1267,10 @@ export default function CanvasBoard({
     if (key === "v") { setAddingText(false); setMenuOpen(false); return true; }
     if (key === "a") { setMenuOpen(m => !m); return true; }
     if (key === "l") { if (editorSel.target?.kind === "layers") closeInspector(); else { setMenuOpen(false); openLayers(); } return true; }
+    if (deskStudio && /^[1-9]$/.test(key)) {
+      const app = deskDockApps(studioScope, !!uiFlags?.widgets)[Number(key) - 1];
+      if (app) { deskStudioApp(app); return true; }
+    }
     return false;
   };
 
@@ -1846,7 +1867,7 @@ export default function CanvasBoard({
   const [vosOpen, setVosOpen] = useState<VosPage | true | false>(false);
   const [shellTheme, setShellTheme] = useEditorTheme();
   const [shellLang, setShellLang] = useLang();
-  const deskPanelTop = deskHome ? MENU_BAR_H + 12 : sheetMode ? UIT.ui.size.editorTopbarH + UIT.ui.size.dockMargin : UIT.ui.size.dockMargin;
+  const deskPanelTop = deskHome || railShown ? MENU_BAR_H + 12 : sheetMode ? UIT.ui.size.editorTopbarH + UIT.ui.size.dockMargin : UIT.ui.size.dockMargin;
   const deskPanelBottom = deskHome ? DESK_DOCK_H + 18 : UIT.ui.size.dockMargin;
   const closeDeskPanels = () => { setExploreOpen(false); setFeedOpen(false); setProOpen(false); setWidgetsOpen(false); setSalasOpen(false); setVosOpen(false); };
   type DeskPanel = "feed" | "explorar" | "salas" | "pro" | "widgets" | "vos";
@@ -2699,6 +2720,8 @@ export default function CanvasBoard({
       // Liquid glass L6: "/" or ⌘K / Ctrl+K searches the open inspector's
       // settings (DS dock search); nothing open = the browser keeps the key.
       if (inspectorOpenRef.current && isSearchShortcut(e)) { e.preventDefault(); openSettingsSearch(); return; }
+      // Etapa 3b: nothing open → ⌘K / "/" searches «Mi card» (the parts).
+      if (isSearchShortcut(e) && deskFilesSearchRef.current) { e.preventDefault(); deskFilesSearchRef.current.focus(); return; }
       // Phase C: a held arrow nudge moves elements live and persists on
       // keyup — its history "before" is the state at the FIRST arrow.
       if (e.key.startsWith("Arrow") && !gestureBaselineRef.current) {
@@ -4177,6 +4200,209 @@ export default function CanvasBoard({
     if (a.sala === "pets" || a.sala === "versions") { setProTab(a.sala === "pets" ? "mascota" : "salas"); openPro(); return; }
     openStudioWin({ app: a.id, tab: a.tabs[0]?.id ?? a.id });
   }
+  // ── Etapa 3b: the computer's editor ──
+  /** A part of the card (Mi card, the context menu, the Dock): its app's tab in the inspector. */
+  function deskOpenPart(id: ObjectId) {
+    const place = studioPlaceOf(id);
+    if (place.scope !== studioScope) setStudioScope(place.scope);
+    setMenuOpen(false);
+    selectStudioObject(id);
+  }
+  function deskStudioScope(next: StudioScope) {
+    setStudioScope(next); setMenuOpen(false); setDeskCtx(null);
+    if (next === "sala") { setSelectedIds(new Set()); openRoom(); return; }
+    if (next === "muro") { selectStudioObject("wallMain"); return; }
+    const t = editorSel.target;
+    selectStudioObject(t?.kind === "profile" && !String(t.objectId).startsWith("wall") ? t.objectId : "photo");
+  }
+  function deskStudioApp(a: StudioApp) {
+    setMenuOpen(false);
+    if (a.id === "files") { if (deskFilesPinned) deskFilesSearchRef.current?.focus(); else setDeskFilesOpen(o => !o); return; }
+    if (a.sala === "room") { if (roomOpen) closeInspector(); else { setSelectedIds(new Set()); openRoom(); } return; }
+    if (a.sala === "pets" && uiFlags?.widgets) { toggleDeskPanel("widgets", true); return; }
+    if (a.sala) { setProTab(a.sala === "pets" ? "mascota" : "salas"); openPro(); return; }
+    const o = deskAppObject(a);
+    if (o) deskOpenPart(o);
+  }
+  /** Menú › Editar: the canvas' own keys (one code path: the key handler and its focus guard). */
+  function runCanvasKey(key: string, mod = false) {
+    const w = canvasWrapperRef.current;
+    if (!w) return;
+    w.focus({ preventScroll: true });
+    w.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, metaKey: mod && isMacUi, ctrlKey: mod && !isMacUi }));
+    w.dispatchEvent(new KeyboardEvent("keyup", { key, bubbles: true }));
+  }
+  /** The add menu opens over the Dock's Agregar. */
+  function addMenuLeft(): number {
+    const r = document.getElementById(RAIL_ADD_BUTTON_ID)?.getBoundingClientRect();
+    return r ? Math.max(12, r.left - 8) : 12;
+  }
+  function pickRoomMusic() { if (musicLockedForMe()) { openPaywall("music"); return; } spaceMusicRef.current?.click(); }
+  function buildEditorMenus(): MenuDef[] {
+    const k = (mac: string, pc: string) => (isMacUi ? mac : pc);
+    const sel = selectedIds.size > 0 && Array.from(selectedIds).some(id => elements.find(e => e.id === id)?.elementType !== "profile");
+    return [
+      { label: "myLand", logo: true, items: [
+        { label: "Acerca de myLand", run: () => shellToast("myLand · tu rincón de internet") },
+        { label: "Novedades", run: () => { closeDeskPanels(); setVosOpen("news"); } },
+        { label: "myLand Pro…", run: openPro },
+        "sep",
+        { label: "Volver a Inicio", keys: k("⌘E", "Ctrl+E"), run: goDeskHome },
+        { label: "Salir", run: () => { void handleLogout(); } },
+      ] },
+      { label: "Archivo", items: [
+        { label: "Publicar", run: () => { void publishSpace(); }, disabled: !(isSpaceCanvas(canvasMode) && publishState === "pending") },
+        "sep",
+        { label: "Copiar mi link", keys: k("⇧⌘C", "Ctrl+Shift+C"), run: () => { void copyMyLink(myHandle); } },
+        { label: "Compartir como historia", run: openShare, disabled: !visProfiles.length },
+        { label: "Ver mi perfil público", run: () => { window.open(`/${myHandle}`, "_blank", "noopener"); } },
+      ] },
+      { label: "Editar", items: [
+        { label: "Deshacer", keys: k("⌘Z", "Ctrl+Z"), run: () => runHistoryRef.current("undo"), disabled: !histFlags.canUndo },
+        { label: "Rehacer", keys: k("⇧⌘Z", "Ctrl+Y"), run: () => runHistoryRef.current("redo"), disabled: !histFlags.canRedo },
+        "sep",
+        { label: "Seleccionar", keys: "V", run: () => runCanvasKey("v") },
+        { label: "Duplicar", keys: k("⌘D", "Ctrl+D"), run: () => runCanvasKey("d", true), disabled: !sel },
+        { label: "Borrar", keys: "⌫", run: () => runCanvasKey("Delete"), disabled: !sel },
+        "sep",
+        { label: "Escribir en mi muro", keys: k("⌥N", "Alt+N"), run: () => setComposeOpen(true) },
+      ] },
+      { label: "Ver", items: [
+        { label: "Card", checked: studioScope === "card", run: () => deskStudioScope("card") },
+        { label: "Muro", checked: studioScope === "muro", run: () => deskStudioScope("muro") },
+        { label: "Sala", checked: studioScope === "sala", run: () => deskStudioScope("sala") },
+        "sep",
+        { label: "Ajustes de la sala", run: () => deskStudioScope("sala") },
+        { label: "Capas", keys: "L", run: () => { setMenuOpen(false); openLayers(); } },
+        { label: "Buscar en los ajustes", keys: k("⌘K", "Ctrl+K"), run: () => { if (inspectorOpenRef.current) openSettingsSearch(); else deskFilesSearchRef.current?.focus(); } },
+        { label: "Buscar cards", run: () => { setMenuOpen(false); openSearch(); } },
+        "sep",
+        { label: "Mostrar cuadrícula", checked: gridOn, run: () => setGridOn(!gridOn) },
+        { label: "Ajustar a la cuadrícula", checked: gridSnapOn, run: () => setGridSnapOn(!gridSnapOn) },
+        "sep",
+        { label: "Modo oscuro", checked: gfFromEditor(shellTheme) === "dark", run: () => setShellTheme("limeDark") },
+        { label: "Modo claro", checked: gfFromEditor(shellTheme) === "light", run: () => setShellTheme("limeLight") },
+        { label: "Español", checked: shellLang === "es", run: () => setShellLang("es") },
+        { label: "English", checked: shellLang === "en", run: () => setShellLang("en") },
+      ] },
+      { label: "Agregar", items: [
+        { label: "Texto", run: () => { setMenuOpen(false); setAddingText(true); } },
+        { label: "Imagen", run: () => { setMenuOpen(false); imageRef.current?.click(); } },
+        { label: "Sticker", run: () => deskOpenPart("stickers") },
+        "sep",
+        { label: "Fondo de la sala", run: () => wallpaperRef.current?.click() },
+        { label: "Música de la sala", run: pickRoomMusic },
+      ] },
+      { label: "Ventana", items: [
+        ...(!deskFilesPinned ? [{ label: "Mi card", checked: deskFilesOpen, run: () => setDeskFilesOpen(o => !o) }] : []),
+        { label: "Feed", run: () => runDeskDock("feed") },
+        { label: "Explorar", run: () => runDeskDock("explorar") },
+        ...(uiFlags?.salas ? [{ label: "Salas", run: () => runDeskDock("salas") }] : []),
+        { label: "Favoritos", run: () => runDeskDock("favoritos") },
+        { label: "Mi muro", run: () => runDeskDock("muro") },
+        { label: "Avisos", keys: k("⌥2", "Alt+2"), run: openNotices },
+        { label: "Vos", run: () => toggleDeskPanel("vos", true) },
+        ...(uiFlags?.widgets ? [{ label: "Widgets", run: () => runDeskDock("widgets") }] : []),
+        "sep",
+        { label: "Cerrar todas", keys: k("⌥W", "Alt+W"), run: () => runShortcut("closeAll") },
+      ] },
+      { label: "Ayuda", items: [
+        { label: "Guía", run: openGuide },
+        { label: "Novedades", run: () => { closeDeskPanels(); setVosOpen("news"); } },
+        { label: "Reportar un error", run: () => setBugOpen(true) },
+        { label: "Términos y privacidad", run: () => { window.open("/terminos", "_blank", "noopener"); } },
+      ] },
+    ];
+  }
+  /** Clic derecho (compu): a part of the card, a sticker, or the room object that the press selected. */
+  function openDeskContext(e: MouseEvent): boolean {
+    const t = e.target as HTMLElement | null;
+    if (!t || t.closest("[data-mnemo-ui]") || t.closest("input, textarea, select, [contenteditable='true']")) return false;
+    const card = visProfiles[0] as ProfileCardData | undefined;
+    const cardEl = canvasWrapperRef.current?.querySelector<HTMLElement>("[data-profile-card]");
+    const at = { x: e.clientX, y: e.clientY };
+    if (card && cardEl && cardEl.contains(t)) {
+      const cr = cardEl.getBoundingClientRect();
+      const sc = cr.width / Math.max(1, card.w);
+      const px = (e.clientX - cr.left) / sc, py = (e.clientY - cr.top) / sc;
+      const list = card.stickers ?? [];
+      const under = [...list].reverse().filter(st => { const r = stickerRect(st, card.w, card.h); return px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h; });
+      const role = t.closest("[data-role]")?.getAttribute("data-role");
+      const part = role && (PART_ROLES as readonly string[]).includes(role) ? role as PartRole : null;
+      const st = under.find(u => u.front) ?? (part ? undefined : under[0]);
+      if (st) {
+        const n = list.findIndex(x => x.id === st.id) + 1;
+        const setList = (next: CardSticker[]) => updateProfile(card.id, { stickers: next });
+        const move = (d: 1 | -1) => {
+          const cur = [...list]; const i = cur.findIndex(x => x.id === st.id); const j = i + d;
+          if (i < 0 || j < 0 || j >= cur.length) return;
+          [cur[i], cur[j]] = [cur[j], cur[i]]; setList(cur);
+        };
+        setDeskCtx({ ...at, title: `Sticker ${n}`, items: deskStickerMenu(!!st.hidden), run: a => {
+          if (a === "edit") { stickerEditing.start(card.id, [st.id]); deskOpenPart("stickers"); }
+          else if (a === "stickerFront") move(1);
+          else if (a === "stickerBack") move(-1);
+          else if (a === "stickerHide" || a === "stickerShow") setList(list.map(x => (x.id === st.id ? { ...x, hidden: a === "stickerHide" } : x)));
+          else if (a === "stickerDelete") {
+            setList(list.filter(x => x.id !== st.id));
+            shellToast("Sticker borrado", { label: "Deshacer", run: () => runHistoryRef.current("undo") });
+          }
+        } });
+        return true;
+      }
+      const id: ObjectId = part ?? "cardBg";
+      const hide = hidePartPatch(id, card);
+      setDeskCtx({ ...at, title: chipLabel(inspectorObject(id)), items: deskPartMenu(id, hide?.hidden), run: a => {
+        if (a === "edit" || a === "font") deskOpenPart(id);
+        else if (a === "write") {
+          deskOpenPart(id);
+          window.setTimeout(() => document.querySelector<HTMLElement>(`#${CSS.escape(profileInspectorId(card.id))} input:not([type]), #${CSS.escape(profileInspectorId(card.id))} input[type=text], #${CSS.escape(profileInspectorId(card.id))} textarea`)?.focus(), 260);
+        }
+        else if ((a === "hide" || a === "show") && hide) updateProfile(card.id, hide.patch);
+        else if (a === "cardBg") deskOpenPart("cardBg");
+        else if (a === "cardFx") deskOpenPart("cardFx");
+      } });
+      return true;
+    }
+    if (!canvasWrapperRef.current?.contains(t)) return false;
+    const ids = Array.from(selIdsRef.current);
+    const el = ids.length === 1 ? elementsRef.current.find(x => x.id === ids[0]) : undefined;
+    if (!el || el.elementType === "profile") return false;
+    const kind = el.elementType;
+    const locked = !!(el as { locked?: boolean }).locked;
+    const title = kind === "image" ? "Imagen" : kind === "text" ? "Texto" : kind === "music" ? "Música" : "Objeto";
+    setDeskCtx({ ...at, title, items: deskElementMenu(locked), run: a => {
+      if (a === "edit") { if (kind === "image" || kind === "text" || kind === "music") handleElementEdit(kind, el.id); }
+      else if (a === "elFront" || a === "elForward" || a === "elBackward" || a === "elBack") {
+        const action = a === "elFront" ? "front" : a === "elForward" ? "forward" : a === "elBackward" ? "backward" : "back";
+        applyLayerChange(el.id, reorderLayers(layerItemsNow(), el.id, action));
+      }
+      else if (a === "elLock" || a === "elUnlock") toggleLockFromInspector(el.id);
+      else if (a === "elDelete") deleteFromInspector(el.id);
+    } });
+    return true;
+  }
+  const openDeskContextRef = useRef(openDeskContext);
+  openDeskContextRef.current = openDeskContext;
+  useEffect(() => {
+    if (!deskStudio) { setDeskCtx(null); return; }
+    const root = document.documentElement;
+    root.setAttribute("data-desk-studio", "");
+    const on = (e: MouseEvent) => { if (openDeskContextRef.current(e)) e.preventDefault(); };
+    window.addEventListener("contextmenu", on);
+    return () => { root.removeAttribute("data-desk-studio"); window.removeEventListener("contextmenu", on); };
+  }, [deskStudio]);
+  // The bar's Card / Muro / Sala follows what is open (a click on the card, a room object, Tu sala…).
+  useEffect(() => {
+    if (!deskStudio) return;
+    const t = editorSel.target;
+    if (!t) return;
+    const next: StudioScope | null = t.kind === "profile" ? (String(t.objectId).startsWith("wall") ? "muro" : "card")
+      : t.kind === "room" || t.kind === "layers" || t.kind === "text" || t.kind === "image" || t.kind === "music" ? "sala" : null;
+    if (next) setStudioScope(next);
+  }, [deskStudio, editorSel.target]);
+  useEffect(() => { if (deskFilesPinned) setDeskFilesOpen(false); }, [deskFilesPinned]);
+
   function changeStudioScope(next: StudioScope) {
     setStudioScope(next); setStudioWin(null); setStudioSel(null); setPhoneSheetOpen(false); setPhoneZoom(null);
     // Muro: the card turns around (its General part); Card / Sala: the front again.
@@ -4702,7 +4928,7 @@ export default function CanvasBoard({
           <button type="button" className="mn-phonetip__ok" onClick={() => closePhoneTip("skip")}>Entendido</button>
         </div>
       )}
-      {canEdit && !mobileFit && !phoneEdit && !deskHome && <Topbar
+      {canEdit && !mobileFit && !phoneEdit && !deskHome && !deskStudio && <Topbar
         wallpaper={wallpaper}
         handle={userHandle}
         onBack={!canEdit && viewerLoggedIn ? () => router.push("/dashboard") : undefined}
@@ -4726,25 +4952,76 @@ export default function CanvasBoard({
         } : undefined}
       />}
 
-      {/* ── Tool rail (Editor v3 Phase D) ── */}
-      {railShown && (
-        <EditorRail
-          addOpen={menuOpen}
-          onAdd={() => setMenuOpen(m => !m)}
-          onSelectTool={() => { setAddingText(false); setMenuOpen(false); canvasWrapperRef.current?.focus({ preventScroll: true }); }}
-          selectActive={!menuOpen && !addingText}
-          roomOpen={roomOpen}
-          onRoom={() => { if (roomOpen) closeInspector(); else { setMenuOpen(false); openRoom(); } }}
-          layersOpen={layersOpen}
-          onLayers={() => { if (layersOpen) closeInspector(); else { setMenuOpen(false); openLayers(); } }}
-          layersPanelId={LAYERS_PANEL_ID}
-          searchOpen={searchOpen}
-          onSearch={() => { if (searchOpen) closeInspector(); else { setMenuOpen(false); openSearch(); } }}
-          searchPanelId={SEARCH_PANEL_ID}
-          addMenuId="mnemo-add-menu"
-          roomInspectorId="mnemo-room-inspector"
-        />
-      )}
+      {/* ── MyLand OS (Etapa 3b): the computer's editor — menu bar, Mi card, Dock, right-click menu.
+          They replace the tool rail and the topbar capsules (deskStudio.ts › DESK_RELOCATION). ── */}
+      {deskStudio && (() => {
+        const card = visProfiles[0] as ProfileCardData | undefined;
+        const object = editorSel.target?.kind === "profile" ? editorSel.target.objectId : null;
+        const inspOcc = inspectorShown ? (inspectorCollapsed ? INSPECTOR_COLLAPSED_W : inspLayout.width + UIT.ui.size.dockMargin) : 0;
+        const dockLeft = railW + (viewportW - railW - inspOcc) / 2;
+        const apps = deskDockApps(studioScope, !!uiFlags?.widgets);
+        const openApps: Partial<Record<StudioAppId, boolean>> = {};
+        for (const a of apps) {
+          if (a.id === "files") openApps.files = deskFilesPinned || deskFilesOpen;
+          else if (a.sala === "room") openApps[a.id] = roomOpen && a.id === "roomBg";
+          else if (object && a.tabs.some(t => t.object === object)) openApps[a.id] = true;
+        }
+        const showFiles = deskFilesPinned || deskFilesOpen;
+        const roomRows: DeskRoomRow[] = showFiles && studioScope === "sala" ? (() => {
+          const vis = elements.filter(e => visibleIds.has(e.id) && e.elementType !== "profile");
+          const items = toLayerItems(vis);
+          const byId = new Map(vis.map(e => [e.id, e] as const));
+          const labels = layerLabels(vis);
+          return visualOrder(items).reverse().map(it => {
+            const el = byId.get(it.id)!;
+            const { name, detail } = labels.get(it.id)!;
+            return { id: it.id, layer: it.layer, name, detail, thumb: el.elementType === "image" ? el.src : undefined, locked: !!(el as { locked?: boolean }).locked };
+          });
+        })() : [];
+        return (
+          <>
+            {!tourStep && (
+              <MenuBar menus={buildEditorMenus()} label="Barra de menú del editor"
+                right={<DeskEditorTools scope={studioScope} onScope={deskStudioScope}
+                  canUndo={histFlags.canUndo} canRedo={histFlags.canRedo}
+                  onUndo={() => runHistoryRef.current("undo")} onRedo={() => runHistoryRef.current("redo")}
+                  undoKeys={isMacUi ? "⌘Z" : "Ctrl+Z"} redoKeys={isMacUi ? "⇧⌘Z" : "Ctrl+Y"}
+                  publishState={isSpaceCanvas(canvasMode) ? publishState : undefined} onPublish={isSpaceCanvas(canvasMode) ? publishSpace : undefined}
+                  previewHref={userHandle ? `/${userHandle}` : undefined} onShare={visProfiles.length ? openShare : undefined} />} />
+            )}
+            {tourStep && (
+              // The guide points at Publicar: the bar stays, without menus to wander off to.
+              <MenuBar menus={[]} label="Barra de menú del editor"
+                right={<DeskEditorTools scope={studioScope} onScope={() => {}} canUndo={false} canRedo={false} onUndo={() => {}} onRedo={() => {}}
+                  undoKeys="" redoKeys="" publishState={isSpaceCanvas(canvasMode) ? publishState : undefined} onPublish={isSpaceCanvas(canvasMode) ? publishSpace : undefined} />} />
+            )}
+            {showFiles && (
+              <DeskFiles scope={studioScope} card={card}
+                ctx={card ? { card, effective: getProfileCardEffects(card), baseColor: cardBaseColor(card, getProfileCardEffects(card)), viewCount: profileFacts?.id === card.id ? profileFacts.facts.viewCount : undefined } : undefined}
+                active={object} onOpen={deskOpenPart}
+                onSticker={sid => { if (card) { stickerEditing.start(card.id, [sid]); deskOpenPart("stickers"); } }}
+                onChange={patch => { if (card) updateProfile(card.id, patch); }}
+                room={{
+                  rows: roomRows, selected: selectedIds,
+                  onSelect: (id, additive) => setSelectedIds(prev => {
+                    if (!additive) return new Set([id]);
+                    const next = new Set(prev);
+                    if (next.has(id)) next.delete(id); else next.add(id);
+                    return next;
+                  }),
+                  onToggleLock: id => toggleLockFromInspector(id),
+                  onLayers: () => { if (layersOpen) closeInspector(); else { setMenuOpen(false); openLayers(); } },
+                  onSettings: () => { setSelectedIds(new Set()); openRoom(); },
+                }}
+                top={MENU_BAR_H + 10} bottom={deskFilesPinned ? 12 : DESK_STUDIO_DOCK_H + 16}
+                floating={!deskFilesPinned} onClose={() => setDeskFilesOpen(false)} searchRef={deskFilesSearchRef} />
+            )}
+            <DeskStudioDock apps={apps} open={openApps} onApp={deskStudioApp} keyOf={id => deskDockKey(studioScope, !!uiFlags?.widgets, id)}
+              addOpen={menuOpen} onAdd={() => setMenuOpen(m => !m)} left={dockLeft} />
+            {deskCtx && <DeskContextMenu x={deskCtx.x} y={deskCtx.y} title={deskCtx.title} items={deskCtx.items} onPick={deskCtx.run} onClose={() => setDeskCtx(null)} />}
+          </>
+        );
+      })()}
 
       {/* Liquid glass (L5, DS .lg-hint): with nothing selected, a pill at
           the bottom says how to start. Visual only (the canvas already has
@@ -4753,7 +5030,7 @@ export default function CanvasBoard({
           hint pill was removed (user decision); in its place, for accounts
           that are not verified, the invitation to verify. */}
       {railShown && !tourStep && !isActive && (
-        <VerifyPill style={{ left: railW + (viewportW - railW) / 2, bottom: 24 + SHORTCUTS_BAR_H, transform: "translateX(-50%)" }} />
+        <VerifyPill style={{ left: railW + (viewportW - railW) / 2, bottom: 24 + DESK_STUDIO_DOCK_H, transform: "translateX(-50%)" }} />
       )}
 
       {(creatingCard||rotating||addingText)&&(
@@ -5417,7 +5694,7 @@ export default function CanvasBoard({
         <div data-mnemo-ui="" aria-hidden="true" className="mn-partpill"
           style={{
             left: sheetMode ? viewportW / 2 : railW + (viewportW - railW - (inspectorCollapsed ? INSPECTOR_COLLAPSED_W : inspLayout.width + UIT.ui.size.dockMargin)) / 2,
-            bottom: sheetMode ? INSPECTOR_SHEET_COLLAPSED_H + 16 : 40 + (railShown ? SHORTCUTS_BAR_H : 0),
+            bottom: sheetMode ? INSPECTOR_SHEET_COLLAPSED_H + 16 : 40 + (railShown ? DESK_STUDIO_DOCK_H : 0),
           }}>
           <span className="mn-partpill__dot" />
           <span className="mn-partpill__what">Editando {chipLabel(inspectorObject(editorSel.target.objectId))}</span>
@@ -5449,7 +5726,7 @@ export default function CanvasBoard({
           initialPage={typeof vosOpen === "string" ? vosOpen : undefined} onClose={() => setVosOpen(false)} {...vosProps} />
       )}
       {(railShown || deskHome) && !tourStep && proOpen && (
-        <ProPanel mode="dock" top={deskPanelTop} bottom={deskPanelBottom} onClose={() => setProOpen(false)}
+        <ProPanel mode="dock" top={deskPanelTop} bottom={deskPanelBottom} initialTab={proTab} onClose={() => { setProOpen(false); setProTab(undefined); }}
           widgetsOn={!!uiFlags?.widgets} presets={{ save: saveRoomPreset, apply: applyRoomPreset }}
           player={visProfiles[0]?.proPlayer} onPlayer={next => { if (visProfiles[0]) updateProfile(visProfiles[0].id, { proPlayer: next }); }} onUploadSong={uploadSong} />
       )}
@@ -5552,7 +5829,8 @@ export default function CanvasBoard({
           // Phase D: the floating dock starts under the editor topbar.
           // Liquid glass (L5): with the capsules (no full bar) it floats 16px
           // from the top; the narrow layout keeps the compact bar above it.
-          top={phoneEdit ? phoneBarH : editorShell ? (sheetMode ? UIT.ui.size.editorTopbarH + UIT.ui.size.dockMargin : UIT.ui.size.dockMargin) : CANVAS_TOP_OFFSET}
+          top={phoneEdit ? phoneBarH : deskStudio ? MENU_BAR_H + 10 : editorShell ? (sheetMode ? UIT.ui.size.editorTopbarH + UIT.ui.size.dockMargin : UIT.ui.size.dockMargin) : CANVAS_TOP_OFFSET}
+          desk={deskStudio}
           layout={inspectorHostLayout}
           room={{
             bgColor, wallpaper, wallpaperBlur, wallpaperBrightness, wallpaperVignette, spaceMusic, spaceFont, spaceCursor,
@@ -5687,7 +5965,7 @@ export default function CanvasBoard({
           onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();closeAddMenu();}}}
           onClick={e=>e.stopPropagation()} className="mn-glassmenu mn-addmenu" data-side={railShown ? "rail" : "fab"}
           style={railShown
-            ? {position:"fixed",left:RAIL_ADD_MENU_POS.left,top:RAIL_ADD_MENU_POS.top,zIndex:1000}
+            ? {position:"fixed",left:addMenuLeft(),bottom:DESK_STUDIO_DOCK_H + 14,zIndex:2147481160}
             : {position:"fixed",bottom:66+fabLift,right:20+fabShift,zIndex:1000}}>
           {[
             // Stage 4.2-C.2.1: "New Card" (generic standalone CanvasCard),
@@ -5766,7 +6044,8 @@ export default function CanvasBoard({
       )}
 
       {/* ── Beta notice + "Reportar un error" (BetaBits.tsx) ── */}
-      {railShown && <EditorBeta dockOpen={inspectorShown && !sheetMode} />}
+      {/* Etapa 3b: the beta notice sits under the menu bar; «Reportar un error» lives in Ayuda (no floating button). */}
+      {railShown && !(inspectorShown && !sheetMode) && <BetaBanner top={MENU_BAR_H + 10} hideBelow={1180} onReport={() => setBugOpen(true)} />}
       {canEdit && <BugReport open={bugOpen} onOpenChange={setBugOpen} hideButton bottom={phoneEdit ? PHONE_DOCK_H + 8 : deskHome ? DESK_DOCK_H + 16 : 16} />}
       {canEdit && composeOpen && currentUserId && (
         <ComposeSheet meId={currentUserId} left={phoneEdit ? 14 : 24} bottom={phoneEdit ? PHONE_DOCK_H + 8 : deskHome ? DESK_DOCK_H + 16 : 24}

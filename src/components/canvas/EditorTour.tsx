@@ -65,7 +65,10 @@ export default function EditorTour({ step, onNext, onSkip }: { step: TourStep; o
   const bw = Math.min(360, vw - 32);
   let bubble: React.CSSProperties = { left: (vw - bw) / 2, top: vh / 2 - 60 };
   if (hole) {
-    if (step === "add") {
+    if (step === "add" && hole.y > vh / 2) {
+      // MyLand OS (Etapa 3b): Agregar lives in the editor's Dock (bottom): the bubble goes above it.
+      bubble = { left: Math.min(Math.max(16, hole.x + hole.w / 2 - bw / 2), vw - bw - 16), top: Math.max(16, hole.y - 16 - 170) };
+    } else if (step === "add") {
       bubble = { left: hole.x + hole.w + 16, top: Math.max(16, hole.y + hole.h / 2 - 70) };
     } else {
       const below = hole.y + hole.h + 16;

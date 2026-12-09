@@ -13,14 +13,17 @@ export const MENU_BAR_H = 28;
 export type MenuEntry = { label: string; keys?: string; run: () => void; checked?: boolean; disabled?: boolean } | "sep";
 export type MenuDef = { label: string; logo?: boolean; items: MenuEntry[] };
 
-export function MenuBar({ menus, status, unread = 0, onBell, avatarUrl, onAvatar, avatarOpen }: {
+export function MenuBar({ menus, status, unread = 0, onBell, avatarUrl, onAvatar, avatarOpen, right, label = "Barra de menú" }: {
   menus: MenuDef[];
+  /** Etapa 3b: el editor pone a la derecha sus controles (Card/Muro/Sala, deshacer, Publicar) en lugar de la campana y Vos. */
+  right?: React.ReactNode;
+  label?: string;
   /** «En vivo» / «Guardando…» / «Sin publicar». */
   status?: { label: string; tone: "live" | "busy" | "dirty" };
   unread?: number;
-  onBell: () => void;
+  onBell?: () => void;
   avatarUrl?: string | null;
-  onAvatar: () => void;
+  onAvatar?: () => void;
   avatarOpen?: boolean;
 }) {
   const [open, setOpen] = useState<number | null>(null);
@@ -83,7 +86,7 @@ export function MenuBar({ menus, status, unread = 0, onBell, avatarUrl, onAvatar
   };
 
   return (
-    <div ref={barRef} data-mnemo-ui="" data-export-skip="" className="ml ml-menubar" role="menubar" aria-label="Barra de menú"
+    <div ref={barRef} data-mnemo-ui="" data-export-skip="" className="ml ml-menubar" role="menubar" aria-label={label}
       onKeyDown={e => e.stopPropagation()}>
       {menus.map((m, i) => (
         <div key={m.label} className="ml-menubar__slot">
@@ -120,6 +123,8 @@ export function MenuBar({ menus, status, unread = 0, onBell, avatarUrl, onAvatar
           <span className="ml-menubar__led" aria-hidden />{status.label}
         </span>
       )}
+      {right && <div className="ml-menubar__right" onPointerDown={() => { if (open !== null) close(false); }}>{right}</div>}
+      {!right && <>
       <button type="button" className="ml-menubar__icon" onClick={onBell} aria-label={unread ? `Avisos (${unread} nuevos)` : "Avisos"}>
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden><path d={SHELL_ICON.bell} /></svg>
         {unread > 0 && <span className="ml-badge ml-menubar__badge" aria-hidden>{badgeText(unread)}</span>}
@@ -128,6 +133,7 @@ export function MenuBar({ menus, status, unread = 0, onBell, avatarUrl, onAvatar
         style={avatarUrl ? { backgroundImage: `url("${avatarUrl}")` } : undefined}>
         {!avatarUrl && <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden><path d={SHELL_ICON.user} /></svg>}
       </button>
+      </>}
     </div>
   );
 }

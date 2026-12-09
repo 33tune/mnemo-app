@@ -16,6 +16,7 @@ import PhoneStudio from "./PhoneStudio";
 import { StudioWindow } from "@/components/os/studio/StudioWindow";
 import { StudioFiles } from "@/components/os/studio/StudioFiles";
 import { studioApp, studioTab, studioTabs, type StudioWin } from "@/components/os/studio/studioLogic";
+import { deskTabsOf } from "@/components/os/studio/deskStudio";
 
 interface ProfileInspectorProps {
   /** The aside's id ("Editar"'s aria-controls). */
@@ -43,6 +44,8 @@ interface ProfileInspectorProps {
   onExpand:   () => void;
   /** Editor de celular: folded = the Estudio (PhoneStudio.tsx), not a bar. */
   studio?:    StudioProps;
+  /** MyLand OS (Etapa 3b): the computer's editor — the app's folder tabs instead of the part picker. */
+  desk?:      boolean;
 }
 
 /** MyLand OS (Etapa 3a): the phone's Estudio — the open window (null = only the Dock, drawn by the board). */
@@ -58,6 +61,29 @@ export interface StudioProps {
   onUndo: () => void;
 }
 
+/** Etapa 3b: the folder tabs of the app the part lives in (Textos: Nombre, @usuario, Frase…). Arrows move. */
+function DeskFolderTabs({ object, onSelect, panelId }: { object: ObjectId; onSelect: (id: ObjectId) => void; panelId: string }) {
+  const { app, tabs } = deskTabsOf(object);
+  if (!app || tabs.length < 2) return null;
+  const i = Math.max(0, tabs.findIndex(t => t.object === object));
+  const onKey = (e: React.KeyboardEvent) => {
+    const n = e.key === "ArrowRight" ? (i + 1) % tabs.length : e.key === "ArrowLeft" ? (i - 1 + tabs.length) % tabs.length
+      : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : -1;
+    if (n < 0) return;
+    e.preventDefault(); e.stopPropagation();
+    onSelect(tabs[n].object);
+    requestAnimationFrame(() => document.getElementById(`ml-dtab-${tabs[n].id}`)?.focus());
+  };
+  return (
+    <div className="ml ml-dtabs" role="tablist" aria-label={app.title} onKeyDown={onKey}>
+      {tabs.map(t => (
+        <button key={t.id} id={`ml-dtab-${t.id}`} type="button" role="tab" aria-selected={t.object === object} aria-controls={panelId}
+          tabIndex={t.object === object ? 0 : -1} className="ml-dtabs__tab" onClick={() => onSelect(t.object)}>{t.label}</button>
+      ))}
+    </div>
+  );
+}
+
 // The ProfileCard inspector = InspectorShell (docked aside or bottom sheet,
 // header with the object's h2 and, under it, ObjectList — the tablist) + the active object's
 // sections (tabpanel, ProfileConfigMenu). Phase B: mounted by EditorHost
@@ -65,7 +91,7 @@ export interface StudioProps {
 // and records the body scroll per object (session memory).
 export default function ProfileInspector({
   id, card, baseColor, linksFits, buttonsFits, viewCount, canvas, object, onSelectObject, memory,
-  onChange, onClose, returnFocusTo, top, width, mode, height, collapsed, onExpand, studio,
+  onChange, onClose, returnFocusTo, top, width, mode, height, collapsed, onExpand, studio, desk,
 }: ProfileInspectorProps) {
   const bodyRef = useRef<HTMLDivElement>(null);
   // A hover preview never outlives the panel or a change of part.
@@ -153,8 +179,9 @@ export default function ProfileInspector({
       icon={partIcon(object)}
       path={`tarjeta / ${chipLabel(obj).toLowerCase()}`}
       search={search}
-      headerExtra={
-        <ObjectList active={object} onSelect={select} panelId={panelId} sheet={mode === "sheet"}
+      headerExtra={desk && mode === "dock"
+        ? <DeskFolderTabs object={object} onSelect={select} panelId={panelId} />
+        : <ObjectList active={object} onSelect={select} panelId={panelId} sheet={mode === "sheet"}
           ctx={{ card, effective, baseColor, viewCount }} />
       }
       onClose={onClose}

@@ -79,6 +79,8 @@ interface EditorHostProps {
   canvas?:   { w: number; h: number; topOffset: number };
   /** Editor de celular: the folded sheet is the Estudio (PhoneStudio.tsx). */
   studio?:   StudioProps;
+  /** MyLand OS (Etapa 3b): the computer's editor (folder tabs in the card inspector). */
+  desk?:     boolean;
   top:       number;
   layout:    EditorHostLayout;
   memory:    SelectionMemory;
@@ -94,7 +96,7 @@ interface EditorHostProps {
 // ProfileCard no longer mounts it. Phase B hosted the ProfileCard inspector;
 // Tu sala (D), Capas (E) and Texto / Imagen / Música (G) joined it.
 export function EditorHost({
-  target, profile, facts, room, layers, text, image, music, layersReturnFocus, canvas, studio, top, layout, memory, onSelectObject, updateProfile, onClose, onExpand,
+  target, profile, facts, room, layers, text, image, music, layersReturnFocus, canvas, studio, desk, top, layout, memory, onSelectObject, updateProfile, onClose, onExpand,
 }: EditorHostProps) {
   if (typeof document === "undefined") return null;
   // Editor v3 Phase D: "Tu sala" — the inspector with nothing selected.
@@ -171,6 +173,7 @@ export function EditorHost({
       collapsed={layout.collapsed}
       onExpand={onExpand}
       studio={studio}
+      desk={desk}
     />,
     document.body,
   );

@@ -10,6 +10,7 @@ import {
 } from "@/ui/os";
 import { ShellDemo } from "./ShellDemo";
 import { StudioDemo } from "./StudioDemo";
+import { DeskStudioDemo } from "./DeskStudioDemo";
 
 export default function OsPlayground() {
   return (
@@ -196,6 +197,13 @@ function Playground() {
           <h2 id="sec-studio" style={S.h2}>Estudio del celular (Etapa 3a)</h2>
           <p style={S.note}>Barra Card/Muro/Sala, Dock de apps, ventanas reales (herramientas rápidas y Ajustes finos), Mi card, pastilla (tocar una parte) y «¿Cuál de estos?» (clic derecho en una parte). Card de prueba en memoria.</p>
           <StudioDemo />
+        </section>
+
+        {/* ── Etapa 3b: editor de la compu ── */}
+        <section style={S.card} aria-labelledby="sec-desk-studio">
+          <h2 id="sec-desk-studio" style={S.h2}>Editor de la compu (Etapa 3b)</h2>
+          <p style={S.note}>Barra de menú del editor, Mi card fija (desde 1340 px; más angosto se abre desde el Dock), inspector real con pestañas de carpeta, Dock con atajos y clic derecho en una parte. Card de prueba en memoria.</p>
+          <DeskStudioDemo />
         </section>
       </div>
 
