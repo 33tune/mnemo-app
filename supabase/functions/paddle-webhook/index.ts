@@ -3,6 +3,10 @@
 // Paddle-Signature header (HMAC-SHA256 of "ts:body" with the destination's secret key, PADDLE_WEBHOOK_SECRET).
 // The database does the rest in one transaction (paddle_apply: idempotent, ignores out-of-order events, recalculates
 // the person's Pro from all their subscriptions, never touches a Pro set by hand).
+// 2026-12-10, myLand Premium (one-time payment): a completed transaction with the Premium price gives Premium to the
+// payer or creates a gift (premium_apply); an approved refund or chargeback of that transaction takes it back.
+// Pro renewals also send transaction.completed: only the Premium price counts here, so they keep going to
+// paddle_apply through their subscription.* events as before.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 // Price → tier: sandbox and live ids (each environment has its own destination secret, so only one sends here).
@@ -11,6 +15,8 @@ const TIERS: Record<string, "pro" | "founder"> = {
   "pri_01m8qdxk63x8drtzdf7c0v3d76": "pro", "pri_01m8qdycymacxacn1q1hswfds4": "founder",   // live
 };
 const tierOf = (price: string | null) => (price ? TIERS[price] ?? null : null);
+// Premium (one-time, lifetime). No Sandbox price: decided with the user, everything is tested in Live.
+const PREMIUM_PRICES = new Set(["pri_01m9ebs24efrkrv7sna5nvtny5"]);
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_AGE_S = 24 * 3600; // a replay can't do harm (events are stored once), this only drops ancient signatures
@@ -60,13 +66,17 @@ Deno.serve(async (req) => {
   try { ev = JSON.parse(body); } catch { return new Response("bad json", { status: 400 }); }
   if (!ev.event_id || !ev.event_type || !ev.occurred_at) return new Response("bad event", { status: 400 });
 
-  // Only subscription events change Pro; the rest (transactions, customers…) are acknowledged and dropped.
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+
+  if (ev.event_type === "transaction.completed" || ev.event_type.startsWith("adjustment.")) {
+    return premium(sb, ev as PremiumEvent);
+  }
+  // Only subscription events change Pro; the rest (customers…) are acknowledged and dropped.
   if (!ev.event_type.startsWith("subscription.")) return Response.json({ ok: true, result: "skipped" });
 
   const d = ev.data ?? {};
   const price = d.items?.[0]?.price?.id ?? null;
   const uid = d.custom_data?.user_id;
-  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const { data, error } = await sb.rpc("paddle_apply", {
     p_event_id: ev.event_id,
     p_type: ev.event_type,
@@ -87,3 +97,41 @@ Deno.serve(async (req) => {
   if (error) { console.error("paddle_apply", error.message); return new Response("db error", { status: 500 }); }
   return Response.json({ ok: true, result: data });
 });
+
+type PremiumEvent = {
+  event_id: string; event_type: string; occurred_at: string;
+  data?: {
+    id?: string; status?: string; action?: string; transaction_id?: string;
+    custom_data?: { user_id?: string; kind?: string; gift_to?: string; message?: string } | null;
+    items?: { price?: { id?: string } }[];
+  };
+};
+
+// transaction.completed with the Premium price → Premium for the payer, or a gift (to an @ or as a link).
+// adjustment.* approved refund / chargeback → takes back what that transaction gave.
+async function premium(sb: ReturnType<typeof createClient>, ev: PremiumEvent): Promise<Response> {
+  const d = ev.data ?? {};
+  let txn: string | null = null, user: string | null = null, kind: string | null = null;
+  let giftTo: string | null = null, message: string | null = null, revoke = false;
+  if (ev.event_type === "transaction.completed") {
+    if (!(d.items ?? []).some(i => PREMIUM_PRICES.has(i.price?.id ?? ""))) return Response.json({ ok: true, result: "skipped" });
+    txn = d.id ?? null;
+    const cd = d.custom_data ?? {};
+    user = cd.user_id && UUID.test(cd.user_id) ? cd.user_id : null;
+    kind = cd.kind === "gift" ? "gift" : "premium";
+    giftTo = cd.gift_to && UUID.test(cd.gift_to) ? cd.gift_to : null;
+    message = typeof cd.message === "string" ? cd.message.slice(0, 140) : null;
+  } else {
+    if (d.status !== "approved" || (d.action !== "refund" && d.action !== "chargeback")) {
+      return Response.json({ ok: true, result: "skipped" });
+    }
+    txn = d.transaction_id ?? null;
+    revoke = true;
+  }
+  const { data, error } = await sb.rpc("premium_apply", {
+    p_event_id: ev.event_id, p_type: ev.event_type, p_occurred: ev.occurred_at, p_payload: ev,
+    p_txn_id: txn, p_user: user, p_kind: kind, p_gift_to: giftTo, p_message: message, p_revoke: revoke,
+  });
+  if (error) { console.error("premium_apply", error.message); return new Response("db error", { status: 500 }); }
+  return Response.json({ ok: true, result: data });
+}
