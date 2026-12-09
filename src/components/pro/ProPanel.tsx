@@ -53,6 +53,8 @@ export interface ProPanelProps {
   widgetsOn?: boolean;
   /** Mis salas (2026-12-01): save / put a whole room (editor only). */
   presets?: PresetActions;
+  /** MyLand OS (Etapa 3a): the Estudio's Sala opens it on Mascota / Mis salas. */
+  initialTab?: "mascota" | "salas";
 }
 
 type Tab = "caja" | "globo" | "blinkies" | "mascota" | "presets" | "perfil" | "musica" | "salas";
@@ -62,7 +64,7 @@ export default function ProPanel(p: ProPanelProps) {
   const me = useMe();
   const [prefs, setPrefs] = useState<ProPrefs>(pro?.prefs ?? {});
   const [saved, setSaved] = useState<"idle" | "saving" | "done" | "error">("idle");
-  const [tab, setTab] = useState<Tab>("caja");
+  const [tab, setTab] = useState<Tab>(p.initialTab === "salas" && !p.widgetsOn ? "caja" : p.initialTab ?? "caja");
   const [making, setMaking] = useState<{ b: BlinkieT; existing: boolean } | null>(null);
   const [boxing, setBoxing] = useState<{ b: BoxDesign; existing: boolean } | null>(null);
   const timer = useRef<number | null>(null);

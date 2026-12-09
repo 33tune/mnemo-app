@@ -41,10 +41,12 @@ import { uploadToStorage } from "@/lib/storage";
 import { detectPlatform, PlatformIcon } from "./SocialIcons";
 import { crumb } from "@/lib/crashProbe";
 import { ASSET } from "@/lib/siteAsset";
+import type { StudioTool } from "@/components/os/studio/studioLogic";
+import { shellToast } from "@/components/os/ShellToast";
 
 export const PHONE_STUDIO_H = 252;
 
-type Tool = "fx" | "bg" | "text" | "photo" | "move" | "size" | "stickers" | "links" | "buttons" | "border" | "anim";
+type Tool = StudioTool;
 const TOOL_OF: Partial<Record<ObjectId, Tool>> = {
   cardFx: "fx", cardBg: "bg", name: "text", handle: "text", descriptor: "text", location: "text", bio: "text", about: "text",
   photo: "photo", links: "links", buttons: "buttons", stickers: "stickers",
@@ -100,13 +102,21 @@ interface Props {
   /** "Todo": the full sheet at this part. */
   onMore: (id: ObjectId) => void;
   onPickPhoto?: () => void;
+  /** MyLand OS (Etapa 3a): inside a Studio window — the window's tab decides the tool and the strip of tools
+   * (now the Dock's apps and the window's tabs) is not drawn. */
+  tool?: Tool;
+  embedded?: boolean;
+  /** Deshacer (toast after deleting stickers). */
+  onUndo?: () => void;
 }
 
-export default function PhoneStudio({ card, effective, baseColor, object, onSelectObject, onChange, onMore, onPickPhoto }: Props) {
-  const [tool, setTool] = useState<Tool>(TOOL_OF[object] ?? "fx");
+export default function PhoneStudio({ card, effective, baseColor, object, onSelectObject, onChange, onMore, onPickPhoto, tool: toolProp, embedded, onUndo }: Props) {
+  const [toolState, setTool] = useState<Tool>(toolProp ?? TOOL_OF[object] ?? "fx");
+  const tool = toolProp ?? toolState;
   const [detail, setDetail] = useState<FxId | null>(null);
   const [role, setRole] = useState<Role>(object in ROLE_KEYS ? (object as Role) : "name");
   const [pop, setPop] = useState<"font" | "role" | null>(null);
+  useEffect(() => { setDetail(null); setPop(null); }, [toolProp]);
   const raw = card.effects;
   const fxa = useCardEffectActions({ effective, raw, onChange: effects => onChange({ effects }) });
 
@@ -381,7 +391,12 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
             <Chip on={sel.every(s => s.front && s.over)} onClick={() => patchSel({ front: true, over: true })}>Encima de todo</Chip>
             <Chip onClick={() => shift(1)}>Al frente</Chip>
             <Chip onClick={() => shift(-1)}>Atrás</Chip>
-            <Chip onClick={() => { setStickers(list.filter(s => !edit.selected.has(s.id))); stickerEditing.select([]); }}>Borrar</Chip>
+            <Chip onClick={() => {
+              const n = sel.length;
+              setStickers(list.filter(s => !edit.selected.has(s.id))); stickerEditing.select([]);
+              // MyLand OS: deleting never asks — a toast offers Deshacer for 5 s.
+              shellToast(n === 1 ? "Sticker borrado" : `${n} stickers borrados`, onUndo ? { label: "Deshacer", run: onUndo } : undefined);
+            }}>Borrar</Chip>
           </> : <span className="mn-studio__hint">{list.length ? "Elige uno arriba o tócalo en la card. Si está tapado, tócalo de nuevo" : "Elige uno o sube el tuyo"}</span>}
         </div>
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={async e => {
@@ -464,7 +479,7 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
   }
 
   return (
-    <div data-mnemo-editor="" className="mn-studio" role="region" aria-label="Editar la card" data-tool={tool}
+    <div data-mnemo-editor="" className={embedded ? "mn-studio mn-studio--embedded" : "mn-studio"} role="region" aria-label="Editar la card" data-tool={tool}
       onMouseDown={e => e.stopPropagation()} onClick={e => e.stopPropagation()}>
       {pop === "font" && tool === "text" && (
         <FontList value={roleFont} sample={roleText} label={`Fuente: ${ROLES.find(r => r.id === role)!.label}`}
@@ -482,7 +497,7 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
         {slider && !(tool === "fx" && detail) && <SliderRow s={slider} />}
         {body}
       </div>
-      <nav className="mn-studio__cats" aria-label="Herramientas">
+      {!embedded && <nav className="mn-studio__cats" aria-label="Herramientas">
         {TOOLS.map(t => (
           <button key={t.id} type="button" aria-current={tool === t.id ? "true" : undefined} onClick={() => pickTool(t.id)}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{t.icon}</svg>
@@ -493,7 +508,7 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>
           Todo
         </button>
-      </nav>
+      </nav>}
     </div>
   );
 }

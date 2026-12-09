@@ -9,7 +9,7 @@ import {
 import type { ObjectId } from "@/lib/inspectorObjects";
 import { getProfileCardEffects } from "@/lib/profileCardEffects";
 import { cardBaseColor } from "@/lib/cardColors";
-import ProfileInspector from "./ProfileInspector";
+import ProfileInspector, { type StudioProps } from "./ProfileInspector";
 import RoomInspector from "./RoomInspector";
 import LayersPanel from "./LayersPanel";
 import SearchPanel from "./SearchPanel";
@@ -78,7 +78,7 @@ interface EditorHostProps {
   layersReturnFocus?: () => HTMLElement | null;
   canvas?:   { w: number; h: number; topOffset: number };
   /** Editor de celular: the folded sheet is the Estudio (PhoneStudio.tsx). */
-  studio?:   { onPickPhoto: () => void };
+  studio?:   StudioProps;
   top:       number;
   layout:    EditorHostLayout;
   memory:    SelectionMemory;

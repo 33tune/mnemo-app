@@ -39,7 +39,15 @@ import EditorTour, { TOUR_KEY, type TourStep } from "./EditorTour";
 import NewsDialog, { proAdDue } from "./NewsDialog";
 import RoomsNews, { roomsNewsDue } from "@/components/rooms/RoomsNews";
 import DiscordNews, { discordNewsDue } from "./DiscordNews";
-import PhoneEditorBar from "./PhoneEditorBar";
+import { StudioTopBar } from "@/components/os/studio/StudioTopBar";
+import { StudioDock } from "@/components/os/studio/StudioDock";
+import { StudioPill, type PillRect } from "@/components/os/studio/StudioPill";
+import { StudioWhich, type WhichItem } from "@/components/os/studio/StudioWhich";
+import {
+  STUDIO_DOCK_H, STUDIO_HOLD_MS, STUDIO_HOLD_SLOP, studioApps, studioPill, studioPlaceOf, studioTab, studioWinHeight,
+  type StudioApp, type StudioScope, type StudioWin,
+} from "@/components/os/studio/studioLogic";
+import { stickerRect } from "@/lib/stickerGeometry";
 import PublicBrandPill from "./PublicBrandPill";
 import { PresencePill } from "@/components/presence/Presence";
 import { EditorBeta, BugReport } from "@/components/beta/BetaBits";
@@ -79,6 +87,8 @@ import { CANVAS_TEXT_DEFAULTS } from "@/lib/canvasText";
 import { resolvePartClick, isPartRole, PART_ROLES, type PartClick, type PartRole } from "@/lib/partNavigation";
 import { snapNudgeDelta } from "@/lib/gridSnap";
 import { inspectorObject, chipLabel } from "@/lib/inspectorObjects";
+import { partIcon } from "./ObjectList";
+import type { CardSticker } from "@/types";
 import type { MeasureSpec } from "./ElementInspectorParts";
 import { EditorHost, type ProfileEditorFacts, RAIL_LAYERS_BUTTON_ID, LAYERS_PANEL_ID, SEARCH_PANEL_ID, RAIL_SEARCH_BUTTON_ID } from "./EditorHost";
 import { toLayerItems, visualOrder, reorder as reorderLayers, moveWithinLayer, setLayer as setElementLayer, bringToFront, layerLabels, positionAfter, LAYER_NAMES as LAYER_TITLES, type LayerPatch } from "@/lib/layerOrder";
@@ -117,7 +127,6 @@ import { isFinished as cardIsFinished, publicCardOf } from "@/lib/explore";
 import { publishExploreThumb } from "@/lib/export/exploreThumb";
 import { stickerEditing } from "@/lib/stickerEditing";
 import { VerifyPill } from "@/components/verify/Verify";
-import { PHONE_STUDIO_H, studioCovers } from "./PhoneStudio";
 import type { ObjectId } from "@/lib/inspectorObjects";
 import { guideSteps, PhoneGuidePill, CardReadySheet, DesktopTipSheet, FirstPostSheet, firstPostSeen, markFirstPostSeen, seen as guideSeen, markSeen as guideMarkSeen } from "@/components/explore/PhoneGuide";
 import { wallError } from "@/lib/wall";
@@ -740,12 +749,27 @@ export default function CanvasBoard({
   }, []);
   // Editor de celular: the sheet (expanded / collapsed to its bar).
   const [phoneSheetOpen, setPhoneSheetOpen] = useState(false);
+  // MyLand OS (Etapa 3a) — el Estudio: el espacio elegido arriba (Card · Muro · Sala), la ventana abierta (null = el
+  // Dock) y la parte tocada una vez (su pastilla). «Ajustes finos ⤢» sigue siendo la hoja completa (phoneSheetOpen).
+  const [studioScope, setStudioScope] = useState<StudioScope>("card");
+  const [studioWin, setStudioWin] = useState<StudioWin | null>(null);
+  const [studioSel, setStudioSel] = useState<ObjectId | null>(null);
+  const studioSelRef = useRef<ObjectId | null>(null);
+  studioSelRef.current = studioSel;
+  const studioWinRef = useRef<StudioWin | null>(null);
+  studioWinRef.current = studioWin;
+  const [studioSelRect, setStudioSelRect] = useState<PillRect | null>(null);
+  const [whichItems, setWhichItems] = useState<WhichItem[] | null>(null);
+  const studioHoldFiredRef = useRef(false);
+  // Estudio Pro abierto desde la Sala (Mascotas / Versiones) en su pestaña.
+  const [proTab, setProTab] = useState<"mascota" | "salas" | undefined>(undefined);
   // Vista previa (2026-11-23, pedido del usuario): the card as visitors see it
   // — no bar, no sheet, no zoom; the card behaves like on the profile.
   // Celular (2026-11-26): three tabs — Inicio (the room as visitors see it,
   // the old "vista previa"), Explorar and Editar (the card editor).
   const [phoneTab, setPhoneTab] = useState<PhoneTab>("editar");
   const phonePreview = phoneEdit && phoneTab !== "editar";
+  useEffect(() => { if (phoneTab !== "pro") setProTab(undefined); }, [phoneTab]);
   // The tabs live in the browser's history too (2026-11-26): the phone's back
   // gesture / button goes from Editar or Explorar back to Inicio instead of
   // leaving myLand.
@@ -799,7 +823,7 @@ export default function CanvasBoard({
   const [phoneZoom, setPhoneZoom] = useState<{ cx: number; cy: number; k: number } | null>(null);
   const phoneFitRef = useRef<{ s: number; areaH: number; vw: number } | null>(null);
   const phoneScreenH = viewerScreen?.h ?? viewportH;
-  const phoneSheetH = !phoneEdit ? 0 : phonePreview ? PHONE_DOCK_H + 70 : phoneSheetOpen ? Math.round(Math.max(240, Math.min(phoneScreenH * 0.52, phoneScreenH - phoneBarH - 230))) : PHONE_STUDIO_H;
+  const phoneSheetH = !phoneEdit ? 0 : phonePreview ? PHONE_DOCK_H + 70 : phoneSheetOpen ? Math.round(Math.max(240, Math.min(phoneScreenH * 0.52, phoneScreenH - phoneBarH - 230))) : studioWin ? studioWinHeight(!!studioWin.tall, phoneScreenH) : STUDIO_DOCK_H;
   const viewFit = phoneEdit ? (() => {
     // Editor de celular: the card (and its stickers) fitted between the top
     // bar and the sheet — the same geometry the phone profile uses.
@@ -3790,6 +3814,85 @@ export default function CanvasBoard({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phoneEdit, phoneObject, phoneSheetOpen, phoneFocusTick]);
 
+  // Estudio: the tapped part's box on screen (label + pastilla), measured from the DOM; again after a zoom / drag.
+  const studioPillShown = phoneEdit && phoneTab === "editar" && !!studioSel && !studioWin && !phoneSheetOpen && !wallOpen && !isLoading;
+  useEffect(() => {
+    if (!studioPillShown) { setStudioSelRect(null); return; }
+    const measure = () => {
+      const el = canvasWrapperRef.current?.querySelector<HTMLElement>(`[data-profile-card] [data-role="${studioSel}"]`);
+      const r = el?.getBoundingClientRect();
+      setStudioSelRect(r && r.width > 0 ? { left: r.left, top: r.top, width: r.width, height: r.height } : null);
+    };
+    const raf = requestAnimationFrame(measure);
+    const t = window.setTimeout(measure, 320);
+    window.addEventListener("resize", measure);
+    return () => { cancelAnimationFrame(raf); window.clearTimeout(t); window.removeEventListener("resize", measure); };
+  }, [studioPillShown, studioSel, phoneZoom, phoneFocusTick, viewportW, viewportH]);
+  // The pastilla follows the open part: another part chosen elsewhere (guide, sheet) drops it.
+  useEffect(() => { if (studioSel && phoneObject && phoneObject !== studioSel) setStudioSel(null); }, [phoneObject, studioSel]);
+  // Mantener apretado sobre la card: «¿Cuál de estos?» with every part and sticker under the finger.
+  useEffect(() => {
+    if (!phoneEdit || phoneTab !== "editar") return;
+    let timer = 0;
+    let start: { x: number; y: number } | null = null;
+    const cancel = () => { window.clearTimeout(timer); start = null; };
+    const fire = (x: number, y: number) => {
+      const card = visProfiles[0] as ProfileCardData | undefined;
+      const cardEl = canvasWrapperRef.current?.querySelector<HTMLElement>("[data-profile-card]");
+      if (!card || !cardEl) return;
+      const parts: PartRole[] = [];
+      for (const el of document.elementsFromPoint(x, y)) {
+        if (!cardEl.contains(el)) continue;
+        const r = (el as HTMLElement).closest?.("[data-role]")?.getAttribute("data-role");
+        if (r && (PART_ROLES as readonly string[]).includes(r) && !parts.includes(r as PartRole)) parts.push(r as PartRole);
+      }
+      const cr = cardEl.getBoundingClientRect();
+      const sc = cr.width / Math.max(1, card.w);
+      const px = (x - cr.left) / sc, py = (y - cr.top) / sc;
+      const list = card.stickers ?? [];
+      const under = [...list].map((st, i) => ({ st, n: i + 1 })).reverse().filter(({ st }) => {
+        const r = stickerRect(st, card.w, card.h);
+        return px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h;
+      });
+      const stickerItem = ({ st, n }: { st: CardSticker; n: number }): WhichItem => ({
+        key: `sticker:${st.id}`, label: `Sticker ${n}`, thumb: st.src,
+        sub: (st.hidden ? "Oculto · " : "") + (st.front ? (st.over ? "Encima de todo" : "Delante") : "Detrás"),
+      });
+      const items: WhichItem[] = [
+        ...under.filter(u => u.st.front).map(stickerItem),
+        ...parts.map(r => ({ key: `part:${r}`, label: chipLabel(inspectorObject(r)), sub: "Parte de la card", icon: partIcon(r) })),
+        ...under.filter(u => !u.st.front).map(stickerItem),
+      ];
+      if (!items.length) return;
+      studioHoldFiredRef.current = true;
+      try { navigator.vibrate?.(12); } catch { /* no haptics */ }
+      setWhichItems(items);
+    };
+    const down = (e: PointerEvent) => {
+      studioHoldFiredRef.current = false;
+      const cardEl = canvasWrapperRef.current?.querySelector<HTMLElement>("[data-profile-card]");
+      if (!cardEl || !(e.target instanceof Node) || !cardEl.contains(e.target)) return;
+      if (document.documentElement.hasAttribute("data-arrange") || stickerEditing.get().cardId) return;
+      start = { x: e.clientX, y: e.clientY };
+      const { clientX, clientY } = e;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => { if (start) fire(clientX, clientY); start = null; }, STUDIO_HOLD_MS);
+    };
+    const move = (e: PointerEvent) => { if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > STUDIO_HOLD_SLOP) cancel(); };
+    window.addEventListener("pointerdown", down, true);
+    window.addEventListener("pointermove", move, true);
+    window.addEventListener("pointerup", cancel, true);
+    window.addEventListener("pointercancel", cancel, true);
+    return () => {
+      cancel();
+      window.removeEventListener("pointerdown", down, true);
+      window.removeEventListener("pointermove", move, true);
+      window.removeEventListener("pointerup", cancel, true);
+      window.removeEventListener("pointercancel", cancel, true);
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phoneEdit, phoneTab, visProfiles[0]]);
+
   // Editor de celular: the card's inspector is always there (the sheet), from
   // the moment the card exists; it only folds to its bar.
   const phoneCardId = phoneEdit ? (visProfiles[0]?.id ?? null) : null;
@@ -4013,6 +4116,52 @@ export default function CanvasBoard({
       announceRef.current?.(`Editando ${chipLabel(inspectorObject(role))} de la tarjeta. Escape para volver.`);
     } else { editorSel.memory.setActiveObject(cardId, role); openProfile(cardId); }
   }
+  // ── MyLand OS (Etapa 3a): el Estudio del celular ──────────────────────────
+  /** Makes `id` the card's open part (the inspector's object), like a tap on it. */
+  function selectStudioObject(id: ObjectId) {
+    const c = visProfiles[0];
+    if (!c) return;
+    if (!selIdsRef.current.has(c.id)) setSelectedIds(new Set([c.id]));
+    if (inspectorCardIdRef.current === c.id && editorSel.target?.kind === "profile") { if (editorSel.target.objectId !== id) setInspectorObject(id); }
+    else { editorSel.memory.setActiveObject(c.id, id); openProfile(c.id); }
+  }
+  /** Opens / changes / closes (null) the Estudio window; its tab's part becomes the open part. */
+  function openStudioWin(w: StudioWin | null) {
+    setStudioWin(w);
+    setStudioSel(null);
+    if (!w) return;
+    setPhoneSheetOpen(false);
+    const obj = w.object ?? studioTab(w, o => chipLabel(inspectorObject(o)))?.object;
+    if (obj) selectStudioObject(obj);
+  }
+  /** A part's own window (Mi card, tap 2, the pastilla's ⋯, the guide). */
+  function openStudioPart(id: ObjectId) {
+    const place = studioPlaceOf(id);
+    if (place.scope !== studioScope) setStudioScope(place.scope);
+    openStudioWin(place.win);
+  }
+  /** One sticker (Mi card, ¿Cuál de estos?): the Stickers window with it selected on the card. */
+  function openStudioSticker(stickerId: string) {
+    const c = visProfiles[0];
+    if (!c) return;
+    stickerEditing.start(c.id, [stickerId]);
+    if (studioScope !== "card") setStudioScope("card");
+    openStudioWin({ app: "stickers", tab: "stickers" });
+  }
+  function onStudioApp(a: StudioApp) {
+    if (studioWin?.app === a.id) { setStudioWin(null); return; }
+    if (a.sala === "room") { setStudioWin(null); setStudioSel(null); setPhoneSheetOpen(true); openRoom(); return; }
+    if (a.sala === "pets" && uiFlags?.widgets) { goPhoneTab("inicio"); setWidgetsOpen(true); return; }
+    if (a.sala === "pets" || a.sala === "versions") { setProTab(a.sala === "pets" ? "mascota" : "salas"); openPro(); return; }
+    openStudioWin({ app: a.id, tab: a.tabs[0]?.id ?? a.id });
+  }
+  function changeStudioScope(next: StudioScope) {
+    setStudioScope(next); setStudioWin(null); setStudioSel(null); setPhoneSheetOpen(false); setPhoneZoom(null);
+    // Muro: the card turns around (its General part); Card / Sala: the front again.
+    if (next === "muro") selectStudioObject("wallMain");
+    else if (editorSel.target?.kind !== "profile" || String(editorSel.target.objectId).startsWith("wall")) selectStudioObject("photo");
+  }
+
   /** The card's click: click 2 on a part (card already the whole selection,
    * no drag, no Shift) opens that part; the trailing click of a block drag
    * does nothing; everything else keeps handleElementClick (select /
@@ -4026,22 +4175,35 @@ export default function CanvasBoard({
     if (phoneEdit && phonePreview) return; // vista previa: the card is just the card
     if (phoneEdit) {
       e.stopPropagation();
+      // The click that ends a long press (¿Cuál de estos?) does nothing else.
+      if (studioHoldFiredRef.current) { studioHoldFiredRef.current = false; return; }
       closePhoneTip("done");
-      // The Estudio edits photo / name / links / background / effects itself:
-      // the card stays big. Any other part opens the full sheet.
-      if (part?.role && !studioCovers(part.role as ObjectId) && !document.documentElement.hasAttribute("data-arrange")) setPhoneSheetOpen(true);
       try { navigator.vibrate?.(8); } catch { /* no haptics */ }
       setPhoneFocusTick(n => n + 1);
       if (!selIdsRef.current.has(id)) setSelectedIds(new Set([id]));
-      if (part?.role) openProfilePart(id, part.role); else if (inspectorCardIdRef.current !== id) openProfile(id);
+      const role = part?.role ?? null;
+      const prof = elements.find(el => el.id === id && el.elementType === "profile") as ProfileCardData | undefined;
       // Empty parts act right away (2026-11-25): no photo → the phone's gallery
       // opens (same tap = a user gesture); no name → the keyboard comes up in
       // the Nombre field. With content, a tap only selects the part.
-      const prof = elements.find(el => el.id === id && el.elementType === "profile") as ProfileCardData | undefined;
-      if (part?.role === "photo" && prof && !prof.photo) { phonePhotoCardRef.current = id; crumb("photo:pick"); phonePhotoInputRef.current?.click(); }
-      if (part?.role === "name" && prof && !prof.name) window.setTimeout(() => {
-        const f = document.querySelector<HTMLInputElement>('[data-mnemo-editor] input[type="text"], [data-mnemo-editor] textarea'); f?.focus();
-      }, 320);
+      if (role === "photo" && prof && !prof.photo) {
+        phonePhotoCardRef.current = id; crumb("photo:pick"); phonePhotoInputRef.current?.click();
+        openStudioPart("photo");
+        return;
+      }
+      if (role === "name" && prof && !prof.name) {
+        openStudioWin({ app: "texts", tab: "name", fine: true, tall: true });
+        window.setTimeout(() => {
+          const f = document.querySelector<HTMLInputElement>('[data-mnemo-editor] input[type="text"], [data-mnemo-editor] textarea'); f?.focus();
+        }, 320);
+        return;
+      }
+      if (!role) { setStudioSel(null); if (inspectorCardIdRef.current !== id) openProfile(id); return; }
+      // MyLand OS (Etapa 3a): tap 1 selects the part (label + pastilla); tap 2 — or any tap while a window is
+      // open — opens its window. Acomodar keeps a tap as a plain selection.
+      if (document.documentElement.hasAttribute("data-arrange")) { openProfilePart(id, role); return; }
+      if (studioWinRef.current || studioSelRef.current === role) openStudioPart(role);
+      else { setStudioSel(role); openProfilePart(id, role); }
       return;
     }
     const role = resolvePartClick({ click: part, canInteract: !!canInteract, shiftKey: e.shiftKey, soleSelected: sel.size === 1 && sel.has(id) });
@@ -4071,7 +4233,7 @@ export default function CanvasBoard({
     // Editor de celular: a tap on the room (not on the card) shows the whole card again.
     if (phoneEdit) {
       const t = e.target as HTMLElement | null;
-      if (t && canvasWrapperRef.current?.contains(t) && !t.closest("[data-profile-card]")) setPhoneZoom(null);
+      if (t && canvasWrapperRef.current?.contains(t) && !t.closest("[data-profile-card]")) { setPhoneZoom(null); setStudioSel(null); }
       return;
     }
     if (!canInteract) return;
@@ -4442,7 +4604,7 @@ export default function CanvasBoard({
         <VosPanel mode="screen" bottom={PHONE_DOCK_H} {...vosProps} />
       )}
       {phoneEdit && phoneTab === "pro" && (
-        <ProPanel mode="screen" bottom={PHONE_DOCK_H} player={visProfiles[0]?.proPlayer} widgetsOn={!!uiFlags?.widgets} presets={{ save: saveRoomPreset, apply: applyRoomPreset }}
+        <ProPanel mode="screen" bottom={PHONE_DOCK_H} initialTab={proTab} player={visProfiles[0]?.proPlayer} widgetsOn={!!uiFlags?.widgets} presets={{ save: saveRoomPreset, apply: applyRoomPreset }}
           onPlayer={next => { if (visProfiles[0]) updateProfile(visProfiles[0].id, { proPlayer: next }); }} onUploadSong={uploadSong} />
       )}
       {phoneEdit && uiFlags?.widgets && phoneTab === "inicio" && !shareOpen && !wallOpen && !isLoading && !widgetsOpen && (
@@ -4456,7 +4618,7 @@ export default function CanvasBoard({
       )}
       {phoneEdit && phoneTab !== "editar" && !shareOpen && !isLoading && !wallOpen && (
         <PhoneDock active={phoneTab === "pro" ? "vos" : phoneTab} unread={unreadActivity} avatarUrl={visProfiles[0]?.photo || null}
-          onGo={t => { setPhoneZoom(null); if (t !== "editar") setWallOpen(false); goPhoneTab(t); }}
+          onGo={t => { setPhoneZoom(null); setProTab(undefined); if (t !== "editar") setWallOpen(false); goPhoneTab(t); }}
           quick={{
             social: [
               { label: "Feed", run: () => { setSocialView("feed"); goPhoneTab("social"); } },
@@ -4472,14 +4634,8 @@ export default function CanvasBoard({
           }} />
       )}
       {phoneEdit && <input ref={phonePhotoInputRef} type="file" accept="image/*" hidden onChange={onPhonePhotoPicked} />}
-      {phoneEdit && phoneTab === "editar" && !phoneSheetOpen && !isLoading && !shareOpen && !wallOpen && !readyOpen && visProfiles[0] && (
-        <PhoneGuidePill steps={steps} top={phoneBarH + 8} onGo={st => {
-          const id = visProfiles[0].id;
-          if (!studioCovers(st.part)) setPhoneSheetOpen(true);
-          setSelectedIds(new Set([id]));
-          if (inspectorCardIdRef.current === id) setInspectorObject(st.part); else { editorSel.memory.setActiveObject(id, st.part); openProfile(id); }
-          setPhoneFocusTick(t => t + 1);
-        }} />
+      {phoneEdit && phoneTab === "editar" && !phoneSheetOpen && !studioWin && !studioSel && !isLoading && !shareOpen && !wallOpen && !readyOpen && visProfiles[0] && (
+        <PhoneGuidePill steps={steps} top={phoneBarH + 8} onGo={st => { openStudioPart(st.part); setPhoneFocusTick(t => t + 1); }} />
       )}
       {phoneEdit && readyOpen && (
         <CardReadySheet handle={(userHandle || "").replace(/^@/, "")} onShare={visProfiles.length ? openShare : undefined}
@@ -4492,20 +4648,32 @@ export default function CanvasBoard({
       {firstPostOpen && <FirstPostSheet onPost={postFirst} onClose={() => setFirstPostOpen(false)} />}
       {phoneEdit && deskTipOpen && !readyOpen && !firstPostOpen && <DesktopTipSheet onClose={() => { guideMarkSeen("desk"); setDeskTipOpen(false); }} />}
       {phoneEdit && !phonePreview && (
-        <PhoneEditorBar handle={userHandle}
-          onPreview={() => { setPhoneZoom(null); setPhonePreview(true); }}
-          onSearch={() => { setSocialView("explorar"); goPhoneTab("social"); }}
-          onFavorites={() => { setSocialView("explorar"); goPhoneTab("social"); }}
-          onBack={() => { setPhoneZoom(null); setPhoneSheetOpen(false); goPhoneTab("inicio"); }}
+        <StudioTopBar scope={studioScope} onScope={changeStudioScope}
+          onPreview={() => { setPhoneZoom(null); setStudioSel(null); setPhonePreview(true); }}
+          onBack={() => { setPhoneZoom(null); setPhoneSheetOpen(false); setStudioWin(null); setStudioSel(null); goPhoneTab("inicio"); }}
           canUndo={histFlags.canUndo} canRedo={histFlags.canRedo}
           onUndo={() => runHistoryRef.current("undo")} onRedo={() => runHistoryRef.current("redo")}
-          publishState={publishState} onPublish={publishSpace}
-          onShare={visProfiles.length ? openShare : undefined}
-          onRoom={() => { setPhoneSheetOpen(true); if (roomOpen) { const c = visProfiles[0]; if (c) { setSelectedIds(new Set([c.id])); openProfile(c.id); } } else openRoom(); }}
-          roomOpen={roomOpen}
-          onLogout={handleLogout}
-          onComments={() => { setPhoneSheetOpen(false); openWall(unreadActivity > 0 ? "news" : "wall"); }}
-          unreadComments={unreadActivity > 0} />
+          publishState={publishState} onPublish={publishSpace} />
+      )}
+      {/* MyLand OS (Etapa 3a): el Dock del Estudio (se guarda con una ventana o la hoja completa abierta). */}
+      {phoneEdit && !phonePreview && !phoneSheetOpen && !studioWin && !isLoading && !shareOpen && !readyOpen && visProfiles[0] && (
+        <StudioDock apps={studioApps(studioScope, !!uiFlags?.widgets)} open={null} onApp={onStudioApp} />
+      )}
+      {studioPillShown && studioSel && studioSelRect && (
+        <StudioPill rect={studioSelRect} label={chipLabel(inspectorObject(studioSel))} actions={studioPill(studioSel)}
+          top={phoneBarH} bottom={viewportH - phoneSheetH}
+          onAction={a => openStudioWin(a.win)} onMore={() => openStudioPart(studioSel)} />
+      )}
+      {phoneEdit && whichItems && (
+        <StudioWhich items={whichItems} onClose={() => setWhichItems(null)} onPick={it => {
+          setWhichItems(null);
+          const [kind, key] = it.key.split(/:(.*)/);
+          if (kind === "sticker") { openStudioSticker(key); return; }
+          const c = visProfiles[0];
+          if (!c) return;
+          if (studioWinRef.current) openStudioPart(key as ObjectId);
+          else { setStudioSel(key as ObjectId); openProfilePart(c.id, key as PartRole); setPhoneFocusTick(n => n + 1); }
+        }} />
       )}
       {/* Estudio (2026-11-27): no − / + over the card — tapping a part zooms to it
           and tapping outside the card goes back to the whole card. */}
@@ -4884,7 +5052,14 @@ export default function CanvasBoard({
           activePart={inspectorEnabled && inspectorCardId===prof.id && editorSel.target?.kind==="profile" ? editorSel.target.objectId : undefined}
           phoneEditor={phoneEdit && !phonePreview}
           wallButton={i === 0 ? wallButtonProp : undefined}
-          onPartMoved={phoneEdit ? (key => { closePhoneTip("done"); if (!studioCovers(BLOCK_PART[key] as ObjectId) && !document.documentElement.hasAttribute("data-arrange")) setPhoneSheetOpen(true); openProfilePart(prof.id, BLOCK_PART[key] as PartRole); setPhoneFocusTick(n => n + 1); }) : undefined} />);
+          onPartMoved={phoneEdit ? (key => {
+            closePhoneTip("done");
+            const role = BLOCK_PART[key] as PartRole;
+            // Estudio: dragging a part selects it (pastilla); with a window open, the window follows it.
+            if (studioWinRef.current && !document.documentElement.hasAttribute("data-arrange")) openStudioPart(role);
+            else { setStudioSel(role); openProfilePart(prof.id, role); }
+            setPhoneFocusTick(n => n + 1);
+          }) : undefined} />);
       })}
 
 
@@ -5330,7 +5505,8 @@ export default function CanvasBoard({
           newTab={canEdit}
           // 2026-11-30: only the open sheet takes room under the wall (the Studio and the tabs hide while it shows;
           // reserving the Studio's 252 px made YOUR wall smaller and higher than everyone else's).
-          bottom={phoneEdit && !phonePreview && phoneSheetOpen ? phoneSheetH : 0}
+          // MyLand OS (Etapa 3a): in the Estudio's Muro the wall leaves room for its Dock / window.
+          bottom={phoneEdit && !phonePreview && (phoneSheetOpen || studioScope === "muro") ? phoneSheetH : 0}
           top={phoneEdit && !phonePreview ? phoneBarH : 0}
         />
       )}
@@ -5449,9 +5625,13 @@ export default function CanvasBoard({
           updateProfile={updateProfile}
           // Editor de celular: "Cerrar" folds the sheet to its bar (the card
           // grows); Tu sala closes back to the card's inspector.
-          onClose={phoneEdit ? () => { if (editorSel.target?.kind === "profile") setPhoneSheetOpen(false); else { const c = visProfiles[0]; if (c) { setSelectedIds(new Set([c.id])); openProfile(c.id); } else closeInspector(); } } : handleInspectorClose}
+          onClose={phoneEdit ? () => { setPhoneSheetOpen(false); if (editorSel.target?.kind !== "profile") { const c = visProfiles[0]; if (c) { setSelectedIds(new Set([c.id])); openProfile(c.id); } else closeInspector(); } } : handleInspectorClose}
           onExpand={phoneEdit ? () => setPhoneSheetOpen(true) : expandInspector}
-          studio={phoneEdit ? { onPickPhoto: () => { const c = visProfiles[0]; if (c) { phonePhotoCardRef.current = c.id; crumb("photo:pick"); phonePhotoInputRef.current?.click(); } } } : undefined}
+          studio={phoneEdit ? {
+            onPickPhoto: () => { const c = visProfiles[0]; if (c) { phonePhotoCardRef.current = c.id; crumb("photo:pick"); phonePhotoInputRef.current?.click(); } },
+            win: studioWin, winHeight: studioWinHeight(!!studioWin?.tall, phoneScreenH), onWin: openStudioWin,
+            onOpenPart: openStudioPart, onSticker: openStudioSticker, onUndo: () => runHistoryRef.current("undo"),
+          } : undefined}
         />
       )}
 

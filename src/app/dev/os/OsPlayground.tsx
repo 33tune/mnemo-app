@@ -9,6 +9,7 @@ import {
   MlButton, MlSegmented, MlChip, MlChips, MlSwitch, MlSheet, MlWindow, useMlWindows, MlToastProvider, useMlToast,
 } from "@/ui/os";
 import { ShellDemo } from "./ShellDemo";
+import { StudioDemo } from "./StudioDemo";
 
 export default function OsPlayground() {
   return (
@@ -188,6 +189,13 @@ function Playground() {
           <h2 id="sec-shell" style={S.h2}>Shell (Etapa 2)</h2>
           <p style={S.note}>Dock del celular (mantener apretado Social o Vos), Inicio, Vos; barra de menú (teclado: ← → ↑ ↓ Esc) y Dock de la compu con sus atajos. Datos de prueba.</p>
           <ShellDemo />
+        </section>
+
+        {/* ── Etapa 3a: Estudio del celular ── */}
+        <section style={S.card} aria-labelledby="sec-studio">
+          <h2 id="sec-studio" style={S.h2}>Estudio del celular (Etapa 3a)</h2>
+          <p style={S.note}>Barra Card/Muro/Sala, Dock de apps, ventanas reales (herramientas rápidas y Ajustes finos), Mi card, pastilla (tocar una parte) y «¿Cuál de estos?» (clic derecho en una parte). Card de prueba en memoria.</p>
+          <StudioDemo />
         </section>
       </div>
 

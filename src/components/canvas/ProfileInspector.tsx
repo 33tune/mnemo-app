@@ -13,6 +13,9 @@ import { INSPECTOR_TITLE_ID } from "@/ui/InspectorShell";
 import { ObjectList, partIcon } from "./ObjectList";
 import ProfileConfigMenu from "./ProfileConfigMenu";
 import PhoneStudio from "./PhoneStudio";
+import { StudioWindow } from "@/components/os/studio/StudioWindow";
+import { StudioFiles } from "@/components/os/studio/StudioFiles";
+import { studioApp, studioTab, studioTabs, type StudioWin } from "@/components/os/studio/studioLogic";
 
 interface ProfileInspectorProps {
   /** The aside's id ("Editar"'s aria-controls). */
@@ -39,7 +42,20 @@ interface ProfileInspectorProps {
   collapsed:  boolean;
   onExpand:   () => void;
   /** Editor de celular: folded = the Estudio (PhoneStudio.tsx), not a bar. */
-  studio?:    { onPickPhoto: () => void };
+  studio?:    StudioProps;
+}
+
+/** MyLand OS (Etapa 3a): the phone's Estudio — the open window (null = only the Dock, drawn by the board). */
+export interface StudioProps {
+  onPickPhoto: () => void;
+  win: StudioWin | null;
+  winHeight: number;
+  /** Changes the window (tab, Ajustes finos, height) or closes it (null). */
+  onWin: (w: StudioWin | null) => void;
+  /** Mi card: a row opens its part / a sticker. */
+  onOpenPart: (id: ObjectId) => void;
+  onSticker: (id: string) => void;
+  onUndo: () => void;
 }
 
 // The ProfileCard inspector = InspectorShell (docked aside or bottom sheet,
@@ -90,11 +106,40 @@ export default function ProfileInspector({
   }, [object, card.id, collapsed, memory]);
 
   if (studio && mode === "sheet" && collapsed) {
+    const win = studio.win;
+    if (!win) return null;
+    const caption = (o: ObjectId) => chipLabel(inspectorObject(o));
+    const tab = studioTab(win, caption);
+    const files = win.app === "files";
+    const quick = !files && !!tab?.tool;
+    const fine = quick ? !!win.fine : false;
+    const fineObject: ObjectId = win.object ?? tab?.object ?? (tab?.tool && tab.tool !== "text" ? "cardFx" : object);
+    const title = win.app === "part" ? caption(fineObject) : studioApp(win.app)?.title ?? "";
     return (
-      <CardPaletteProvider value={cardPalette(card, effective)}>
-        <PhoneStudio card={card} effective={effective} baseColor={baseColor} object={object} onSelectObject={onSelectObject} onChange={onChange}
-          onMore={o => { if (o !== object) onSelectObject(o); onExpand(); }} onPickPhoto={studio.onPickPhoto} />
-      </CardPaletteProvider>
+      <StudioWindow title={title} tabs={studioTabs(win, caption)} tab={tab?.id ?? win.tab} height={studio.winHeight}
+        onTab={id => studio.onWin({ app: win.app, tab: id, tall: win.tall, object: win.app === "part" ? win.object : undefined })}
+        tall={!!win.tall} onTall={() => studio.onWin({ ...win, tall: !win.tall })}
+        fine={files ? null : quick ? fine : null} onFine={() => studio.onWin({ ...win, fine: !fine, tall: !fine ? true : win.tall, object: undefined })}
+        onAll={files ? undefined : () => { if (fineObject !== object) onSelectObject(fineObject); onExpand(); }}
+        onClose={() => studio.onWin(null)}>
+        <CardTryOnContext.Provider value={true}>
+        <CardPaletteProvider value={cardPalette(card, effective)}>
+          {files ? (
+            <StudioFiles card={card} ctx={{ card, effective, baseColor, viewCount }} onOpen={studio.onOpenPart} onSticker={studio.onSticker} onChange={onChange} />
+          ) : quick && !fine ? (
+            <PhoneStudio card={card} effective={effective} baseColor={baseColor} object={tab?.object ?? object} onSelectObject={onSelectObject} onChange={onChange}
+              tool={tab!.tool} embedded onUndo={studio.onUndo}
+              onMore={o => { if (o !== object) onSelectObject(o); studio.onWin({ ...win, fine: true, tall: true, object: o }); }} onPickPhoto={studio.onPickPhoto} />
+          ) : (
+            <div className="ml-swin__fine" data-object={fineObject}>
+              <ProfileConfigMenu object={fineObject} card={card} baseColor={baseColor} linksFits={linksFits}
+                buttonsFits={buttonsFits} canvas={canvas} onChange={onChange}
+                goTo={o => { onSelectObject(o); studio.onWin({ ...win, fine: true, object: o }); }} />
+            </div>
+          )}
+        </CardPaletteProvider>
+        </CardTryOnContext.Provider>
+      </StudioWindow>
     );
   }
 
