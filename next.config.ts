@@ -15,6 +15,16 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // MyLand OS (Etapa 4b): Social's routes open your own room with that view (CanvasBoard reads ?social=). A redirect
+  // here costs no function; the query (?tab=…, a private room's ?k=…) goes along.
+  async redirects() {
+    return [
+      { source: "/social", destination: "/dashboard?social=feed", permanent: false },
+      { source: "/social/explorar", destination: "/dashboard?social=explorar", permanent: false },
+      { source: "/social/salas", destination: "/dashboard?social=salas", permanent: false },
+      { source: "/social/salas/:id", destination: "/dashboard?social=salas&sala=:id", permanent: false },
+    ];
+  },
   async headers() {
     // 2026-11-29: static pictures / videos of the landing, login and the logo stay in the browser for a week (they
     // only revalidate after that), so a returning visitor downloads them once.

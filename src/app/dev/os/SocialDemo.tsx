@@ -1,13 +1,14 @@
 "use client";
 /**
  * /dev/os — Etapa 4a: Social unificado. La ventana de la compu (Feed · Explorar · Salas, campana, Descubrir en columna)
- * y la pantalla del celular (Descubrir en tira). Sin sesión: el Feed pide iniciar sesión; las cards salen de /api/explore.
+ * y la pantalla del celular (Descubrir en tira). Etapa 4b: tocar una card abre la vista previa (puente). Sin sesión: el Feed pide iniciar sesión; las cards salen de /api/explore.
  */
 import React, { useEffect, useState } from "react";
 import { MlButton } from "@/ui/os";
 import { DeskSocial } from "@/components/os/DeskSocial";
 import { PhoneSocial, type SocialView } from "@/components/os/PhoneSocial";
 import { Discover } from "@/components/feed/Discover";
+import { ProfilePeekHost } from "@/components/os/ProfilePeek";
 
 export function SocialDemo() {
   const [open, setOpen] = useState<null | "desk" | "phone">(null);
@@ -19,6 +20,7 @@ export function SocialDemo() {
       <MlButton onClick={() => setOpen("desk")}>Abrir Social (compu)</MlButton>
       <MlButton onClick={() => setOpen("phone")}>Abrir Social (celular)</MlButton>
       <div className="gf-win" data-testid="discover-strip" style={{ width: 390, maxWidth: "100%", padding: 12, borderRadius: 16 }}><Discover layout="strip" onMore={() => {}} /></div>
+      <ProfilePeekHost phone={vw < 700} />
       {open === "desk" && (
         <DeskSocial view={view} onView={setView} unread={3} onNotices={() => {}} salas top={40} bottom={20} viewportW={vw} onClose={() => setOpen(null)} />
       )}

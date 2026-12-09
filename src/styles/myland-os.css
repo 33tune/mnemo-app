@@ -915,3 +915,37 @@ html[data-editor-theme="light"], html[data-editor-theme="limeLight"], html[data-
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 6px 16px -6px rgba(0, 0, 0, .45);
 }
 .ml-feedfresh:focus-visible { outline: 2px solid var(--ml-focus); outline-offset: 2px; }
+
+/* ── Vista previa de un perfil (puente, Etapa 4b) ── */
+.ml-peekwrap { position: fixed; inset: 0; z-index: 2147481400; display: grid; place-items: center; background: rgba(6, 5, 9, .38); }
+.ml-peekwin { width: min(380px, calc(100vw - 28px)); max-height: calc(100dvh - 40px); overflow: auto; border-radius: 22px; outline: none;
+  animation: ml-peek-in 220ms cubic-bezier(.2, .9, .3, 1.2); }
+@keyframes ml-peek-in { from { opacity: 0; transform: translateY(24px) scale(.94); } }
+@media (prefers-reduced-motion: reduce) { .ml-peekwin { animation: none; } }
+.ml-peek { padding: 4px 18px 18px; display: grid; gap: 12px; color: var(--gf-ink, var(--ml-ink)); }
+.ml-peek__pic {
+  position: relative; width: min(220px, 70%); aspect-ratio: 4 / 5; margin: 0 auto; border-radius: 16px; overflow: hidden;
+  background: rgba(128, 128, 128, .16); display: grid; place-items: center; box-shadow: 0 10px 26px -12px rgba(0, 0, 0, .55);
+}
+.ml-peek__pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ml-peek__pic .ml-peek__avatar { width: 56%; height: auto; aspect-ratio: 1; border-radius: 50%; }
+.ml-peek__letter { font: 700 54px var(--gf-font); opacity: .6; }
+.ml-peek__who { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 6px; text-align: center; }
+.ml-peek__who b { font: 650 17px var(--gf-font); }
+.ml-peek__who span { font: 500 13.5px var(--gf-font); color: var(--gf-ink2, var(--ml-ink-2)); }
+.ml-peek__tier { padding: 1px 8px; border-radius: 99px; background: #C6F432; color: #15171A !important; font-weight: 700 !important; font-size: 11.5px !important; }
+.ml-peek__room { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: rgba(198, 244, 50, .12);
+  font: 500 13.5px var(--gf-font); }
+.ml-peek__room span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ml-peek__acts { display: grid; gap: 8px; }
+.ml-peek__acts .gf-btn { display: flex; align-items: center; justify-content: center; gap: 7px; height: 42px; text-decoration: none; }
+.ml-peek__fav[aria-pressed="true"] { color: #FF3D8B; }
+.ml-peek__note { margin: 0; text-align: center; color: var(--gf-ink2, var(--ml-ink-2)); }
+
+/* «‹ Feed»: volver a la vista de donde vino un puente (en la barra de Social). */
+.ml-bridgeback {
+  flex: none; display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 0 12px 0 6px;
+  border-radius: 16px; border: none; cursor: pointer; font: 650 13px var(--gf-font); white-space: nowrap; color: #15171A; background: #C6F432;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 4px 10px -6px rgba(0, 0, 0, .5);
+}
+.ml-bridgeback:focus-visible { outline: 2px solid var(--ml-focus); outline-offset: 2px; }

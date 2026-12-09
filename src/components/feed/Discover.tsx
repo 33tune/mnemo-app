@@ -14,6 +14,7 @@ import { createClient } from "@/lib/supabase/client";
 import { isVerifyError, requestVerify } from "@/lib/verify";
 import { useViewerId } from "@/lib/viewer";
 import { track } from "@/lib/track";
+import { PEEK_FAV } from "@/lib/profilePeek";
 import { discoverUrl, patchDiscoverFavorite, readDiscover, writeDiscover } from "@/lib/discover";
 
 function useDiscover(): { items: ExploreItem[] | null; setItems: React.Dispatch<React.SetStateAction<ExploreItem[] | null>> } {
@@ -46,6 +47,14 @@ export function Discover({ layout, onMore }: {
   const viewer = useViewerId();
   const { items, setItems } = useDiscover();
   const flags = useUiFlags();
+  useEffect(() => {
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<{ userId: string; favorite: boolean }>).detail;
+      setItems(list => (list ? patchDiscoverFavorite(list, d.userId, d.favorite) : list));
+    };
+    window.addEventListener(PEEK_FAV, on);
+    return () => window.removeEventListener(PEEK_FAV, on);
+  }, [setItems]);
   const rooms = useLiveRooms({ enabled: layout === "column" && !!flags?.salas });
   const favorite = useCallback(async (it: ExploreItem) => {
     if (!viewer) return;

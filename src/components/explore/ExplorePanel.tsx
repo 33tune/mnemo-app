@@ -25,6 +25,7 @@ import { useViewerId } from "@/lib/viewer";
 import { track } from "@/lib/track";
 import { loadExplore, saveExplore, markExploreReopen } from "@/lib/exploreMemory";
 import { CloseGlyph } from "@/components/gf/GfThemeButton";
+import { PEEK_FAV, peekClick } from "@/lib/profilePeek";
 
 export const EXPLORE_PANEL_ID = "mnemo-explore";
 /** The dock's width on a computer (2026-11-28: wider, more presence). */
@@ -45,7 +46,7 @@ function useDisplayFont() {
 
 function FavAvatar({ s, changed, onOpen }: { s: Shortcut; changed: boolean; onOpen: (s: Shortcut) => void }) {
   return (
-    <a href={`/${s.handle}`} draggable={false} onClick={() => onOpen(s)} title={`@${s.handle}`} aria-label={`@${s.handle}${changed ? ", cambió su card" : ""}`}
+    <a href={`/${s.handle}`} draggable={false} onClick={e => { if (peekClick(e, { handle: s.handle, userId: s.userId, photo: s.photo, favorite: true })) return; onOpen(s); }} title={`@${s.handle}`} aria-label={`@${s.handle}${changed ? ", cambió su card" : ""}`}
       style={{ width: 56, flex: "none", textAlign: "center", textDecoration: "none", color: "var(--gf-ink2)", font: `500 11.5px ${font}` }}>
       <span style={{ width: 46, height: 46, borderRadius: 23, margin: "0 auto 4px", display: "grid", placeItems: "center", padding: 2.5, boxSizing: "border-box",
         background: changed ? "conic-gradient(#C6F432, #eaffa0, #9BEA2A, #C6F432)" : "var(--gf-hair)", boxShadow: changed ? "0 0 8px rgba(198,244,50,.6)" : "none" }}>
@@ -58,7 +59,7 @@ function FavAvatar({ s, changed, onOpen }: { s: Shortcut; changed: boolean; onOp
   );
 }
 
-export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, right = 14, screenTop = 0, embedded, only, hideSalas }: {
+export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, right = 14, screenTop = 0, embedded, only, hideSalas, startTab }: {
   /** pane (MyLand OS, Etapa 4a): fills the computer's Social window. */
   mode: "dock" | "screen" | "pane"; onClose?: () => void; top?: number; bottom?: number; right?: number;
   /** MyLand OS (Etapa 2): full-screen panel starting below a bar (Social's). */
@@ -69,19 +70,22 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
   only?: "salas";
   /** MyLand OS: Social › Explorar — Salas has its own view in Social, so not repeated here. */
   hideSalas?: boolean;
+  /** MyLand OS (Etapa 4b): /social/explorar?tab=… opens on that order (over what Explorar remembered). */
+  startTab?: ExploreTab;
 }) {
   useDisplayFont();
   const viewer = useViewerId();
   const sc = useShortcuts(true);
   // Explorar recuerda dónde estabas (exploreMemory.ts): what it showed last time.
-  const [mem] = useState(() => loadExplore<ExploreItem>());
-  const [tab, setTab] = useState<ExploreTab>(() => (mem && EXPLORE_TABS.some(t => t.id === mem.tab) ? mem.tab as ExploreTab : "para"));
+  // A deep link to another order starts that list fresh (the remembered cards belong to another order).
+  const [mem] = useState(() => { const m = loadExplore<ExploreItem>(); return startTab && m && m.tab !== startTab ? null : m; });
+  const [tab, setTab] = useState<ExploreTab>(() => startTab ?? (mem && EXPLORE_TABS.some(t => t.id === mem.tab) ? mem.tab as ExploreTab : "para"));
   // Feed (2026-11-28): Explorar has two sections, the cards and the Feed.
   // (The Feed has its own panel since 2026-11-28; Explorar = the cards.)
   const section = "cards" as const;
   // Explorar › Stickers (2026-11-28): Cards | Stickers.
   // Salas de chat (2026-12-01): Cards | Salas | Stickers.
-  const [part, setPart] = useState<"cards" | "salas" | "stickers">(() => { try { const v = sessionStorage.getItem("ml_explore_part"); return v === "stickers" || v === "salas" ? v : "cards"; } catch { return "cards"; } });
+  const [part, setPart] = useState<"cards" | "salas" | "stickers">(() => { if (startTab) return "cards"; try { const v = sessionStorage.getItem("ml_explore_part"); return v === "stickers" || v === "salas" ? v : "cards"; } catch { return "cards"; } });
   useEffect(() => { try { sessionStorage.setItem("ml_explore_part", part); } catch { /* private mode */ } }, [part]);
   const ui = useUiFlags();
   const showSalas = !!ui?.salas;
@@ -212,6 +216,16 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
     sc.reload(true);
   }, [viewer, sc]);
 
+  // A heart given / taken in the profile preview (bridge) shows here too.
+  useEffect(() => {
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<{ userId: string; favorite: boolean }>).detail;
+      setItems(list => list?.map(x => (x.userId === d.userId ? { ...x, favorite: d.favorite } : x)) ?? list);
+      sc.reload(true);
+    };
+    window.addEventListener(PEEK_FAV, on);
+    return () => window.removeEventListener(PEEK_FAV, on);
+  }, [sc]);
   const favs = sc.list ? barShortcuts(sc.list) : [];
   const pane = mode === "pane";
   // A computer (its own window or Social's): wider grid, more air.
@@ -266,7 +280,7 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
             {hits === null && <p style={{ color: "var(--gf-ink3)", margin: 0, padding: "12px 0" }}>Buscando…</p>}
             {hits && hits.length === 0 && <p style={{ color: "var(--gf-ink2)", margin: 0, padding: "12px 0" }}>No hay cards con “{q.trim()}”.</p>}
             {hits && hits.map(h => (
-              <a key={h.handle} href={`/${h.handle}`} onClick={leaving} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderBottom: "0.5px solid var(--gf-hair)", color: "var(--gf-ink)", textDecoration: "none" }}>
+              <a key={h.handle} href={`/${h.handle}`} onClick={e => { if (peekClick(e, { handle: h.handle, name: h.name, photo: h.photo })) return; leaving(); }} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderBottom: "0.5px solid var(--gf-hair)", color: "var(--gf-ink)", textDecoration: "none" }}>
                 <span style={{ width: 46, height: 46, borderRadius: 23, background: h.bg, flex: "none", overflow: "hidden", display: "grid", placeItems: "center" }}>
                   {h.photo && <img src={h.photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
                 </span>

@@ -126,6 +126,9 @@ import { MenuBar, MENU_BAR_H, type MenuDef } from "@/components/os/MenuBar";
 import { VosPanel, useLang, type VosPage } from "@/components/os/VosPanel";
 import { PhoneSocial, type SocialView } from "@/components/os/PhoneSocial";
 import { DeskSocial } from "@/components/os/DeskSocial";
+import { ProfilePeekHost } from "@/components/os/ProfilePeek";
+import { socialFromQuery, stripSocialQuery } from "@/lib/socialRoute";
+import type { ExploreTab } from "@/lib/explore";
 import { HomeActions, copyMyLink } from "@/components/os/HomeActions";
 import { ShellToasts, shellToast } from "@/components/os/ShellToast";
 import { useShellShortcuts } from "@/components/os/useShellShortcuts";
@@ -1555,6 +1558,22 @@ export default function CanvasBoard({
     deskHomeDecided.current = true;
     if (cardIsFinished(visProfiles[0], { images, texts, wallpaper } as unknown as CanvasState)) setDeskHome(true);
   }, [deskShell, isLoading, visProfiles, images, texts, wallpaper]);
+  // MyLand OS (Etapa 4b): /social, /social/explorar?tab=…, /social/salas/:id land here with ?social= (next.config.ts):
+  // Social opens on that view, after the first tab was decided (so Inicio does not replace it).
+  const [socialTab, setSocialTab] = useState<ExploreTab | undefined>(undefined);
+  const socialRouteDone = useRef(false);
+  useEffect(() => {
+    if (socialRouteDone.current || !canEdit || isLoading || !visProfiles.length) return;
+    socialRouteDone.current = true;
+    const r = socialFromQuery(window.location.search);
+    if (!r) return;
+    try { window.history.replaceState(window.history.state, "", window.location.pathname + stripSocialQuery(window.location.search) + window.location.hash); } catch { /* */ }
+    setSocialView(r.view);
+    if (r.tab) setSocialTab(r.tab);
+    if (phoneEdit) goPhoneTab("social");
+    else if (deskShell) toggleDeskPanel(r.view, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canEdit, isLoading, visProfiles, phoneEdit, deskShell]);
   // Explorar over the whole phone screen: the room behind sleeps (hidden +
   // effects paused), so the phone only draws the grid — the same reason the
   // card sleeps behind the Muro (iPhones reload the page when out of memory).
@@ -4848,7 +4867,7 @@ export default function CanvasBoard({
         <VerifyPill compact style={{ top: "calc(env(safe-area-inset-top, 0px) + 18px)", left: 14, zIndex: 2147481100 }} />
       )}
       {phoneEdit && phoneTab === "social" && (
-        <PhoneSocial view={socialView} onView={setSocialView} unread={unreadActivity} onNotices={openNotices} salas={!!uiFlags?.salas} bottom={PHONE_DOCK_H} />
+        <PhoneSocial view={socialView} onView={setSocialView} exploreTab={socialTab} unread={unreadActivity} onNotices={openNotices} salas={!!uiFlags?.salas} bottom={PHONE_DOCK_H} />
       )}
       {phoneEdit && phoneTab === "vos" && (
         <VosPanel mode="screen" bottom={PHONE_DOCK_H} {...vosProps} />
@@ -4893,6 +4912,8 @@ export default function CanvasBoard({
       )}
       {canEdit && <PaywallHost />}
       {uiFlags?.salas && <ChatRoomHost />}
+      {/* MyLand OS (Etapa 4b): bridges — in your own room, an avatar / card / @ inside Social opens a preview. */}
+      {canEdit && (phoneEdit || deskShell) && <ProfilePeekHost phone={!!phoneEdit} newTab={!phoneEdit} />}
       {uiFlags?.salas && !canEdit && <ProfileRoom ownerId={ownerUserId} phone={isMobile} />}
       {canEdit && lockedRow && !myPro && <LockedNotice row={lockedRow} onClose={() => setLockedRow(null)} />}
       {firstPostOpen && <FirstPostSheet onPost={postFirst} onClose={() => setFirstPostOpen(false)} />}
@@ -5728,7 +5749,7 @@ export default function CanvasBoard({
       {deskShell && (railShown || deskHome || salasOpen) && !tourOn && (feedOpen || exploreOpen || salasOpen) && (
         <DeskSocial view={exploreOpen ? "explorar" : salasOpen && uiFlags?.salas ? "salas" : "feed"} salas={!!uiFlags?.salas}
           onView={v => { setSocialView(v); toggleDeskPanel(v, true); }} unread={unreadActivity} onNotices={openNotices}
-          top={deskPanelTop} bottom={deskPanelBottom} viewportW={viewportW}
+          top={deskPanelTop} bottom={deskPanelBottom} viewportW={viewportW} exploreTab={socialTab}
           onClose={() => { setFeedOpen(false); setExploreOpen(false); setSalasOpen(false); }} />
       )}
       {deskShell && vosOpen && !tourOn && (

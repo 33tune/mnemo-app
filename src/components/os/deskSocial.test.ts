@@ -69,3 +69,19 @@ test("Salas: Abrir una sala, Personalizar y los filtros siempre a la vista", () 
   assert.match(rooms, /\{rooms && \(\s*<div role="group" aria-label="Filtrar salas"/);
   assert.doesNotMatch(rooms, /rooms\.length > 2/);
 });
+
+test("Etapa 4b: puentes — vista previa desde cards, favoritos, búsqueda, autores y salas; «‹ Feed»", () => {
+  assert.match(board, /<ProfilePeekHost /);
+  assert.match(read("src/components/explore/ExploreThumb.tsx"), /peekClick\(e, \{ handle: item\.handle/);
+  assert.match(explore, /peekClick\(e, \{ handle: s\.handle/);
+  assert.match(explore, /peekClick\(e, \{ handle: h\.handle/);
+  assert.match(read("src/components/wall/WallParts.tsx"), /onClick=\{peekAuthor\}/);
+  assert.match(read("src/components/rooms/RoomBits.tsx"), /peekClick\(e, \{ handle: room\.handle/);
+  const peek = read("src/components/os/ProfilePeek.tsx");
+  for (const s of ["Favorito", "Ver su sala", "Escribir en su muro", "Está en la sala", "Entrar"]) assert.ok(peek.includes(s), s);
+  // The profile link keeps working (⌘-clic, other people's rooms): the anchors keep their href.
+  assert.match(read("src/components/explore/ExploreThumb.tsx"), /<a href=\{`\/\$\{item\.handle\}`\}/);
+  assert.match(phone, /<BridgeBack /);
+  assert.match(desk, /<BridgeBack /);
+  assert.match(board, /socialFromQuery\(window\.location\.search\)/);
+});

@@ -5,6 +5,7 @@
  * Las vistas quedan montadas una vez abiertas (conservan scroll y filtros). En el Feed, Descubrir es una columna al
  * lado (si la ventana es angosta, la tira arriba de los posts, como en el celular).
  * Se mueve arrastrando la barra; Esc la cierra.
+ * Puentes (Etapa 4b): si uno cambia de vista (Descubrir › Ver todo), «‹ Feed» en la barra vuelve.
  */
 import React, { useEffect, useState } from "react";
 import { MlSegmented } from "@/ui/os";
@@ -14,7 +15,8 @@ import { Discover } from "@/components/feed/Discover";
 import { CloseGlyph } from "@/components/gf/GfThemeButton";
 import { useDragWindow } from "@/lib/useDragWindow";
 import { SHELL_ICON, badgeText } from "./shellLogic";
-import type { SocialView } from "./PhoneSocial";
+import type { ExploreTab } from "@/lib/explore";
+import { BridgeBack, useBridge, type SocialView } from "./PhoneSocial";
 
 export const DESK_SOCIAL_ID = "mnemo-social";
 /** The window's width (it never covers more than the screen minus the margins). */
@@ -22,7 +24,7 @@ export const DESK_SOCIAL_W = 900;
 /** Narrower than this, Descubrir goes back to a strip on top of the Feed. */
 export const DESK_SOCIAL_COLUMN_MIN = 820;
 
-export function DeskSocial({ view, onView, unread, onNotices, salas, top, bottom, right = 14, onClose, viewportW }: {
+export function DeskSocial({ view, onView, unread, onNotices, salas, top, bottom, right = 14, onClose, viewportW, exploreTab }: {
   view: SocialView;
   onView: (v: SocialView) => void;
   unread: number;
@@ -34,10 +36,13 @@ export function DeskSocial({ view, onView, unread, onNotices, salas, top, bottom
   right?: number;
   onClose: () => void;
   viewportW: number;
+  /** /social/explorar?tab=… : the order Explorar opens with. */
+  exploreTab?: ExploreTab;
 }) {
   const [seen, setSeen] = useState<Record<SocialView, boolean>>({ feed: view === "feed", explorar: view === "explorar", salas: view === "salas" });
   if (!seen[view]) setSeen(s => ({ ...s, [view]: true }));
   const drag = useDragWindow(true);
+  const nav = useBridge(view, onView);
   useEffect(() => {
     const esc = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
@@ -65,7 +70,8 @@ export function DeskSocial({ view, onView, unread, onNotices, salas, top, bottom
       style={{ top, bottom, right, width, ...drag.style }}>
       <div className="gf-head ml-dsocial__head" {...drag.headProps}>
         <h2 className="gf-title ml-dsocial__title">Social</h2>
-        <MlSegmented<SocialView> aria-label="Social" value={view} onChange={onView} options={options} panelId={panelId} className="ml-dsocial__seg" />
+        {nav.back && <BridgeBack to={nav.back} onBack={nav.goBack} />}
+        <MlSegmented<SocialView> aria-label="Social" value={view} onChange={nav.pick} options={options} panelId={panelId} className="ml-dsocial__seg" />
         <button type="button" className="ml-socialbar__bell ml-dsocial__bell" onClick={onNotices} aria-label={unread ? `Avisos (${unread} nuevos)` : "Avisos"} title="Avisos">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden><path d={SHELL_ICON.bell} /></svg>
           {unread > 0 && <span className="ml-badge ml-socialbar__badge" aria-hidden>{badgeText(unread)}</span>}
@@ -76,12 +82,12 @@ export function DeskSocial({ view, onView, unread, onNotices, salas, top, bottom
         {seen.feed && pane("feed", (
           <div className="ml-dsocial__feed">
             <div className="ml-dsocial__main">
-              <FeedPanel mode="pane" embedded newTab discover={!column} onDiscoverMore={() => onView("explorar")} />
+              <FeedPanel mode="pane" embedded newTab discover={!column} onDiscoverMore={() => nav.bridge("explorar")} />
             </div>
-            {column && <div className="ml-dsocial__side"><Discover layout="column" onMore={() => onView("explorar")} /></div>}
+            {column && <div className="ml-dsocial__side"><Discover layout="column" onMore={() => nav.bridge("explorar")} /></div>}
           </div>
         ))}
-        {seen.explorar && pane("explorar", <ExplorePanel mode="pane" embedded hideSalas />)}
+        {seen.explorar && pane("explorar", <ExplorePanel mode="pane" embedded hideSalas startTab={exploreTab} />)}
         {salas && seen.salas && pane("salas", <ExplorePanel mode="pane" embedded only="salas" />)}
       </div>
     </section>

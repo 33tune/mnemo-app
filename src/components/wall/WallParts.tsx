@@ -30,6 +30,7 @@ import { PostText, FX_LABEL, useCss as usePostCss } from "./PostText";
 import { PostThread } from "./PostThread";
 import { AttachPicker, AttachChip, AttachView, type AttachChoice } from "@/components/feed/Fragments";
 import { ResourceViewer } from "./Resources";
+import { peekClick } from "@/lib/profilePeek";
 
 export const UI_FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 
@@ -121,6 +122,8 @@ export function PostView(p: PostViewProps) {
   }, [menu]);
   const who = post.author.handle ? `@${post.author.handle}` : "alguien";
   const href = post.author.handle ? `/${post.author.handle}` : undefined;
+  // MyLand OS (Etapa 4b): in your own room the author opens the profile preview (bridge).
+  const peekAuthor = (e: React.MouseEvent) => { if (post.author.handle) peekClick(e, { handle: post.author.handle, userId: post.author.id, name: post.author.name, photo: post.author.photo }); };
   const mine = !!p.viewer && p.viewer === post.author.id;
   const canDelete = mine || !!p.wallOwner;
   const canReport = !!p.viewer && !mine;
@@ -144,12 +147,12 @@ export function PostView(p: PostViewProps) {
     <div ref={cardRef}>
     <LookFrame look={look} handle={post.author.handle ?? "post"} live={live} compact={p.compact}>
     <article aria-label={`${who}: ${post.body}`} style={{ display: "flex", gap: 9, padding: framed ? 0 : p.compact ? "6px 0" : "10px 2px" }}>
-      <a href={href} target={p.newTab ? "_blank" : undefined} rel="noreferrer" aria-label={who} tabIndex={-1} style={{ textDecoration: "none" }}>
+      <a href={href} target={p.newTab ? "_blank" : undefined} rel="noreferrer" aria-label={who} tabIndex={-1} style={{ textDecoration: "none" }} onClick={peekAuthor}>
         <RingAvatar ring={founder ? pro?.prefs.ring : undefined} size={avatar}><Avatar a={post.author} size={avatar} ink={ink} /></RingAvatar>
       </a>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, fontSize: 12.5, marginBottom: 4 }}>
-          <a href={href} target={p.newTab ? "_blank" : undefined} rel="noreferrer"
+          <a href={href} target={p.newTab ? "_blank" : undefined} rel="noreferrer" onClick={peekAuthor}
             style={{ color: ink, fontWeight: 650, textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {founder && pro?.prefs.nameFx ? <ProName text={who} look={post.author.nameStyle} fallback={{ color: ink }} /> : who}
           </a>

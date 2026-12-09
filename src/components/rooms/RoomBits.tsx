@@ -6,6 +6,7 @@ import { wallAuthors } from "@/lib/wallAuthors";
 import type { PostAuthor } from "@/lib/wall";
 import { fmtLeft, minutesLeft, openChatRoom, type LiveRoom, type RoomBg, type RoomFont, type RoomStyle, type RoomTheme } from "@/lib/chatRooms";
 import Blinkie from "@/components/pro/Blinkie";
+import { peekClick } from "@/lib/profilePeek";
 import { cleanBlinkie, BLINKIE_SIZE, type Blinkie as BlinkieT } from "@/lib/proCore";
 
 /** Personalizar (2026-12-01): themes, backgrounds and frames of a room. */
@@ -198,7 +199,7 @@ export function SalaCard({ room, style, compact }: { room: LiveRoom; style?: Rea
       </div>
       <div className="cr-body">
         <h3 className="cr-topic" data-no-i18n="">{room.topic}</h3>
-        <div className="cr-host"><RAv id={room.owner} handle={room.handle} size={18} face={faces.get(room.owner)} /><a href={`/${room.handle}`} data-no-i18n="">@{room.handle}</a><ProTag tier={room.tier} /></div>
+        <div className="cr-host"><RAv id={room.owner} handle={room.handle} size={18} face={faces.get(room.owner)} /><a href={`/${room.handle}`} data-no-i18n="" onClick={e => { peekClick(e, { handle: room.handle, userId: room.owner }); }}>@{room.handle}</a><ProTag tier={room.tier} /></div>
         <TimeBar startsAt={room.created_at} endsAt={room.ends_at} now={now} />
         <div className="cr-foot">
           <div className="cr-people">

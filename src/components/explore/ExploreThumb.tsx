@@ -8,6 +8,7 @@
  * profile, where the card is alive; the heart gives / removes a favorite.
  */
 import React from "react";
+import { peekClick } from "@/lib/profilePeek";
 import { HeartIcon } from "@/components/canvas/StatsRow";
 import { ProBadge, useBoxAnim } from "@/components/pro/ProBits";
 
@@ -33,7 +34,9 @@ export default function ExploreThumb({ item, onFavorite, canFavorite, onOpen }: 
   const tag: React.CSSProperties = { position: "absolute", left: 8, top: 8, display: "flex", alignItems: "center", gap: 5, height: 21, padding: "0 9px", borderRadius: 99,
     font: "700 10.5px var(--gf-font)", letterSpacing: ".05em", background: "rgba(20,22,26,.74)", color: "#C6F432", boxShadow: "inset 0 1px 0 rgba(255,255,255,.15)" };
   const cell = (
-    <a href={`/${item.handle}`} onClick={onOpen} data-explore-card="" aria-label={`${item.name} (@${item.handle})`}
+    <a href={`/${item.handle}`} data-explore-card=""
+      // MyLand OS (Etapa 4b): in your own room a click opens the preview (bridge) instead of leaving.
+      onClick={e => { if (peekClick(e, { handle: item.handle, userId: item.userId, name: item.name, thumb: item.thumb, favorite: item.favorite })) return; onOpen?.(); }} aria-label={`${item.name} (@${item.handle})`}
       style={{ position: "relative", display: "block", aspectRatio: "4 / 5", borderRadius: 14, overflow: "hidden", textDecoration: "none", color: "#15171A",
         background: "#dfe2e5", boxShadow: "0 0 0 .5px rgba(0,0,0,.25), 0 8px 18px -8px rgba(0,0,0,.4)",
         // Off-screen cells are skipped by the browser (paint and decoded picture).

@@ -9,6 +9,8 @@ export const HANDLE_RE = /^[a-z0-9_-]{3,20}$/;
 export const RESERVED_HANDLES = new Set([
   "login", "dashboard", "auth", "api", "admin", "settings", "myland", "browse", "setup", "space", "reset-password", "landing", "crear",
   "pro", "terminos", "privacidad", "reembolsos", "precios", "legal",
+  // MyLand OS (Etapa 4b): /social, /social/explorar, /social/salas/:id.
+  "social",
 ]);
 
 export function isClaimableHandle(h: string): boolean {
