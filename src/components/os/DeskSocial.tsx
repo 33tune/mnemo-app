@@ -1,0 +1,89 @@
+"use client";
+/**
+ * MyLand OS (Etapa 4a) — Social en la compu: UNA ventana con tres vistas — Feed (predeterminada) · Explorar · Salas —
+ * que reemplaza los tres paneles sueltos. Barra de título: segmentado del mismo ancho, campana de Avisos y cierre.
+ * Las vistas quedan montadas una vez abiertas (conservan scroll y filtros). En el Feed, Descubrir es una columna al
+ * lado (si la ventana es angosta, la tira arriba de los posts, como en el celular).
+ * Se mueve arrastrando la barra; Esc la cierra.
+ */
+import React, { useEffect, useState } from "react";
+import { MlSegmented } from "@/ui/os";
+import ExplorePanel from "@/components/explore/ExplorePanel";
+import FeedPanel from "@/components/feed/FeedPanel";
+import { Discover } from "@/components/feed/Discover";
+import { CloseGlyph } from "@/components/gf/GfThemeButton";
+import { useDragWindow } from "@/lib/useDragWindow";
+import { SHELL_ICON, badgeText } from "./shellLogic";
+import type { SocialView } from "./PhoneSocial";
+
+export const DESK_SOCIAL_ID = "mnemo-social";
+/** The window's width (it never covers more than the screen minus the margins). */
+export const DESK_SOCIAL_W = 900;
+/** Narrower than this, Descubrir goes back to a strip on top of the Feed. */
+export const DESK_SOCIAL_COLUMN_MIN = 820;
+
+export function DeskSocial({ view, onView, unread, onNotices, salas, top, bottom, right = 14, onClose, viewportW }: {
+  view: SocialView;
+  onView: (v: SocialView) => void;
+  unread: number;
+  onNotices: () => void;
+  /** Salas de chat activas (flag `salas`). */
+  salas: boolean;
+  top: number;
+  bottom: number;
+  right?: number;
+  onClose: () => void;
+  viewportW: number;
+}) {
+  const [seen, setSeen] = useState<Record<SocialView, boolean>>({ feed: view === "feed", explorar: view === "explorar", salas: view === "salas" });
+  if (!seen[view]) setSeen(s => ({ ...s, [view]: true }));
+  const drag = useDragWindow(true);
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      // A dialog over the window (a picture, a room) closes first.
+      if (document.querySelector("[role=dialog][aria-modal=true]")) return;
+      onClose();
+    };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [onClose]);
+  const width = Math.max(320, Math.min(DESK_SOCIAL_W, viewportW - right - 14));
+  const column = width >= DESK_SOCIAL_COLUMN_MIN;
+  const options = salas
+    ? [{ value: "feed" as const, label: "Feed" }, { value: "explorar" as const, label: "Explorar" }, { value: "salas" as const, label: "Salas" }]
+    : [{ value: "feed" as const, label: "Feed" }, { value: "explorar" as const, label: "Explorar" }];
+  const panelId = (v: SocialView) => `ml-dsocial-${v}`;
+  const pane = (v: SocialView, node: React.ReactNode) => (
+    <div id={panelId(v)} role="tabpanel" aria-label={v === "feed" ? "Feed" : v === "explorar" ? "Explorar" : "Salas"} hidden={view !== v}
+      className="ml-dsocial__pane" style={{ display: view === v ? undefined : "none" }}>
+      {node}
+    </div>
+  );
+  return (
+    <section ref={drag.ref as React.RefObject<HTMLElement>} id={DESK_SOCIAL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Social" className="gf-win ml-dsocial"
+      style={{ top, bottom, right, width, ...drag.style }}>
+      <div className="gf-head ml-dsocial__head" {...drag.headProps}>
+        <h2 className="gf-title ml-dsocial__title">Social</h2>
+        <MlSegmented<SocialView> aria-label="Social" value={view} onChange={onView} options={options} panelId={panelId} className="ml-dsocial__seg" />
+        <button type="button" className="ml-socialbar__bell ml-dsocial__bell" onClick={onNotices} aria-label={unread ? `Avisos (${unread} nuevos)` : "Avisos"} title="Avisos">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden><path d={SHELL_ICON.bell} /></svg>
+          {unread > 0 && <span className="ml-badge ml-socialbar__badge" aria-hidden>{badgeText(unread)}</span>}
+        </button>
+        <button type="button" className="gf-btn gf-btn--round" onClick={onClose} aria-label="Cerrar Social" title="Cerrar (esc)"><CloseGlyph /></button>
+      </div>
+      <div className="ml-dsocial__body">
+        {seen.feed && pane("feed", (
+          <div className="ml-dsocial__feed">
+            <div className="ml-dsocial__main">
+              <FeedPanel mode="pane" embedded newTab discover={!column} onDiscoverMore={() => onView("explorar")} />
+            </div>
+            {column && <div className="ml-dsocial__side"><Discover layout="column" onMore={() => onView("explorar")} /></div>}
+          </div>
+        ))}
+        {seen.explorar && pane("explorar", <ExplorePanel mode="pane" embedded hideSalas />)}
+        {salas && seen.salas && pane("salas", <ExplorePanel mode="pane" embedded only="salas" />)}
+      </div>
+    </section>
+  );
+}

@@ -877,3 +877,41 @@ html[data-editor-theme="light"], html[data-editor-theme="limeLight"], html[data-
   .ml-dfiles .ml-sfiles__row[data-active] { outline: 2px solid Highlight; }
 }
 .ml-menubar__right { display: flex; align-items: center; }
+
+/* ── Social (compu, Etapa 4a): una ventana — Feed · Explorar · Salas ── */
+.ml-dsocial {
+  position: fixed; z-index: 2147481050; display: flex; flex-direction: column; overflow: hidden; border-radius: 26px;
+}
+.ml-dsocial__head { gap: 12px; padding: 12px 12px 10px 20px; }
+.ml-dsocial__title { flex: none; font-size: 24px; }
+.ml-dsocial__seg { flex: 1; max-width: 380px; margin: 0 auto; }
+.ml-dsocial__bell { width: 36px; height: 36px; border-radius: 18px; }
+.ml-dsocial__body { position: relative; flex: 1; min-height: 0; }
+.ml-dsocial__pane { position: absolute; inset: 0; }
+.ml-dsocial__feed { display: flex; height: 100%; }
+.ml-dsocial__main { position: relative; flex: 1; min-width: 0; }
+.ml-dsocial__side {
+  width: 272px; flex: none; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box;
+  padding: 12px 14px 24px; border-left: .5px solid var(--gf-hair, var(--ml-line));
+}
+.ml-feedhead--pane { padding: 6px 12px 4px; background: transparent; }
+
+/* Descubrir: tira arriba del Feed (celular) / columna al lado (compu). */
+.ml-discover--strip { margin: 0 0 14px; }
+.ml-discover__head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 4px 8px;
+  font: 650 12px var(--gf-font); letter-spacing: .06em; text-transform: uppercase; color: var(--gf-ink2);
+}
+.ml-discover__head .gf-link { text-transform: none; letter-spacing: 0; font-size: 13px; }
+.ml-discover__cell { width: 148px; flex: none; }
+.ml-discover__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+.ml-discover__empty { grid-column: 1 / -1; margin: 4px; font: 500 13px var(--gf-font); color: var(--gf-ink3); }
+
+/* «↑ N posts nuevos»: arriba del Feed; un toque actualiza y vuelve arriba. */
+.ml-feedfresh {
+  position: absolute; z-index: 5; top: 58px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: 16px; border: none; cursor: pointer;
+  font: 650 13px var(--gf-font); white-space: nowrap; background: #C6F432; color: #15171A;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 6px 16px -6px rgba(0, 0, 0, .45);
+}
+.ml-feedfresh:focus-visible { outline: 2px solid var(--ml-focus); outline-offset: 2px; }

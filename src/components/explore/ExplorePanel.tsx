@@ -43,22 +43,14 @@ function useDisplayFont() {
   }, []);
 }
 
-function Label({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
-  return (
-    <div className="gf-foot" style={{ justifyContent: "space-between", margin: "16px 4px 10px" }}>
-      <span>{children}</span>{action}
-    </div>
-  );
-}
-
 function FavAvatar({ s, changed, onOpen }: { s: Shortcut; changed: boolean; onOpen: (s: Shortcut) => void }) {
   return (
     <a href={`/${s.handle}`} draggable={false} onClick={() => onOpen(s)} title={`@${s.handle}`} aria-label={`@${s.handle}${changed ? ", cambió su card" : ""}`}
-      style={{ width: 66, flex: "none", textAlign: "center", textDecoration: "none", color: "var(--gf-ink2)", font: `500 12px ${font}` }}>
-      <span style={{ width: 58, height: 58, borderRadius: 29, margin: "0 auto 5px", display: "grid", placeItems: "center", padding: 2.5, boxSizing: "border-box",
+      style={{ width: 56, flex: "none", textAlign: "center", textDecoration: "none", color: "var(--gf-ink2)", font: `500 11.5px ${font}` }}>
+      <span style={{ width: 46, height: 46, borderRadius: 23, margin: "0 auto 4px", display: "grid", placeItems: "center", padding: 2.5, boxSizing: "border-box",
         background: changed ? "conic-gradient(#C6F432, #eaffa0, #9BEA2A, #C6F432)" : "var(--gf-hair)", boxShadow: changed ? "0 0 8px rgba(198,244,50,.6)" : "none" }}>
       <span style={{ width: "100%", height: "100%", borderRadius: "50%", display: "grid", placeItems: "center", overflow: "hidden", border: "2.5px solid var(--gf-group)", boxSizing: "border-box",
-        background: s.bg, color: s.nameColor, font: `700 18px ${font}` }}>
+        background: s.bg, color: s.nameColor, font: `700 16px ${font}` }}>
         {s.photo ? <img src={s.photo} alt="" draggable={false} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : (s.name || s.handle).slice(0, 1).toUpperCase()}
       </span></span>
       <span style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>@{s.handle}</span>
@@ -67,7 +59,8 @@ function FavAvatar({ s, changed, onOpen }: { s: Shortcut; changed: boolean; onOp
 }
 
 export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, right = 14, screenTop = 0, embedded, only, hideSalas }: {
-  mode: "dock" | "screen"; onClose?: () => void; top?: number; bottom?: number; right?: number;
+  /** pane (MyLand OS, Etapa 4a): fills the computer's Social window. */
+  mode: "dock" | "screen" | "pane"; onClose?: () => void; top?: number; bottom?: number; right?: number;
   /** MyLand OS (Etapa 2): full-screen panel starting below a bar (Social's). */
   screenTop?: number | string;
   /** MyLand OS: inside Social — no own title / close (Social's bar has them). */
@@ -220,14 +213,19 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
   }, [viewer, sc]);
 
   const favs = sc.list ? barShortcuts(sc.list) : [];
-  const dock = mode === "dock";
-  const drag = useDragWindow(dock);
-  const shell: React.CSSProperties = dock
+  const pane = mode === "pane";
+  // A computer (its own window or Social's): wider grid, more air.
+  const dock = mode === "dock" || pane;
+  const drag = useDragWindow(mode === "dock");
+  const shell: React.CSSProperties = mode === "dock"
     // Solid (no backdrop blur): the room behind animates, and the blur was
     // redone on every frame while scrolling the cards.
     ? { position: "fixed", top, right, bottom, width: `min(${EXPLORE_DOCK_W}px, calc(100vw - 28px))`, borderRadius: 26, zIndex: 2147481050 }
+    : pane ? { position: "absolute", inset: 0, borderRadius: 0, boxShadow: "none" }
     : { position: "fixed", inset: 0, top: screenTop, bottom, zIndex: 2147481050 };
   const pad = dock ? 16 : 12;
+  // MyLand OS (Etapa 4a): the grid leads — 2 columns on a phone, as many as fit on a computer (5 in Social's window).
+  const gridCols = !dock ? "1fr 1fr" : pane ? "repeat(auto-fill, minmax(148px, 1fr))" : "repeat(3, 1fr)";
 
   if (only === "salas") {
     return (
@@ -289,11 +287,14 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
             {part === "salas" && salasTab ? <SalasTab /> : part === "stickers" ? <div style={{ marginTop: 12 }}><StickerWall dock={dock} /></div> : <>
             {viewer && sc.list && (
               <>
-                <Label action={favs.length > 0 && (
-                  <button type="button" className="gf-btn" onClick={() => setEditFavs(v => !v)} aria-expanded={editFavs}
-                    style={{ letterSpacing: 0, textTransform: "none" }}>
-                    {editFavs ? "Listo" : "Editar"}
-                  </button>)}>Tus favoritos</Label>
+                {/* MyLand OS (Etapa 4a): a compact row above the grid — the grid leads. */}
+                <div className="gf-foot" style={{ justifyContent: "space-between", margin: "12px 4px 6px" }}>
+                  <span>Tus favoritos{favs.length ? ` · ${favs.length}` : ""}</span>
+                  {favs.length > 0 && (
+                    <button type="button" className="gf-link" onClick={() => setEditFavs(v => !v)} aria-expanded={editFavs}>
+                      {editFavs ? "Listo" : "Editar"}
+                    </button>)}
+                </div>
                 {editFavs ? (
                   <div className="gf-group" style={{ padding: "4px 12px" }}>
                     {sc.list.map(s => (
@@ -312,13 +313,12 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
                     {favs.map(s => <FavAvatar key={s.userId} s={s} changed={changed.has(s.userId)} onOpen={x => { track("explore_card", { tab: "fav" }); markSeen(x); leaving(); }} />)}
                   </HRow>
                 ) : (
-                  <p style={{ margin: "0 4px", color: "var(--gf-ink2)", font: `400 14px ${font}` }}>Toca el corazón de una card y aparece acá.</p>
+                  <p style={{ margin: "0 4px", color: "var(--gf-ink3)", font: `400 13px ${font}` }}>Toca el corazón de una card y aparece acá.</p>
                 )}
               </>
             )}
-            <Label>Cards de la comunidad</Label>
             <VerifyExploreNotice />
-            <div role="tablist" aria-label="Ordenar cards" style={{ marginBottom: 12 }}>
+            <div role="tablist" aria-label="Ordenar cards" style={{ margin: "12px 0" }}>
               <HRow gap={2} pills>
                 {EXPLORE_TABS.map(t => (
                   <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => { if (t.id !== tab) { setTab(t.id); track("explore_tab", { tab: t.id }); if (t.id === "vivo") track("live_open"); } }}>{t.id === "vivo" && <span className="gf-gem" aria-hidden style={{ width: 7, height: 7 }} />}{t.label}</button>
@@ -326,7 +326,7 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
               </HRow>
             </div>
             {items === null ? (
-              <div style={{ display: "grid", gridTemplateColumns: dock ? "repeat(3, 1fr)" : "1fr 1fr", gap: 10 }}>
+              <div style={{ display: "grid", gridTemplateColumns: gridCols, gap: 10 }}>
                 {Array.from({ length: 6 }, (_, i) => <div key={i} className="gf-skel" style={{ aspectRatio: "4 / 5", borderRadius: 14 }} />)}
               </div>
             ) : items.length === 0 && failed ? (
@@ -334,7 +334,7 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
             ) : items.length === 0 ? (
               <p style={{ color: "var(--gf-ink2)", margin: "4px" }}>{tab === "vivo" ? "Nadie en vivo ahora. Vuelve en un rato." : "Todavía no hay cards acá."}</p>
             ) : (
-              <div style={{ display: "grid", gridTemplateColumns: dock ? "repeat(3, 1fr)" : "1fr 1fr", gap: 10 }}>
+              <div style={{ display: "grid", gridTemplateColumns: gridCols, gap: 10 }}>
                 {items.map((it, i) => <ExploreThumb key={it.userId} item={it} canFavorite={!!viewer} onFavorite={toggleFavorite} onOpen={() => { track("explore_card", { tab, pos: i }); leaving(); }} />)}
               </div>
             )}

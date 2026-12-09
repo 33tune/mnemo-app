@@ -3,7 +3,7 @@
  * MyLand OS — Social en el celular (Etapa 2): una pantalla con tres vistas — Feed (predeterminada) · Explorar · Salas —
  * elegidas con un segmentado del mismo ancho, y la campana de Avisos a la derecha. Las tres quedan montadas una vez
  * abiertas (conservan scroll y filtros). Sin deslizar de costado entre vistas.
- * (Las rutas /social y los puentes llegan en la Etapa 4.)
+ * Feed: la tira Descubrir arriba, que se va con el scroll (Etapa 4a). (Las rutas /social y los puentes: Etapa 4b.)
  */
 import React, { useState } from "react";
 import { MlSegmented } from "@/ui/os";
@@ -43,7 +43,7 @@ export function PhoneSocial({ view, onView, unread, onNotices, salas, bottom }: 
       </div>
       {seen.feed && (
         <div id={panelId("feed")} role="tabpanel" aria-label="Feed" hidden={view !== "feed"} style={{ display: view === "feed" ? undefined : "none" }}>
-          <FeedPanel mode="screen" embedded screenTop={top} bottom={bottom} />
+          <FeedPanel mode="screen" embedded discover onDiscoverMore={() => onView("explorar")} screenTop={top} bottom={bottom} />
         </div>
       )}
       {seen.explorar && (

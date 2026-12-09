@@ -81,6 +81,9 @@ export const EN: Record<string, string> = {
   "Copiar link": "Copy link", "Link copiado": "Link copied", "¡Copiado!": "Copied!", "Compartir": "Share", "Probar": "Try",
   "Más": "More", "Más ajustes": "More settings", "Más opciones": "More options", "Ver más": "See more", "Ver anteriores": "See previous",
   "Nada": "None", "Ninguno": "None", "Ninguno activo": "None active", "Todos": "Everyone", "Toda": "All", "Volver": "Back",
+  "Descubrir": "Discover", "Ver todo": "See all", "Salas ahora": "Rooms now", "Cerrar Social": "Close Social", "Cerrar (esc)": "Close (esc)",
+  "Filtrar salas": "Filter rooms", "1 post nuevo": "1 new post", "1 post nuevo. Actualizar": "1 new post. Refresh",
+  "No se pudieron cargar las cards.": "The cards could not load.",
   "Siguiente": "Next", "Reintentar": "Try again", "Restablecer": "Reset", "Reemplazar": "Replace", "Deshacer": "Undo",
   "Rehacer": "Redo", "Deshecho": "Undone", "Rehecho": "Redone", "Nada para deshacer": "Nothing to undo", "Nada para rehacer": "Nothing to redo",
   "Activado": "On", "Desactivado": "Off", "Apagado": "Off", "Activadas": "On", "Activados": "On", "Activar": "Turn on", "Pausado": "Paused",
@@ -545,4 +548,7 @@ export const EN_PATTERNS: [RegExp, (m: RegExpMatchArray, t: (s: string) => strin
   [/^Rehacer \((.+)\)$/, m => `Redo (${m[1]})`],
   [/^Bloquear (.+)$/, m => `Lock ${m[1]}`],
   [/^Desbloquear (.+)$/, m => `Unlock ${m[1]}`],
+  [/^(\d+\+?) posts nuevos$/, m => `${m[1]} new posts`],
+  [/^(\d+\+?) posts nuevos\. Actualizar$/, m => `${m[1]} new posts. Refresh`],
+  [/^Tus favoritos · (\d+)$/, m => `Your favorites · ${m[1]}`],
 ];

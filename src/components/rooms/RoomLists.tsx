@@ -46,8 +46,9 @@ export function SalasTab() {
           <button type="button" className="gf-btn" onClick={() => openRoomLook(null)} style={{ flex: 1, justifyContent: "center", display: "inline-flex", alignItems: "center", gap: 5, whiteSpace: "nowrap", height: 38 }}><RIco d={RI.brush} s={14} />Personalizar mis salas</button>
         </div>
       )}
-      {rooms && rooms.length > 2 && (
-        <div style={{ display: "flex", gap: 6, marginBottom: 12, overflowX: "auto" }}>
+      {/* MyLand OS (Etapa 4a): the filters always show (before: only with 3+ rooms). */}
+      {rooms && (
+        <div role="group" aria-label="Filtrar salas" style={{ display: "flex", gap: 6, marginBottom: 12, overflowX: "auto" }}>
           {FILTERS.map(([k, l]) => <button key={k} type="button" className="gf-chip" aria-pressed={f === k} onClick={() => setF(k)}>{l}</button>)}
         </div>
       )}

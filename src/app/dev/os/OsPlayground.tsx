@@ -11,6 +11,7 @@ import {
 import { ShellDemo } from "./ShellDemo";
 import { StudioDemo } from "./StudioDemo";
 import { DeskStudioDemo } from "./DeskStudioDemo";
+import { SocialDemo } from "./SocialDemo";
 
 export default function OsPlayground() {
   return (
@@ -204,6 +205,13 @@ function Playground() {
           <h2 id="sec-desk-studio" style={S.h2}>Editor de la compu (Etapa 3b)</h2>
           <p style={S.note}>Barra de menú del editor, Mi card fija (desde 1340 px; más angosto se abre desde el Dock), inspector real con pestañas de carpeta, Dock con atajos y clic derecho en una parte. Card de prueba en memoria.</p>
           <DeskStudioDemo />
+        </section>
+
+        {/* ── Etapa 4a: Social unificado ── */}
+        <section style={S.card} aria-labelledby="sec-social">
+          <h2 id="sec-social" style={S.h2}>Social unificado (Etapa 4a)</h2>
+          <p style={S.note}>Compu: una ventana con Feed · Explorar · Salas, campana y Descubrir en columna. Celular: Descubrir en tira arriba del Feed. Sin sesión el Feed pide iniciar sesión.</p>
+          <SocialDemo />
         </section>
       </div>
 

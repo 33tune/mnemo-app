@@ -27,7 +27,8 @@ import { togglePostLike, togglePostRepost } from "@/hooks/useWall";
 import { useViewerId } from "@/lib/viewer";
 import { isVerifyError, requestVerify } from "@/lib/verify";
 import { track } from "@/lib/track";
-import { markFeedSeen } from "./feedBadge";
+import { markFeedSeen, useFeedBadge } from "./feedBadge";
+import { Discover } from "./Discover";
 import { useGfTheme, gfInk } from "@/lib/gfTheme";
 import { CloseGlyph } from "@/components/gf/GfThemeButton";
 import { FeedRoomPost, useFeedRooms } from "@/components/rooms/RoomLists";
@@ -39,12 +40,17 @@ const ACC = "#FF3D8B";
 const font = "var(--gf-font)";
 const PULL = 70;
 
-export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right = 14, newTab, screenTop = 0, embedded }: {
-  mode: "dock" | "screen"; onClose?: () => void; top?: number; bottom?: number; right?: number; newTab?: boolean;
+export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right = 14, newTab, screenTop = 0, embedded, discover, onDiscoverMore }: {
+  /** pane (MyLand OS, Etapa 4a): fills the computer's Social window. */
+  mode: "dock" | "screen" | "pane"; onClose?: () => void; top?: number; bottom?: number; right?: number; newTab?: boolean;
   /** MyLand OS (Etapa 2): full-screen panel starting below a bar (Social's). */
   screenTop?: number | string;
   /** MyLand OS: inside Social — no own title / close (Social's bar has them); Actualizar stays. */
   embedded?: boolean;
+  /** MyLand OS (Etapa 4a): the Descubrir strip on top, scrolling with the posts (phone). */
+  discover?: boolean;
+  /** Descubrir › Ver todo (Social › Explorar). */
+  onDiscoverMore?: () => void;
 }) {
   const viewer = useViewerId();
   const [gfT] = useGfTheme();
@@ -113,6 +119,9 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   }, [load, refreshing]);
 
   useEffect(() => { if (viewer) { load(false); markFeedSeen(); track("feed_open", { mode }); } }, [viewer, load, mode]);
+  // «↑ N posts nuevos» (Etapa 4a): what came in since this load (the same count as the Feed's badge).
+  const fresh = useFeedBadge(!!viewer && items !== null);
+  const showFresh = () => { if (scrollRef.current) scrollRef.current.scrollTo({ top: 0, behavior: "smooth" }); track("feed_refresh", { how: "pill" }); void refresh("post"); };
   useEffect(() => {
     if (!onClose) return;
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape" && !open) onClose(); };
@@ -267,18 +276,20 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   );
 
   const dock = mode === "dock";
+  const pane = mode === "pane";
   const drag = useDragWindow(dock);
   const shell: React.CSSProperties = dock
     ? { position: "fixed", top, right, bottom, width: `min(${FEED_DOCK_W}px, calc(100vw - 28px))`, borderRadius: 26, zIndex: 2147481050 }
+    : pane ? { position: "absolute", inset: 0, borderRadius: 0, boxShadow: "none" }
     : { position: "fixed", inset: 0, top: screenTop, bottom, zIndex: 2147481050 };
-  const pad = dock ? 16 : 12;
+  const pad = dock || pane ? 16 : 12;
   const thumbBtn: React.CSSProperties = { position: "relative", padding: 0, border: "none", borderRadius: 9, overflow: "hidden", cursor: "pointer" };
 
   return (
     <section ref={drag.ref as React.RefObject<HTMLElement>} id={FEED_PANEL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Feed" className="gf-win"
       onMouseDown={e => e.stopPropagation()} onKeyDown={e => { if (e.key !== "Escape") e.stopPropagation(); }}
       style={{ ...shell, ...drag.style, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-      <div className={dock ? "gf-head" : "gf-head gf-head--phone"} {...drag.headProps}>
+      <div className={pane ? "gf-head ml-feedhead--pane" : dock ? "gf-head" : "gf-head gf-head--phone"} {...drag.headProps}>
         {embedded ? <span style={{ flex: 1 }} /> : <h2 className="gf-title">Feed</h2>}
         <button type="button" className="gf-btn gf-btn--round" onClick={() => refresh("button")} aria-label="Actualizar" title="Actualizar" disabled={refreshing}>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden
@@ -287,6 +298,12 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
         {onClose && !embedded && <button type="button" className="gf-btn gf-btn--round" onClick={onClose} aria-label="Cerrar Feed" title="Cerrar"><CloseGlyph /></button>}
       </div>
       <style>{`@keyframes mnemo-feed-spin{to{transform:rotate(360deg)}}`}</style>
+      {fresh > 0 && !refreshing && (
+        <button type="button" className="ml-feedfresh" onClick={showFresh} aria-label={fresh === 1 ? "1 post nuevo. Actualizar" : `${fresh > 99 ? "99+" : fresh} posts nuevos. Actualizar`}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 19V5M5 12l7-7 7 7" /></svg>
+          {fresh === 1 ? "1 post nuevo" : `${fresh > 99 ? "99+" : fresh} posts nuevos`}
+        </button>
+      )}
 
       <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", overflowX: "hidden", touchAction: "pan-y", overscrollBehaviorX: "none", padding: `0 ${pad}px 24px`, WebkitOverflowScrolling: "touch", overscrollBehavior: "contain" }}>
         <div style={{ height: 14 }} />
@@ -304,6 +321,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
           <p style={{ color: "var(--gf-ink2)", margin: "16px 4px" }}>Inicia sesión para ver lo que publican tus favoritos.</p>
         ) : (
           <>
+            {discover && <Discover layout="strip" onMore={onDiscoverMore} />}
             {viewer && (
               <div className="gf-group" style={{ padding: 10, marginBottom: 12 }}>
                 <Composer ink={INK} accent={ACC} wallBg={BG} lima attachFor={viewer} placeholder="¿Qué estás pensando?" onSend={postMine} />

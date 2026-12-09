@@ -125,6 +125,7 @@ import { DeskDock, DESK_DOCK_H } from "@/components/os/DeskDock";
 import { MenuBar, MENU_BAR_H, type MenuDef } from "@/components/os/MenuBar";
 import { VosPanel, useLang, type VosPage } from "@/components/os/VosPanel";
 import { PhoneSocial, type SocialView } from "@/components/os/PhoneSocial";
+import { DeskSocial } from "@/components/os/DeskSocial";
 import { HomeActions, copyMyLink } from "@/components/os/HomeActions";
 import { ShellToasts, shellToast } from "@/components/os/ShellToast";
 import { useShellShortcuts } from "@/components/os/useShellShortcuts";
@@ -5722,8 +5723,13 @@ export default function CanvasBoard({
           {!wallOpen && <VerifyPill style={{ top: MENU_BAR_H + 12, left: 14, zIndex: 2147481100 }} />}
         </>
       )}
-      {deskShell && salasOpen && !tourOn && (
-        <ExplorePanel mode="dock" only="salas" top={deskPanelTop} bottom={deskPanelBottom} onClose={() => setSalasOpen(false)} />
+      {/* MyLand OS (Etapa 4a): Feed, Explorar and Salas are ONE Social window on a computer (the Dock, the menus and
+          ⌥1 lead there); the view follows which of the three is open. */}
+      {deskShell && (railShown || deskHome || salasOpen) && !tourOn && (feedOpen || exploreOpen || salasOpen) && (
+        <DeskSocial view={exploreOpen ? "explorar" : salasOpen && uiFlags?.salas ? "salas" : "feed"} salas={!!uiFlags?.salas}
+          onView={v => { setSocialView(v); toggleDeskPanel(v, true); }} unread={unreadActivity} onNotices={openNotices}
+          top={deskPanelTop} bottom={deskPanelBottom} viewportW={viewportW}
+          onClose={() => { setFeedOpen(false); setExploreOpen(false); setSalasOpen(false); }} />
       )}
       {deskShell && vosOpen && !tourOn && (
         <VosPanel key={typeof vosOpen === "string" ? vosOpen : "root"} mode="dock" top={deskPanelTop} bottom={deskPanelBottom}
@@ -5737,12 +5743,6 @@ export default function CanvasBoard({
       {(railShown || deskHome) && !tourOn && widgetsOpen && (
         <WidgetsPanel mode="dock" top={deskPanelTop} bottom={deskPanelBottom} onClose={() => setWidgetsOpen(false)}
           player={visProfiles[0]?.proPlayer} onPlayer={next => { if (visProfiles[0]) updateProfile(visProfiles[0].id, { proPlayer: next }); }} onUploadSong={uploadSong} />
-      )}
-      {(railShown || deskHome) && !tourOn && exploreOpen && (
-        <ExplorePanel mode="dock" top={deskPanelTop} bottom={deskPanelBottom} onClose={() => setExploreOpen(false)} />
-      )}
-      {(railShown || deskHome) && !tourOn && feedOpen && (
-        <FeedPanel mode="dock" newTab top={deskPanelTop} bottom={deskPanelBottom} onClose={() => setFeedOpen(false)} />
       )}
       {!canEdit && !shareOpen && !wallOpen && visProfiles.length > 0 && (
         mobileFit ? (
