@@ -3830,6 +3830,28 @@ export default function CanvasBoard({
   }, [studioPillShown, studioSel, phoneZoom, phoneFocusTick, viewportW, viewportH]);
   // The pastilla follows the open part: another part chosen elsewhere (guide, sheet) drops it.
   useEffect(() => { if (studioSel && phoneObject && phoneObject !== studioSel) setStudioSel(null); }, [phoneObject, studioSel]);
+  // Estudio: no browser pinch-zoom while editing (2026-12-09, reported: zooming reloaded the page — iOS Safari
+  // re-renders every layer of the card at the bigger scale and kills the page when it runs out of memory). The
+  // editor has its own zoom (tap a part); the profile and the other tabs keep the normal zoom.
+  useEffect(() => {
+    if (!phoneEdit || phoneTab !== "editar") return;
+    const stop = (e: Event) => e.preventDefault();
+    const multi = (e: TouchEvent) => { if (e.touches.length > 1) e.preventDefault(); };
+    document.addEventListener("gesturestart", stop, { passive: false } as AddEventListenerOptions);
+    document.addEventListener("gesturechange", stop, { passive: false } as AddEventListenerOptions);
+    document.addEventListener("touchmove", multi, { passive: false });
+    // iOS also zooms by itself into a field whose text is under 16 px: maximum-scale=1 stops that (Safari still
+    // lets people pinch-zoom for accessibility where it wants to; the listeners above cover the editor).
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+    const before = meta?.getAttribute("content") ?? null;
+    if (meta && before && !/maximum-scale/.test(before)) meta.setAttribute("content", `${before}, maximum-scale=1`);
+    return () => {
+      if (meta && before !== null) meta.setAttribute("content", before);
+      document.removeEventListener("gesturestart", stop);
+      document.removeEventListener("gesturechange", stop);
+      document.removeEventListener("touchmove", multi);
+    };
+  }, [phoneEdit, phoneTab]);
   // Mantener apretado sobre la card: «¿Cuál de estos?» with every part and sticker under the finger.
   useEffect(() => {
     if (!phoneEdit || phoneTab !== "editar") return;
@@ -4192,10 +4214,7 @@ export default function CanvasBoard({
         return;
       }
       if (role === "name" && prof && !prof.name) {
-        openStudioWin({ app: "texts", tab: "name", fine: true, tall: true });
-        window.setTimeout(() => {
-          const f = document.querySelector<HTMLInputElement>('[data-mnemo-editor] input[type="text"], [data-mnemo-editor] textarea'); f?.focus();
-        }, 320);
+        openStudioWin({ app: "texts", tab: "name", focus: true });
         return;
       }
       if (!role) { setStudioSel(null); if (inspectorCardIdRef.current !== id) openProfile(id); return; }
@@ -5748,7 +5767,7 @@ export default function CanvasBoard({
 
       {/* ── Beta notice + "Reportar un error" (BetaBits.tsx) ── */}
       {railShown && <EditorBeta dockOpen={inspectorShown && !sheetMode} />}
-      {canEdit && <BugReport open={bugOpen} onOpenChange={setBugOpen} />}
+      {canEdit && <BugReport open={bugOpen} onOpenChange={setBugOpen} hideButton bottom={phoneEdit ? PHONE_DOCK_H + 8 : deskHome ? DESK_DOCK_H + 16 : 16} />}
       {canEdit && composeOpen && currentUserId && (
         <ComposeSheet meId={currentUserId} left={phoneEdit ? 14 : 24} bottom={phoneEdit ? PHONE_DOCK_H + 8 : deskHome ? DESK_DOCK_H + 16 : 24}
           onClose={() => setComposeOpen(false)} />

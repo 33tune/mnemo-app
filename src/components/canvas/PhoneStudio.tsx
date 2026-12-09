@@ -30,7 +30,8 @@ import {
 import { MOTION_DEFAULTS } from "@/lib/cardFx";
 import { CANVAS_FONTS } from "@/lib/fontList";
 import { getCardPadding, getFreeformCardBounds, getPfpSizeBounds, resolvePfpSize } from "@/lib/cardGeometry";
-import { clampProfileCardSize, profileCardMinSize } from "@/lib/profileCardLayout";
+import { ABOUT_MAX, clampProfileCardSize, profileCardMinSize } from "@/lib/profileCardLayout";
+import { getFontStyle } from "@/lib/fontList";
 import { getTextMeasurer } from "@/lib/textMeasure";
 import { resolveCardTypography } from "@/lib/cardTypography";
 import { resolveCardColors } from "@/lib/cardColors";
@@ -89,6 +90,16 @@ const ROLE_KEYS: Record<Role, { font: keyof ProfileCardData; size: keyof Profile
   about: { font: "aboutFont", size: "aboutFontSize", color: "aboutColor" },
 };
 
+/** Each text's own field (the same keys and limits as Ajustes finos › Contenido); @usuario has none. */
+const TEXT_FIELD: Record<Role, { key: keyof ProfileCardData; max?: number; ph: string; multi?: boolean } | null> = {
+  name: { key: "name", ph: "nombre" },
+  handle: null,
+  descriptor: { key: "status", max: 60, ph: "diseñador multimedia, just for fun…" },
+  location: { key: "location", max: 60, ph: "la plata, buenos aires" },
+  bio: { key: "bio", max: 120, ph: "Cuenta algo de ti", multi: true },
+  about: { key: "aboutText", max: ABOUT_MAX, ph: "Cuenta quién eres, qué haces, lo que quieras", multi: true },
+};
+
 type FxId = "holo" | "glare" | "glitter" | "strass" | "aura" | "dust" | "edge";
 type AnimId = "float" | "breathe" | "sway" | "heartbeat" | "sweep" | "borderRun";
 
@@ -108,9 +119,11 @@ interface Props {
   embedded?: boolean;
   /** Deshacer (toast after deleting stickers). */
   onUndo?: () => void;
+  /** Texto: the keyboard comes up in the text's field (pastilla «Escribir», a tap on an empty name). */
+  focusText?: boolean;
 }
 
-export default function PhoneStudio({ card, effective, baseColor, object, onSelectObject, onChange, onMore, onPickPhoto, tool: toolProp, embedded, onUndo }: Props) {
+export default function PhoneStudio({ card, effective, baseColor, object, onSelectObject, onChange, onMore, onPickPhoto, tool: toolProp, embedded, onUndo, focusText }: Props) {
   const [toolState, setTool] = useState<Tool>(toolProp ?? TOOL_OF[object] ?? "fx");
   const tool = toolProp ?? toolState;
   const [detail, setDetail] = useState<FxId | null>(null);
@@ -164,6 +177,13 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
 
   let body: React.ReactNode = null;
   let slider: Slider | null = null;
+  let textBox: React.ReactNode = null;
+  const textRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
+  useEffect(() => {
+    if (!focusText || tool !== "text") return;
+    const t = window.setTimeout(() => textRef.current?.focus(), 320);
+    return () => window.clearTimeout(t);
+  }, [focusText, tool, role]);
 
   // ── Efectos ─────────────────────────────────────────────────────────────
   const fxOn: Record<FxId, boolean> = {
@@ -263,6 +283,26 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
   const roleText = ({ name: card.name, handle: `@${card.handle}`, descriptor: card.status, location: card.location, bio: card.bio, about: card.aboutText } as Record<Role, string | undefined>)[role]?.trim() || "Aa";
   if (tool === "text") {
     const [rMin, rMax] = ROLE_TYPOGRAPHY_RANGES[role].fontSize;
+    // 2026-12-09 (pedido del usuario): the text itself is written here too, not only in Ajustes finos — the same
+    // fields and limits (identityController.setName / metadataController.setText write exactly these keys).
+    const field = TEXT_FIELD[role];
+    const value = field ? String(card[field.key] ?? "") : "";
+    textBox = (
+      <div className="mn-studio__textrow">
+        {!field ? (
+          <div className="mn-studio__text mn-studio__text--ro" title="Se cambia desde tu cuenta">@{card.handle} · se cambia desde tu cuenta</div>
+        ) : field.multi ? (
+          <textarea ref={el => { textRef.current = el; }} className="mn-studio__text" rows={2} value={value} maxLength={field.max} placeholder={field.ph}
+            aria-label={`Texto: ${ROLES.find(r => r.id === role)!.label}`} style={{ fontFamily: getFontStyle(roleFont) }}
+            onChange={e => onChange({ [field.key]: e.target.value } as Partial<ProfileCardData>)} />
+        ) : (
+          <input ref={el => { textRef.current = el; }} className="mn-studio__text" value={value} maxLength={field.max} placeholder={field.ph} enterKeyHint="done"
+            aria-label={`Texto: ${ROLES.find(r => r.id === role)!.label}`} style={{ fontFamily: getFontStyle(roleFont) }}
+            onKeyDown={e => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
+            onChange={e => onChange({ [field.key]: e.target.value } as Partial<ProfileCardData>)} />
+        )}
+      </div>
+    );
     slider = { label: "Tamaño", min: rMin, max: rMax, step: 1, value: roleSize, set: v => onChange({ [rk.size]: v } as Partial<ProfileCardData>) };
     body = (
       <>
@@ -494,6 +534,7 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
         </div>
       )}
       <div className="mn-studio__body">
+        {textBox}
         {slider && !(tool === "fx" && detail) && <SliderRow s={slider} />}
         {body}
       </div>

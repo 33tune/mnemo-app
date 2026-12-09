@@ -116,7 +116,8 @@ export function studioApp(id: StudioAppId): StudioApp | undefined {
 
 /** La ventana abierta. `fine` = pestaña en Ajustes finos (todos los controles); `tall` = alta. `object` solo en
  * «part» (una parte sin app propia). */
-export interface StudioWin { app: StudioAppId; tab: string; fine?: boolean; tall?: boolean; object?: ObjectId }
+/** `focus`: Textos opens with the keyboard up in the text's field. */
+export interface StudioWin { app: StudioAppId; tab: string; fine?: boolean; tall?: boolean; object?: ObjectId; focus?: boolean }
 
 /** Las pestañas de una ventana. */
 export function studioTabs(win: StudioWin, caption: (o: ObjectId) => string): readonly StudioTab[] {
@@ -143,10 +144,10 @@ export function studioPlaceOf(id: ObjectId): { scope: StudioScope; win: StudioWi
 export interface PillAction { label: string; win: StudioWin }
 export function studioPill(id: ObjectId): PillAction[] {
   const place = studioPlaceOf(id).win;
-  const at = (tab: string, label: string, fine = false): PillAction => ({ label, win: { ...place, tab, fine } });
+  const at = (tab: string, label: string, fine = false, focus = false): PillAction => ({ label, win: { ...place, tab, fine, ...(focus ? { focus } : {}) } });
   switch (id) {
     case "name": case "handle": case "descriptor": case "location": case "bio": case "about":
-      return [at(id, "Escribir", true), at(id, "Fuente"), at(id, "Estilo", true)];
+      return [at(id, "Escribir", false, true), at(id, "Fuente"), at(id, "Estilo", true)];
     case "photo": return [at("photo", "Cambiar"), at("photo", "Forma"), at("photo", "Efectos", true)];
     case "links": return [at("links", "Redes", true), at("links", "Íconos")];
     case "buttons": return [at("buttons", "Botones", true), at("buttons", "Estilo")];

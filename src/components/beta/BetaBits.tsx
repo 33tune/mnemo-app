@@ -54,7 +54,9 @@ export function BetaBanner({ top = 76, onReport, hideBelow = 0 }: { top?: number
 
 type Status = "idle" | "sending" | "sent" | "error";
 
-export function BugReport({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+/** `hideButton` (MyLand OS): no floating button — it opens from Vos › Reportar un error / Ayuda; `bottom` = where the
+ * dialog sits (over the Dock). */
+export function BugReport({ open, onOpenChange, hideButton, bottom = 16 }: { open: boolean; onOpenChange: (o: boolean) => void; hideButton?: boolean; bottom?: number }) {
   const [text, setText] = useState("");
   const [status, setStatus] = useState<Status>("idle");
   const areaRef = useRef<HTMLTextAreaElement>(null);
@@ -85,11 +87,12 @@ export function BugReport({ open, onOpenChange }: { open: boolean; onOpenChange:
     setTimeout(() => onOpenChange(false), 1800);
   }
 
+  if (hideButton && !open) return null;
   return (
-    <div data-mnemo-ui="" style={{ position: "fixed", left: 16, bottom: 16, zIndex: 2147481500, fontFamily: FONT }}>
+    <div data-mnemo-ui="" style={{ position: "fixed", left: 16, bottom, zIndex: 2147481500, fontFamily: FONT }}>
       {open ? (
         <div role="dialog" aria-label="Reportar un error" style={{
-          ...glass, background: "rgba(22,20,28,.94)", position: "absolute", left: 0, bottom: 48, width: 320, boxSizing: "border-box",
+          ...glass, background: "rgba(22,20,28,.94)", position: "absolute", left: 0, bottom: hideButton ? 0 : 48, width: "min(320px, calc(100vw - 32px))", boxSizing: "border-box",
           padding: 16, borderRadius: 20, display: "flex", flexDirection: "column", gap: 10,
         }}>
           {status === "sent" ? (
@@ -113,13 +116,13 @@ export function BugReport({ open, onOpenChange }: { open: boolean; onOpenChange:
           )}
         </div>
       ) : null}
-      <button ref={btnRef} type="button" onClick={() => onOpenChange(!open)} aria-expanded={open}
+      {!hideButton && <button ref={btnRef} type="button" onClick={() => onOpenChange(!open)} aria-expanded={open}
         style={{ ...glass, height: 36, padding: "0 14px 0 10px", border: "none", borderRadius: 999, display: "flex", alignItems: "center", gap: 7, font: `600 12.5px ${FONT}`, cursor: "pointer" }}>
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M8 2l1.9 1.9M16 2l-1.9 1.9M9 7.1V6a3 3 0 1 1 6 0v1.1" /><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6z" /><path d="M12 20v-9M6.5 13H3M21 13h-3.5M6 9H4.5M19.5 9H18M6 17l-2 1.5M18 17l2 1.5" />
         </svg>
         Reportar un error
-      </button>
+      </button>}
     </div>
   );
 }

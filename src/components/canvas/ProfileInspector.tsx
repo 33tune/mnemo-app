@@ -118,7 +118,7 @@ export default function ProfileInspector({
     return (
       <StudioWindow title={title} tabs={studioTabs(win, caption)} tab={tab?.id ?? win.tab} height={studio.winHeight}
         onTab={id => studio.onWin({ app: win.app, tab: id, tall: win.tall, object: win.app === "part" ? win.object : undefined })}
-        tall={!!win.tall} onTall={() => studio.onWin({ ...win, tall: !win.tall })}
+        tall={!!win.tall} onTall={() => studio.onWin({ ...win, tall: !win.tall, focus: undefined })}
         fine={files ? null : quick ? fine : null} onFine={() => studio.onWin({ ...win, fine: !fine, tall: !fine ? true : win.tall, object: undefined })}
         onAll={files ? undefined : () => { if (fineObject !== object) onSelectObject(fineObject); onExpand(); }}
         onClose={() => studio.onWin(null)}>
@@ -128,7 +128,7 @@ export default function ProfileInspector({
             <StudioFiles card={card} ctx={{ card, effective, baseColor, viewCount }} onOpen={studio.onOpenPart} onSticker={studio.onSticker} onChange={onChange} />
           ) : quick && !fine ? (
             <PhoneStudio card={card} effective={effective} baseColor={baseColor} object={tab?.object ?? object} onSelectObject={onSelectObject} onChange={onChange}
-              tool={tab!.tool} embedded onUndo={studio.onUndo}
+              tool={tab!.tool} embedded onUndo={studio.onUndo} focusText={!!win.focus}
               onMore={o => { if (o !== object) onSelectObject(o); studio.onWin({ ...win, fine: true, tall: true, object: o }); }} onPickPhoto={studio.onPickPhoto} />
           ) : (
             <div className="ml-swin__fine" data-object={fineObject}>

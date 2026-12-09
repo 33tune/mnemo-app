@@ -2071,3 +2071,12 @@ html[data-arrange] [data-profile-card] [data-role] { outline: 2px dashed current
 }
 :where([data-mnemo-editor]).mn-studio .mn-studio__mineitem[data-on] { border-color: var(--ui-accent-main); }
 :where([data-mnemo-editor]).mn-studio .mn-studio__mineitem img { width: 100%; height: 100%; object-fit: contain; display: block; }
+/* MyLand OS (2026-12-09): Texto › rápido — the text itself, written in its own font. */
+:where([data-mnemo-editor]).mn-studio .mn-studio__textrow { flex: none; padding: 4px 14px 2px; }
+:where([data-mnemo-editor]).mn-studio .mn-studio__text {
+  display: block; width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 14px; border: none; border-radius: 14px; resize: none;
+  background: var(--ui-surface-control); color: var(--ui-text-primary); font-size: 16px; line-height: 1.35; outline: none;
+}
+:where([data-mnemo-editor]).mn-studio textarea.mn-studio__text { min-height: 64px; }
+:where([data-mnemo-editor]).mn-studio .mn-studio__text:focus-visible { box-shadow: var(--ui-shadow-ring); }
+:where([data-mnemo-editor]).mn-studio .mn-studio__text--ro { color: var(--ui-text-secondary); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
