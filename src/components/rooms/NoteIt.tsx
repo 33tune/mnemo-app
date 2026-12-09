@@ -13,8 +13,9 @@ import { requestVerify } from "@/lib/verify";
 import { useViewerId } from "@/lib/viewer";
 import { useDragWindow } from "@/lib/useDragWindow";
 import { timeAgo } from "@/lib/comments";
+import { openPaywall } from "@/components/pro/Paywall";
 import {
-  loadNoteBoard, putNote, removeNote, approveNote, setNoteMode, packStroke, strokesSize, strokePath, paperOf,
+  loadNoteBoard, putNote, trialDaysLeft, removeNote, approveNote, setNoteMode, packStroke, strokesSize, strokePath, paperOf,
   PAPERS, NOTE_COLORS, NOTE_SIZES, NOTE_PX, NOTE_TEXT_MAX, type Paper, type Stroke, type Note, type NoteBoard, type NoteMode,
 } from "@/lib/noteIt";
 
@@ -29,6 +30,7 @@ const I = {
   undo: "M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10h-2",
   trash: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
   plus: "M12 5v14M5 12h14",
+  lock: "M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z",
 };
 
 /** Una notita dibujada. */
@@ -61,7 +63,17 @@ export function NoteIt({ owner, ownerHandle, isOwner, pos, demo }: {
     return () => { window.clearInterval(t); window.removeEventListener(BOARD_EVENT, reload); };
   }, [reload, demo]);
   if (!board) return null;
-  if (board.mode === "off" && !isOwner) return null;
+  if ((board.mode === "off" || board.locked) && !isOwner) return null;
+  // Cuenta gratis con la prueba terminada: la pila queda con candado y abre el paywall de Pro.
+  if (board.locked) return (
+    <button type="button" className="ml-noteit ml-noteit--locked" data-mnemo-ui="" data-export-skip="" style={pos}
+      onClick={() => openPaywall("notes")} onPointerDown={e => e.stopPropagation()} aria-label="Note it es de Pro">
+      <span className="ml-noteit__stack" aria-hidden>
+        <span className="ml-note ml-noteit__blank"><Svg d={I.lock} size={22} sw={2.2} /></span>
+      </span>
+      <span className="ml-noteit__label">Note it · Pro</span>
+    </button>
+  );
   const top = board.notes.slice(0, 3);
   const n = board.notes.length;
   return (
@@ -145,6 +157,7 @@ function NoteViewer({ board, owner, ownerHandle, isOwner, demo, onClose, onChang
           <NoteEditor owner={owner} demo={demo} onSaved={() => { setWriting(false); setI(0); onChange(); window.dispatchEvent(new Event(BOARD_EVENT)); }} />
         ) : (
           <div className="ml-noteitwin__body">
+            {isOwner && (() => { const d = trialDaysLeft(board.trialEnd); return d ? <p className="ml-noteitwin__hint">{d === 1 ? "Prueba gratis: te queda 1 día. Después, Note it es de Pro." : `Prueba gratis: te quedan ${d} días. Después, Note it es de Pro.`}</p> : null; })()}
             {board.mode === "off" && <p className="ml-noteitwin__hint">Las notitas están apagadas: nadie ve la pila ni puede dejar una.</p>}
             {isOwner && !!board.pending && <p className="ml-noteitwin__hint">{board.pending === 1 ? "1 notita espera que la apruebes" : `${board.pending} notitas esperan que las apruebes`}</p>}
             <div className="ml-noteitwin__stage" style={{ height: stage + 24 }}

@@ -17,3 +17,12 @@ test("strokesSize stays well under the 24 KB the database allows for a normal dr
   const long = { c: "#ff2d55", w: 6, p: Array.from({ length: 400 }, (_, k) => k % 600) };
   assert.ok(strokesSize([long, long]) < 24000);
 });
+
+import { trialDaysLeft } from "./noteIt";
+test("trialDaysLeft: whole days left, null when over or Pro", () => {
+  const now = Date.parse("2026-12-09T12:00:00Z");
+  assert.equal(trialDaysLeft("2026-12-12T12:00:00Z", now), 3);
+  assert.equal(trialDaysLeft("2026-12-09T13:00:00Z", now), 1);
+  assert.equal(trialDaysLeft("2026-12-09T11:00:00Z", now), null);
+  assert.equal(trialDaysLeft(null, now), null);
+});

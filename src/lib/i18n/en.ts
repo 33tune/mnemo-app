@@ -668,6 +668,12 @@ export const EN: Record<string, string> = {
   "Descarga la app": "Get the app",
   "myLand en tu inicio, pantalla completa": "myLand on your home screen, full screen",
   "myLand en su propia ventana": "myLand in its own window",
+  "Note it es de Pro": "Note it is Pro",
+  "Note it · Pro": "Note it · Pro",
+  "Terminó tu prueba de 3 días. Con Pro tu sala sigue recibiendo notitas y dibujos, y vuelven las que ya te dejaron.": "Your 3-day trial is over. With Pro your room keeps getting notes and drawings, and the ones you already got come back.",
+  "Note it: notitas y dibujos en tu sala": "Note it: notes and drawings in your room",
+  "Prueba gratis: te queda 1 día. Después, Note it es de Pro.": "Free trial: 1 day left. After that, Note it is Pro.",
+  "Las notitas de esta sala están pausadas.": "Notes in this room are paused.",
 };
 
 /** Texts that carry a value: "2/4 · Tu foto", "Sala de @x en myLand"… */
@@ -719,4 +725,6 @@ export const EN_PATTERNS: [RegExp, (m: RegExpMatchArray, t: (s: string) => strin
   [/^Note it: (\d+) notitas$/, m => `Note it: ${m[1]} notes`],
   [/^Note it · @(.+)$/, m => `Note it · @${m[1]}`],
   [/^(.+) · (\d+) de (\d+)$/, m => `${m[1]} · ${m[2]} of ${m[3]}`],
+  [/^Prueba gratis: te quedan (\d+) días\. Después, Note it es de Pro\.$/, m => `Free trial: ${m[1]} days left. After that, Note it is Pro.`],
+  [/^(\d+) imágenes, (\d+) stickers y música$/, m => `${m[1]} images, ${m[2]} stickers and music`],
 ];

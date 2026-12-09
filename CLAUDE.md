@@ -150,6 +150,19 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   guardadas con candado. La limpieza de archivos (cron y `runStorageCleanup`) respeta `room_presets` y `pro_locked`.
 - Mostrar a todos: `update public.app_flags set enabled = true where key = 'widgets_visible_all';`
 
+## Note it, redes y app instalable (2026-12-09)
+- **Redes**: 46 redes con ícono (`src/lib/networks.ts`, `NetworkPicker.tsx`: buscador + «pega tu link»), en Tarjeta › Íconos.
+- **Note it** (`src/components/rooms/NoteIt.tsx`, `src/lib/noteIt.ts`, migración `20261209150000_note_it.sql`, aplicada):
+  pila de notitas (dibujo + texto 120) en la sala de todos (no en el editor). Escriben cuentas verificadas; 5 por persona
+  por sala, 80 por sala. Dueña: quitar, aprobar, Abiertas / Las reviso / Apagadas (`note_it_boards`). **Gratis = prueba
+  de 3 días** (arranca cuando la dueña ve su pila o le pegan la primera); después la pila desaparece para las visitas y la
+  dueña ve el candado → `openPaywall("notes")`. Pro / Fundador: siempre. Las notitas quedan guardadas.
+- **App instalable (PWA)**: `src/app/manifest.ts`, íconos en `public/app/`, `public/sw.js` (solo página sin conexión +
+  push/notificationclick listos; no cachea la app), `/app` (`AppDownload.tsx`: pasos del iPhone, botón Instalar en
+  Android/compu, aviso si se abre desde Instagram/TikTok). `AppInstallBoot.tsx` (layout): registra el SW y muestra
+  «Descarga la app» una vez por visita (no en standalone, /app, legales, admin, login). Handles `app` y `descargar`
+  reservados. Push sin hacer: falta tabla de suscripciones + claves VAPID.
+
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).
 - Fuentes de Google que no cargan (`@import` perdido en `globals.css`): arreglarlo cambia el aspecto de muchas cards.

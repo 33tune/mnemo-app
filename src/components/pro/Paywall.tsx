@@ -13,7 +13,7 @@ import { priceLabel } from "@/lib/paddle";
 import { LIMITS, myLimits } from "@/lib/pro";
 import type { LockedRow } from "@/lib/proLocked";
 
-export type PaywallReason = "images" | "stickers" | "music" | "effects";
+export type PaywallReason = "images" | "stickers" | "music" | "effects" | "notes";
 export type ProSegment = "poster" | "decorator" | "general";
 const EVT = "mnemo:paywall";
 export const openPaywall = (reason: PaywallReason) => { if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EVT, { detail: reason })); };
@@ -92,9 +92,25 @@ function Player() {
   );
 }
 
+/** Tres notitas apiladas, dibujadas. */
+function NotesArt() {
+  const n = [["#C6E4FF", 7, "M20 60 Q45 30 70 60 T120 60"], ["#FFC9DE", -5, "M25 70 L60 40 L95 70"], ["#FFEE8A", 2, "M25 55 Q50 85 75 55 Q100 25 120 55"]] as const;
+  return (
+    <div aria-hidden style={{ position: "relative", height: 150, display: "grid", placeItems: "center" }}>
+      {n.map(([bg, r, d], k) => (
+        <svg key={k} width="140" height="140" viewBox="0 0 140 140" style={{ position: "absolute", transform: `translate(${(k - 1) * 10}px, ${(1 - k) * 4}px) rotate(${r}deg)`, borderRadius: 3, background: bg, boxShadow: "0 6px 16px rgba(0,0,0,.35)" }}>
+          <path d={d} fill="none" stroke={k === 2 ? "#ff2d55" : "#2f86f6"} strokeWidth="6" strokeLinecap="round" />
+        </svg>
+      ))}
+    </div>
+  );
+}
+
 export function Paywall({ reason, onClose, limits }: { reason: PaywallReason; onClose: () => void; limits?: ReturnType<typeof myLimits> }) {
   const lim = limits ?? myLimits();
-  const head = reason === "music"
+  const head = reason === "notes"
+    ? { title: "Note it es de Pro", sub: "Terminó tu prueba de 3 días. Con Pro tu sala sigue recibiendo notitas y dibujos, y vuelven las que ya te dejaron." }
+    : reason === "music"
     ? { title: "Ponle música a tu sala", sub: "Tu canción suena cuando alguien entra a tu myLand." }
     : reason === "effects"
       ? { title: "Efectos de texto", sub: "Letras que brillan, tiemblan o laten en tus posts: son de Pro." }
@@ -106,10 +122,12 @@ export function Paywall({ reason, onClose, limits }: { reason: PaywallReason; on
       <div className="mpw__hero"><Badges size={44} /></div>
       <h3 id="mnemo-pw-title" className="mpw__h">{head.title}</h3>
       <p className="mpw__sub">{head.sub}</p>
-      {reason === "music" ? <Player /> : reason === "effects"
+      {reason === "notes" ? <NotesArt /> : reason === "music" ? <Player /> : reason === "effects"
         ? <div className="mpw__screen" aria-hidden><SamplePost i={1} /></div>
         : <Meter have={reason === "stickers" ? lim.stickers : lim.images} pro={reason === "stickers" ? P.stickers : P.images} />}
-      <Perks items={[`${P.images} imágenes y ${P.stickers} stickers`, "Música en tu sala y efectos de texto", "Cajas, blinkies y mascotas en tus posts", "Tus posts llegan a más gente"]} />
+      <Perks items={reason === "notes"
+        ? ["Note it: notitas y dibujos en tu sala", `${P.images} imágenes, ${P.stickers} stickers y música`, "Cajas, blinkies y mascotas en tus posts", "Tus posts llegan a más gente"]
+        : [`${P.images} imágenes y ${P.stickers} stickers`, "Música en tu sala y efectos de texto", "Cajas, blinkies y mascotas en tus posts", "Tus posts llegan a más gente"]} />
       <Cta href={`/pro?from=${reason}`} label="Ver planes" onClose={onClose} />
     </Shell>
   );

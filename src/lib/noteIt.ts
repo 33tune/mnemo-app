@@ -25,13 +25,14 @@ export const NOTE_TEXT_MAX = 120;
 export interface Stroke { c: string; w: number; p: number[]; e?: 1 }
 export type NoteMode = "open" | "approve" | "off";
 export interface Note { id: string; author: string; handle: string; paper: Paper; body: string; strokes: Stroke[]; tilt: number; approved: boolean; at: string }
-export interface NoteBoard { mode: NoteMode; pending?: number | null; notes: Note[] }
+/** locked: cuenta gratis con la prueba de 3 días terminada (la dueña ve el candado de Pro; las visitas, nada). */
+export interface NoteBoard { mode: NoteMode; pending?: number | null; notes: Note[]; locked?: boolean; pro?: boolean; trialEnd?: string | null }
 
 export async function loadNoteBoard(owner: string): Promise<NoteBoard | null> {
   const { data, error } = await createClient().rpc("note_it_list", { p_owner: owner });
   if (error) return null;
-  const d = (data ?? {}) as Partial<NoteBoard>;
-  return { mode: (d.mode as NoteMode) ?? "open", pending: d.pending ?? null, notes: (d.notes ?? []) as Note[] };
+  const d = (data ?? {}) as Partial<NoteBoard> & { trial_end?: string | null };
+  return { mode: (d.mode as NoteMode) ?? "open", pending: d.pending ?? null, notes: (d.notes ?? []) as Note[], locked: !!d.locked, pro: !!d.pro, trialEnd: d.trial_end ?? null };
 }
 
 /** null si se pegó; "verify" si falta verificar; si no, el texto del error. */
@@ -46,6 +47,7 @@ export async function putNote(owner: string, paper: Paper, body: string, strokes
   if (/empty/.test(m)) return "Dibuja o escribe algo primero.";
   if (/slow_down/.test(m)) return "Espera unos segundos antes de pegar otra.";
   if (/notes_off/.test(m)) return "Las notitas están apagadas en esta sala.";
+  if (/notes_locked/.test(m)) return "Las notitas de esta sala están pausadas.";
   return "No se pudo pegar tu notita.";
 }
 
@@ -75,4 +77,11 @@ export function strokePath(p: number[]): string {
     d += `Q${p[k]} ${p[k + 1]} ${mx} ${my}`;
   }
   return d + `L${p[p.length - 2]} ${p[p.length - 1]}`;
+}
+
+/** Días que le quedan a la prueba gratis (1–3), o null si es Pro / no hay prueba / ya terminó. */
+export function trialDaysLeft(trialEnd: string | null | undefined, now = Date.now()): number | null {
+  if (!trialEnd) return null;
+  const ms = Date.parse(trialEnd) - now;
+  return ms > 0 ? Math.ceil(ms / 86400e3) : null;
 }
