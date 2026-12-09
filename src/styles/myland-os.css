@@ -823,7 +823,7 @@ html[data-editor-theme="light"], html[data-editor-theme="limeLight"], html[data-
 .ml-etools__pub:focus-visible { outline: 2px solid var(--ml-focus); outline-offset: 1px; }
 
 .ml-dfiles {
-  position: fixed; z-index: 760; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden;
+  position: fixed; z-index: 999990; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden;
   color: var(--ml-ink); background: var(--ml-panel); border-radius: 14px;
   box-shadow: inset 0 0 0 1px var(--ml-line), var(--ml-e2); animation: ml-fade var(--ml-d-base) ease;
 }
@@ -858,7 +858,7 @@ html[data-editor-theme="light"], html[data-editor-theme="limeLight"], html[data-
 .ml-dtabs__tab[aria-selected="true"] { color: var(--ui-text-primary, inherit); background: rgba(128, 128, 128, .2); box-shadow: inset 0 -2px 0 var(--ml-green, #9BE15D); }
 .ml-dtabs__tab:focus-visible { outline: 2px solid var(--ml-focus); outline-offset: -2px; }
 
-.ml-ddock--studio { z-index: 770; }
+.ml-ddock--studio { z-index: 999990; } /* sobre el lienzo de la sala (el inspector es 999998) */
 [data-studio="add"] { --ml-tile: linear-gradient(180deg, #E9FFB8, #7CC63A); }
 .ml-ddock--studio [data-studio="add"] .ml-ddock__tile { color: #1D2A10; }
 

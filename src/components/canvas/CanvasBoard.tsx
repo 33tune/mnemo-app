@@ -4783,6 +4783,8 @@ export default function CanvasBoard({
       // on phones 100vh counts the browser bar (taller than 100dvh), which
       // left a few px of scroll — the little jump.
       ...(!canEdit ? { height: "100dvh", minHeight: "100dvh", overflow: "hidden", overscrollBehavior: "none" } : {}),
+      // MyLand OS: your room on a computer (Inicio and the editor) is one screen too — never a scroll.
+      ...(canEdit && !phoneEdit && !mobileFit ? { height: "100dvh", minHeight: "100dvh", overflow: "hidden", overscrollBehavior: "none" } : {}),
       display: "flex", alignItems: "flex-start",
       cursor: addingText?"text":rotating?"crosshair":creatingCard?"crosshair":dragging?"grabbing":(spaceCursor?.url?`url(${spaceCursor.url}) 0 0, auto`:"default"),
       fontFamily: spaceFont ? `"${spaceFont.name}", ${SANS}` : SANS,
