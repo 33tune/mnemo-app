@@ -105,7 +105,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   **poner la fecha real del lanzamiento en los dos**), `premium_lapse_tick` (cron `premium-lapse`, 10 min: ex-Pro → lo de
   más a `pro_locked` 3 días), `premium_apply` (webhook, idempotente), `redeem_gift` / `gift_info`, `_post_style_for`
   (`post_wall_v2` guarda sin estilo a las cuentas del corte sin Premium), `author_rooms.premium`.
-  `20261210150000_premium_revoke_trim.sql` (reembolso → recorta lo publicado en el momento) **escrita, sin aplicar**.
+  `20261210150000_premium_revoke_trim.sql` (reembolso → recorta lo publicado en el momento), aplicada.
 - Webhook `paddle-webhook`: `transaction.completed` con el precio Premium → `premium_apply` (`custom_data`: `user_id`,
   `kind` premium|gift, `gift_to`, `message`); `adjustment.*` aprobado (refund/chargeback) → revoca por `transaction_id`.
 - Cuentas viejas: mismos límites que tenían (10/10 o 3/3), pero sin insignia si no pagan.
