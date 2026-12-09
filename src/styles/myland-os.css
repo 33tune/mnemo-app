@@ -1375,3 +1375,5 @@ html[data-desk-studio] .mn-panel--docked .mn-inspector__footer { margin: -6px 6p
 /* Perfil ajeno en la compu (prototipo Etapa 7): la barra centrada arriba, el @ al medio y las acciones a la derecha. */
 .ml-vbar:not(.ml-vbar--phone) { left: 50%; transform: translateX(-50%); min-width: 420px; }
 .ml-vbar:not(.ml-vbar--phone) .ml-vbar__who { flex: 1; justify-content: center; }
+/* El Dock del editor siempre al medio: si choca con el inspector en una pantalla angosta, el inspector termina arriba. */
+html[data-desk-studio][data-dock-clash-r] .mn-panel.mn-panel--docked[data-mnemo-editor] { bottom: 98px !important; }

@@ -4452,6 +4452,17 @@ export default function CanvasBoard({
     if (next) setStudioScope(next);
   }, [deskStudio, editorSel.target]);
   useEffect(() => { if (deskFilesPinned) setDeskFilesOpen(false); }, [deskFilesPinned]);
+  // El Dock del editor va siempre al medio de la pantalla (pedido 2026-12-09). Si en una pantalla angosta choca con
+  // «Mi card» o el inspector, esos paneles terminan arriba del Dock en vez de taparlo.
+  const deskDockHalf = deskStudio ? ((deskDockApps(studioScope, !!uiFlags?.widgets).length + 2) * 70 + 40) / 2 : 0;
+  const deskClashL = deskStudio && deskFilesPinned && railW > viewportW / 2 - deskDockHalf - 8;
+  const deskClashR = deskStudio && inspectorShown && !inspectorCollapsed && inspLayout.width + UIT.ui.size.dockMargin * 2 > viewportW / 2 - deskDockHalf - 8;
+  useEffect(() => {
+    const root = document.documentElement;
+    root.toggleAttribute("data-dock-clash-l", deskClashL);
+    root.toggleAttribute("data-dock-clash-r", deskClashR);
+    return () => { root.removeAttribute("data-dock-clash-l"); root.removeAttribute("data-dock-clash-r"); };
+  }, [deskClashL, deskClashR]);
 
   function changeStudioScope(next: StudioScope) {
     setStudioScope(next); setStudioWin(null); setStudioSel(null); setPhoneSheetOpen(false); setPhoneZoom(null);
@@ -4943,7 +4954,7 @@ export default function CanvasBoard({
         <CardReadySheet handle={(userHandle || "").replace(/^@/, "")} onShare={visProfiles.length ? openShare : undefined}
           onClose={() => { setReadyOpen(false); void askFirstPost().then(asked => { if (!asked && !guideSeen("desk")) window.setTimeout(() => setDeskTipOpen(true), 400); }); }} />
       )}
-      {canEdit && <PaywallHost />}
+      <PaywallHost />
       {uiFlags?.salas && <ChatRoomHost />}
       {/* MyLand OS (Etapa 4b): bridges — in your own room, an avatar / card / @ inside Social opens a preview. */}
       {canEdit && (phoneEdit || deskShell) && <ProfilePeekHost phone={!!phoneEdit} newTab={!phoneEdit} />}
@@ -5016,8 +5027,7 @@ export default function CanvasBoard({
       {deskStudio && (() => {
         const card = visProfiles[0] as ProfileCardData | undefined;
         const object = editorSel.target?.kind === "profile" ? editorSel.target.objectId : null;
-        const inspOcc = inspectorShown ? (inspectorCollapsed ? INSPECTOR_COLLAPSED_W : inspLayout.width + UIT.ui.size.dockMargin) : 0;
-        const dockLeft = railW + (viewportW - railW - inspOcc) / 2;
+        const dockLeft = viewportW / 2;
         const apps = deskDockApps(studioScope, !!uiFlags?.widgets);
         const openApps: Partial<Record<StudioAppId, boolean>> = {};
         for (const a of apps) {
@@ -5073,7 +5083,7 @@ export default function CanvasBoard({
                   onLayers: () => { if (layersOpen) closeInspector(); else { setMenuOpen(false); openLayers(); } },
                   onSettings: () => { setSelectedIds(new Set()); openRoom(); },
                 }}
-                top={MENU_BAR_H + 10} bottom={deskFilesPinned ? 12 : DESK_STUDIO_DOCK_H + 16}
+                top={MENU_BAR_H + 10} bottom={deskFilesPinned && !deskClashL ? 12 : DESK_STUDIO_DOCK_H + 16}
                 floating={!deskFilesPinned} onClose={() => { if (deskFilesPinned) setDeskFilesHidden(true); else setDeskFilesOpen(false); }} searchRef={deskFilesSearchRef} />
             )}
             <DeskStudioDock apps={apps} open={openApps} onApp={deskStudioApp} keyOf={id => deskDockKey(studioScope, !!uiFlags?.widgets, id)}

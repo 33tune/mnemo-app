@@ -5,9 +5,10 @@
  * on YOUR wall from anywhere (like Instagram's notes), with the same style bar
  * as the wall. A dot when something new happened on your wall.
  */
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useMe, useUnreadActivity, useWall } from "@/hooks/useWall";
-import { Avatar, Composer, CloseIcon, roundBtn, UI_FONT } from "./WallParts";
+import { Avatar, Composer, CloseIcon, UI_FONT } from "./WallParts";
+import { useDragWindow } from "@/lib/useDragWindow";
 
 const ACCENT = "#ff4d6d";
 
@@ -68,32 +69,39 @@ export default function AvatarDock(p: AvatarDockProps) {
 
 export function ComposeSheet({ meId, left, bottom, onClose, design }: { meId: string; left: number; bottom: number; onClose: () => void; design?: boolean }) {
   const w = useWall(meId, false);
-  const ref = useRef<HTMLDivElement>(null);
   const [done, setDone] = useState(false);
+  // MyLand OS (2026-12-09): una ventana como las demás (vidrio, título con brillo, interior opaco) que se arrastra
+  // desde el título en la compu.
+  const [wide, setWide] = useState(false);
+  useEffect(() => { setWide(window.matchMedia("(min-width: 700px) and (hover: hover)").matches); }, []);
+  const drag = useDragWindow(wide);
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
   }, [onClose]);
   return (
-    <div ref={ref} role="dialog" aria-label="Publicar en tu muro" data-mnemo-ui="" data-export-skip=""
+    <section ref={drag.ref as React.RefObject<HTMLElement>} role="dialog" aria-label="Publicar en tu muro" data-mnemo-ui="" data-export-skip=""
+      className="gf-win ml-glasswin ml-composewin"
       onMouseDown={e => e.stopPropagation()} onPointerDown={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}
-      style={{ position: "fixed", left: Math.max(8, left - 8), bottom: `calc(${bottom}px + env(safe-area-inset-bottom, 0px))`, zIndex: 2147481600,
-        width: "min(360px, calc(100vw - 16px))", padding: 12, borderRadius: 22, background: "#141318", color: "#f4f2f7",
-        border: "1px solid rgba(255,255,255,.12)", boxShadow: "0 24px 60px rgba(0,0,0,.5)", font: `500 14px ${UI_FONT}` }}>
-      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 6 }}>
-        <button type="button" onClick={onClose} aria-label="Cerrar" style={{ ...roundBtn, width: 28, height: 28, color: "#f4f2f7", background: "rgba(255,255,255,.08)" }}><CloseIcon size={13} /></button>
+      style={{ position: "fixed", left: wide ? "calc(50% - 190px)" : Math.max(8, left - 8), bottom: `calc(${bottom}px + env(safe-area-inset-bottom, 0px))`, zIndex: 2147481600,
+        width: "min(380px, calc(100vw - 16px))", borderRadius: 14, display: "flex", flexDirection: "column", color: "#f4f2f7", font: `500 14px ${UI_FONT}`, ...drag.style }}>
+      <div className="gf-head" {...drag.headProps}>
+        <h2 className="gf-title">Post</h2>
+        <button type="button" className="gf-btn gf-btn--round" onClick={onClose} aria-label="Cerrar" title="Cerrar"><CloseIcon size={13} /></button>
       </div>
-      {done ? (
-        <p role="status" style={{ margin: "8px 4px 6px", textAlign: "center", color: "#f4f2f7" }}>Publicado en tu muro</p>
-      ) : (
-        <Composer ink="#f4f2f7" accent={ACCENT} wallBg="#141318" placeholder="¿Qué estás pensando?" autoFocus startDesign={design}
-          onSend={async (body, style) => {
-            const e = await w.post(body, style, null);
-            if (!e) { setDone(true); window.setTimeout(onClose, 1100); }
-            return e;
-          }} />
-      )}
-    </div>
+      <div style={{ padding: 12 }}>
+        {done ? (
+          <p role="status" style={{ margin: "8px 4px 6px", textAlign: "center", color: "#f4f2f7" }}>Publicado en tu muro</p>
+        ) : (
+          <Composer ink="#f4f2f7" accent={ACCENT} wallBg="#1A191E" placeholder="¿Qué estás pensando?" autoFocus startDesign={design}
+            onSend={async (body, style) => {
+              const e = await w.post(body, style, null);
+              if (!e) { setDone(true); window.setTimeout(onClose, 1100); }
+              return e;
+            }} />
+        )}
+      </div>
+    </section>
   );
 }

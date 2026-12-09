@@ -43,12 +43,10 @@ function Shell({ title, onClose, children, labelId }: { title: string; onClose: 
       style={{ position: "fixed", inset: 0, zIndex: 2147482100, background: "rgba(10,12,16,.5)", backdropFilter: "blur(4px)", WebkitBackdropFilter: "blur(4px)",
         display: "grid", placeItems: "center", padding: 16 }}>
       <style>{CSS}</style>
-      <section role="dialog" aria-modal="true" aria-labelledby={labelId} className="gf-win mpw">
+      <section role="dialog" aria-modal="true" aria-labelledby={labelId} className="gf-win ml-glasswin mpw">
         <div className="gf-head">
-          <h2 className="gf-title" style={{ flex: 1, font: `700 16px ${font}`, letterSpacing: "-.01em", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</h2>
-          <button type="button" className="gf-btn gf-btn--round" onClick={onClose} aria-label="Cerrar" title="Cerrar">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
-          </button>
+          <h2 className="gf-title" style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</h2>
+          <button type="button" className="ml-btn ml-btn--primary ml-pro__done" onClick={onClose}>Cerrar</button>
         </div>
         <div className="mpw__body">{children}</div>
       </section>
@@ -57,22 +55,24 @@ function Shell({ title, onClose, children, labelId }: { title: string; onClose: 
 }
 
 function Perks({ items }: { items: string[] }) {
-  return <ul className="gf-group mpw__perks">{items.map(x => <li key={x}>{x}</li>)}</ul>;
+  return <ul className="mpw__perks">{items.map(x => <li key={x}>{x}</li>)}</ul>;
 }
 
 function Cta({ href, label, onClose, note = true }: { href: string; label: string; onClose: () => void; note?: boolean }) {
   const ref = useRef<HTMLAnchorElement>(null);
   useEffect(() => { ref.current?.focus({ preventScroll: true }); }, []);
   return <>
-    <a ref={ref} href={href} onClick={onClose} className="gf-btn gf-btn--lima mpw__go">{label}</a>
-    {note && <p className="mpw__price"><b>{priceLabel("pro", "es")} USD al mes</b> · cancelas cuando quieras · 14 días de garantía</p>}
-    <button type="button" onClick={onClose} className="gf-link mpw__later">Ahora no</button>
+    <div className="mpw__ctas">
+      <a ref={ref} href={href} onClick={onClose} className="ml-btn ml-btn--primary mpw__go">{label}</a>
+      <button type="button" onClick={onClose} className="ml-btn ml-btn--secondary mpw__later">Ahora no</button>
+    </div>
+    {note && <p className="mpw__price">{`Desde ${priceLabel("pro", "es")} USD al mes · cancelas cuando quieras · 14 días de garantía`}</p>}
   </>;
 }
 
 function Meter({ have, pro }: { have: number; pro: number }) {
   return (
-    <div className="gf-group mpw__meter" aria-hidden>
+    <div className="mpw__meter" aria-hidden>
       <div className="mpw__row"><span>Gratis</span><div className="mpw__track"><b className="mpw__full" style={{ width: `${(have / pro) * 100}%` }} /></div><em>{have}</em></div>
       <div className="mpw__row mpw__row--pro"><span>Pro</span><div className="mpw__track"><b className="mpw__gel" style={{ width: "100%" }} /></div><em>{pro}</em></div>
     </div>
@@ -110,7 +110,7 @@ export function Paywall({ reason, onClose, limits }: { reason: PaywallReason; on
         ? <div className="mpw__screen" aria-hidden><SamplePost i={1} /></div>
         : <Meter have={reason === "stickers" ? lim.stickers : lim.images} pro={reason === "stickers" ? P.stickers : P.images} />}
       <Perks items={[`${P.images} imágenes y ${P.stickers} stickers`, "Música en tu sala y efectos de texto", "Cajas, blinkies y mascotas en tus posts", "Tus posts llegan a más gente"]} />
-      <Cta href={`/pro?from=${reason}`} label="Desbloquear Pro" onClose={onClose} />
+      <Cta href={`/pro?from=${reason}`} label="Ver planes" onClose={onClose} />
     </Shell>
   );
 }
@@ -140,7 +140,7 @@ export function ProPitch({ segment, onClose }: { segment: ProSegment; onClose: (
       <p className="mpw__sub">{c.sub}</p>
       <div className="mpw__screen" aria-hidden><SamplePost i={c.sample} /></div>
       <Perks items={c.perks} />
-      <Cta href={`/pro?from=${segment}`} label="Ver myLand Pro" onClose={onClose} />
+      <Cta href={`/pro?from=${segment}`} label="Ver planes" onClose={onClose} />
     </Shell>
   );
 }
@@ -161,7 +161,7 @@ export function LockedNotice({ row, onClose }: { row: LockedRow; onClose: () => 
         Lo sentimos: para optimizar nuestra base de datos, las cuentas gratis ahora tienen 3 imágenes, 3 stickers y sin música.
         Guardamos aparte <b>{list}</b>.
       </p>
-      <div className="gf-group mpw__deadline">
+      <div className="mpw__deadline">
         <span>Las recuperas con Pro hasta el</span>
         <b>{d}</b>
         <small>Después se borran.</small>
@@ -172,43 +172,44 @@ export function LockedNotice({ row, onClose }: { row: LockedRow; onClose: () => 
 }
 
 const CSS = `
-.mpw{width:min(400px,100%);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden;border-radius:16px;box-shadow:var(--gf-outer)}
-.mpw__body{overflow-y:auto;padding:14px 18px 12px;text-align:center;background:var(--gf-body);
-  --gel:linear-gradient(180deg,#f4ffcc 0%,#d6fb5e 45%,#bfe92a 52%,#d2f852 100%)}
+.mpw{width:min(400px,100%);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden;border-radius:14px}
+.mpw__body{overflow-y:auto;padding:18px 18px 14px;text-align:center;background:var(--ml-panel,#1A191E);color:#f5f5f7;
+  --gel:linear-gradient(180deg,#FFE7A0,#E8B43A)}
 .mpw__hero{display:flex;justify-content:center;margin-top:2px}
-.mpw__h{margin:6px 0 4px;font:800 23px/1.12 ${font};letter-spacing:-.03em;color:var(--gf-ink)}
-.mpw__sub{margin:0 0 12px;font:500 13.5px/1.42 ${font};color:var(--gf-ink2)}
-.mpw__perks{list-style:none;margin:10px 0 12px;padding:10px 14px;text-align:left;display:grid;gap:7px;font:500 13.5px ${font};color:var(--gf-ink)}
+.mpw__h{margin:8px 0 6px;font:700 20px/1.2 var(--ml-font,${font});letter-spacing:-.01em;color:#f5f5f7}
+.mpw__sub{margin:0 0 14px;font:450 14px/1.45 var(--ml-font,${font});color:rgba(245,245,247,.72)}
+.mpw__perks{list-style:none;margin:12px 0 14px;padding:12px 14px;text-align:left;display:grid;gap:8px;font:500 13.5px var(--ml-font,${font});color:#f5f5f7;background:rgba(255,255,255,.05);border-radius:12px;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.08)}
 .mpw__perks li{position:relative;padding-left:24px}
 .mpw__perks li::before{content:"";position:absolute;left:0;top:0;width:16px;height:16px;border-radius:50%;background:var(--gel);box-shadow:inset 0 1px 0 #fff,0 0 0 .5px rgba(70,100,0,.6)}
-.mpw__perks li::after{content:"";position:absolute;left:5px;top:4px;width:6px;height:3.5px;border-left:2px solid #2b3a00;border-bottom:2px solid #2b3a00;transform:rotate(-45deg)}
-.mpw__meter{display:grid;gap:8px;padding:12px 14px}
+.mpw__perks li::after{content:"";position:absolute;left:5px;top:4px;width:6px;height:3.5px;border-left:2px solid #1B1206;border-bottom:2px solid #1B1206;transform:rotate(-45deg)}
+.mpw__meter{display:grid;gap:8px;padding:12px 14px;background:rgba(255,255,255,.05);border-radius:12px}
 .mpw__row{display:grid;grid-template-columns:52px 1fr 30px;align-items:center;gap:10px;font:700 13px ${font};color:var(--gf-ink3)}
-.mpw__row--pro{color:var(--gf-lima-text)}
-.mpw__row span{text-align:left}.mpw__row em{font-style:normal;font-size:17px;font-weight:800;color:var(--gf-ink);text-align:right}
-.mpw__track{height:12px;border-radius:6px;background:var(--gf-well);box-shadow:var(--gf-well-edge);overflow:hidden}
+.mpw__row--pro{color:#E8B43A}
+.mpw__row span{text-align:left}.mpw__row em{font-style:normal;font-size:17px;font-weight:800;color:#f5f5f7;text-align:right}
+.mpw__track{height:12px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}
 .mpw__track b{display:block;height:100%;border-radius:6px}
 .mpw__full{background:linear-gradient(180deg,#ffb3ab,#ff5a4e 50%,#ff3b30 52%,#ff6b60)}
 .mpw__gel{background:var(--gel);box-shadow:inset 0 1px 0 rgba(255,255,255,.9);animation:mpw-grow 1s cubic-bezier(.2,.8,.2,1) both}
 @keyframes mpw-grow{from{width:0}}
 .mpw__player{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;text-align:left;
   background:linear-gradient(180deg,#2b2d33,#16171b);color:#e9ffe0;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 0 .5px rgba(0,0,0,.6)}
-.mpw__disc{width:40px;height:40px;border-radius:50%;flex:none;background:radial-gradient(circle,#c6f432 0 5px,#111 6px 9px,#2a2a2a 10px 100%);box-shadow:inset 0 0 0 1px #444;animation:mpw-spin 2.4s linear infinite}
+.mpw__disc{width:40px;height:40px;border-radius:50%;flex:none;background:radial-gradient(circle,#E8B43A 0 5px,#111 6px 9px,#2a2a2a 10px 100%);box-shadow:inset 0 0 0 1px #444;animation:mpw-spin 2.4s linear infinite}
 @keyframes mpw-spin{to{transform:rotate(360deg)}}
 .mpw__song{font:700 13px ${font};margin-bottom:6px}
 .mpw__eq{display:flex;gap:3px;align-items:flex-end;height:16px}
-.mpw__eq i{flex:1;background:#c6f432;border-radius:1px;animation:mpw-eq .9s ease-in-out infinite alternate}
+.mpw__eq i{flex:1;background:#E8B43A;border-radius:1px;animation:mpw-eq .9s ease-in-out infinite alternate}
 @keyframes mpw-eq{from{height:20%}to{height:100%}}
 .mpw__play{width:32px;height:32px;border-radius:50%;flex:none;background:var(--gel);box-shadow:inset 0 1px 0 #fff;position:relative}
-.mpw__play::after{content:"";position:absolute;left:12px;top:9px;border-left:11px solid #2b3a00;border-top:7px solid transparent;border-bottom:7px solid transparent}
+.mpw__play::after{content:"";position:absolute;left:12px;top:9px;border-left:11px solid #1B1206;border-top:7px solid transparent;border-bottom:7px solid transparent}
 .mpw__screen{text-align:left;padding:10px;border-radius:14px;background:linear-gradient(180deg,#232429,#141519);box-shadow:inset 0 2px 8px rgba(0,0,0,.6)}
-.mpw__deadline{display:grid;gap:2px;padding:12px;margin:4px 0 12px;font:500 13px ${font};color:var(--gf-ink2)}
-.mpw__deadline b{font:800 22px ${font};color:var(--gf-ink)}
-.mpw__deadline small{font:500 12px ${font};color:var(--gf-ink3)}
-.mpw__go{display:flex;justify-content:center;height:46px;border-radius:999px;text-decoration:none;font-size:15.5px;width:100%}
-.mpw__price{margin:8px 0 0;font:500 12px ${font};color:var(--gf-ink3)}
+.mpw__deadline{display:grid;gap:2px;padding:12px;margin:4px 0 12px;font:500 13px ${font};color:rgba(245,245,247,.72);background:rgba(255,255,255,.05);border-radius:12px}
+.mpw__deadline b{font:800 22px ${font};color:#f5f5f7}
+.mpw__deadline small{font:500 12px ${font};color:rgba(245,245,247,.55)}
+.mpw__ctas{display:flex;gap:8px;justify-content:center;margin-top:4px}
+.mpw__go{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 20px;border-radius:999px;text-decoration:none;font-size:15px}
+.mpw__price{margin:12px 0 0;font:500 12px/1.45 var(--ml-font,${font});color:rgba(245,245,247,.55)}
 .mpw__price b{color:var(--gf-ink)}
-.mpw__later{display:block;margin:8px auto 2px;color:var(--gf-ink3)}
+.mpw__later{height:44px;padding:0 18px;border-radius:999px}
 @media (max-height:760px){.mpw__screen{display:none}}
 @media (prefers-reduced-motion:reduce){.mpw__disc,.mpw__eq i,.mpw__gel{animation:none}}
 `;

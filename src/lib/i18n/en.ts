@@ -104,6 +104,7 @@ export const EN: Record<string, string> = {
   "Bloqueado": "Locked", "Bloquear": "Lock", "Desbloquear": "Unlock", "Seleccionar": "Select", "Soltar": "Drop", "Aplicar": "Apply",
   "Enviar": "Send", "Enviando…": "Sending…", "Cargando": "Loading", "Cargando…": "Loading…", "Subiendo…": "Uploading…",
   "Guardando…": "Saving…", "En vivo": "Live", "Sin publicar": "Not published", "Error": "Error", "Sin conexión": "Offline", "Automático": "Automatic",
+  "Ver planes": "See plans", "Desde 3,49 USD al mes · cancelas cuando quieras · 14 días de garantía": "From 3.49 USD a month · cancel anytime · 14-day guarantee",
   "Predeterminada": "Default", "Original": "Original", "Otro": "Other", "Propio": "Custom", "Propios": "Custom", "Reciente": "Recent",
   "Resultados": "Results", "Vista previa": "Preview", "Tutorial": "Tutorial", "Saltar tutorial": "Skip tutorial", "Seguir": "Continue",
   "Salir": "Log out", "Cuenta": "Account", "Idioma": "Language", "Español": "Español", "English": "English",
