@@ -265,18 +265,31 @@ export function useFreeDesigns(): { designs: FreeDesign[]; save: (next: FreeDesi
   return { designs, save };
 }
 
+/** The style being written with right now, shared by everyone who uses it (2026-12-09): the writer, «Diseños» and
+ * «Diseñar post» each called usePostStyle(), and each one had its own copy, so a design picked there never reached
+ * the post that was sent. */
+let curStyle: PostStyle | undefined;
+const curSubs = new Set<(s: PostStyle) => void>();
+const setCurStyle = (s: PostStyle) => { curStyle = s; curSubs.forEach(f => f(s)); };
+
 export function usePostStyle(): { style: PostStyle; setStyle: (s: PostStyle) => void; recent: PostStyle[]; remember: (s: PostStyle) => void } {
   const viewer = useViewerId();
-  const [style, setStyle] = useState<PostStyle>(() => styleCache?.last ?? {});
+  const [style, setLocal] = useState<PostStyle>(() => curStyle ?? styleCache?.last ?? {});
   const [recent, setRecent] = useState<PostStyle[]>(() => styleCache?.recent ?? []);
   useEffect(() => {
-    if (!viewer || styleCache) return;
+    curSubs.add(setLocal);
+    if (curStyle !== undefined) setLocal(curStyle);
+    return () => { curSubs.delete(setLocal); };
+  }, []);
+  useEffect(() => {
+    if (!viewer) return;
     void loadPostStyle(viewer).then(() => {
       if (!styleCache) return;
-      if (styleCache.last) setStyle(styleCache.last);
+      if (curStyle === undefined && styleCache.last) setCurStyle(styleCache.last);
       setRecent(styleCache.recent);
     });
   }, [viewer]);
+  const setStyle = useCallback((s: PostStyle) => setCurStyle(s), []);
   const remember = useCallback((s: PostStyle) => {
     const st = cleanPostStyle(s);
     if (!Object.keys(st).length) return;
@@ -284,7 +297,8 @@ export function usePostStyle(): { style: PostStyle; setStyle: (s: PostStyle) => 
     const rec = [st, ...(styleCache?.recent ?? []).filter(r => JSON.stringify(r) !== key)].slice(0, 5);
     styleCache = { last: st, recent: rec };
     setRecent(rec);
-    createClient().rpc("set_post_style", { p_style: st });
+    // supabase-js no manda un .rpc() hasta que alguien lo espera.
+    createClient().rpc("set_post_style", { p_style: st }).then(() => undefined);
   }, []);
   return { style, setStyle, recent, remember };
 }
