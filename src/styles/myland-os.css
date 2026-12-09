@@ -1199,3 +1199,13 @@ html[data-editor-theme="light"], html[data-editor-theme="limeLight"], html[data-
   color: var(--ml-ink); background: var(--ml-toast-bg); box-shadow: var(--ml-toast-edge); font: 600 13px var(--ml-font); text-align: center;
 }
 @media (prefers-reduced-motion: reduce) { .ml-pd--desk, .ml-pd--phone, .ml-pd__pay, .ml-pd-scrim { animation: none; } }
+
+/* Feed: fila compacta «¿Qué cuentas? · ⌘N / Escribir» (prototipo Social). */
+.ml-quickpost { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 8px 8px 8px 10px; cursor: text;
+  border-radius: var(--ml-r-lg, 12px); background: var(--ml-panel-2); box-shadow: inset 0 0 0 1px var(--ml-line); }
+.ml-quickpost:hover { box-shadow: inset 0 0 0 1px var(--ml-line-2, rgba(255,255,255,.18)); }
+.ml-quickpost:focus-visible { outline: 2px solid var(--ml-focus); outline-offset: 2px; }
+.ml-quickpost__pfp { flex: none; width: 32px; height: 32px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--ml-line); }
+.ml-quickpost__pfp img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ml-quickpost__ph { flex: 1; min-width: 0; color: var(--ml-ink-3, rgba(245,245,247,.5)); font: 500 14px var(--ml-font, system-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ml-quickpost__go { flex: none; height: 32px; padding: 0 16px; pointer-events: none; }

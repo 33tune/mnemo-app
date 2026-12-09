@@ -23,7 +23,7 @@ import { PostThread } from "@/components/wall/PostThread";
 import { fragSrc, Gone } from "./Fragments";
 import { ResourceViewer, thumbOf, type ResourceTarget } from "@/components/wall/Resources";
 import { HeartIcon } from "@/components/canvas/StatsRow";
-import { togglePostLike, togglePostRepost } from "@/hooks/useWall";
+import { togglePostLike, togglePostRepost, useMe } from "@/hooks/useWall";
 import { useViewerId } from "@/lib/viewer";
 import { isVerifyError, requestVerify } from "@/lib/verify";
 import { track } from "@/lib/track";
@@ -56,6 +56,16 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   const [gfT] = useGfTheme();
   const { ink: INK, bg: BG } = gfInk(gfT);
   const ON = gfT === "dark" ? "#F5F5F7" : "#121015";
+  const me = useMe();
+  // MyLand OS (prototipo Social): una fila compacta que se abre en el escritor; ⌘N / Ctrl+N la abre.
+  const [writing, setWriting] = useState(false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "n") { e.preventDefault(); setWriting(true); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   // Feed como Twitter (2026-11-29): one entry per page loaded (each with its own discovery posts).
   const [pages, setPages] = useState<{ items: FeedItem[]; sugg: SuggestedPost[] }[] | null>(null);
   const items = useMemo(() => (pages ? pages.flatMap(p => p.items) : null), [pages]);
@@ -323,9 +333,20 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
           <>
             {discover && <Discover layout="strip" onMore={onDiscoverMore} />}
             {viewer && (
-              <div className="gf-group" style={{ padding: 10, marginBottom: 12 }}>
-                <Composer ink={INK} accent={ACC} wallBg={BG} lima attachFor={viewer} placeholder="¿Qué estás pensando?" onSend={postMine} />
-              </div>
+              writing ? (
+                <div className="gf-group" style={{ padding: 10, marginBottom: 12 }}>
+                  <Composer ink={INK} accent={ACC} wallBg={BG} lima attachFor={viewer} placeholder="¿Qué cuentas?" onSend={postMine} autoFocus />
+                </div>
+              ) : (
+                <div className="ml-quickpost" role="button" tabIndex={0} onClick={() => setWriting(true)}
+                  onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setWriting(true); } }}>
+                  <span className="ml-quickpost__pfp" style={{ borderRadius: me?.pfpRadius ?? "50%", background: me?.bg ?? "var(--ml-panel-2)" }}>
+                    {me?.photo && <img src={me.photo} alt="" />}
+                  </span>
+                  <span className="ml-quickpost__ph">¿Qué cuentas? · ⌘N</span>
+                  <span className="ml-btn ml-btn--primary ml-quickpost__go">Escribir</span>
+                </div>
+              )
             )}
             {items === null && <div style={{ display: "grid", gap: 10 }}>{[0, 1, 2].map(i => <div key={i} className="gf-skel" style={{ height: 96, borderRadius: 12 }} />)}</div>}
             {items && entries.length === 0 && !failed && (

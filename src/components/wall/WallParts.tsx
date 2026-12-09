@@ -561,16 +561,19 @@ export function WallBody({ w, ink, accent, wallBg, ownerHandle, newTab, loginHre
           </button>
         )}
       </div>
-      <div style={{ borderTop: `1px solid ${hexAlpha(ink, 0.12)}`, padding: "10px 12px calc(12px + env(safe-area-inset-bottom, 0px))" }}>
+      <div style={{ padding: "8px 12px calc(12px + env(safe-area-inset-bottom, 0px))" }}>
         {w.viewer === null ? (
-          <a href={loginHref} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "11px", borderRadius: 999, background: accent, color: "#fff", fontWeight: 650, textDecoration: "none" }}>
-            <WallIcon size={16} /> Inicia sesión para escribir
+          // MyLand OS (Etapa 7): una píldora translúcida, como el campo de escribir.
+          <a href={loginHref} style={{ display: "flex", alignItems: "center", gap: 8, height: 42, padding: "0 16px", borderRadius: 999,
+            background: "rgba(28,26,32,.42)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.14)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)",
+            color: "#F5F5F7", font: `600 14px ${UI_FONT}`, textDecoration: "none" }}>
+            <span style={{ flex: 1 }}>Entra para escribir en su muro</span><span aria-hidden style={{ opacity: .6 }}>›</span>
           </a>
         ) : w.viewer && !w.canWrite ? (
           <p aria-label="Muro cerrado" style={{ margin: 4, display: "flex", justifyContent: "center", color: dim }}><BlockIcon size={18} /></p>
         ) : w.viewer ? (
           <Composer ink={ink} accent={accent} wallBg={wallBg} attachFor={w.isOwner ? w.viewer : null}
-            placeholder={replyTo ? `Responder a @${(replyAt ?? replyTo.author).handle}` : w.isOwner ? "¿Qué estás pensando?" : `Escríbele a @${ownerHandle ?? ""}`}
+            placeholder={replyTo ? `Responder a @${(replyAt ?? replyTo.author).handle}` : w.isOwner ? "¿Qué cuentas?" : `Escribe en el muro de @${ownerHandle ?? ""}…`}
             replyTo={replyTo ? replyAt ?? replyTo.author : null} focusKey={focusKey} onCancelReply={() => { setReplyTo(null); setReplyAt(null); }}
             onSend={async (body, style, attach) => {
               const at = replyTo && replyAt?.handle && !body.trimStart().toLowerCase().startsWith(`@${replyAt.handle.toLowerCase()}`) ? `@${replyAt.handle} ${body}` : body;

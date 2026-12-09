@@ -197,24 +197,30 @@ export default function WallPanel(p: WallPanelProps) {
               <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none",
                 background: light ? "linear-gradient(rgba(255,255,255,.35), rgba(255,255,255,.6))" : "linear-gradient(rgba(0,0,0,.35), rgba(0,0,0,.62))" }} />
             )}
-            <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8, padding: "12px 10px 10px 14px", borderBottom: `1px solid ${hexAlpha(ink, 0.12)}` }}>
-              <Avatar a={owner} size={28} ink={ink} />
-              <span style={{ fontFamily: postFontFamily(look.font), fontWeight: 700, fontSize: 15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>@{p.ownerHandle}</span>
-              {count > 0 && <span style={{ color: hexAlpha(ink, 0.6), fontWeight: 600 }}>{formatViewCount(count)}</span>}
-              <span style={{ flex: 1 }} />
-              {(
-                // Grafito (2026-11-28): an Aqua segmented control, the chosen tab in lime gel.
-                <div role="tablist" aria-label="Dorso de la card" className="gf-seg" style={{ flex: "none" }}>
-                  {tabs.map(t => (
-                    <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} aria-label={t.label} title={t.label} onClick={() => setTab(t.id)}
-                      style={{ width: 40, padding: 0 }}>
-                      {t.icon}
-                      {t.dot && tab !== t.id && <span aria-hidden className="gf-gem" style={{ position: "absolute", top: 3, right: 5, width: 7, height: 7 }} />}
+            {/* MyLand OS (Etapa 7): pestañas en píldora a la izquierda (Muro · Fragmentos · Avisos) y volver al frente a la derecha. */}
+            <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 6, padding: "14px 12px 10px 14px" }}>
+              <div role="tablist" aria-label={`Dorso de la card de @${p.ownerHandle}`} style={{ display: "flex", gap: 6, minWidth: 0, flexWrap: "nowrap", overflow: "hidden" }}>
+                {tabs.map(t => {
+                  const on = tab === t.id;
+                  return (
+                    <button key={t.id} type="button" role="tab" aria-selected={on} onClick={() => setTab(t.id)}
+                      style={{ position: "relative", flex: "none", height: 32, padding: "0 14px", borderRadius: 999, border: "none", cursor: "pointer",
+                        font: `650 13px ${UI_FONT}`, color: on ? "#121015" : "#F5F5F7",
+                        background: on ? "linear-gradient(180deg,#FFFFFF,#E9E9EE)" : "rgba(28,26,32,.42)",
+                        boxShadow: on ? "inset 0 1px 0 #fff, 0 2px 8px rgba(0,0,0,.25)" : "inset 0 0 0 1px rgba(255,255,255,.14)",
+                        backdropFilter: on ? undefined : "blur(10px)", WebkitBackdropFilter: on ? undefined : "blur(10px)" }}>
+                      {t.label}
+                      {t.dot && !on && <span aria-hidden style={{ position: "absolute", top: 2, right: 4, width: 8, height: 8, borderRadius: 4, background: "#FF3B30", boxShadow: "0 0 0 2px rgba(0,0,0,.3)" }} />}
                     </button>
-                  ))}
-                </div>
-              )}
-              <button type="button" className="gf-btn gf-btn--round" onClick={close} aria-label="Volver al frente" title="Volver al frente" style={{ flex: "none" }}>
+                  );
+                })}
+              </div>
+              {count > 0 && <span style={{ color: hexAlpha(ink, 0.6), font: `600 12px ${UI_FONT}`, flex: "none" }} aria-label={`${count} posts`}>{formatViewCount(count)}</span>}
+              <span style={{ flex: 1 }} />
+              <button type="button" onClick={close} aria-label="Volver al frente" title="Volver al frente"
+                style={{ flex: "none", width: 34, height: 34, borderRadius: 17, border: "none", cursor: "pointer", display: "grid", placeItems: "center",
+                  color: "#F5F5F7", background: "rgba(28,26,32,.42)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.14)",
+                  backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)" }}>
                 <BackIcon />
               </button>
             </div>
