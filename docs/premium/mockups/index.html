@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>myLand Premium — maquetas</title>
+<!-- Maquetas estáticas (2026-12-09) del plan Premium de pago único. No es código de la app: solo para ver cómo quedaría.
+     Colores y botones copiados de src/styles/myland-os.css (myLand OS). Insignias reales de public/pro/. -->
+<style>
+:root {
+  --ml-font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ml-bg: #121015; --ml-panel: #1A191E; --ml-panel-2: #232228; --ml-well: #0B0A0E;
+  --ml-ink: #F5F5F7; --ml-ink-2: rgba(245,245,247,.72); --ml-ink-3: rgba(245,245,247,.58);
+  --ml-line: rgba(255,255,255,.08); --ml-glass: rgba(110,140,180,.22);
+  --ml-link: #9ED8FF; --ml-green: #8DD66F; --ml-red-ink: #FF7B7B;
+  --ml-gold: linear-gradient(180deg,#FFE7A0,#E8B43A); --ml-gold-ink: #1B1206;
+  --lima: #C6F432; --lima-ink: #243000;
+  --ml-btn-pri: linear-gradient(180deg,#FFFFFF,#E9E9EE);
+  --ml-btn-pri-edge: inset 0 1px 0 #fff, 0 0 0 .5px rgba(0,0,0,.6), 0 4px 14px rgba(0,0,0,.35);
+  --ml-btn-glass: rgba(255,255,255,.07);
+  --ml-btn-glass-edge: inset 0 0 0 1px rgba(255,255,255,.14), inset 0 1px 0 rgba(255,255,255,.08);
+  --ml-bar: linear-gradient(180deg,rgba(70,68,76,.97) 0%,rgba(40,38,45,.97) 50%,rgba(30,29,34,.98) 51%,rgba(36,34,40,.98) 100%);
+  --ml-close-gel: linear-gradient(180deg,#E8A396,#C9452F 50%,#B0301C 51%,#D2623F);
+  --gel: linear-gradient(180deg,#E9FF9C 0%,#C6F432 48%,#A8D81A 52%,#C8F040 100%);
+  --gel-edge: inset 0 1px 0 rgba(255,255,255,.8), 0 0 0 .5px rgba(40,60,0,.7), 0 6px 18px rgba(198,244,50,.25);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #08070a; color: var(--ml-ink); font-family: var(--ml-font); -webkit-font-smoothing: antialiased; }
+body { padding: 40px; display: flex; flex-direction: column; gap: 60px; align-items: flex-start; }
+.shot { position: relative; overflow: hidden; }
+.label { font: 600 13px var(--ml-font); color: #777; margin: 0 0 10px; letter-spacing: .04em; text-transform: uppercase; }
+
+/* Fondo de escritorio (como el editor) */
+.desk { width: 1280px; height: 800px; background:
+  radial-gradient(900px 500px at 20% 10%, rgba(255,92,154,.35), transparent 60%),
+  radial-gradient(800px 600px at 85% 80%, rgba(110,140,255,.35), transparent 60%),
+  linear-gradient(160deg,#2a1b33,#121015 60%); }
+.phone { width: 390px; height: 844px; border-radius: 0; background:
+  radial-gradient(400px 300px at 30% 10%, rgba(255,92,154,.4), transparent 60%),
+  radial-gradient(400px 400px at 80% 90%, rgba(110,140,255,.35), transparent 60%),
+  linear-gradient(160deg,#2a1b33,#121015 60%); }
+.scrim { position: absolute; inset: 0; background: rgba(6,5,9,.55); backdrop-filter: blur(5px); }
+
+/* Ventana de vidrio myLand OS */
+.win { position: absolute; border-radius: 14px; padding: 0 6px 6px; background: var(--ml-glass); backdrop-filter: blur(24px) saturate(140%);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), 0 30px 80px rgba(0,0,0,.6); }
+.win__head { display: flex; align-items: center; gap: 8px; padding: 9px 4px 8px 8px; }
+.win__title { flex: 1; font: 700 15px var(--ml-font); color: #fff; text-shadow: 0 0 10px rgba(255,255,255,.55), 0 1px 0 rgba(0,0,0,.5); }
+.win__body { background: var(--ml-panel); border-radius: 9px; }
+.x { width: 14px; height: 14px; border-radius: 50%; background: var(--ml-close-gel); box-shadow: inset 0 0 0 .5px rgba(0,0,0,.5); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 22px; border-radius: 999px; border: 0;
+  font: 650 14.5px/1 var(--ml-font); white-space: nowrap; }
+.btn--pri { color: #121015; background: var(--ml-btn-pri); box-shadow: var(--ml-btn-pri-edge); }
+.btn--gel { color: var(--lima-ink); background: var(--gel); box-shadow: var(--gel-edge); font-weight: 750; }
+.btn--glass { color: var(--ml-ink); background: var(--ml-btn-glass); box-shadow: var(--ml-btn-glass-edge); }
+.btn--gold { color: var(--ml-gold-ink); background: var(--ml-gold); box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 0 0 .5px rgba(60,40,0,.7); }
+.btn--sm { height: 32px; padding: 0 14px; font-size: 13px; }
+.btn--lg { height: 52px; font-size: 16px; }
+.icon-btn { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--ml-btn-glass); box-shadow: var(--ml-btn-glass-edge); }
+
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font: 600 12px var(--ml-font);
+  color: rgba(245,245,247,.85); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); background: rgba(255,255,255,.05); }
+.chip--lima { color: var(--lima); box-shadow: inset 0 0 0 1px rgba(198,244,50,.45); background: rgba(198,244,50,.08); }
+.chip--gold { color: #FFD772; box-shadow: inset 0 0 0 1px rgba(255,215,114,.45); background: rgba(255,215,114,.08); }
+
+.checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 11px; }
+.checks li { display: flex; gap: 11px; align-items: flex-start; font: 500 14.5px/1.35 var(--ml-font); color: var(--ml-ink); }
+.checks li svg { flex: none; margin-top: 1px; }
+.muted { color: var(--ml-ink-3); }
+.lima { color: var(--lima); }
+
+/* Card de ejemplo (ProfileCard simplificada) */
+.card { position: relative; width: 250px; height: 340px; border-radius: 22px; overflow: hidden;
+  background: linear-gradient(170deg,#ffb3d6 0%,#ff6fae 45%,#7a3cff 100%); box-shadow: 0 20px 50px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.35);
+  display: flex; flex-direction: column; align-items: center; padding-top: 34px; color: #fff; }
+.card__av { width: 92px; height: 92px; border-radius: 50%; background: url(../../../public/landing/avatar-pink.webp) center/cover; box-shadow: 0 0 0 4px rgba(255,255,255,.85), 0 8px 20px rgba(0,0,0,.3); }
+.card__name { margin-top: 14px; font: 800 22px var(--ml-font); text-shadow: 0 2px 8px rgba(0,0,0,.3); }
+.card__at { display: flex; align-items: center; gap: 5px; font: 600 13px var(--ml-font); opacity: .95; }
+.card__bio { margin-top: 8px; font: 500 12.5px var(--ml-font); opacity: .9; }
+.card__links { position: absolute; bottom: 22px; display: flex; gap: 12px; }
+.card__links i { width: 34px; height: 34px; border-radius: 10px; background: rgba(255,255,255,.28); box-shadow: inset 0 0 0 1px rgba(255,255,255,.5); }
+.holo::after { content: ""; position: absolute; inset: 0; mix-blend-mode: color-dodge; opacity: .55;
+  background: linear-gradient(115deg, transparent 20%, #ff9de2 32%, #9dfff5 42%, #fffb9d 52%, #b09dff 62%, transparent 75%); }
+.glitter::before { content: ""; position: absolute; inset: 0; opacity: .8; pointer-events: none;
+  background-image: radial-gradient(1.5px 1.5px at 12% 20%, #fff, transparent), radial-gradient(1.5px 1.5px at 70% 30%, #fff, transparent),
+   radial-gradient(2px 2px at 40% 70%, #fff, transparent), radial-gradient(1.5px 1.5px at 85% 80%, #fff, transparent),
+   radial-gradient(1.5px 1.5px at 25% 88%, #fff, transparent), radial-gradient(2px 2px at 55% 12%, #fff, transparent); }
+.sticker { position: absolute; font: 900 15px var(--ml-font); padding: 5px 9px; border-radius: 9px; transform: rotate(-10deg); box-shadow: 0 4px 10px rgba(0,0,0,.35); z-index: 2; }
+.sticker--a { top: 18px; right: -8px; background: #fffb9d; color: #b0128a; }
+.sticker--b { bottom: 70px; left: -6px; background: #9dfff5; color: #2b1b6b; transform: rotate(8deg); }
+.premium-tag { position: absolute; z-index: 3; display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: 999px;
+  font: 800 10px var(--ml-font); letter-spacing: .04em; color: var(--lima-ink); background: var(--gel); box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+
+/* Editor: inspector simplificado */
+.insp { position: absolute; right: 18px; top: 18px; bottom: 96px; width: 300px; }
+.row { display: flex; align-items: center; justify-content: space-between; padding: 11px 14px; border-bottom: 1px solid var(--ml-line); font: 500 14px var(--ml-font); }
+.row:last-child { border-bottom: 0; }
+.sw { width: 38px; height: 22px; border-radius: 99px; background: rgba(255,255,255,.1); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); position: relative; }
+.sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; }
+.sw--on { background: var(--lima); } .sw--on::after { left: 18px; }
+.dock { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 8px; padding: 8px; border-radius: 20px;
+  background: rgba(30,29,34,.75); backdrop-filter: blur(18px); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+.dock i { width: 48px; height: 48px; border-radius: 13px; background: linear-gradient(180deg,#3a3842,#24232a); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+.bar-top { position: absolute; top: 0; left: 0; right: 0; height: 30px; background: var(--ml-bar); display: flex; align-items: center; padding: 0 14px; gap: 18px; font: 600 13px var(--ml-font); color: rgba(255,255,255,.85); }
+
+/* Barra "Tu card usa cosas Premium" */
+.tryfoot { position: absolute; left: 50%; transform: translateX(-50%); bottom: 96px; width: 640px; padding: 14px 14px 14px 18px; border-radius: 18px;
+  display: flex; align-items: center; gap: 14px; background: rgba(26,25,30,.92); backdrop-filter: blur(18px);
+  box-shadow: inset 0 0 0 1px rgba(198,244,50,.4), 0 18px 50px rgba(0,0,0,.55); }
+
+/* /pro */
+.page { width: 1280px; background:
+  radial-gradient(900px 500px at 15% 0%, rgba(198,244,50,.14), transparent 60%),
+  radial-gradient(900px 600px at 90% 30%, rgba(110,140,255,.22), transparent 60%), #121015; padding: 0 56px 60px; }
+.top { display: flex; align-items: center; height: 72px; gap: 14px; }
+.brand { font: 800 21px var(--ml-font); letter-spacing: -.02em; display: flex; align-items: center; gap: 8px; }
+.plans { display: grid; grid-template-columns: 1fr 1.12fr 1fr; gap: 18px; align-items: stretch; }
+.plan { position: relative; border-radius: 20px; padding: 26px 24px 24px; background: rgba(26,25,30,.85); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); display: flex; flex-direction: column; }
+.plan--premium { background: linear-gradient(180deg, rgba(198,244,50,.13), rgba(26,25,30,.92) 45%); box-shadow: inset 0 0 0 1.5px rgba(198,244,50,.6), 0 20px 60px rgba(198,244,50,.12); transform: translateY(-10px); }
+.plan h3 { margin: 0; font: 800 26px var(--ml-font); letter-spacing: -.02em; display: flex; align-items: center; gap: 10px; }
+.price { margin: 16px 0 4px; display: flex; align-items: baseline; gap: 8px; }
+.price b { font: 800 40px var(--ml-font); letter-spacing: -.03em; }
+.price s { color: var(--ml-ink-3); font: 600 17px var(--ml-font); }
+.price span { color: var(--ml-ink-2); font: 600 15px var(--ml-font); }
+.ribbon { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); height: 26px; padding: 0 12px; border-radius: 999px; display: inline-flex; align-items: center;
+  font: 800 11.5px var(--ml-font); letter-spacing: .06em; color: var(--lima-ink); background: var(--gel); box-shadow: var(--gel-edge); white-space: nowrap; }
+.plan .checks { margin: 18px 0 22px; flex: 1; }
+.plan .btn { width: 100%; }
+
+table.cmp { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 18px; font: 500 14.5px var(--ml-font); }
+.cmp th, .cmp td { padding: 13px 14px; text-align: center; border-bottom: 1px solid var(--ml-line); }
+.cmp th:first-child, .cmp td:first-child { text-align: left; color: var(--ml-ink); }
+.cmp thead th { font: 800 17px var(--ml-font); vertical-align: bottom; padding-bottom: 16px; }
+.cmp thead th small { display: block; font: 600 12.5px var(--ml-font); color: var(--ml-ink-3); margin-top: 4px; }
+.cmp .col-prem { background: rgba(198,244,50,.07); }
+.cmp thead .col-prem { border-radius: 14px 14px 0 0; box-shadow: inset 0 1.5px 0 rgba(198,244,50,.6); }
+.cmp tr.grp td { font: 700 12px var(--ml-font); letter-spacing: .08em; text-transform: uppercase; color: var(--ml-ink-3); padding-top: 22px; }
+.cmp td.v { font-weight: 700; }
+.no { opacity: .5; }
+
+/* Regalo */
+.gift-tabs { display: flex; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+.gift-tabs span { flex: 1; height: 36px; border-radius: 999px; display: grid; place-items: center; font: 600 13.5px var(--ml-font); color: var(--ml-ink-3); }
+.gift-tabs span.on { background: rgba(255,255,255,.12); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+.field { height: 46px; border-radius: 12px; background: var(--ml-well); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); display: flex; align-items: center; gap: 10px; padding: 0 14px; color: var(--ml-ink-3); font: 500 14.5px var(--ml-font); }
+.prod { border-radius: 14px; padding: 14px 16px; display: flex; align-items: center; gap: 14px; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+.prod--on { background: rgba(198,244,50,.08); box-shadow: inset 0 0 0 1.5px rgba(198,244,50,.6); }
+.prod b { font: 750 16px var(--ml-font); display: block; }
+.prod small { font: 500 13px var(--ml-font); color: var(--ml-ink-2); }
+.prod .p { margin-left: auto; font: 800 18px var(--ml-font); white-space: nowrap; }
+.radio { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255,255,255,.3); flex: none; }
+.radio--on { box-shadow: inset 0 0 0 6px var(--lima); }
+.flabel { font: 600 13px var(--ml-font); color: var(--ml-ink-2); margin: 16px 0 7px; }
+
+/* Feed post */
+.post { width: 520px; border-radius: 16px; padding: 14px 16px; background: var(--ml-panel); box-shadow: inset 0 0 0 1px var(--ml-line); }
+.post__who { display: flex; align-items: center; gap: 10px; }
+.av { width: 38px; height: 38px; border-radius: 50%; background: url(../../../public/landing/avatar-pink.webp) center/cover; }
+.av--2 { background: linear-gradient(135deg,#7a8cff,#2b2a35); }
+.post__name { font: 700 14.5px var(--ml-font); display: flex; align-items: center; gap: 5px; }
+.post__at { font: 500 13px var(--ml-font); color: var(--ml-ink-3); }
+.post__body { margin: 10px 0 2px; font: 500 15px/1.45 var(--ml-font); }
+.bubble { margin-top: 10px; padding: 12px 14px; border-radius: 18px 18px 18px 6px; font: 600 16px/1.4 "Georgia", serif; color: #fff;
+  background: linear-gradient(135deg,#ff5c9a,#7a3cff); text-shadow: 0 0 10px rgba(255,255,255,.6); }
+</style>
+</head>
+<body>
+
+<!-- Insignia Premium (SVG propio, sin emoji): roseta de gel lima con tilde -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EEFFB0"/><stop offset=".48" stop-color="#C6F432"/><stop offset=".52" stop-color="#A6D418"/><stop offset="1" stop-color="#D4F75A"/></linearGradient>
+    <symbol id="badge" viewBox="0 0 24 24">
+      <path fill="url(#gl)" stroke="#3E5200" stroke-width=".7" d="M12 1.6l2.3 1.7 2.8-.4 1.1 2.6 2.6 1.1-.4 2.8 1.7 2.3-1.7 2.3.4 2.8-2.6 1.1-1.1 2.6-2.8-.4L12 22.4l-2.3-1.7-2.8.4-1.1-2.6-2.6-1.1.4-2.8L1.9 12.3l1.7-2.3-.4-2.8 2.6-1.1 1.1-2.6 2.8.4z"/>
+      <path d="M7.6 12.3l3 3 5.8-6.2" fill="none" stroke="#243000" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="ok" viewBox="0 0 18 18"><circle cx="9" cy="9" r="9" fill="rgba(198,244,50,.16)"/><path d="M5 9.3l2.6 2.6L13 6.3" fill="none" stroke="#C6F432" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="no" viewBox="0 0 18 18"><path d="M5.5 5.5l7 7M12.5 5.5l-7 7" stroke="rgba(245,245,247,.35)" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="gift" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="9" width="17" height="4" rx="1"/><path d="M5 13v7.5h14V13M12 9v11.5"/><path d="M12 9c-1.5-3.5-5.5-4-5.5-1.5S10 9 12 9zm0 0c1.5-3.5 5.5-4 5.5-1.5S14 9 12 9z"/></g></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/></g></symbol>
+    <symbol id="user" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6z"/></g></symbol>
+  </defs>
+</svg>
+
+<!-- 1 · PAYWALL PREMIUM EN LA COMPU -->
+<div>
+<p class="label">1 · Paywall Premium (compu): sale al tocar algo Premium o al publicar con cosas Premium</p>
+<div class="shot desk" id="s-paywall">
+  <div class="bar-top"><span>myLand</span><span>Archivo</span><span>Editar</span><span>Ver</span></div>
+  <div style="position:absolute;left:300px;top:200px" class="card holo glitter"><div class="card__av"></div><div class="card__name">luna</div><div class="card__at">@lunita</div><div class="card__bio">hola ✦ bienvenidx a mi myLand</div><div class="card__links"><i></i><i></i><i></i></div></div>
+  <div class="dock"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="scrim"></div>
+  <section class="win" style="left:50%;top:50%;transform:translate(-50%,-50%);width:780px">
+    <div class="win__head"><span class="x"></span><span class="win__title">Mejorar a Premium</span></div>
+    <div class="win__body" style="display:grid;grid-template-columns:330px 1fr;overflow:hidden">
+      <div style="position:relative;padding:28px;background:radial-gradient(300px 260px at 50% 40%, rgba(198,244,50,.18), transparent 70%), #141317;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px">
+        <div style="transform:scale(.92)" class="card holo glitter"><span class="sticker sticker--a">xoxo</span><span class="sticker sticker--b">★ luna</span><div class="card__av"></div><div class="card__name">luna</div><div class="card__at">@lunita <svg width="15" height="15"><use href="#badge"/></svg></div><div class="card__bio">hola, bienvenidx a mi myLand</div><div class="card__links"><i></i><i></i><i></i></div></div>
+        <span class="chip chip--lima">Así queda tu card con Premium</span>
+      </div>
+      <div style="padding:30px 30px 26px">
+        <div style="display:flex;align-items:center;gap:12px"><svg width="40" height="40"><use href="#badge"/></svg><h2 style="margin:0;font:800 34px var(--ml-font);letter-spacing:-.03em">Premium</h2></div>
+        <div class="price" style="margin-top:14px"><b>3,99 USD</b><span>/ de por vida</span></div>
+        <p class="lima" style="margin:0 0 12px;font:700 15px var(--ml-font)">Paga una vez. Es tuyo para siempre.</p>
+        <p class="muted" style="margin:0 0 18px;font:500 14px/1.45 var(--ml-font)">Tu insignia verificada y toda la personalización de myLand: efectos, stickers y posts con tu estilo.</p>
+        <ul class="checks">
+          <li><svg width="18" height="18"><use href="#ok"/></svg>Insignia verificada al lado de tu @</li>
+          <li><svg width="18" height="18"><use href="#ok"/></svg>Efectos de card: holo, glitter, aura, animaciones…</li>
+          <li><svg width="18" height="18"><use href="#ok"/></svg>3 stickers en tu card y 3 imágenes en tu sala</li>
+          <li><svg width="18" height="18"><use href="#ok"/></svg>Posts con tu letra, colores, globo y animación</li>
+          <li><svg width="18" height="18"><use href="#ok"/></svg>Hasta 2 diseños de post guardados</li>
+        </ul>
+        <div style="display:flex;gap:10px;margin-top:24px;align-items:center">
+          <span class="btn btn--gel btn--lg" style="flex:1">Comprar por 3,99 USD</span>
+          <span class="icon-btn" title="Regalar"><svg width="22" height="22" style="color:var(--lima)"><use href="#gift"/></svg></span>
+        </div>
+        <p class="muted" style="margin:14px 0 0;font:500 12.5px var(--ml-font);text-align:center">+ impuestos de tu país · 14 días de garantía · <span style="color:var(--ml-link)">¿Quieres más? Mira Pro</span></p>
+      </div>
+    </div>
+  </section>
+</div>
+</div>
+
+<!-- 2 · PROBAR ANTES DE PAGAR -->
+<div>
+<p class="label">2 · Probar antes de pagar: el gratis prende efectos y pone stickers, se ve en vivo; al publicar sale esta barra</p>
+<div class="shot desk" id="s-try">
+  <div class="bar-top"><span>myLand</span><span>Archivo</span><span>Editar</span><span>Ver</span></div>
+  <div style="position:absolute;left:330px;top:150px" class="card holo glitter">
+    <span class="sticker sticker--a">xoxo</span><span class="sticker sticker--b">★ luna</span>
+    <span class="premium-tag" style="top:8px;left:10px"><svg width="11" height="11"><use href="#badge"/></svg>PREMIUM</span>
+    <div class="card__av"></div><div class="card__name">luna</div><div class="card__at">@lunita</div><div class="card__bio">hola, bienvenidx a mi myLand</div><div class="card__links"><i></i><i></i><i></i></div>
+  </div>
+  <section class="win insp">
+    <div class="win__head"><span class="x"></span><span class="win__title">Tarjeta › Efectos</span></div>
+    <div class="win__body">
+      <div class="row"><span>Holo <span class="chip chip--lima" style="height:20px;font-size:10.5px;margin-left:6px">Premium</span></span><span class="sw sw--on"></span></div>
+      <div class="row"><span>Glitter <span class="chip chip--lima" style="height:20px;font-size:10.5px;margin-left:6px">Premium</span></span><span class="sw sw--on"></span></div>
+      <div class="row"><span>Aura <span class="chip chip--lima" style="height:20px;font-size:10.5px;margin-left:6px">Premium</span></span><span class="sw"></span></div>
+      <div class="row"><span>Reflejo <span class="chip chip--lima" style="height:20px;font-size:10.5px;margin-left:6px">Premium</span></span><span class="sw"></span></div>
+      <div class="row"><span>Animación de entrada <span class="chip chip--lima" style="height:20px;font-size:10.5px;margin-left:6px">Premium</span></span><span class="sw"></span></div>
+      <div class="row"><span>Profundidad <span class="chip chip--lima" style="height:20px;font-size:10.5px;margin-left:6px">Premium</span></span><span class="sw"></span></div>
+      <div class="row muted" style="font-size:12.5px;line-height:1.4;border:0">Pruébalos gratis: se ven solo en tu editor hasta que tengas Premium.</div>
+    </div>
+  </section>
+  <div class="tryfoot">
+    <svg width="36" height="36"><use href="#badge"/></svg>
+    <div style="flex:1;min-width:0">
+      <b style="font:750 15px var(--ml-font)">Tu card usa cosas Premium</b>
+      <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><span class="chip">Holo</span><span class="chip">Glitter</span><span class="chip">2 stickers</span></div>
+    </div>
+    <span class="btn btn--glass btn--sm">Publicar sin ellas</span>
+    <span class="btn btn--gel btn--sm">Desbloquear · 3,99 USD</span>
+  </div>
+  <div class="dock"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+</div>
+</div>
+
+<!-- 3 · PAYWALL EN EL CELULAR (hoja inferior) -->
+<div>
+<p class="label">3 · Paywall Premium en el celular (hoja de abajo)</p>
+<div class="shot phone" id="s-phone">
+  <div style="position:absolute;left:50%;top:70px;transform:translateX(-50%) scale(.95)" class="card holo glitter"><span class="sticker sticker--a">xoxo</span><div class="card__av"></div><div class="card__name">luna</div><div class="card__at">@lunita</div><div class="card__links"><i></i><i></i><i></i></div></div>
+  <div class="scrim" style="background:rgba(6,5,9,.45)"></div>
+  <section style="position:absolute;left:0;right:0;bottom:0;border-radius:22px 22px 0 0;background:var(--ml-panel);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 -20px 50px rgba(0,0,0,.5);padding:10px 20px 30px">
+    <div style="width:40px;height:5px;border-radius:9px;background:rgba(245,245,247,.35);margin:0 auto 16px"></div>
+    <div style="display:flex;align-items:center;gap:10px"><svg width="34" height="34"><use href="#badge"/></svg><h2 style="margin:0;font:800 28px var(--ml-font);letter-spacing:-.03em">Premium</h2></div>
+    <div class="price" style="margin-top:10px"><b style="font-size:34px">3,99 USD</b><span>/ de por vida</span></div>
+    <p class="lima" style="margin:0 0 16px;font:700 14.5px var(--ml-font)">Paga una vez. Es tuyo para siempre.</p>
+    <ul class="checks" style="gap:10px">
+      <li><svg width="18" height="18"><use href="#ok"/></svg>Insignia verificada al lado de tu @</li>
+      <li><svg width="18" height="18"><use href="#ok"/></svg>Efectos de card y animaciones</li>
+      <li><svg width="18" height="18"><use href="#ok"/></svg>3 stickers y 3 imágenes</li>
+      <li><svg width="18" height="18"><use href="#ok"/></svg>Posts con tu estilo</li>
+    </ul>
+    <div style="display:flex;gap:10px;margin-top:22px"><span class="btn btn--gel btn--lg" style="flex:1">Comprar por 3,99 USD</span><span class="icon-btn"><svg width="22" height="22" style="color:var(--lima)"><use href="#gift"/></svg></span></div>
+    <span class="btn" style="width:100%;margin-top:6px;color:var(--ml-ink-2);background:transparent">Ahora no</span>
+    <p class="muted" style="margin:2px 0 0;font:500 12px var(--ml-font);text-align:center">+ impuestos · 14 días de garantía · <span style="color:var(--ml-link)">Ver Pro</span></p>
+  </section>
+</div>
+</div>
+
+<!-- 4 · /pro: LOS 3 PLANES + COMPARACIÓN -->
+<div>
+<p class="label">4 · /pro: los tres planes y la comparación</p>
+<div class="shot page" id="s-pro">
+  <div class="top"><span class="brand"><img src="../../../public/logo.webp" width="28" height="28" alt="">myLand</span><span style="flex:1"></span><span class="chip">ES · EN</span><span class="btn btn--glass btn--sm">Ir a mi card</span></div>
+  <div style="text-align:center;padding:34px 0 42px">
+    <h1 style="margin:0;font:800 46px var(--ml-font);letter-spacing:-.035em">Elige cómo brilla tu myLand</h1>
+    <p class="muted" style="margin:12px 0 0;font:500 17px var(--ml-font)">Empieza gratis. Desbloquea Premium una sola vez. Sube a Pro cuando quieras más.</p>
+  </div>
+  <div class="plans">
+    <article class="plan">
+      <h3>Gratis</h3>
+      <div class="price"><b>0 USD</b><span>/ siempre</span></div>
+      <p class="muted" style="margin:0;font:500 14px var(--ml-font)">Tu card y la comunidad.</p>
+      <ul class="checks">
+        <li><svg width="18" height="18"><use href="#ok"/></svg>Card con foto, nombre, frase y links</li>
+        <li><svg width="18" height="18"><use href="#ok"/></svg>Fondo de card</li>
+        <li><svg width="18" height="18"><use href="#ok"/></svg>Postear, likes, favoritos y muros</li>
+        <li><svg width="18" height="18"><use href="#ok"/></svg>3 salas de chat de prueba</li>
+      </ul>
+      <span class="btn btn--glass">Tu plan actual</span>
+    </article>
+    <article class="plan plan--premium">
+      <span class="ribbon">PAGO ÚNICO · DE POR VIDA</span>
+      <h3><svg width="30" height="30"><use href="#badge"/></svg>Premium</h3>
+      <div class="price"><b>3,99 USD</b><span>/ de por vida</span></div>
+      <p class="lima" style="margin:0;font:700 14px var(--ml-font)">Paga una vez. Es tuyo para siempre.</p>
+      <ul class="checks">
+        <li><svg width="18" height="18"><use href="#ok"/></svg>Todo lo de Gratis</li>
+        <li><svg width="18" height="18"><use href="#ok"/></svg>Insignia verificada al lado de tu @</li>
+        <li><svg width="18" height="18"><use href="#ok"/></svg>Efectos de card y animaciones</li>
+        <li><svg width="18" height="18"><use href="#ok"/></svg>3 stickers y 3 imágenes en tu sala</li>
+        <li><svg width="18" height="18"><use href="#ok"/></svg>Posts con tu letra, color, globo y animación</li>
+      </ul>
+      <div style="display:flex;gap:8px"><span class="btn btn--gel" style="flex:1">Comprar Premium</span><span class="icon-btn" style="width:44px;height:44px"><svg width="20" height="20" style="color:var(--lima)"><use href="#gift"/></svg></span></div>
+    </article>
+    <article class="plan">
+      <h3><img src="../../../public/pro/badge-pro.webp" width="30" height="30" alt="">Pro</h3>
+      <div class="price"><b>3,49 USD</b><span>/ al mes</span></div>
+      <p class="muted" style="margin:0;font:500 14px var(--ml-font)">Incluye Premium. Cancelas cuando quieras.</p>
+      <ul class="checks">
+        <li><svg width="18" height="18"><use href="#ok"/></svg>Todo lo de Premium</li>
+        <li><svg width="18" height="18"><use href="#ok"/></svg>15 stickers, 15 imágenes y música</li>
+        <li><svg width="18" height="18"><use href="#ok"/></svg>Widgets: reproductor y mascotas</li>
+        <li><svg width="18" height="18"><use href="#ok"/></svg>Estudio Pro: cajas, blinkies, mascotas</li>
+        <li><svg width="18" height="18"><use href="#ok"/></svg>Más alcance y salas de chat sin límite</li>
+      </ul>
+      <span class="btn btn--pri">Hacerme Pro</span>
+    </article>
+  </div>
+  <div style="margin-top:18px;border-radius:16px;padding:14px 18px;display:flex;align-items:center;gap:14px;background:rgba(255,215,114,.06);box-shadow:inset 0 0 0 1px rgba(255,215,114,.3)">
+    <img src="../../../public/pro/badge-founder.webp" width="38" height="38" alt="">
+    <div style="flex:1"><b style="font:750 16px var(--ml-font)">Fundador · 7,49 USD al mes</b><div class="muted" style="font:500 13.5px var(--ml-font);margin-top:2px">Todo lo de Pro, 25 imágenes, posts de 650 letras e insignia con tu número.</div></div>
+    <span class="btn btn--gold btn--sm">Ver Fundador</span>
+  </div>
+
+  <h2 style="margin:64px 0 4px;text-align:center;font:800 30px var(--ml-font);letter-spacing:-.03em">Compara los planes</h2>
+  <p class="muted" style="text-align:center;margin:0;font:500 15px var(--ml-font)">Todo lo que trae cada uno.</p>
+  <table class="cmp">
+    <thead><tr>
+      <th style="width:38%"></th>
+      <th>Gratis<small>0 USD</small></th>
+      <th class="col-prem"><span style="display:inline-flex;align-items:center;gap:6px"><svg width="18" height="18"><use href="#badge"/></svg>Premium</span><small class="lima">3,99 USD una vez</small></th>
+      <th>Pro<small>3,49 USD al mes</small></th>
+      <th>Fundador<small>7,49 USD al mes</small></th>
+    </tr></thead>
+    <tbody>
+      <tr class="grp"><td colspan="5">Tu card</td></tr>
+      <tr><td>Foto, nombre, frase y links</td><td><svg width="18" height="18"><use href="#ok"/></svg></td><td class="col-prem"><svg width="18" height="18"><use href="#ok"/></svg></td><td><svg width="18" height="18"><use href="#ok"/></svg></td><td><svg width="18" height="18"><use href="#ok"/></svg></td></tr>
+      <tr><td>Fondo de card</td><td><svg width="18" height="18"><use href="#ok"/></svg></td><td class="col-prem"><svg width="18" height="18"><use href="#ok"/></svg></td><td><svg width="18" height="18"><use href="#ok"/></svg></td><td><svg width="18" height="18"><use href="#ok"/></svg></td></tr>
+      <tr><td>Insignia verificada</td><td><svg class="no" width="18" height="18"><use href="#no"/></svg></td><td class="col-prem"><svg width="18" height="18"><use href="#ok"/></svg></td><td><svg width="18" height="18"><use href="#ok"/></svg></td><td><svg width="18" height="18"><use href="#ok"/></svg></td></tr>
+      <tr><td>Efectos de card (holo, glitter, aura, animaciones…)</td><td><svg class="no" width="18" height="18"><use href="#no"/></svg></td><td class="col-prem"><svg width="18" height="18"><use href="#ok"/></svg></td><td><svg width="18" height="18"><use href="#ok"/></svg></td><td><svg width="18" height="18"><use href="#ok"/></svg></td></tr>
+      <tr><td>Stickers en la card</td><td class="v muted">0</td><td class="v col-prem">3</td><td class="v">15</td><td class="v">20</td></tr>
+      <tr class="grp"><td colspan="5">Tu sala</td></tr>
+      <tr><td>Imágenes en la sala</td><td class="v muted">0</td><td class="v col-prem">3</td><td class="v">15</td><td class="v">25</td></tr>
+      <tr><td>Música en la sala</td><td><svg class="no" width="18" height="18"><use href="#no"/></svg></td><td class="col-prem"><svg class="no" width="18" height="18"><use href="#no"/></svg></td><td><svg width="18" height="18"><use href="#ok"/></svg></td><td><svg width="18" height="18"><use href="#ok"/></svg></td></tr>
+      <tr><td>Widgets: reproductor retro y mascotas de sala</td><td><svg class="no" width="18" height="18"><use href="#no"/></svg></td><td class="col-prem"><svg class="no" width="18" height="18"><use href="#no"/></svg></td><td><svg width="18" height="18"><use href="#ok"/></svg></td><td><svg width="18" height="18"><use href="#ok"/></svg></td></tr>
+      <tr><td>Mis salas guardadas</td><td><svg class="no" width="18" height="18"><use href="#no"/></svg></td><td class="col-prem"><svg class="no" width="18" height="18"><use href="#no"/></svg></td><td class="v">3</td><td class="v">5</td></tr>
+      <tr class="grp"><td colspan="5">Posts y comunidad</td></tr>
+      <tr><td>Postear, likes, favoritos y muros</td><td><svg width="18" height="18"><use href="#ok"/></svg></td><td class="col-prem"><svg width="18" height="18"><use href="#ok"/></svg></td><td><svg width="18" height="18"><use href="#ok"/></svg></td><td><svg width="18" height="18"><use href="#ok"/></svg></td></tr>
+      <tr><td>Diseño de posts (letra, color, globo, animación)</td><td><svg class="no" width="18" height="18"><use href="#no"/></svg></td><td class="col-prem"><svg width="18" height="18"><use href="#ok"/></svg></td><td><svg width="18" height="18"><use href="#ok"/></svg></td><td><svg width="18" height="18"><use href="#ok"/></svg></td></tr>
+      <tr><td>Diseños de post guardados</td><td class="v muted">0</td><td class="v col-prem">2</td><td class="v">8</td><td class="v">8</td></tr>
+      <tr><td>Estudio Pro: cajas, blinkies y mascotas en posts</td><td><svg class="no" width="18" height="18"><use href="#no"/></svg></td><td class="col-prem"><svg class="no" width="18" height="18"><use href="#no"/></svg></td><td><svg width="18" height="18"><use href="#ok"/></svg></td><td><svg width="18" height="18"><use href="#ok"/></svg></td></tr>
+      <tr><td>Largo de los posts</td><td class="v muted">280</td><td class="v col-prem">280</td><td class="v">450</td><td class="v">650</td></tr>
+      <tr><td>Tus posts llegan a más gente</td><td><svg class="no" width="18" height="18"><use href="#no"/></svg></td><td class="col-prem"><svg class="no" width="18" height="18"><use href="#no"/></svg></td><td><svg width="18" height="18"><use href="#ok"/></svg></td><td><svg width="18" height="18"><use href="#ok"/></svg></td></tr>
+      <tr><td>Salas de chat</td><td class="v muted">3 de prueba</td><td class="v col-prem">3 de prueba</td><td class="v">Sin límite · 20</td><td class="v">Sin límite · 30</td></tr>
+      <tr><td>Regalar Premium a alguien</td><td><svg width="18" height="18"><use href="#ok"/></svg></td><td class="col-prem"><svg width="18" height="18"><use href="#ok"/></svg></td><td><svg width="18" height="18"><use href="#ok"/></svg></td><td><svg width="18" height="18"><use href="#ok"/></svg></td></tr>
+      <tr><td>Insignia Fundador con tu número</td><td><svg class="no" width="18" height="18"><use href="#no"/></svg></td><td class="col-prem"><svg class="no" width="18" height="18"><use href="#no"/></svg></td><td><svg class="no" width="18" height="18"><use href="#no"/></svg></td><td><svg width="18" height="18"><use href="#ok"/></svg></td></tr>
+      <tr><td></td><td><span class="btn btn--glass btn--sm">Empezar</span></td><td class="col-prem" style="border-radius:0 0 14px 14px"><span class="btn btn--gel btn--sm">Comprar</span></td><td><span class="btn btn--pri btn--sm">Hacerme Pro</span></td><td><span class="btn btn--gold btn--sm">Fundador</span></td></tr>
+    </tbody>
+  </table>
+  <p class="muted" style="text-align:center;margin:26px 0 0;font:500 13px var(--ml-font)">Pagas con Paddle, nuestro revendedor oficial · + impuestos de tu país · 14 días de garantía · Si Pro termina, te quedas con Premium.</p>
+</div>
+</div>
+
+<!-- 5 · REGALAR PREMIUM -->
+<div>
+<p class="label">5 · Regalar Premium (a un @ o con un link de regalo)</p>
+<div class="shot desk" id="s-gift">
+  <div class="scrim" style="background:rgba(6,5,9,.35)"></div>
+  <section class="win" style="left:50%;top:50%;transform:translate(-50%,-50%);width:820px">
+    <div class="win__head"><span class="x"></span><span class="win__title">Regalar Premium</span></div>
+    <div class="win__body" style="display:grid;grid-template-columns:300px 1fr;overflow:hidden">
+      <div style="padding:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(260px 240px at 50% 45%, rgba(198,244,50,.2), transparent 70%), #141317">
+        <svg width="150" height="150" viewBox="0 0 24 24" style="color:var(--lima);filter:drop-shadow(0 10px 30px rgba(198,244,50,.35))"><use href="#gift"/></svg>
+        <p style="margin:0;text-align:center;font:600 14px/1.45 var(--ml-font)">Regala Premium y gana la insignia <span class="lima">Regalador</span>.</p>
+      </div>
+      <div style="padding:24px 26px 24px">
+        <div class="gift-tabs"><span class="on">Regalar a un @</span><span>Link de regalo</span></div>
+        <div class="flabel">Para</div>
+        <div class="field"><svg width="18" height="18"><use href="#user"/></svg>@usuario</div>
+        <div class="flabel">Mensaje (opcional)</div>
+        <div class="field" style="height:76px;align-items:flex-start;padding-top:13px">¡Feliz cumple! Ponle brillo a tu card</div>
+        <div class="flabel">Tu regalo</div>
+        <div class="prod prod--on"><span class="radio radio--on"></span><div><b>Premium de por vida</b><small>Insignia verificada, efectos, stickers y posts con estilo</small></div><span class="p">3,99 USD</span></div>
+        <div class="prod" style="margin-top:10px;opacity:.55"><span class="radio"></span><div><b>Pro · 1 mes</b><small>Más adelante</small></div><span class="p">3,49 USD</span></div>
+        <span class="btn btn--gel btn--lg" style="width:100%;margin-top:20px">Continuar al pago</span>
+        <p class="muted" style="margin:10px 0 0;font:500 12px var(--ml-font);text-align:center">Si ya tiene Premium, el link de regalo queda para que lo use otra persona.</p>
+      </div>
+    </div>
+  </section>
+</div>
+</div>
+
+<!-- 6 · LA INSIGNIA EN EL FEED -->
+<div>
+<p class="label">6 · La insignia en el Feed (la tilde gratis ya no se ve; solo la paga)</p>
+<div class="shot" id="s-feed" style="padding:28px;background:#121015;display:flex;flex-direction:column;gap:14px;width:576px">
+  <div class="post">
+    <div class="post__who"><span class="av"></span><div><div class="post__name">luna <svg width="16" height="16"><use href="#badge"/></svg></div><div class="post__at">@lunita · 2 min</div></div><span style="margin-left:auto" class="chip chip--lima">Premium</span></div>
+    <div class="bubble">nueva card!! pasen por mi myLand</div>
+  </div>
+  <div class="post">
+    <div class="post__who"><span class="av av--2"></span><div><div class="post__name">tomi</div><div class="post__at">@tomi · 5 min</div></div><span style="margin-left:auto" class="chip">Gratis</span></div>
+    <div class="post__body">alguien para una sala de chat?</div>
+  </div>
+  <div class="post">
+    <div class="post__who"><span class="av" style="filter:hue-rotate(160deg)"></span><div><div class="post__name">nico <img src="../../../public/pro/badge-founder.webp" width="16" height="16" alt=""></div><div class="post__at">@nico · 12 min</div></div><span style="margin-left:auto" class="chip chip--gold">Fundador</span></div>
+    <div class="post__body">Hola, métanse a discord</div>
+  </div>
+</div>
+</div>
+
+<!-- 7 · AVISO AL TERMINAR PRO -->
+<div>
+<p class="label">7 · Si Pro termina: aviso de lo que se pasa del límite Premium (se borra en 3 días si no vuelve)</p>
+<div class="shot desk" id="s-ended" style="height:640px">
+  <div class="scrim" style="background:rgba(6,5,9,.35)"></div>
+  <section class="win" style="left:50%;top:50%;transform:translate(-50%,-50%);width:520px">
+    <div class="win__head"><span class="x"></span><span class="win__title">Tu Pro terminó</span></div>
+    <div class="win__body" style="padding:26px 26px 22px">
+      <div style="display:flex;align-items:center;gap:12px"><svg width="38" height="38"><use href="#badge"/></svg><div><b style="font:800 20px var(--ml-font)">Sigues siendo Premium</b><div class="muted" style="font:500 13.5px var(--ml-font);margin-top:2px">Tu insignia y tus efectos se quedan para siempre.</div></div></div>
+      <div style="margin:20px 0 6px;padding:14px 16px;border-radius:12px;background:var(--ml-well);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)">
+        <p style="margin:0 0 10px;font:600 14px/1.45 var(--ml-font)">Premium tiene lugar para 3 stickers y 3 imágenes. Guardamos lo demás por <span class="lima">3 días</span>:</p>
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip">9 stickers</span><span class="chip">12 imágenes</span><span class="chip">Música de la sala</span><span class="chip">Mascotas de la sala</span></div>
+      </div>
+      <p class="muted" style="margin:10px 0 18px;font:500 13px/1.45 var(--ml-font)">Si vuelves a Pro antes del 12 de diciembre, todo vuelve a su lugar. Después se borra.</p>
+      <div style="display:flex;gap:10px"><span class="btn btn--glass" style="flex:1">Entendido</span><span class="btn btn--pri" style="flex:1">Volver a Pro</span></div>
+    </div>
+  </section>
+</div>
+</div>
+
+</body>
+</html>
