@@ -8,6 +8,7 @@ import { Composer } from "@/components/wall/WallParts";
 import ProPanel from "@/components/pro/ProPanel";
 import { ComposeSheet } from "@/components/wall/AvatarDock";
 import { Paywall } from "@/components/pro/Paywall";
+import { NetworkGrid } from "@/components/canvas/NetworkPicker";
 
 export default function PostsMock() {
   const [v, setV] = useState<string | null>(null);
@@ -15,6 +16,7 @@ export default function PostsMock() {
   if (!v) return null;
   if (v === "pro") return <div style={{ minHeight: "100vh", background: "radial-gradient(circle at 50% 30%, #3a2f55, #121015)" }}><ProPanel mode="dock" top={40} right={40} bottom={40} onClose={() => {}} /></div>;
   if (v === "prophone") return <div style={{ minHeight: "100vh", background: "radial-gradient(circle at 50% 30%, #3a2f55, #121015)" }}><ProPanel mode="screen" bottom={84} onClose={() => {}} /></div>;
+  if (v === "net") return <div style={{ minHeight: "100vh", background: "#121015", padding: 24 }}><div className="gf-win ml-glasswin" style={{ width: 380, padding: 14 }}><NetworkGrid onPick={() => {}} onCustom={() => {}} /></div></div>;
   if (v === "paywall") return <div style={{ minHeight: "100vh", background: "radial-gradient(circle at 50% 30%, #3a2f55, #121015)" }}><Paywall reason="music" onClose={() => {}} /></div>;
   if (v === "sheet") return <div style={{ minHeight: "100vh", background: "radial-gradient(circle at 50% 30%, #3a2f55, #121015)" }}><ComposeSheet meId="00000000-0000-0000-0000-000000000000" left={24} bottom={110} onClose={() => {}} /></div>;
   return (

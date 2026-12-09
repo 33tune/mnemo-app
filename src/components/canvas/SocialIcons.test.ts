@@ -28,6 +28,34 @@ const CANONICAL: Record<Exclude<Platform, "bnb" | "trx">, string> = {
   doge:       "DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L",
   xmr:        "44AFFq5kSiGBoZ4NMDwYtN18obc8AemS33DBLWs3H7otXft3XjrpDtQGv7SqSsaBYBb98uNbr2VBBEt7f2wfn3RVGQBEP3A",
   usdt:       "TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE",
+  snapchat: "https://snapchat.com/add/someuser",
+  paypal: "https://paypal.me/someuser",
+  roblox: "https://roblox.com/users/someuser",
+  cashapp: "https://cash.app/$someuser",
+  venmo: "https://venmo.com/u/someuser",
+  playstation: "https://psnprofiles.com/someuser",
+  whatsapp: "https://wa.me/someuser",
+  applemusic: "https://music.apple.com/profile/someuser",
+  gitlab: "https://gitlab.com/someuser",
+  reddit: "https://reddit.com/user/someuser",
+  vk: "https://vk.com/someuser",
+  bluesky: "https://bsky.app/profile/someuser",
+  namemc: "https://namemc.com/profile/someuser",
+  onlyfans: "https://onlyfans.com/someuser",
+  kick: "https://kick.com/someuser",
+  pinterest: "https://pinterest.com/someuser",
+  lastfm: "https://last.fm/user/someuser",
+  letterboxd: "https://letterboxd.com/someuser",
+  kofi: "https://ko-fi.com/someuser",
+  buymeacoffee: "https://buymeacoffee.com/someuser",
+  threads: "https://threads.net/@someuser",
+  patreon: "https://patreon.com/someuser",
+  signal: "https://signal.me/#u/someuser",
+  pixiv: "https://pixiv.net/users/someuser",
+  myanimelist: "https://myanimelist.net/profile/someuser",
+  tumblr: "https://tumblr.com/someuser",
+  deviantart: "https://deviantart.com/someuser",
+  gmail: "mailto:someone@gmail.com",
 };
 
 for (const platform of Object.keys(CANONICAL) as (keyof typeof CANONICAL)[]) {
@@ -72,4 +100,9 @@ test("detectPlatform is case-insensitive for soundcloud", () => {
 
 test("detectPlatform handles a bare domain with no scheme at all", () => {
   assert.equal(detectPlatform("github.com/someuser"), "github");
+});
+
+test("detectPlatform: a roblox.com link is Roblox, never X (x.com inside the host)", () => {
+  assert.equal(detectPlatform("https://www.roblox.com/users/123/profile"), "roblox");
+  assert.equal(detectPlatform("https://notkick.com.evil.example/x"), "link");
 });
