@@ -97,8 +97,10 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   (sin Sandbox: el mismo ID en los dos ambientes; `NEXT_PUBLIC_PADDLE_PRICE_PREMIUM` lo pisa). Da: insignia verificada al
   lado del @ (`PremiumBadge`, solo Premium/Pro: el tilde gratis ya no se muestra), efectos de card, 3 stickers, 3 imágenes
   de sala, diseño de post (letra, color, globo, tamaño, animación) y 2 diseños guardados. Sin música, widgets, Estudio Pro
-  ni salas más allá de las 3 de prueba. **Pro incluye Premium** y el primer pago de Pro deja Premium para siempre
-  (`source='pro'`, trigger `pro_members_gives_premium`).
+  ni salas más allá de las 3 de prueba. **Pro incluye Premium mientras está pago**; con **2 pagos seguidos** (Paddle renueva la
+  suscripción) queda Premium para siempre (`source='pro'`, trigger `paddle_events_pro_premium`, migración
+  `20261209233000_pro_premium_two_months.sql`). Quienes ya tenían su fila 'pro' antes del cambio la conservan. Ex-Pro sin
+  Premium: aviso «Tu Pro terminó · Volviste al plan gratis» (`ProEndedNotice premium={false}`).
 - Base (migración `20261210120000_premium.sql`, aplicada): `premium_members` (paddle/gift/pro/manual, `revoked_at`),
   `gift_codes`, `premium_of()`, `premium_list()`, `_room_limits()`, trigger `canvases_premium_guard` (recorta SOLO
   `data.published` de cuentas creadas desde el corte `_premium_from()` = `PREMIUM_FROM` en `src/lib/premiumCore.ts`,

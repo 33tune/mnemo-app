@@ -1615,6 +1615,13 @@ export default function CanvasBoard({
   // Paywall de cuentas nuevas (2026-12-01): a new free account keeps 3 images / 3 stickers / no music — the rest waits
   // 3 days in pro_locked (and a notice says so); once Pro, everything comes back. Runs once per editor load.
   const [lockedRow, setLockedRow] = useState<LockedRow | null>(null);
+  // Someone who had Pro (a Paddle subscription of theirs exists): their notice is «Tu Pro terminó», not the free one.
+  const [exPro, setExPro] = useState(false);
+  useEffect(() => {
+    if (!lockedRow || !currentUserId) return;
+    createClient().from("paddle_subscriptions").select("id", { count: "exact", head: true })
+      .then(({ count }) => setExPro((count ?? 0) > 0), () => {});
+  }, [lockedRow, currentUserId]);
   const lockedDone = useRef(false);
   useEffect(() => {
     if (!canEdit || isLoading || myPro === undefined || !currentUserId || !visProfiles[0] || lockedDone.current) return;
@@ -4999,8 +5006,8 @@ export default function CanvasBoard({
       {/* MyLand OS (Etapa 4b): bridges — in your own room, an avatar / card / @ inside Social opens a preview. */}
       {canEdit && (phoneEdit || deskShell) && <ProfilePeekHost phone={!!phoneEdit} newTab={!phoneEdit} />}
       {uiFlags?.salas && !canEdit && <ProfileRoom ownerId={ownerUserId} phone={isMobile} />}
-      {canEdit && lockedRow && !myPro && (myPremiumNow()
-        ? <ProEndedNotice row={lockedRow} onClose={() => setLockedRow(null)} />
+      {canEdit && lockedRow && !myPro && (myPremiumNow() || exPro
+        ? <ProEndedNotice row={lockedRow} premium={myPremiumNow()} onClose={() => setLockedRow(null)} />
         : <LockedNotice row={lockedRow} onClose={() => setLockedRow(null)} />)}
       {premBarOn && (!phoneEdit || (phoneTab === "editar" && !phoneSheetOpen && !studioWin)) && !wallOpen && !exploreOpen && (
         <PremiumUseBar use={premUse} onStrip={stripPremium} onUnlock={() => openPaywall("publish")} onClose={() => setPremClosed(premKey)} />

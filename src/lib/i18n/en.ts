@@ -7,6 +7,8 @@
  */
 export const EN: Record<string, string> = {
   // myLand Premium (2026-12-10)
+  "Volviste al plan gratis": "You're back on the free plan",
+  "Comprar Premium": "Buy Premium",
   "Activando…": "Activating…",
   "Así queda tu card con Premium": "This is your card with Premium",
   "Canjeando…": "Redeeming…",

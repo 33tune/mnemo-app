@@ -68,7 +68,7 @@ const TXT = {
     prem: { tag: "PAGO ÚNICO · DE POR VIDA", per: "/ de por vida", lead: "Paga una vez. Es tuyo para siempre.",
       perks: ["Todo lo de Gratis", "Insignia verificada al lado de tu @", "Efectos de card y animaciones",
         `${M.stickers} stickers y ${M.images} imágenes en tu sala`, "Posts con tu letra, color, globo y animación"] },
-    pro: { per: "/ al mes", lead: "Incluye Premium. Cancelas cuando quieras.",
+    pro: { per: "/ al mes", lead: "Incluye Premium. Con 2 meses seguidos, Premium es tuyo para siempre.",
       perks: ["Todo lo de Premium", `${P.stickers} stickers, ${P.images} imágenes y música`, "Widgets: reproductor y mascotas",
         "Estudio Pro: cajas, blinkies, mascotas", "Más alcance y salas de chat sin límite"] },
     founder: (x: string) => `Fundador · ${x} USD al mes`,
@@ -80,7 +80,7 @@ const TXT = {
     youPrem: "Ya eres Premium", premIncl: "Incluido en tu Pro",
     enter: "Entrar", myCard: "Ir a mi card",
     already: (t: string) => `Ya eres ${t}`,
-    ends: (d: string) => `Se termina el ${d}. No se te va a volver a cobrar. Te quedas con Premium.`,
+    ends: (d: string, keep: boolean) => `Se termina el ${d}. No se te va a volver a cobrar.${keep ? " Te quedas con Premium." : ""}`,
     pastDue: "No pudimos cobrar la renovación. Actualiza tu tarjeta para no perder Pro.",
     renews: (d: string) => `Se renueva el ${d}.`,
     manual: "Activado a mano.",
@@ -92,7 +92,7 @@ const TXT = {
     soon: "Muy pronto", opening: "Abriendo…", hasPlan: "Ya tienes un plan",
     buy: (n: string) => `Hacerme ${n}`,
     change: "¿Quieres cambiar de plan? Cancela el que tienes (sigue hasta el final del mes pago) y después elige el otro.",
-    foot: "Pagas con Paddle, nuestro revendedor oficial · + impuestos de tu país · 14 días de garantía · Si Pro termina, te quedas con Premium.",
+    foot: "Pagas con Paddle, nuestro revendedor oficial · + impuestos de tu país · 14 días de garantía · Pro incluye Premium; con 2 meses seguidos te quedas con Premium para siempre.",
     refunds: "Reembolsos",
   },
   en: {
@@ -104,7 +104,7 @@ const TXT = {
     prem: { tag: "ONE PAYMENT · FOR LIFE", per: "/ for life", lead: "Pay once. It's yours forever.",
       perks: ["Everything in Free", "Verified badge next to your @", "Card effects and animations",
         `${M.stickers} stickers and ${M.images} images in your space`, "Posts with your font, color, bubble and animation"] },
-    pro: { per: "/ a month", lead: "Includes Premium. Cancel anytime.",
+    pro: { per: "/ a month", lead: "Includes Premium. After 2 months in a row, Premium is yours forever.",
       perks: ["Everything in Premium", `${P.stickers} stickers, ${P.images} images and music`, "Widgets: player and pets",
         "Pro Studio: boxes, blinkies, pets", "More reach and unlimited chat rooms"] },
     founder: (x: string) => `Founder · ${x} USD a month`,
@@ -116,7 +116,7 @@ const TXT = {
     youPrem: "You're Premium", premIncl: "Included in your Pro",
     enter: "Log in", myCard: "Go to my card",
     already: (t: string) => `You're ${t}`,
-    ends: (d: string) => `Ends on ${d}. You won't be charged again. You keep Premium.`,
+    ends: (d: string, keep: boolean) => `Ends on ${d}. You won't be charged again.${keep ? " You keep Premium." : ""}`,
     pastDue: "We couldn't charge your renewal. Update your card to keep Pro.",
     renews: (d: string) => `Renews on ${d}.`,
     manual: "Activated manually.",
@@ -128,7 +128,7 @@ const TXT = {
     soon: "Coming soon", opening: "Opening…", hasPlan: "You already have a plan",
     buy: (n: string) => `Get ${n}`,
     change: "Want to switch plans? Cancel the one you have (it lasts until the end of the paid month) and then pick the other.",
-    foot: "You pay through Paddle, our official reseller · + your country's taxes · 14-day guarantee · If Pro ends, you keep Premium.",
+    foot: "You pay through Paddle, our official reseller · + your country's taxes · 14-day guarantee · Pro includes Premium; after 2 months in a row you keep Premium forever.",
     refunds: "Refunds",
   },
 };
@@ -247,7 +247,7 @@ export function ProPricing() {
           <img src={BADGE[me.tier]} alt="" width={28} height={28} />
           <div>
             <strong>{t.already(me.tier === "founder" ? `${t.name.founder} ${serialLabel(me.serial)}` : t.name.pro)}</strong>
-            {live?.cancel_at ? <span>{t.ends(fmtDate(live.cancel_at, lang))}</span>
+            {live?.cancel_at ? <span>{t.ends(fmtDate(live.cancel_at, lang), premium)}</span>
               : live?.status === "past_due" ? <span>{t.pastDue}</span>
               : live?.period_end ? <span>{t.renews(fmtDate(live.period_end, lang))}</span>
               : me.source === "manual" ? <span>{t.manual}</span> : null}

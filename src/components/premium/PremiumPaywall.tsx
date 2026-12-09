@@ -268,8 +268,9 @@ export function GiftDialog({ onClose, from = "gift", to }: { onClose: () => void
   );
 }
 
-/** «Tu Pro terminó» (maqueta 7): an ex-Pro stays Premium; what doesn't fit in Premium waits 3 days in pro_locked. */
-export function ProEndedNotice({ row, onClose }: { row: LockedRow; onClose: () => void }) {
+/** «Tu Pro terminó» (maqueta 7): an ex-Pro with Premium (2 months in a row, or bought) stays Premium; one without it
+ * goes back to Gratis. What doesn't fit waits 3 days in pro_locked. */
+export function ProEndedNotice({ row, onClose, premium = true }: { row: LockedRow; onClose: () => void; premium?: boolean }) {
   const d = new Date(row.until).toLocaleDateString("es", { day: "numeric", month: "long" });
   const chips = [
     row.stickers.length ? `${row.stickers.length} ${row.stickers.length === 1 ? "sticker" : "stickers"}` : "",
@@ -281,18 +282,29 @@ export function ProEndedNotice({ row, onClose }: { row: LockedRow; onClose: () =
       <div className="ml-proend">
         <div className="ml-proend__head">
           <PremiumBadge size={44} title={null} />
-          <div>
-            <h3 id="ml-proend-title">Sigues siendo Premium</h3>
-            <p>Tu insignia y tus efectos se quedan para siempre.</p>
-          </div>
+          {premium ? (
+            <div>
+              <h3 id="ml-proend-title">Sigues siendo Premium</h3>
+              <p>Tu insignia y tus efectos se quedan para siempre.</p>
+            </div>
+          ) : (
+            <div>
+              <h3 id="ml-proend-title">Volviste al plan gratis</h3>
+              <p>Con Premium ({premiumPriceLabel()} USD una vez) te quedas con la insignia y los efectos.</p>
+            </div>
+          )}
         </div>
         <div className="ml-proend__box">
-          <p>Premium tiene lugar para {PREMIUM_PUBLISH.stickers} stickers y {PREMIUM_PUBLISH.images} imágenes. Guardamos lo demás por <em>3 días</em>:</p>
+          {premium
+            ? <p>Premium tiene lugar para {PREMIUM_PUBLISH.stickers} stickers y {PREMIUM_PUBLISH.images} imágenes. Guardamos lo demás por <em>3 días</em>:</p>
+            : <p>Guardamos lo que tenías con Pro por <em>3 días</em>:</p>}
           <div className="ml-premuse__chips">{chips.map(c => <span key={c}>{c}</span>)}</div>
         </div>
         <p className="ml-proend__note">Si vuelves a Pro antes del {d}, todo vuelve a su lugar. Después se borra.</p>
         <div className="ml-proend__btns">
-          <button type="button" className="ml-btn ml-proend__ok" onClick={onClose}>Entendido</button>
+          {premium
+            ? <button type="button" className="ml-btn ml-proend__ok" onClick={onClose}>Entendido</button>
+            : <button type="button" className="ml-btn ml-proend__ok" onClick={() => { onClose(); window.setTimeout(() => window.dispatchEvent(new CustomEvent("mnemo:paywall", { detail: "premium" })), 0); }}>Comprar Premium</button>}
           <a className="ml-prem__white" href="/pro?from=pro_ended" onClick={() => track("paywall_open", { plan: "pro", from: "pro_ended" })}>Volver a Pro</a>
         </div>
       </div>
