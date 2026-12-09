@@ -1,4 +1,5 @@
 "use client";
+import { SkelPosts, SkelMore } from "@/components/ui/Skeleton";
 import { useDragWindow } from "@/lib/useDragWindow";
 /**
  * Feed (2026-11-28, pedido del usuario: "que el feed salga de Explorar, con un
@@ -155,15 +156,22 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   }, [load, items === null]);
 
   // Pull to refresh: a finger pulling down at the top, or the wheel going on up.
-  const touch = useRef<{ y: number; active: boolean } | null>(null);
+  const touch = useRef<{ x: number; y: number; active: boolean; dir: number } | null>(null);
   const wheelAcc = useRef(0);
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    const onStart = (e: TouchEvent) => { touch.current = { y: e.touches[0].clientY, active: el.scrollTop <= 0 }; };
+    const onStart = (e: TouchEvent) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, active: el.scrollTop <= 0, dir: 0 }; };
     const onMove = (e: TouchEvent) => {
       const t = touch.current; if (!t?.active) return;
       const dy = e.touches[0].clientY - t.y;
+      // Un gesto de costado (Descubrir, filas) nunca es «tirar para actualizar»: no se cancela el touch.
+      if (!t.dir) {
+        const dx = e.touches[0].clientX - t.x;
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+        t.dir = Math.abs(dx) > Math.abs(dy) ? 1 : 2;
+      }
+      if (t.dir === 1) { t.active = false; return; }
       if (dy > 0 && el.scrollTop <= 0) { setPull(Math.min(PULL * 1.6, dy * 0.55)); if (e.cancelable) e.preventDefault(); }
       else setPull(0);
     };
@@ -315,7 +323,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
         </button>
       )}
 
-      <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", overflowX: "hidden", touchAction: "pan-y", overscrollBehaviorX: "none", padding: `0 ${pad}px 24px`, WebkitOverflowScrolling: "touch", overscrollBehavior: "contain" }}>
+      <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", overflowX: "hidden", touchAction: "pan-x pan-y", overscrollBehaviorX: "none", padding: `0 ${pad}px 24px`, WebkitOverflowScrolling: "touch", overscrollBehavior: "contain" }}>
         <div style={{ height: 14 }} />
         {/* Pull to refresh */}
         <div aria-hidden={!pull && !refreshing} style={{ height: refreshing ? 40 : pull, overflow: "hidden", display: "grid", placeItems: "center", transition: pull ? "none" : "height .2s",
@@ -348,7 +356,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
                 </div>
               )
             )}
-            {items === null && <div style={{ display: "grid", gap: 10 }}>{[0, 1, 2].map(i => <div key={i} className="gf-skel" style={{ height: 96, borderRadius: 12 }} />)}</div>}
+            {items === null && <SkelPosts n={4} boxed />}
             {items && entries.length === 0 && !failed && (
               <div style={{ display: "grid", placeItems: "center", gap: 10, padding: "48px 12px", color: "var(--gf-ink2)", textAlign: "center" }}>
                 <HeartIcon size={28} />
@@ -429,7 +437,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
             {!!items && roomsAt.tail.map(r => <FeedRoomPost key={`room:${r.id}`} room={r} />)}
             <div ref={endRef} aria-hidden style={{ height: 1 }} />
             {failed && <button type="button" className="gf-btn gf-btn--pill" onClick={() => load(!!items?.length)} style={{ display: "flex", width: "100%", marginTop: 10 }}>Reintentar</button>}
-            {busy && !!items?.length && !refreshing && <p style={{ textAlign: "center", color: "var(--gf-ink3)" }}>Cargando…</p>}
+            {busy && !!items?.length && !refreshing && <SkelMore />}
           </>
         )}
       </div>

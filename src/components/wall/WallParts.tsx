@@ -6,6 +6,7 @@
  * font picker with search, text color, bubble color, size, animation, recent
  * looks — previews, not words) and the wall body (list + composer).
  */
+import { SkelPosts } from "@/components/ui/Skeleton";
 import { ProBadge, PostBox, RingAvatar, ProName, useBoxAnim } from "@/components/pro/ProBits";
 import { LookFrame, DecoRow, lookInk } from "@/components/pro/Look";
 import { Popover, designState, saveIntoPreset, saveAsNewPreset, undoToPreset, LookSample } from "@/components/pro/DesignPicker";
@@ -517,8 +518,8 @@ export function WallBody({ w, ink, accent, wallBg, ownerHandle, newTab, loginHre
   };
   return (
     <>
-      <div style={{ flex: 1, overflowY: "auto", overflowX: "hidden", touchAction: "pan-y", padding: "4px 14px 8px", overscrollBehavior: "contain" }}>
-        {!w.loaded && <div aria-label="Cargando" style={{ display: "grid", placeItems: "center", padding: 40, color: dim }}><WallIcon size={26} /></div>}
+      <div style={{ flex: 1, overflowY: "auto", overflowX: "hidden", touchAction: "pan-x pan-y", padding: "4px 14px 8px", overscrollBehavior: "contain" }}>
+        {!w.loaded && <SkelPosts n={4} tint={ink} />}
         {w.loaded && w.posts.length === 0 && (
           <div aria-label="Todavía no hay posts" style={{ display: "grid", placeItems: "center", gap: 10, padding: "56px 16px", color: dim }}>
             <span style={{ display: "flex", gap: 6, opacity: 0.8 }}>

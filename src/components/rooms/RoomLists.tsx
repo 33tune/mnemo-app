@@ -1,6 +1,7 @@
 "use client";
 /** Salas de chat (2026-12-01): where rooms are found — Explorar › Salas, the strip at the top of the Feed, and the
  * owner's live room floating in their profile. */
+import { SkelRoom } from "@/components/ui/Skeleton";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { chatRules, minutesLeft, openCreateRoom, useLiveRooms, useUiFlags, type ChatRules, type LiveRoom } from "@/lib/chatRooms";
@@ -53,7 +54,7 @@ export function SalasTab() {
         </div>
       )}
       {rooms === null ? (
-        <div className={`cr-grid ${phone ? "cr-grid--two" : ""}`}>{[0, 1].map(i => <div key={i} className="gf-skel" style={{ height: 160, borderRadius: 10 }} />)}</div>
+        <div role="status" aria-label="Cargando" className={`cr-grid ${phone ? "cr-grid--two" : ""}`}>{[0, 1, 2, 3].map(i => <SkelRoom key={i} />)}</div>
       ) : list.length === 0 ? (
         <div className="gf-group" style={{ padding: "26px 16px", textAlign: "center", color: "var(--gf-ink2)" }}>
           <RIco d={RI.chat} s={26} />

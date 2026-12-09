@@ -1,4 +1,5 @@
 import Translator from "@/components/i18n/Translator";
+import DragScroll from "@/components/ui/DragScroll";
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, Geist, Geist_Mono, Instrument_Serif, Inter } from "next/font/google";
 import "./globals.css";
@@ -75,6 +76,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThumbFallback />
         <ModerationNotice />
         <Translator />
+        <DragScroll />
       </body>
     </html>
   );

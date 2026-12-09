@@ -4,6 +4,7 @@
  * with the posts (not sticky); on a computer, a column beside the Feed with the cards and «Salas ahora».
  * Same cards as Explorar › Para ti; kept 10 min in this tab (lib/discover.ts) so Vercel is asked once.
  */
+import { SkelCard } from "@/components/ui/Skeleton";
 import React, { useCallback, useEffect, useState } from "react";
 import ExploreThumb, { type ExploreItem } from "@/components/explore/ExploreThumb";
 import HRow from "@/components/explore/HRow";
@@ -95,7 +96,7 @@ export function Discover({ layout, onMore }: {
         {head}
         <HRow gap={10} label="Descubrir">
           {items === null
-            ? [0, 1, 2].map(i => <div key={i} className="ml-discover__cell"><div className="gf-skel" style={{ aspectRatio: "4 / 5", borderRadius: 14 }} /></div>)
+            ? [0, 1, 2, 3].map(i => <div key={i} className="ml-discover__cell"><SkelCard /></div>)
             : items.map((it, i) => <div key={it.userId} className="ml-discover__cell">{thumb(it, i)}</div>)}
         </HRow>
       </section>
@@ -107,7 +108,7 @@ export function Discover({ layout, onMore }: {
       {head}
       <div className="ml-discover__grid">
         {items === null
-          ? [0, 1, 2, 3].map(i => <div key={i} className="gf-skel" style={{ aspectRatio: "4 / 5", borderRadius: 14 }} />)
+          ? [0, 1, 2, 3, 4, 5].map(i => <SkelCard key={i} />)
           : items.length === 0 ? <p className="ml-discover__empty">No se pudieron cargar las cards.</p>
           : items.slice(0, 8).map(thumb)}
       </div>

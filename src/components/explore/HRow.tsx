@@ -2,13 +2,12 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
 /** A row that scrolls sideways with a finger, the mouse wheel, dragging with
- * the mouse, or the arrows that show up when there is more to see. */
+ * the mouse (DragScroll, for the whole app), or the arrows that show up when there is more to see. */
 export default function HRow({ children, gap = 8, label, pills }: { children: React.ReactNode; gap?: number; label?: string;
   /** Grafito v2: the row is a pill well (tabs), the chosen one in lime gel. */
   pills?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [edge, setEdge] = useState({ l: false, r: false });
-  const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null);
   const update = useCallback(() => {
     const el = ref.current; if (!el) return;
     setEdge({ l: el.scrollLeft > 2, r: el.scrollLeft + el.clientWidth < el.scrollWidth - 2 });
@@ -34,16 +33,7 @@ export default function HRow({ children, gap = 8, label, pills }: { children: Re
     cursor: "pointer", boxShadow: "0 4px 14px rgba(0,0,0,.4)", zIndex: 2, padding: 0 });
   return (
     <div style={{ position: "relative" }} role={label ? "group" : undefined} aria-label={label}>
-      <div ref={ref} onScroll={update} className={pills ? "gf-pills" : undefined}
-        onPointerDown={e => { if (e.pointerType === "mouse" && e.button === 0) drag.current = { x: e.clientX, left: ref.current!.scrollLeft, moved: false }; }}
-        onPointerMove={e => {
-          const d = drag.current; if (!d || !ref.current) return;
-          const dx = e.clientX - d.x;
-          if (!d.moved && Math.abs(dx) > 4) { d.moved = true; ref.current.setPointerCapture(e.pointerId); }
-          if (d.moved) ref.current.scrollLeft = d.left - dx;
-        }}
-        onPointerUp={() => { const d = drag.current; drag.current = null; if (d?.moved) { const stop = (ev: Event) => { ev.preventDefault(); ev.stopPropagation(); }; ref.current?.addEventListener("click", stop, { capture: true, once: true }); window.setTimeout(() => ref.current?.removeEventListener("click", stop, { capture: true }), 0); } }}
-        onPointerCancel={() => { drag.current = null; }}
+      <div ref={ref} onScroll={update} className={pills ? "gf-pills" : undefined} data-wheel-own=""
         style={{ display: "flex", gap, overflowX: "auto", ...(pills ? { width: "fit-content", maxWidth: "100%", boxSizing: "border-box" } : {}), scrollbarWidth: "none", paddingBottom: 2, overscrollBehaviorX: "contain", WebkitOverflowScrolling: "touch",
           maskImage: edge.l || edge.r ? `linear-gradient(90deg, ${edge.l ? "transparent, #000 28px" : "#000"}, ${edge.r ? "#000 calc(100% - 28px), transparent" : "#000"})` : undefined }}>
         {children}

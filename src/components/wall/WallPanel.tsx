@@ -10,6 +10,7 @@
  * Tabs: the wall and the card's Recursos (what everyone sees) and — only on
  * your own card — Avisos. (The Feed moved to Explorar, 2026-11-28.)
  */
+import { SkelPosts } from "@/components/ui/Skeleton";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CardEffects, ProfileCardData } from "@/types";
 import CardLayers from "@/components/canvas/CardLayers";
@@ -269,7 +270,7 @@ function NewsTab({ ink, accent, newTab, onResources }: { ink: string; accent: st
   const hot = (k: string) => k === "like" || k === "favorite" || k === "rlike" || k === "repost";
   return (
     <div style={{ flex: 1, overflowY: "auto", padding: "4px 8px 10px", overscrollBehavior: "contain" }}>
-      {!a.loaded && <Empty ink={ink} icon={<BellIcon size={28} />} />}
+      {!a.loaded && <SkelPosts n={4} tint={ink} />}
       {a.loaded && a.items.length === 0 && <Empty ink={ink} icon={<BellIcon size={30} />} />}
       {a.items.map((it, i) => (
         <a key={`${it.postId}-${it.kind}-${i}`} href={it.kind === "favorite" ? (it.actor.handle ? `/${it.actor.handle}` : undefined) : it.src ? (it.wallHandle ? `/${it.wallHandle}?muro=recursos` : undefined) : it.wallHandle ? `/${it.wallHandle}?muro=1` : undefined} target={newTab && !it.src ? "_blank" : undefined} rel="noreferrer"

@@ -1209,3 +1209,43 @@ html[data-editor-theme="light"], html[data-editor-theme="limeLight"], html[data-
 .ml-quickpost__pfp img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ml-quickpost__ph { flex: 1; min-width: 0; color: var(--ml-ink-3, rgba(245,245,247,.5)); font: 500 14px var(--ml-font, system-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ml-quickpost__go { flex: none; height: 32px; padding: 0 16px; pointer-events: none; }
+
+/* ── Carga: skeletons con brillo (2026-12-09) ─────────────────────────────── */
+.ml-skel, .gf-skel { position: relative; overflow: hidden; display: block;
+  background: var(--skel-base, color-mix(in srgb, var(--skel-ink, var(--ml-ink, #f5f5f7)) 9%, transparent)); border-radius: 8px; }
+.gf-skel { box-shadow: none; }
+.ml-skel::after, .gf-skel::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--skel-ink, var(--ml-ink, #f5f5f7)) 10%, transparent) 45%,
+    color-mix(in srgb, var(--skel-ink, var(--ml-ink, #f5f5f7)) 14%, transparent) 50%, transparent);
+  animation: ml-skel-shine 1.35s ease-in-out infinite; }
+@keyframes ml-skel-shine { to { transform: translateX(100%); } }
+.ml-skelpost { display: flex; gap: 10px; padding: 8px 0; }
+.ml-skelpost__pfp { flex: none; width: 34px; height: 34px; border-radius: 50%; }
+.ml-skelpost__main { flex: 1; min-width: 0; display: grid; gap: 8px; align-content: start; }
+.ml-skelpost__name { width: 34%; height: 11px; border-radius: 6px; }
+.ml-skelpost__bubble { border-radius: 16px; border-top-left-radius: 5px; }
+.ml-skelpost__acts { display: flex; gap: 14px; }
+.ml-skelpost__acts .ml-skel { width: 30px; height: 10px; border-radius: 5px; }
+.ml-skelcard { position: relative; aspect-ratio: 4 / 5; overflow: hidden; }
+.ml-skelcard__img { position: absolute; inset: 0; }
+.ml-skelcard__tag { position: absolute; left: 8px; right: 8px; bottom: 8px; height: 26px; border-radius: 9px;
+  background: color-mix(in srgb, var(--ml-ink, #f5f5f7) 8%, transparent); display: flex; align-items: center; padding: 0 9px; }
+.ml-skelcard__tag .ml-skel { width: 55%; height: 9px; border-radius: 5px; }
+.ml-skelroom { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: var(--ml-r-lg, 12px);
+  box-shadow: inset 0 0 0 1px var(--ml-line); }
+.ml-skelroom__ic { flex: none; width: 40px; height: 40px; border-radius: 12px; }
+.ml-skelroom__main { flex: 1; display: grid; gap: 7px; }
+.ml-skelroom__ppl { display: flex; gap: 3px; }
+.ml-skelroom__ppl .ml-skel { width: 18px; height: 18px; border-radius: 50%; }
+.ml-skelmore { display: flex; justify-content: center; gap: 6px; padding: 14px 0; }
+.ml-skelmore span { width: 7px; height: 7px; border-radius: 50%; background: var(--ml-ink-3, rgba(245,245,247,.5)); animation: ml-skel-dot 1s ease-in-out infinite; }
+.ml-skelmore span:nth-child(2) { animation-delay: .15s; }
+.ml-skelmore span:nth-child(3) { animation-delay: .3s; }
+@keyframes ml-skel-dot { 0%, 100% { opacity: .25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
+/* Lo que llega aparece suave en vez de saltar. */
+.ml-fadein { animation: ml-fadein .32s ease-out both; }
+@keyframes ml-fadein { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) {
+  .ml-skel::after, .gf-skel::after { animation: none; }
+  .ml-skelmore span, .ml-fadein { animation: none; }
+}

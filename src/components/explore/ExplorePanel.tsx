@@ -1,4 +1,5 @@
 "use client";
+import { SkelCard, SkelMore } from "@/components/ui/Skeleton";
 import { useDragWindow } from "@/lib/useDragWindow";
 /**
  * Explorar (2026-11-26, pedido del usuario): one place for search, your
@@ -255,7 +256,7 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
             {onClose && <button type="button" className="gf-btn gf-btn--round" onClick={onClose} aria-label="Cerrar Salas" title="Cerrar"><CloseGlyph /></button>}
           </div>
         )}
-        <div style={{ flex: 1, overflowY: "auto", overflowX: "hidden", touchAction: "pan-y", padding: `0 ${pad}px 24px`, WebkitOverflowScrolling: "touch" }}>
+        <div style={{ flex: 1, overflowY: "auto", overflowX: "hidden", touchAction: "pan-x pan-y", padding: `0 ${pad}px 24px`, WebkitOverflowScrolling: "touch" }}>
           {showSalas ? <SalasTab /> : <p style={{ color: "var(--gf-ink2)", margin: "24px 4px" }}>Las salas no están disponibles ahora.</p>}
         </div>
       </section>
@@ -272,7 +273,7 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
         </div>
       )}
 
-      <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", overflowX: "hidden", touchAction: "pan-y", padding: `0 ${pad}px 24px`, WebkitOverflowScrolling: "touch" }}>
+      <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", overflowX: "hidden", touchAction: "pan-x pan-y", padding: `0 ${pad}px 24px`, WebkitOverflowScrolling: "touch" }}>
         <div style={{ height: 14 }} />
         {!search && <label className="gf-search">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m16.5 16.5 4.5 4.5" /></svg>
@@ -345,7 +346,7 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
             </div>
             {items === null ? (
               <div style={{ display: "grid", gridTemplateColumns: gridCols, gap: 10 }}>
-                {Array.from({ length: 6 }, (_, i) => <div key={i} className="gf-skel" style={{ aspectRatio: "4 / 5", borderRadius: 14 }} />)}
+                {Array.from({ length: 12 }, (_, i) => <SkelCard key={i} />)}
               </div>
             ) : items.length === 0 && failed ? (
               <button type="button" className="gf-btn gf-btn--pill" onClick={() => { setItems(null); load(tab, 0); }} style={{ width: "100%" }}>No se pudieron cargar. Reintentar</button>
@@ -361,7 +362,7 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
               <button type="button" className="gf-btn gf-btn--pill" onClick={() => { setLoadingMore(true); load(tab, items.length); }}
                 style={{ width: "100%", marginTop: 12 }}>Reintentar</button>
             )}
-            {loadingMore && <p style={{ textAlign: "center", color: "var(--gf-ink3)", font: `400 13px ${font}` }}>Cargando…</p>}
+            {loadingMore && <SkelMore />}
             </>}
           </>
         )}

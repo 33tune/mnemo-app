@@ -6,6 +6,7 @@
  * made it and how many reposted it. Tap = the resource viewer; a long press
  * reposts it right away. GIF / animated WebP stickers play (modern phones do).
  */
+import { SkelMore } from "@/components/ui/Skeleton";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { STICKER_TABS, mergeStickers, type StickerItem, type StickerTab } from "@/lib/stickerWall";
 import { ResourceViewer, type ResourceTarget } from "@/components/wall/Resources";
@@ -93,7 +94,7 @@ export default function StickerWall({ dock }: { dock: boolean }) {
         </div>
       )}
       <div ref={endRef} aria-hidden style={{ height: 1 }} />
-      {busy && !!items?.length && <p style={{ textAlign: "center", color: "var(--gf-ink3)", font: `400 13px ${font}` }}>Cargando…</p>}
+      {busy && !!items?.length && <SkelMore />}
       {toast && <div role="status" style={{ position: "sticky", bottom: 12, margin: "0 auto", width: "fit-content", padding: "8px 16px", borderRadius: 999, background: "var(--gf-gel-lima)", color: "var(--gf-lima-ink)", font: `700 13px ${font}`, boxShadow: "0 6px 20px rgba(0,0,0,.25)" }}>{toast}</div>}
       {open && <ResourceViewer target={open} accent="#F5F5F7" onClose={() => setOpen(null)} />}
     </>

@@ -27,6 +27,8 @@ export default function ExploreThumb({ item, onFavorite, canFavorite, onOpen }: 
 }) {
   // 2026-11-30: a picture that fails to load hides its cell (no broken-image icon in the grid).
   const [broken, setBroken] = React.useState(false);
+  // Carga (2026-12-09): brillo mientras baja la foto, que después aparece suave.
+  const [ready, setReady] = React.useState(false);
   const frameRef = React.useRef<HTMLDivElement>(null);
   const shining = useBoxAnim(frameRef, !!item.pro);
   if (broken) return null;
@@ -38,12 +40,14 @@ export default function ExploreThumb({ item, onFavorite, canFavorite, onOpen }: 
       // MyLand OS (Etapa 4b): in your own room a click opens the preview (bridge) instead of leaving.
       onClick={e => { if (peekClick(e, { handle: item.handle, userId: item.userId, name: item.name, thumb: item.thumb, favorite: item.favorite })) return; onOpen?.(); }} aria-label={`${item.name} (@${item.handle})`}
       style={{ position: "relative", display: "block", aspectRatio: "4 / 5", borderRadius: 14, overflow: "hidden", textDecoration: "none", color: "#15171A",
-        background: "#dfe2e5", boxShadow: "0 0 0 .5px rgba(0,0,0,.25), 0 8px 18px -8px rgba(0,0,0,.4)",
+        background: "#26242b", boxShadow: "0 0 0 .5px rgba(0,0,0,.25), 0 8px 18px -8px rgba(0,0,0,.4)",
         // Off-screen cells are skipped by the browser (paint and decoded picture).
         contentVisibility: "auto", containIntrinsicSize: "auto 220px" }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
+      {!ready && <span aria-hidden className="ml-skel" style={{ position: "absolute", inset: 0, borderRadius: 0, ["--skel-ink" as string]: "#f5f5f7" } as React.CSSProperties} />}
       <img src={item.thumb} alt="" loading="lazy" decoding="async" draggable={false} width={EXPLORE_THUMB_W} height={EXPLORE_THUMB_H} onError={() => setBroken(true)}
-        style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+        ref={el => { if (el?.complete && el.naturalWidth && !ready) setReady(true); }} onLoad={() => setReady(true)}
+        style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block", opacity: ready ? 1 : 0, transition: "opacity .3s ease-out" }} />
       {item.pro && <span className="pcell__shine" aria-hidden />}
       {item.live ? (
         <span style={tag}><span aria-hidden className="gf-gem" style={{ width: 7, height: 7 }} />EN VIVO</span>

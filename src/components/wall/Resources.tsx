@@ -78,6 +78,7 @@ export function ResourcesTab({ ownerId, ownerHandle, owner, resources, ink, acce
           ) : (
             // Sideways with a finger, the wheel, dragging with the mouse or the arrows (HRow).
             <div style={{ padding: "0 14px 4px" }}><HRow label={own ? "Tus recursos" : "Recursos"}>
+              {!r.loaded && [0, 1, 2, 3].map(i => <span key={i} aria-hidden className="ml-skel" style={{ flex: "none", width: 92, height: 92, borderRadius: 14, ["--skel-ink" as string]: ink } as React.CSSProperties} />)}
               {mine.map(res => {
                 const st = r.stats.get(res.key);
                 const locked = st ? st.noDownload : r.settings.locked;
@@ -105,7 +106,8 @@ export function ResourcesTab({ ownerId, ownerHandle, owner, resources, ink, acce
         {r.loaded && r.reposts.length === 0 && (
           <p style={{ margin: "0 14px", color: dim, font: `500 12.5px ${UI_FONT}` }}>{own ? "Lo que repostees de otras cards aparece acá." : "Nada todavía."}</p>
         )}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6, padding: "0 14px" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6, padding: "0 14px", ["--skel-ink" as string]: ink } as React.CSSProperties}>
+          {!r.loaded && [0, 1, 2, 3, 4, 5].map(i => <span key={i} aria-hidden className="ml-skel" style={{ aspectRatio: "1", borderRadius: 12 }} />)}
           {r.reposts.map(it => (
             <button key={it.id} type="button" aria-label={`Recurso vía @${it.ownerHandle}`}
               onClick={() => { if (!it.gone) openOne({ ownerId: it.ownerId, ownerHandle: it.ownerHandle, owner: it.owner, key: it.key, src: it.src }); }} disabled={it.gone}
