@@ -61,11 +61,12 @@ test("activeChoiceId: marca el diseño puesto", () => {
   assert.equal(activeChoiceId({ isPro: true, prefs: { plain: true, look: { frame } }, free: [], style: {} }), "plain");
 });
 
-test("readDraft: solo borradores con algo Pro y de menos de 14 días", () => {
+test("readDraft: solo borradores con algo Pro (o un estilo) y de menos de 14 días", () => {
   const now = Date.parse("2026-12-09T12:00:00Z");
   assert.equal(readDraft(null, now), null);
   assert.equal(readDraft("{bad", now), null);
   assert.equal(readDraft(JSON.stringify({ look: {}, style: {}, at: now }), now), null);
+  assert.ok(readDraft(JSON.stringify({ look: {}, style: { color: "#ffffff" }, at: now }), now), "Premium: solo el estilo");
   assert.ok(readDraft(JSON.stringify({ look: { frame }, style: { color: "#ffffff" }, at: now - 1000 }), now));
   assert.equal(readDraft(JSON.stringify({ look: { frame }, style: {}, at: now - 15 * 24 * 3600e3 }), now), null);
 });

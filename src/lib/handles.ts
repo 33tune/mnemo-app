@@ -13,6 +13,8 @@ export const RESERVED_HANDLES = new Set([
   "social",
   // App instalable (2026-12-09): /app es la página de descarga.
   "app", "descargar",
+  // myLand Premium (2026-12-10): /regalo/:code canjea un regalo.
+  "regalo", "premium",
 ]);
 
 export function isClaimableHandle(h: string): boolean {

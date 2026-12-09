@@ -19,6 +19,8 @@ export interface PostAuthor {
   pro?: import("@/lib/proCore").ProInfo | null;
   /** The card's name look (font, gradient / color) — Founders show their @ with it. */
   nameStyle?: { font?: string; colors?: string[]; color?: string };
+  /** myLand Premium (2026-12-10): the lime verified badge (Pro / Fundador show their own). */
+  premium?: boolean;
 }
 export interface WallPost {
   id: string;

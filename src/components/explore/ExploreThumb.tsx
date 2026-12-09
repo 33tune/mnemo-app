@@ -11,6 +11,8 @@ import React from "react";
 import { peekClick } from "@/lib/profilePeek";
 import { HeartIcon } from "@/components/canvas/StatsRow";
 import { ProBadge, useBoxAnim } from "@/components/pro/ProBits";
+import { PremiumBadge } from "@/components/premium/PremiumBits";
+import { useIsPremium } from "@/lib/pro";
 
 export interface ExploreItem { userId: string; handle: string; name: string; isNew: boolean; favorite: boolean; thumb: string; live?: boolean;
   /** En vivo: an account that has not verified its email yet (shown last, marked). */
@@ -31,6 +33,7 @@ export default function ExploreThumb({ item, onFavorite, canFavorite, onOpen }: 
   const [ready, setReady] = React.useState(false);
   const frameRef = React.useRef<HTMLDivElement>(null);
   const shining = useBoxAnim(frameRef, !!item.pro);
+  const premium = useIsPremium(item.pro ? null : item.userId);
   if (broken) return null;
   // Grafito (2026-11-28): the name on a frosted strip (with the heart), EN VIVO as a graphite tag with the lime gem.
   const tag: React.CSSProperties = { position: "absolute", left: 8, top: 8, display: "flex", alignItems: "center", gap: 5, height: 21, padding: "0 9px", borderRadius: 99,
@@ -61,7 +64,7 @@ export default function ExploreThumb({ item, onFavorite, canFavorite, onOpen }: 
       <span style={{ position: "absolute", left: 8, right: 8, bottom: 8, height: 32, borderRadius: 9, background: "rgba(240,242,244,.88)",
         boxShadow: "inset 0 1px 0 rgba(255,255,255,.95), 0 0 0 .5px rgba(0,0,0,.14), 0 2px 6px rgba(0,0,0,.18)", display: "flex", alignItems: "center", gap: 6, padding: "0 4px 0 10px" }}>
         <span data-no-i18n="" style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", font: "600 12.5px var(--gf-font)" }}>@{item.handle}</span>
-        {item.pro && <ProBadge pro={{ tier: item.pro, serial: null, prefs: {} }} size={17} />}
+        {item.pro ? <ProBadge pro={{ tier: item.pro, serial: null, prefs: {} }} size={17} /> : premium ? <PremiumBadge size={15} /> : null}
         {canFavorite && (
           <button type="button" aria-label={item.favorite ? `Sacar a @${item.handle} de favoritos` : `Agregar a @${item.handle} a favoritos`} aria-pressed={item.favorite}
             onClick={e => { e.preventDefault(); e.stopPropagation(); onFavorite(item); }}

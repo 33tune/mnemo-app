@@ -22,9 +22,14 @@ export const PRICE_IDS: Record<ProTier, string> = {
   founder: process.env.NEXT_PUBLIC_PADDLE_PRICE_FOUNDER || PRICES[PADDLE_ENV].founder,
 };
 
+/** myLand Premium (2026-12-10): one-time, lifetime. Only a Live price exists (decided with the user: no Sandbox),
+ * so it is the same in both environments. Gifts use the same price (customData.kind = "gift"). */
+export const PREMIUM_PRICE_ID = process.env.NEXT_PUBLIC_PADDLE_PRICE_PREMIUM || "pri_01m9ebs24efrkrv7sna5nvtny5";
+export type Plan = ProTier | "premium";
+
 /** Shown prices in USD (Paddle adds tax on top: the products are "Excludes tax"). Keep in sync with Paddle. */
-export const PRICE_USD: Record<ProTier, number> = { pro: 3.49, founder: 7.49 };
-export const priceLabel = (tier: ProTier, lang: "es" | "en") => (lang === "es" ? PRICE_USD[tier].toFixed(2).replace(".", ",") : PRICE_USD[tier].toFixed(2));
+export const PRICE_USD: Record<Plan, number> = { pro: 3.49, founder: 7.49, premium: 3.99 };
+export const priceLabel = (plan: Plan, lang: "es" | "en") => (lang === "es" ? PRICE_USD[plan].toFixed(2).replace(".", ",") : PRICE_USD[plan].toFixed(2));
 
 type PaddleEvent = { name?: string; data?: unknown };
 interface PaddleJs {
@@ -67,12 +72,20 @@ export function loadPaddle(listener: (e: PaddleEvent) => void): Promise<PaddleJs
   return loading;
 }
 
-export function openCheckout(P: PaddleJs, tier: ProTier, user: { id: string; email?: string | null }, lang: "es" | "en" = "es") {
+export interface GiftOrder { giftTo?: string | null; message?: string | null }
+
+export function openCheckout(P: PaddleJs, plan: Plan, user: { id: string; email?: string | null }, lang: "es" | "en" = "es", gift?: GiftOrder) {
+  // The webhook reads customData to know whose Pro / Premium it is (or that it is a gift, and for whom).
+  const customData: Record<string, string> = { user_id: user.id };
+  if (plan === "premium") {
+    customData.kind = gift ? "gift" : "premium";
+    if (gift?.giftTo) customData.gift_to = gift.giftTo;
+    if (gift?.message) customData.message = gift.message.slice(0, 140);
+  }
   P.Checkout.open({
-    items: [{ priceId: PRICE_IDS[tier], quantity: 1 }],
+    items: [{ priceId: plan === "premium" ? PREMIUM_PRICE_ID : PRICE_IDS[plan], quantity: 1 }],
     ...(user.email ? { customer: { email: user.email } } : {}),
-    // The webhook reads this to know whose Pro it is.
-    customData: { user_id: user.id },
+    customData,
     settings: { displayMode: "overlay", theme: "dark", locale: lang, allowLogout: false },
   });
 }

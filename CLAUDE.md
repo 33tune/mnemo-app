@@ -44,7 +44,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - **Sentry** solo con `NEXT_PUBLIC_SENTRY_DSN`.
 
 ## myLand Pro y pagos (Paddle)
-- Planes: **Pro 3,49 USD/mes** y **Fundador 7,49 USD/mes** (desde el 2026-11-30; antes 3,20 / 7,40) (productos "Excludes tax": Paddle suma impuestos).
+- Planes: **Premium 3,99 USD una vez** (ver «myLand Premium»), **Pro 3,49 USD/mes** y **Fundador 7,49 USD/mes** (desde el 2026-11-30; antes 3,20 / 7,40) (productos "Excludes tax": Paddle suma impuestos).
 - Quién es Pro lo decide SOLO la base: `pro_members` (tier, serial de Fundador, `until`, `prefs`, `source`).
   `source = 'manual'` (p. ej. @nico Fundador #0001) nunca lo toca un pago.
 - Límites en `src/lib/proCore.ts` › `LIMITS`; lo que se ve en `src/components/pro/` y `src/styles/pro.css`.
@@ -91,6 +91,35 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   la ruta es solo respaldo). Búsqueda y atajos quedan en Vercel (leen salas enteras: en el navegador sería más lento).
   Mascotas e insignias con caché de 1 semana (`next.config.ts`): si cambia una imagen, cambiarle el nombre. Juntar los
   cambios en pocas subidas a `main` (cada subida es un build). Perfiles públicos: ISR 60 s, el usuario no quiere tocarlo.
+
+## myLand Premium (2026-12-10, rama `claude/keen-galileo-tqio09`; plan en `docs/premium/PLAN.md` de `claude/upbeat-euler-gervfz`)
+- **Premium = 3,99 USD pago único, de por vida** (+ impuestos, 14 días de garantía). Precio Live `pri_01m9ebs24efrkrv7sna5nvtny5`
+  (sin Sandbox: el mismo ID en los dos ambientes; `NEXT_PUBLIC_PADDLE_PRICE_PREMIUM` lo pisa). Da: insignia verificada al
+  lado del @ (`PremiumBadge`, solo Premium/Pro: el tilde gratis ya no se muestra), efectos de card, 3 stickers, 3 imágenes
+  de sala, diseño de post (letra, color, globo, tamaño, animación) y 2 diseños guardados. Sin música, widgets, Estudio Pro
+  ni salas más allá de las 3 de prueba. **Pro incluye Premium** y el primer pago de Pro deja Premium para siempre
+  (`source='pro'`, trigger `pro_members_gives_premium`).
+- Base (migración `20261210120000_premium.sql`, aplicada): `premium_members` (paddle/gift/pro/manual, `revoked_at`),
+  `gift_codes`, `premium_of()`, `premium_list()`, `_room_limits()`, trigger `canvases_premium_guard` (recorta SOLO
+  `data.published` de cuentas creadas desde el corte `_premium_from()` = `PREMIUM_FROM` en `src/lib/premiumCore.ts`:
+  **poner la fecha real del lanzamiento en los dos**), `premium_lapse_tick` (cron `premium-lapse`, 10 min: ex-Pro → lo de
+  más a `pro_locked` 3 días), `premium_apply` (webhook, idempotente), `redeem_gift` / `gift_info`, `_post_style_for`
+  (`post_wall_v2` guarda sin estilo a las cuentas del corte sin Premium), `author_rooms.premium`.
+  `20261210150000_premium_revoke_trim.sql` (reembolso → recorta lo publicado en el momento) **escrita, sin aplicar**.
+- Webhook `paddle-webhook`: `transaction.completed` con el precio Premium → `premium_apply` (`custom_data`: `user_id`,
+  `kind` premium|gift, `gift_to`, `message`); `adjustment.*` aprobado (refund/chargeback) → revoca por `transaction_id`.
+- Cuentas viejas: mismos límites que tenían (10/10 o 3/3), pero sin insignia si no pagan.
+- **Probar antes de pagar**: la cuenta nueva sin Premium prende todo en su editor (Efectos con etiqueta «Premium» vía
+  `PremiumTilesContext` en `EffectRow`); `PremiumUseBar` (CanvasBoard): «Publicar sin ellas» / «Desbloquear · 3,99 USD».
+  La foto de Explorar no se saca mientras usa cosas Premium. Diseñar post: estilo = Premium (`postDesignLockedForMe`),
+  borrador `ml_post_design_draft` se aplica solo al pagar.
+- UI: `src/components/premium/` (`PremiumPaywall`, `GiftDialog`, `ProEndedNotice` = maqueta 7, `GiftRedeem` en
+  `/regalo/[code]`, `PendingGiftBoot`), `src/lib/premiumBuy.ts` (checkout directo desde el paywall y espera a la base),
+  `src/styles/premium.css`. `openPaywall(reason)`: razones Premium → paywall Premium; `gift` → regalar.
+- `/pro` (`ProPricing.tsx`, maqueta 4, oscuro): Gratis · Premium destacado · Pro, franja Fundador, tabla comparativa,
+  ES/EN, `?from=`. Métricas: `paywall_open` / `checkout_open` / `checkout_done` con `{ plan, from }`.
+- Falta: insignia «Regalador» (segunda etapa); regalar Pro 1 mes (botón «Más adelante»). Prueba final = compra real del
+  usuario, ver la insignia, reembolso desde Paddle, ver que se quita.
 
 ## Diseñar post (2026-12-09, rama `myland-os`)
 - Escritor (Feed, muro, Post del Dock): fila «DISEÑOS» (`src/components/post/DesignRow.tsx`: chips, «Ver todos», «Diseñar»)

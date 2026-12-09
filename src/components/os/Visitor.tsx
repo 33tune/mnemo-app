@@ -12,7 +12,8 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { proOf, type ProInfo } from "@/lib/proCore";
 import { ProBadge } from "@/components/pro/ProBits";
-import { VerifiedMark } from "@/components/verify/Verify";
+import { PremiumBadge } from "@/components/premium/PremiumBits";
+import { premiumList } from "@/lib/pro";
 import { PresenceLabel } from "@/components/presence/Presence";
 import { HeartPill } from "@/components/canvas/StatsRow";
 import { blockFromWall } from "@/hooks/useWall";
@@ -32,8 +33,8 @@ function useOwnerMarks(ownerId?: string) {
     if (!ownerId) return;
     let alive = true;
     const sb = createClient();
-    sb.from("verified_users").select("user_id").eq("user_id", ownerId).maybeSingle()
-      .then(({ data }) => { if (alive) setVerified(!!data); }, () => {});
+    // 2026-12-10: the badge next to the @ is Premium's (free verification no longer shows).
+    void premiumList().then(s => { if (alive) setVerified(s.has(ownerId)); });
     sb.from("pro_members").select("tier, serial, prefs, until").eq("user_id", ownerId).maybeSingle()
       .then(({ data }) => {
         const until = (data as { until?: string | null } | null)?.until;
@@ -86,7 +87,7 @@ export function VisitorBar({ handle, ownerId, viewerId, phone, onShare, onWall }
       {!phone && <img src="/logo.webp" alt="" width={28} height={28} draggable={false} className="ml-vbar__logo" />}
       <span className="ml-vbar__who">
         <span data-no-i18n="" className="ml-vbar__handle">@{h}</span>
-        {verified && <span title="Cuenta verificada" aria-label="Cuenta verificada" style={{ display: "inline-flex" }}><VerifiedMark size={15} /></span>}
+        {verified && !pro && <PremiumBadge size={15} />}
         <ProBadge pro={pro} size={18} serial={!phone} />
         {!phone && ownerId && <span className="ml-vbar__presence"><PresenceLabel userId={ownerId} /></span>}
       </span>

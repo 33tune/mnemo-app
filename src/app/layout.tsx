@@ -11,6 +11,7 @@ import "@/styles/pro.css";
 import "@/styles/rooms.css";
 // MyLand OS (rediseño, Etapa 1): tokens --ml-* + componentes base (src/ui/os), todo dentro de .ml / .ml-*.
 import "@/styles/myland-os.css";
+import "@/styles/premium.css";
 import "@/styles/os-reskin.css";
 import { uiCssVarsStylesheet } from "@/ui/tokens";
 import { DEFAULT_EDITOR_THEME, editorThemeBootScript, gfThemeBootScript } from "@/lib/editorTheme";
@@ -21,6 +22,7 @@ import ModerationShield from "@/components/moderation/ModerationShield";
 import ThumbFallback from "@/components/thumbs/ThumbFallback";
 import ModerationNotice from "@/components/moderation/ModerationNotice";
 import AppInstallBoot from "@/components/app/AppInstallBoot";
+import { PendingGiftBoot } from "@/components/premium/GiftRedeem";
 
 export const metadata: Metadata = {
   title: "myLand",
@@ -82,6 +84,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Translator />
         <DragScroll />
         <AppInstallBoot />
+        <PendingGiftBoot />
       </body>
     </html>
   );

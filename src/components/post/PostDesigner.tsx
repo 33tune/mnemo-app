@@ -10,7 +10,8 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useMyPro, saveMyProPrefs, effectsLockedForMe, lookIsEmpty, newId, MAX_PRESETS, MAX_DECO, MAX_BOXES, MAX_BLINKIES,
+import { openPaywall } from "@/components/pro/Paywall";
+import { useMyPro, useMyPremium, postDesignLockedForMe, saveMyProPrefs, effectsLockedForMe, lookIsEmpty, newId, MAX_PRESETS, MAX_DECO, MAX_BOXES, MAX_BLINKIES,
   type PostLook, type PostDeco, type PostBox as Box, type Blinkie as BlinkieT, type BoxDesign } from "@/lib/pro";
 import { postPetsOf, MAX_POST_PETS } from "@/lib/proCore";
 import { POST_COLORS, POST_BGS, POST_SIZES, POST_FX, cleanPostStyle, resolvePostStyle, postFontFamily, sameStyle, type PostStyle, type PostFx } from "@/lib/wall";
@@ -71,18 +72,28 @@ export function useApplyDesignDraft() {
   const pro = useMyPro();
   const ps = usePostStyle();
   const isPro = !!pro;
+  const premium = !!useMyPremium();
   useEffect(() => {
-    if (!pro) return;
+    if (!pro && !premium) return;
     let raw: string | null = null;
     try { raw = localStorage.getItem(DESIGN_DRAFT_KEY); } catch { return; }
     const d = readDraft(raw);
     if (!raw) return;
+    if (!pro) {
+      // Premium without Pro: the style is theirs now; the Pro parts (caja, blinkies, mascota) keep waiting in the draft.
+      if (d && postDesignLockedForMe() === false) ps.setStyle(d.style);
+      try {
+        if (!d || lookIsEmpty(d.look)) localStorage.removeItem(DESIGN_DRAFT_KEY);
+        else localStorage.setItem(DESIGN_DRAFT_KEY, JSON.stringify({ ...d, style: {} }));
+      } catch { /* sin almacenamiento */ }
+      return;
+    }
     try { localStorage.removeItem(DESIGN_DRAFT_KEY); } catch { /* sin almacenamiento */ }
     if (!d) return;
     ps.setStyle(d.style);
     saveMyProPrefs({ ...pro.prefs, plain: undefined, active: undefined, look: strip(d.look) }).then(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isPro]);
+  }, [isPro, premium]);
 }
 
 /** El borrador guardado (para que quien vuelve sin haber pagado siga donde lo dejó). */
@@ -110,6 +121,10 @@ export default function PostDesigner({ seed, text, onText, onClose }: {
   const ps = usePostStyle();
   const fd = useFreeDesigns();
   const fxLocked = effectsLockedForMe();
+  // myLand Premium (2026-12-10): in a free account of the Premium era the whole style (letra, colores, globo, tamaño,
+  // animación) is Premium: it can be tried here; using or saving it opens the Premium paywall.
+  useMyPremium();
+  const styleLocked = !isPro && postDesignLockedForMe();
   const [look, setLookState] = useState<PostLook>(() => dropEmpty(strip(seed.look)));
   const [style, setStyleState] = useState<PostStyle>(() => cleanPostStyle(seed.style));
   const [sec, setSec] = useState<Sec>("texto");
@@ -131,6 +146,8 @@ export default function PostDesigner({ seed, text, onText, onClose }: {
   const setDeco = (d: Partial<PostDeco>) => { const next = { ...deco, ...d }; setLook({ deco: next.items.length ? next : undefined }); };
   const parts: string[] = [...proPartsOf(look).map((p: ProPart) => PRO_PART_LABEL[p]), ...(fxIsPro(style, fxLocked) ? ["Animación"] : [])];
   const needsPro = !isPro && parts.length > 0;
+  const needsPremium = styleLocked && Object.keys(cleanPostStyle(style)).length > 0;
+  const keepDraft = () => { try { localStorage.setItem(DESIGN_DRAFT_KEY, JSON.stringify({ look, style, at: Date.now() })); } catch { /* sin almacenamiento */ } };
 
   const esc = () => {
     if (pay) setPay(null);
@@ -153,12 +170,13 @@ export default function PostDesigner({ seed, text, onText, onClose }: {
   };
   const use = async () => {
     if (needsPro) { setPay({ action: "use" }); return; }
+    if (needsPremium) { keepDraft(); openPaywall("postDesign"); return; }
     setBusy(true);
     await commit(look, style);
     setBusy(false);
     onClose();
   };
-  const freeOnlyStyle = () => (fxLocked && !isPro ? cleanPostStyle({ ...style, fx: undefined }) : style);
+  const freeOnlyStyle = () => (styleLocked ? {} : fxLocked && !isPro ? cleanPostStyle({ ...style, fx: undefined }) : style);
   const saveFree = async (name: string, sty: PostStyle) => {
     const next = addFreeDesign(fd.designs, { id: newId(), name, style: sty });
     if (!next) { setMsg("Ya tienes 2 diseños guardados. Borra uno en «Ver todos» para guardar otro."); return false; }
@@ -174,6 +192,7 @@ export default function PostDesigner({ seed, text, onText, onClose }: {
     const count = isPro ? prefs?.presets?.length ?? 0 : fd.designs.length;
     const name = rawName.replace(/[<>]/g, "").trim().slice(0, 24) || `Diseño ${count + 1}`;
     if (needsPro) { setPay({ action: "save", name }); return; }
+    if (needsPremium) { keepDraft(); openPaywall("postDesign"); return; }
     if (pro) {
       const presets = pro.prefs.presets ?? [];
       if (presets.length >= MAX_PRESETS) { setMsg(`Ya tienes ${MAX_PRESETS} diseños. Borra uno en «Ver todos» para guardar otro.`); return; }
@@ -291,9 +310,10 @@ export default function PostDesigner({ seed, text, onText, onClose }: {
     <section ref={el => { refs.current[id] = el; }} className="ml-pd__sec" aria-labelledby={`pd-${id}`}>
       <div className="ml-pd__sechead">
         <h3 id={`pd-${id}`}>{title}</h3>
-        <span className={pro ? "ml-pd__tag ml-pd__tag--pro" : "ml-pd__tag"}>{pro ? "PRO" : "GRATIS"}</span>
+        <span className={pro || styleLocked ? "ml-pd__tag ml-pd__tag--pro" : "ml-pd__tag"}>{pro ? "PRO" : styleLocked ? "PREMIUM" : "GRATIS"}</span>
       </div>
       {pro && !isPro && <p className="ml-pd__note">Pruébalo: lo ves en tu post. Para publicarlo necesitas Pro.</p>}
+      {!pro && styleLocked && <p className="ml-pd__note">Pruébalo: lo ves en tu post. Para publicarlo necesitas Premium (pago único).</p>}
       {hint && <p className="ml-pd__note">{hint}</p>}
       {children}
     </section>

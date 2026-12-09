@@ -11,10 +11,16 @@ import React, { useEffect, useRef, useState } from "react";
 import { Badges, SamplePost } from "./ProShowcase";
 import { priceLabel } from "@/lib/paddle";
 import { PETS } from "@/lib/pets";
-import { LIMITS, myLimits } from "@/lib/pro";
+import { LIMITS, myLimits, myPremiumNow } from "@/lib/pro";
 import type { LockedRow } from "@/lib/proLocked";
+import { GiftDialog, PremiumPaywall, type PremiumReason } from "@/components/premium/PremiumPaywall";
+import { track } from "@/lib/track";
 
-export type PaywallReason = "images" | "stickers" | "music" | "effects" | "notes" | "pets";
+/** Pro reasons (images, stickers, music, notes, pets: more than Premium gives) and, since 2026-12-10, Premium ones
+ * (premium, cardFx, postDesign, badge, publish, effects — text effects are Premium now) plus "gift". */
+export type PaywallReason = "images" | "stickers" | "music" | "effects" | "notes" | "pets"
+  | "premium" | "cardFx" | "postDesign" | "badge" | "publish" | "gift";
+const PREMIUM_REASONS = new Set<PaywallReason>(["premium", "cardFx", "postDesign", "badge", "publish", "effects"]);
 export type ProSegment = "poster" | "decorator" | "general";
 const EVT = "mnemo:paywall";
 export const openPaywall = (reason: PaywallReason) => { if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EVT, { detail: reason })); };
@@ -26,7 +32,13 @@ export function PaywallHost() {
     window.addEventListener(EVT, on);
     return () => window.removeEventListener(EVT, on);
   }, []);
-  return reason ? <Paywall reason={reason} onClose={() => setReason(null)} /> : null;
+  useEffect(() => { if (reason && !PREMIUM_REASONS.has(reason) && reason !== "gift") track("paywall_open", { plan: "pro", from: reason }); }, [reason]);
+  if (!reason) return null;
+  const close = () => setReason(null);
+  if (reason === "gift") return <GiftDialog onClose={close} />;
+  // Text effects: Premium unlocks them; who already is Premium (and still sees this) is past what Premium gives.
+  if (PREMIUM_REASONS.has(reason) && !(reason === "effects" && myPremiumNow())) return <PremiumPaywall reason={reason as PremiumReason} onClose={close} />;
+  return <Paywall reason={reason} onClose={close} />;
 }
 
 const P = LIMITS.pro;

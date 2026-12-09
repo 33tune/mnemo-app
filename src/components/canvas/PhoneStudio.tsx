@@ -13,7 +13,7 @@
  * clampProfileCardSize, the sticker store), so undo, the hover preview and
  * auto-publish behave exactly the same.
  */
-import { myLimits, myProNow } from "@/lib/pro";
+import { myLimits, myProNow, premiumLockedForMe } from "@/lib/pro";
 import { openPaywall } from "@/components/pro/Paywall";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { CardEffects, CardSticker, ProfileCardData, TextFont } from "@/types";
@@ -236,6 +236,10 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
     body = (
       <>
         <Hint>Toca para sumar · toca de nuevo para ajustar</Hint>
+        {premiumLockedForMe() && (
+          <p className="ml-premhint">Son Premium: pruébalos gratis, se ven solo en tu editor hasta que tengas Premium.{" "}
+            <button type="button" onClick={() => openPaywall("cardFx")}>Ver Premium</button></p>
+        )}
         <div className="mn-studio__section">Brillos</div>
         <Row grid>
           <Opt label="Holo" on={fxOn.holo} onClick={() => tap("holo")}><Swatch bg="linear-gradient(135deg,#ff4fd8,#62d4ff 50%,#fff36b)" /></Opt>

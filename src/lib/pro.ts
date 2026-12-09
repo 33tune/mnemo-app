@@ -8,12 +8,17 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { sessionUser } from "@/lib/supabase/sessionUser";
 import { cleanPrefs, freeLimitsFor, isNewFreeAccount, limitsOf, proOf, type ProInfo, type ProPrefs, type ProTier } from "@/lib/proCore";
+import { isPremiumEraAccount } from "@/lib/premiumCore";
 export * from "@/lib/proCore";
+export * from "@/lib/premiumCore";
 
 // ── My own Pro (one read per page, shared) ─────────────────────────────────────
 let mine: ProInfo | null | undefined;
 /** When my account was created (the starter limits of new accounts depend on it). */
 let myCreatedAt: string | null = null;
+/** myLand Premium (2026-12-10): my own row in premium_members (Pro includes Premium). */
+let myPremiumRow = false;
+const premiumSubs = new Set<(p: boolean) => void>();
 let inflight: Promise<ProInfo | null> | null = null;
 const subs = new Set<(p: ProInfo | null) => void>();
 
@@ -26,11 +31,19 @@ export function loadMyPro(force = false): Promise<ProInfo | null> {
       const user = await sessionUser(sb);
       if (!user) return null;
       myCreatedAt = (user as { created_at?: string }).created_at ?? null;
-      const { data } = await sb.from("pro_members").select("tier, serial, prefs, until").eq("user_id", user.id).maybeSingle();
+      const [{ data }, prem] = await Promise.all([
+        sb.from("pro_members").select("tier, serial, prefs, until").eq("user_id", user.id).maybeSingle(),
+        sb.from("premium_members").select("revoked_at").eq("user_id", user.id).maybeSingle(),
+      ]);
+      myPremiumRow = !!prem.data && !(prem.data as { revoked_at?: string | null }).revoked_at;
       const until = (data as { until?: string | null } | null)?.until;
       return data && (!until || Date.parse(until) > Date.now()) ? proOf(data) : null;
     } catch { return null; }
-  })().then(p => { mine = p; inflight = null; subs.forEach(f => f(p)); return p; });
+  })().then(p => {
+    mine = p; inflight = null; subs.forEach(f => f(p));
+    const prem = myPremiumNow(); premiumSubs.forEach(f => f(prem));
+    return p;
+  });
   return inflight;
 }
 /** Current value without waiting (null until loaded / not Pro). */
@@ -38,10 +51,55 @@ export const myProNow = () => mine ?? null;
 export const myLimits = () => (mine?.tier ? limitsOf(mine.tier) : freeLimitsFor(myCreatedAt));
 /** A free account created after the paywall (2026-12-01): room music is Pro. */
 export const musicLockedForMe = () => !mine?.tier && isNewFreeAccount(myCreatedAt);
-/** Same accounts: text effects (animations) on new posts are Pro. */
-export const effectsLockedForMe = musicLockedForMe;
+/** Am I Premium? (bought, gifted, or Pro, which includes it). */
+export const myPremiumNow = () => !!mine?.tier || myPremiumRow;
+/** An account of the Premium era (created from PREMIUM_FROM) without Premium: effects, stickers, images and post
+ * design can be tried in the editor but are not published. */
+export const premiumLockedForMe = () => isPremiumEraAccount(myCreatedAt) && !myPremiumNow();
+/** Text effects (animations) on new posts: Premium for the accounts of the paywall (2026-12-01) and after. */
+export const effectsLockedForMe = () => isNewFreeAccount(myCreatedAt) && !myPremiumNow();
+/** The whole post design (font, color, bubble, size, animation) is Premium for the new accounts. */
+export const postDesignLockedForMe = premiumLockedForMe;
 /** A free account under the starter limits (3 / 3, no music). */
 export const myNewFreeAccount = musicLockedForMe;
+
+export function useMyPremium(): boolean | undefined {
+  const [p, setP] = useState<boolean | undefined>(mine === undefined ? undefined : myPremiumNow());
+  useEffect(() => {
+    premiumSubs.add(setP);
+    if (mine === undefined) loadMyPro(); else setP(myPremiumNow());
+    return () => { premiumSubs.delete(setP); };
+  }, []);
+  return p;
+}
+
+// ── Who is Premium (the badge in Feed, Explorar, rooms and profiles) ───────────
+let premList: Set<string> | null = null;
+let premListAt = 0;
+let premInflight: Promise<Set<string>> | null = null;
+export function premiumList(): Promise<Set<string>> {
+  if (premList && Date.now() - premListAt < 5 * 60_000) return Promise.resolve(premList);
+  if (premInflight) return premInflight;
+  premInflight = (async () => {
+    const [prem, pro] = await Promise.all([createClient().rpc("premium_list"), proList()]);
+    const s = new Set<string>(((prem.data ?? []) as { user_id: string }[]).map(r => r.user_id));
+    for (const id of pro.keys()) s.add(id);
+    premList = s; premListAt = Date.now(); premInflight = null;
+    return s;
+  })().catch(() => { premInflight = null; return premList ?? new Set<string>(); });
+  return premInflight;
+}
+/** Is this account Premium? (cached list; undefined while loading). */
+export function useIsPremium(userId: string | null | undefined): boolean | undefined {
+  const [v, setV] = useState<boolean | undefined>(userId && premList ? premList.has(userId) : undefined);
+  useEffect(() => {
+    if (!userId) { setV(false); return; }
+    let live = true;
+    void premiumList().then(s => { if (live) setV(s.has(userId)); });
+    return () => { live = false; };
+  }, [userId]);
+  return v;
+}
 
 export function useMyPro(): ProInfo | null | undefined {
   const [p, setP] = useState<ProInfo | null | undefined>(mine);

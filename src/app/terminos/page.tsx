@@ -50,6 +50,12 @@ const ES = (
         insignias y herramientas de diseño). El detalle y los precios están en <a href="/pro">{LEGAL.site}/pro</a>.
       </li>
       <li>
+        myLand Premium es un pago único (no se renueva) que da, mientras exista myLand, la insignia verificada, los efectos
+        de card, 3 stickers, 3 imágenes en la sala y el diseño de posts. Se puede comprar para uno o regalar a otra cuenta
+        (con su @ o con un link de regalo que se usa una sola vez). Pro y Fundador incluyen Premium, y quien pagó Pro o
+        Fundador conserva Premium aunque la suscripción termine.
+      </li>
+      <li>
         Nuestro proceso de pedidos lo realiza nuestro revendedor en línea <b>Paddle.com</b>. Paddle.com es el comerciante
         registrado (Merchant of Record) de todos nuestros pedidos. Paddle se encarga de las consultas de atención al cliente
         sobre pagos y gestiona las devoluciones. Al pagar también aceptas los{" "}
@@ -121,6 +127,12 @@ const EN = (
       <li>
         myLand Pro and myLand Founder are monthly subscriptions that unlock extra features (more storage, longer posts,
         badges and design tools). Details and prices are at <a href="/pro">{LEGAL.site}/pro</a>.
+      </li>
+      <li>
+        myLand Premium is a one-time payment (it does not renew) that gives, for as long as myLand exists, the verified
+        badge, card effects, 3 stickers, 3 images in your space and post design. You can buy it for yourself or gift it to
+        another account (by its @ or with a single-use gift link). Pro and Founder include Premium, and anyone who paid for
+        Pro or Founder keeps Premium even after the subscription ends.
       </li>
       <li>
         Our order process is conducted by our online reseller <b>Paddle.com</b>. Paddle.com is the Merchant of Record for

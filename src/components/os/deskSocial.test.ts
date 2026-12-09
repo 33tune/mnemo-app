@@ -88,8 +88,8 @@ test("Etapa 4b: puentes — vista previa desde cards, favoritos, búsqueda, auto
 
 test("Etapa 5: perfil ajeno — nada de lo que tenía se perdió", () => {
   const visitor = read("src/components/os/Visitor.tsx");
-  // Arriba: volver, @ con tilde / Pro / presencia, ♥, Compartir, ⋯ y Siguiente card.
-  for (const t of ["aria-label=\"Volver\"", "VerifiedMark", "ProBadge", "PresenceLabel", "<HeartPill", "Compartir esta card como historia",
+  // Arriba: volver, @ con insignia Premium (2026-12-10; antes la tilde gratis) / Pro / presencia, ♥, Compartir, ⋯ y Siguiente card.
+  for (const t of ["aria-label=\"Volver\"", "PremiumBadge", "ProBadge", "PresenceLabel", "<HeartPill", "Compartir esta card como historia",
     "Copiar link", "Compartir como historia", "Escribir en su muro", "Ver Fragmentos", "Bloquear en mi muro", "Siguiente card"]) assert.ok(visitor.includes(t), t);
   // Abajo: tu Dock (con cuenta) o «Haz tu myLand gratis» con Explorar (sin cuenta).
   for (const t of ["Haz tu myLand gratis", "Crear el mío", "Entrar", "<DeskDock", "<PhoneDock"]) assert.ok(visitor.includes(t), t);
