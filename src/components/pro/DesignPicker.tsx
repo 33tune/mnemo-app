@@ -100,7 +100,7 @@ export default function DesignPicker({ prefs, text, style, setStyle, onBusy, han
     <>
       <button ref={btn} type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-haspopup="dialog" aria-label={`Diseño: ${ds.name}`}
         style={{ display: "flex", alignItems: "center", gap: 8, height: 36, padding: "0 10px 0 5px", borderRadius: 11, border: "none", cursor: "pointer",
-          background: "rgba(127,127,127,.16)", color: "inherit", font: `600 13px ${UI}`, maxWidth: 220, boxShadow: open ? "0 0 0 2px #c6f432" : undefined }}>
+          background: "rgba(127,127,127,.16)", color: "inherit", font: `600 13px ${UI}`, maxWidth: 220, boxShadow: open ? "0 0 0 2px var(--ml-focus, #f5f5f7)" : undefined }}>
         <span aria-hidden style={{ width: 24, height: 24, borderRadius: 7, flex: "none", boxSizing: "border-box", ...sw,
           ...(ds.plain ? { boxShadow: "inset 0 0 0 1.5px rgba(127,127,127,.6)" } : null) }} />
         <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ds.name}</span>
@@ -112,7 +112,7 @@ export default function DesignPicker({ prefs, text, style, setStyle, onBusy, han
           <div style={{ display: "flex", alignItems: "center", marginBottom: 8 }}>
             <b style={{ font: `700 14px ${UI}`, flex: 1 }}>Diseño del post</b>
             <button type="button" onClick={() => { setOpen(false); window.dispatchEvent(new Event(OPEN_PRO_STUDIO)); }}
-              style={{ border: "none", background: "none", color: "#c6f432", font: `600 12.5px ${UI}`, cursor: "pointer" }}>Abrir Estudio ›</button>
+              style={{ border: "none", background: "none", color: "var(--ml-ink, #f5f5f7)", font: `600 12.5px ${UI}`, cursor: "pointer" }}>Abrir Estudio ›</button>
           </div>
           <div role="tablist" style={{ display: "flex", gap: 3, padding: 3, borderRadius: 10, background: "rgba(255,255,255,.06)", marginBottom: 10 }}>
             {([["mine", "Mis diseños"], ["tpl", "Plantillas"]] as const).map(([id, label]) => (
@@ -133,7 +133,7 @@ export default function DesignPicker({ prefs, text, style, setStyle, onBusy, han
                 </Tile>
               ))}
               <Tile label="Crear" on={false} onClick={() => { setOpen(false); window.dispatchEvent(new Event(OPEN_PRO_STUDIO)); }}>
-                <div style={{ height: 58, display: "grid", placeItems: "center", color: "#c6f432", font: `700 24px ${UI}` }}>+</div>
+                <div style={{ height: 58, display: "grid", placeItems: "center", color: "var(--ml-ink, #f5f5f7)", font: `700 24px ${UI}` }}>+</div>
               </Tile>
             </> : BOX_TEMPLATES.map((t, i) => {
               const { name, ...rest } = t;
@@ -156,7 +156,7 @@ function Tile({ label, on, onClick, children }: { label: string; on: boolean; on
   return (
     <button type="button" onClick={onClick} aria-pressed={on} aria-label={label}
       style={{ display: "grid", gap: 4, padding: 5, borderRadius: 12, border: "none", cursor: "pointer", textAlign: "left", color: "#ddd",
-        background: on ? "rgba(198,244,50,.12)" : "rgba(255,255,255,.05)", boxShadow: on ? "inset 0 0 0 2px #c6f432" : undefined }}>
+        background: on ? "rgba(255,255,255,.10)" : "rgba(255,255,255,.05)", boxShadow: on ? "inset 0 0 0 2px var(--ml-focus, #f5f5f7)" : undefined }}>
       <span style={{ display: "block", pointerEvents: "none", overflow: "hidden", borderRadius: 8, maxHeight: 74 }}>{children}</span>
       <span style={{ font: `600 11.5px ${UI}`, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", padding: "0 2px" }}>{label}</span>
     </button>

@@ -1035,11 +1035,13 @@ export default function CanvasBoard({
   /** MyLand OS (Etapa 3b): the computer's editor — menu bar, «Mi card» on the left, folder tabs, Dock. It replaces
    * the tool rail and the topbar capsules (same functions: deskStudio.ts › DESK_RELOCATION). */
   const deskStudio = railShown;
-  const deskFilesPinned = deskStudio && deskFilesSpace(viewportW) > 0;
+  // «Mi card» fija a la izquierda en la compu ancha; con ✕ se guarda (vuelve desde el Dock o Ventana › Mi card).
+  const [deskFilesHidden, setDeskFilesHidden] = useState(false);
+  const deskFilesPinned = deskStudio && !deskFilesHidden && deskFilesSpace(viewportW) > 0;
   const [deskFilesOpen, setDeskFilesOpen] = useState(false);
   const deskFilesSearchRef = useRef<HTMLInputElement>(null);
   const [deskCtx, setDeskCtx] = useState<{ x: number; y: number; title: string; items: DeskMenuEntry[]; run: (a: DeskMenuAction) => void } | null>(null);
-  const railW = deskStudio ? deskFilesSpace(viewportW) : 0;
+  const railW = deskFilesPinned ? deskFilesSpace(viewportW) : 0;
   /** "Tu sala" (target kind "room") is open. */
   const roomOpen = editorSel.target?.kind === "room";
   /** Editor v3 Phase E: Capas (the Layers panel) is open. */
@@ -4259,7 +4261,11 @@ export default function CanvasBoard({
   }
   function deskStudioApp(a: StudioApp) {
     setMenuOpen(false);
-    if (a.id === "files") { if (deskFilesPinned) deskFilesSearchRef.current?.focus(); else setDeskFilesOpen(o => !o); return; }
+    if (a.id === "files") {
+      if (deskFilesPinned) { setDeskFilesHidden(true); return; }
+      if (deskFilesHidden && deskFilesSpace(viewportW) > 0) { setDeskFilesHidden(false); return; }
+      setDeskFilesOpen(o => !o); return;
+    }
     if (a.sala === "room") { if (roomOpen) closeInspector(); else { setSelectedIds(new Set()); openRoom(); } return; }
     if (a.sala === "pets" && uiFlags?.widgets) { toggleDeskPanel("widgets", true); return; }
     if (a.sala) { setProTab(a.sala === "pets" ? "mascota" : "salas"); openPro(); return; }
@@ -4336,7 +4342,9 @@ export default function CanvasBoard({
         { label: "Música de la sala", run: pickRoomMusic },
       ] },
       { label: "Ventana", items: [
-        ...(!deskFilesPinned ? [{ label: "Mi card", checked: deskFilesOpen, run: () => setDeskFilesOpen(o => !o) }] : []),
+        { label: "Mi card", checked: deskFilesPinned || deskFilesOpen, run: () => {
+          if (deskFilesSpace(viewportW) > 0) setDeskFilesHidden(h => !h); else setDeskFilesOpen(o => !o);
+        } },
         { label: "Feed", run: () => runDeskDock("feed") },
         { label: "Explorar", run: () => runDeskDock("explorar") },
         ...(uiFlags?.salas ? [{ label: "Salas", run: () => runDeskDock("salas") }] : []),
@@ -5064,7 +5072,7 @@ export default function CanvasBoard({
                   onSettings: () => { setSelectedIds(new Set()); openRoom(); },
                 }}
                 top={MENU_BAR_H + 10} bottom={deskFilesPinned ? 12 : DESK_STUDIO_DOCK_H + 16}
-                floating={!deskFilesPinned} onClose={() => setDeskFilesOpen(false)} searchRef={deskFilesSearchRef} />
+                floating={!deskFilesPinned} onClose={() => { if (deskFilesPinned) setDeskFilesHidden(true); else setDeskFilesOpen(false); }} searchRef={deskFilesSearchRef} />
             )}
             <DeskStudioDock apps={apps} open={openApps} onApp={deskStudioApp} keyOf={id => deskDockKey(studioScope, !!uiFlags?.widgets, id)}
               addOpen={menuOpen} onAdd={() => setMenuOpen(m => !m)} left={dockLeft} />

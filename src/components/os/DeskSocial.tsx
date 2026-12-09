@@ -12,7 +12,6 @@ import { MlSegmented } from "@/ui/os";
 import ExplorePanel from "@/components/explore/ExplorePanel";
 import FeedPanel from "@/components/feed/FeedPanel";
 import { Discover } from "@/components/feed/Discover";
-import { CloseGlyph } from "@/components/gf/GfThemeButton";
 import { useDragWindow } from "@/lib/useDragWindow";
 import { SHELL_ICON, badgeText } from "./shellLogic";
 import type { ExploreTab } from "@/lib/explore";
@@ -20,7 +19,7 @@ import { BridgeBack, useBridge, type SocialView } from "./PhoneSocial";
 
 export const DESK_SOCIAL_ID = "mnemo-social";
 /** The window's width (it never covers more than the screen minus the margins). */
-export const DESK_SOCIAL_W = 900;
+export const DESK_SOCIAL_W = 1060;
 /** Narrower than this, Descubrir goes back to a strip on top of the Feed. */
 export const DESK_SOCIAL_COLUMN_MIN = 820;
 
@@ -42,6 +41,14 @@ export function DeskSocial({ view, onView, unread, onNotices, salas, top, bottom
   const [seen, setSeen] = useState<Record<SocialView, boolean>>({ feed: view === "feed", explorar: view === "explorar", salas: view === "salas" });
   if (!seen[view]) setSeen(s => ({ ...s, [view]: true }));
   const drag = useDragWindow(true);
+  // La búsqueda va en la barra de título (prototipo Etapa 6); escribir lleva a Explorar, que muestra los resultados.
+  const [q, setQ] = useState("");
+  const search = React.useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); search.current?.focus(); } };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, []);
   const nav = useBridge(view, onView);
   useEffect(() => {
     const esc = (e: KeyboardEvent) => {
@@ -66,17 +73,27 @@ export function DeskSocial({ view, onView, unread, onNotices, salas, top, bottom
     </div>
   );
   return (
-    <section ref={drag.ref as React.RefObject<HTMLElement>} id={DESK_SOCIAL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Social" className="gf-win ml-dsocial"
+    <section ref={drag.ref as React.RefObject<HTMLElement>} id={DESK_SOCIAL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Social" className="ml ml-dsocial"
       style={{ top, bottom, right, width, ...drag.style }}>
-      <div className="gf-head ml-dsocial__head" {...drag.headProps}>
-        <h2 className="gf-title ml-dsocial__title">Social</h2>
+      <div className="ml-dsocial__head" {...drag.headProps}>
+        <h2 className="ml-dsocial__title">Social</h2>
         {nav.back && <BridgeBack to={nav.back} onBack={nav.goBack} />}
         <MlSegmented<SocialView> aria-label="Social" value={view} onChange={nav.pick} options={options} panelId={panelId} className="ml-dsocial__seg" />
-        <button type="button" className="ml-socialbar__bell ml-dsocial__bell" onClick={onNotices} aria-label={unread ? `Avisos (${unread} nuevos)` : "Avisos"} title="Avisos">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden><path d={SHELL_ICON.bell} /></svg>
+        <span style={{ flex: 1 }} />
+        {view !== "salas" && (
+          <label className="ml-dsocial__search">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m16.5 16.5 4.5 4.5" /></svg>
+            <input ref={search} value={q} maxLength={40} placeholder="Buscar @usuario o nombre · ⌘K" aria-label="Buscar cards"
+              onChange={e => { setQ(e.target.value); if (e.target.value.trim() && view !== "explorar") nav.pick("explorar"); }} />
+          </label>
+        )}
+        <button type="button" className="ml-dsocial__bell" onClick={onNotices} aria-label={unread ? `Avisos (${unread} nuevos)` : "Avisos"} title="Avisos">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden><path d={SHELL_ICON.bell} /></svg>
           {unread > 0 && <span className="ml-badge ml-socialbar__badge" aria-hidden>{badgeText(unread)}</span>}
         </button>
-        <button type="button" className="gf-btn gf-btn--round" onClick={onClose} aria-label="Cerrar Social" title="Cerrar (esc)"><CloseGlyph /></button>
+        <button type="button" className="ml-win__close" onClick={onClose} aria-label="Cerrar Social" title="Cerrar (esc)">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
       </div>
       <div className="ml-dsocial__body">
         {seen.feed && pane("feed", (
@@ -87,7 +104,7 @@ export function DeskSocial({ view, onView, unread, onNotices, salas, top, bottom
             {column && <div className="ml-dsocial__side"><Discover layout="column" onMore={() => nav.bridge("explorar")} /></div>}
           </div>
         ))}
-        {seen.explorar && pane("explorar", <ExplorePanel mode="pane" embedded hideSalas startTab={exploreTab} />)}
+        {seen.explorar && pane("explorar", <ExplorePanel mode="pane" embedded hideSalas startTab={exploreTab} search={{ q, setQ }} />)}
         {salas && seen.salas && pane("salas", <ExplorePanel mode="pane" embedded only="salas" />)}
       </div>
     </section>

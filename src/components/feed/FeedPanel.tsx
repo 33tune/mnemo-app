@@ -55,7 +55,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   const viewer = useViewerId();
   const [gfT] = useGfTheme();
   const { ink: INK, bg: BG } = gfInk(gfT);
-  const ON = gfT === "dark" ? "#C6F432" : "#4b6a00";
+  const ON = gfT === "dark" ? "#F5F5F7" : "#121015";
   // Feed como Twitter (2026-11-29): one entry per page loaded (each with its own discovery posts).
   const [pages, setPages] = useState<{ items: FeedItem[]; sugg: SuggestedPost[] }[] | null>(null);
   const items = useMemo(() => (pages ? pages.flatMap(p => p.items) : null), [pages]);

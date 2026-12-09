@@ -112,7 +112,7 @@ function Slider({ label, min, max, value, onChange }: { label: string; min: numb
   return (
     <label style={{ display: "grid", gap: 4, marginTop: 10, font: `600 12px ${font}`, color: "var(--gf-ink3)" }}>
       {label}
-      <input type="range" min={min} max={max} value={value} onChange={e => onChange(+e.target.value)} style={{ width: "100%", accentColor: "#9ccc20" }} />
+      <input type="range" min={min} max={max} value={value} onChange={e => onChange(+e.target.value)} style={{ width: "100%", accentColor: "var(--ml-focus, #f5f5f7)" }} />
     </label>
   );
 }

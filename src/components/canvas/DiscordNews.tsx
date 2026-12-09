@@ -46,7 +46,7 @@ export default function DiscordNews({ onClose }: { onClose: () => void }) {
           <div style={{ marginTop: 14, font: "700 13px/1 var(--gf-font, system-ui)", color: "rgba(255,255,255,.92)", letterSpacing: ".02em" }}>Servidor oficial de myLand</div>
         </div>
         <div style={{ padding: "20px 24px 22px" }}>
-          <span style={{ display: "inline-block", font: "800 10.5px/1 var(--gf-font, system-ui)", letterSpacing: ".1em", padding: "6px 10px", borderRadius: 999, background: "#C6F432", color: "#1b2400" }}>COMUNIDAD</span>
+          <span style={{ display: "inline-block", font: "800 10.5px/1 var(--gf-font, system-ui)", letterSpacing: ".1em", padding: "6px 10px", borderRadius: 999, background: "#F5F5F7", color: "#1b2400" }}>COMUNIDAD</span>
           <h2 id="mnemo-discord-title" style={{ margin: "12px 0 6px", fontSize: 24, lineHeight: 1.15, letterSpacing: "-.4px" }}>Únete a la comunidad de myLand</h2>
           <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.5, color: "rgba(245,243,247,.74)" }}>
             Conoce a otras personas de myLand, comparte ideas y ayúdanos a darle forma a lo que viene. Te esperamos en nuestro servidor de Discord.

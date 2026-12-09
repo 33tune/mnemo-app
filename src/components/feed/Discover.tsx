@@ -80,9 +80,9 @@ export function Discover({ layout, onMore }: {
 
   if (items && items.length === 0 && layout === "strip") return null;
   const head = (
-    <div className="ml-discover__head">
-      <span>Descubrir</span>
-      {onMore && <button type="button" className="gf-link" onClick={onMore}>Ver todo</button>}
+    <div className="ml-discover__head ml-discover__head--title">
+      <h3>Descubrir</h3>
+      {onMore && <button type="button" className="ml-discover__more" onClick={onMore}>Todo en Explorar ›</button>}
     </div>
   );
   const thumb = (it: ExploreItem, i: number) => (
@@ -113,7 +113,7 @@ export function Discover({ layout, onMore }: {
       </div>
       {live.length > 0 && (
         <>
-          <div className="ml-discover__head"><span>Salas ahora</span></div>
+          <div className="ml-discover__head"><span>SALAS AHORA</span></div>
           <div style={{ display: "grid", gap: 10 }}>{live.map(r => <SalaCard key={r.id} room={r} compact />)}</div>
         </>
       )}

@@ -12,7 +12,7 @@ export const ROOMS_NEWS_KEY = "mnemo_news_2026_12_01_salas";
 export function roomsNewsDue(): boolean { try { return !localStorage.getItem(ROOMS_NEWS_KEY); } catch { return false; } }
 const markSeen = () => { try { localStorage.setItem(ROOMS_NEWS_KEY, "1"); } catch { /* blocked */ } };
 
-const LIMA = "#C6F432";
+const LIMA = "#F5F5F7";
 const tpl = (name: string) => { const { name: _n, ...st } = ROOM_TEMPLATES.find(t => t.name === name) ?? ROOM_TEMPLATES[0]; return st; };
 const BLINK: Blinkie = { id: "n1", kind: "blinkie", text: "salas 4ever", font: "pixel", ink: "#ffffff", bg: { kind: "gradient", a: "#ff5fd2", b: "#8a7bff" }, border: { style: "solid", color: "#000000" }, anim: "sparkle" };
 
@@ -105,7 +105,7 @@ export default function RoomsNews({ onClose }: { onClose: () => void }) {
             )}
             <button ref={btn} type="button" onClick={() => { if (!last) { setI(n => n + 1); return; } close(); window.setTimeout(openCreateRoom, 60); }}
               style={{ flex: 1, height: 46, border: 0, borderRadius: 999, background: LIMA, color: "#1b2400", font: "800 15px var(--gf-font)", cursor: "pointer",
-                boxShadow: "inset 0 1px 0 rgba(255,255,255,.6), 0 6px 18px rgba(198,244,50,.25)" }}>
+                boxShadow: "inset 0 1px 0 rgba(255,255,255,.6), 0 6px 18px rgba(0,0,0,.3)" }}>
               {last ? "Abrir una sala" : "Siguiente"}
             </button>
           </div>

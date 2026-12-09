@@ -193,7 +193,7 @@ export default function ProPanel(p: ProPanelProps) {
                   <Label>Movimiento</Label>
                   <Chips items={[{ id: "still", label: "Quieto" }, { id: "spin", label: "Gira" }, { id: "pulse", label: "Late" }]} value={ring.motion ?? "still"} onPick={id => setRing({ motion: id as AvatarRing["motion"] })} />
                   <Label>Grosor</Label>
-                  <input type="range" min={2} max={5} value={ring.width ?? 3} onChange={e => setRing({ width: +e.target.value })} aria-label="Grosor del anillo" style={{ width: "100%", accentColor: "#9ccc20" }} />
+                  <input type="range" min={2} max={5} value={ring.width ?? 3} onChange={e => setRing({ width: +e.target.value })} aria-label="Grosor del anillo" style={{ width: "100%", accentColor: "var(--ml-focus, #f5f5f7)" }} />
                 </>}
               </div>
             </>
@@ -234,7 +234,7 @@ function Presets({ prefs, look, change }: { prefs: ProPrefs; look: PostLook; cha
       <Note>Al escribir un post eliges uno con un toque. Cada post guarda el suyo: cambiar un preset no toca lo que ya publicaste.</Note>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 8, marginTop: 12 }}>
         {presets.map(pr => (
-          <div key={pr.id} style={{ borderRadius: 14, padding: 8, background: "var(--gf-well)", boxShadow: prefs.active === pr.id ? "inset 0 0 0 2px #9ccc20" : undefined }}>
+          <div key={pr.id} style={{ borderRadius: 14, padding: 8, background: "var(--gf-well)", boxShadow: prefs.active === pr.id ? "inset 0 0 0 2px var(--ml-focus, #f5f5f7)" : undefined }}>
             <button type="button" onClick={() => { const { style: st, ...rest } = pr.look; if (st) ps.setStyle(cleanPostStyle(st as PostStyle)); change({ ...prefs, plain: undefined, active: pr.id, look: rest }); }} aria-label={`Usar ${pr.name}`}
               style={{ display: "block", width: "100%", border: "none", padding: 6, borderRadius: 10, cursor: "pointer", background: "#16141c", textAlign: "left", maxHeight: 120, overflow: "hidden" }}>
               <LookFrame look={pr.look} handle="tu" live={false} compact>
@@ -290,7 +290,7 @@ export function PlayerSection({ player, onPlayer, onUploadSong, maxSongs, songMb
         {PLAYER_COLORS.map(c => <Swatch key={c} bg={c} on={pl.color === c} onClick={() => set({ color: c })} />)}
       </div>
       <Label>Tamaño</Label>
-      <input type="range" min={70} max={140} value={Math.round((pl.scale ?? 1) * 100)} onChange={e => set({ scale: +e.target.value / 100 })} aria-label="Tamaño del reproductor" style={{ width: "100%", accentColor: "#9ccc20" }} />
+      <input type="range" min={70} max={140} value={Math.round((pl.scale ?? 1) * 100)} onChange={e => set({ scale: +e.target.value / 100 })} aria-label="Tamaño del reproductor" style={{ width: "100%", accentColor: "var(--ml-focus, #f5f5f7)" }} />
       <Label>En el celular</Label>
       <Chips items={[{ id: "top", label: "Arriba de la card" }, { id: "bottom", label: "Abajo de la card" }]} value={pl.phone ?? "bottom"} onPick={id => set({ phone: id as ProPlayer["phone"] })} />
       <Label>Canciones ({pl.tracks.length}/{maxSongs})</Label>
@@ -318,7 +318,7 @@ export function PlayerSection({ player, onPlayer, onUploadSong, maxSongs, songMb
 function NotPro() {
   const plan = (tier: "pro" | "founder", name: string, gold?: boolean) => (
     <a href="/pro#planes" style={{ flex: 1, textDecoration: "none", color: "var(--gf-ink)", padding: "12px 10px", borderRadius: 14, textAlign: "center",
-      border: `1.5px solid ${gold ? "#e8c468" : "#C6F432"}`, background: gold ? "rgba(232,196,104,.08)" : "rgba(198,244,50,.08)" }}>
+      border: `1.5px solid ${gold ? "#e8c468" : "rgba(255,255,255,.35)"}`, background: gold ? "rgba(232,196,104,.08)" : "rgba(255,255,255,.05)" }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={gold ? FOUNDER_BADGE : PRO_BADGE} alt="" width={40} height={40} />
       <div style={{ font: `700 14px ${font}`, marginTop: 4 }}>{name}</div>
@@ -327,8 +327,8 @@ function NotPro() {
   );
   return (
     <div style={{ display: "grid", gap: 12 }}>
-      <div className="gf-group" style={{ padding: 14, textAlign: "center", background: "radial-gradient(100% 80% at 50% 0%, rgba(198,244,50,.22), transparent 70%), #121316", color: "#f5f3f7" }}>
-        <div style={{ font: `300 28px ${font}`, letterSpacing: "-.03em" }}>myLand <b style={{ fontWeight: 800, color: "#C6F432" }}>PRO</b></div>
+      <div className="gf-group" style={{ padding: 14, textAlign: "center", background: "radial-gradient(100% 80% at 50% 0%, rgba(232,180,58,.20), transparent 70%), #121316", color: "#f5f3f7" }}>
+        <div style={{ font: `300 28px ${font}`, letterSpacing: "-.03em" }}>myLand <b style={{ fontWeight: 800, color: "#E8B43A" }}>PRO</b></div>
         <div style={{ font: `500 12.5px ${font}`, color: "rgba(245,243,247,.7)", margin: "2px 0 12px" }}>Así pueden verse tus posts</div>
         <div style={{ textAlign: "left" }}><SamplePost i={0} /></div>
       </div>
@@ -336,14 +336,14 @@ function NotPro() {
         <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 7 }}>
           {PRO_PERKS_SHORT.map(x => (
             <li key={x.es} style={{ display: "flex", gap: 9, alignItems: "center", font: `500 13px ${font}`, color: "var(--gf-ink)" }}>
-              <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden style={{ flex: "0 0 auto" }}><circle cx="9" cy="9" r="9" fill="#C6F432" /><path d="M5 9.3l2.6 2.5L13 6.4" fill="none" stroke="#1b2400" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden style={{ flex: "0 0 auto" }}><circle cx="9" cy="9" r="9" fill="#E8B43A" /><path d="M5 9.3l2.6 2.5L13 6.4" fill="none" stroke="#1b2400" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
               {x.es}
             </li>
           ))}
         </ul>
       </div>
       <div style={{ display: "flex", gap: 8 }}>{plan("pro", "Pro")}{plan("founder", "Fundador", true)}</div>
-      <a href="/pro" className="gf-btn" style={{ height: 46, justifyContent: "center", background: "#C6F432", color: "#1b2400", font: `800 15px ${font}`, textDecoration: "none", borderRadius: 999 }}>
+      <a href="/pro" className="gf-btn" style={{ height: 46, justifyContent: "center", background: "var(--ml-btn-pri, #fff)", color: "var(--ml-accent-ink, #121015)", font: `800 15px ${font}`, textDecoration: "none", borderRadius: 999 }}>
         Hazte Pro
       </a>
     </div>
@@ -366,7 +366,7 @@ const Note = ({ children, warn }: { children: React.ReactNode; warn?: boolean })
 function Swatch({ bg, on, onClick, small }: { bg: string; on: boolean; onClick: () => void; small?: boolean }) {
   const s = small ? 20 : 26;
   return <button type="button" onClick={onClick} aria-pressed={on} aria-label={bg} style={{ width: s, height: s, borderRadius: "50%", border: "none", cursor: "pointer", background: bg, padding: 0,
-    boxShadow: on ? "0 0 0 2px var(--gf-group, #fff), 0 0 0 4px #9ccc20" : "inset 0 0 0 1px rgba(0,0,0,.18)" }} />;
+    boxShadow: on ? "0 0 0 2px var(--gf-group, #fff), 0 0 0 4px var(--ml-focus, #f5f5f7)" : "inset 0 0 0 1px rgba(0,0,0,.18)" }} />;
 }
 function Chips<T extends string>({ items, value, onPick }: { items: readonly { id: T; label: string }[]; value: string; onPick: (id: T) => void }) {
   return <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>{items.map(i => <button key={i.id} type="button" className="gf-chip" aria-pressed={value === i.id} onClick={() => onPick(i.id)}>{i.label}</button>)}</div>;
@@ -386,7 +386,7 @@ export function ProButton({ open, onToggle }: { open: boolean; onToggle: () => v
   return (
     <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={PRO_PANEL_ID} aria-label="Pro" data-mnemo-ui="" data-export-skip=""
       className="gf-glass" style={{ display: "flex", alignItems: "center", gap: 8, height: 50, padding: "0 18px 0 8px", borderRadius: 999, border: "none", cursor: "pointer",
-        font: `600 15px ${font}`, color: "var(--gf-ink)", boxShadow: open ? "0 0 0 2px #c6f432, 0 8px 22px rgba(0,0,0,.25)" : undefined }}>
+        font: `600 15px ${font}`, color: "var(--gf-ink)", boxShadow: open ? "0 0 0 2px var(--ml-focus, #f5f5f7), 0 8px 22px rgba(0,0,0,.25)" : undefined }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={PRO_BADGE} alt="" width={36} height={36} />Pro
     </button>

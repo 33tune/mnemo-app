@@ -40,7 +40,7 @@ function Tile({ on, label, onClick, onEdit, children }: { on: boolean; label: st
   return (
     <div style={{ position: "relative" }}>
       <button type="button" className="gf-group" aria-pressed={on} onClick={onClick}
-        style={{ width: "100%", padding: 6, border: 0, cursor: "pointer", display: "grid", gap: 5, textAlign: "left", boxShadow: on ? "0 0 0 2px #9ccc20" : undefined }}>
+        style={{ width: "100%", padding: 6, border: 0, cursor: "pointer", display: "grid", gap: 5, textAlign: "left", boxShadow: on ? "0 0 0 2px var(--ml-focus, #f5f5f7)" : undefined }}>
         {children}
         <span style={{ font: `600 11.5px ${font}`, color: "var(--gf-ink2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingRight: onEdit ? 22 : 0 }} data-no-i18n="">{label}</span>
       </button>
@@ -60,9 +60,9 @@ function ColorRow({ value, options, onPick, auto, autoLabel = "Del tema" }: { va
       {auto && <button type="button" className="gf-chip" aria-pressed={!value} onClick={() => onPick(undefined)}>{autoLabel}</button>}
       {options.map(c => (
         <button key={c} type="button" aria-label={c} aria-pressed={value === c} onClick={() => onPick(c)}
-          style={{ width: 26, height: 26, borderRadius: 13, border: 0, cursor: "pointer", background: c, boxShadow: value === c ? "0 0 0 2px var(--gf-group,#fff), 0 0 0 4px #9ccc20" : "inset 0 0 0 1px rgba(0,0,0,.2)" }} />
+          style={{ width: 26, height: 26, borderRadius: 13, border: 0, cursor: "pointer", background: c, boxShadow: value === c ? "0 0 0 2px var(--gf-group,#fff), 0 0 0 4px var(--ml-focus, #f5f5f7)" : "inset 0 0 0 1px rgba(0,0,0,.2)" }} />
       ))}
-      <label title="Cualquier color" style={{ position: "relative", width: 26, height: 26, borderRadius: 13, cursor: "pointer", background: "conic-gradient(#f44,#fd4,#4f6,#4df,#46f,#d4f,#f44)", boxShadow: value && !options.includes(value) ? "0 0 0 2px var(--gf-group,#fff), 0 0 0 4px #9ccc20" : "inset 0 0 0 1px rgba(0,0,0,.2)" }}>
+      <label title="Cualquier color" style={{ position: "relative", width: 26, height: 26, borderRadius: 13, cursor: "pointer", background: "conic-gradient(#f44,#fd4,#4f6,#4df,#46f,#d4f,#f44)", boxShadow: value && !options.includes(value) ? "0 0 0 2px var(--gf-group,#fff), 0 0 0 4px var(--ml-focus, #f5f5f7)" : "inset 0 0 0 1px rgba(0,0,0,.2)" }}>
         <input type="color" value={value ?? "#1f8be0"} onChange={e => onPick(e.target.value)} aria-label="Elegir cualquier color" style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer", width: "100%", height: "100%" }} />
       </label>
     </div>
@@ -94,7 +94,7 @@ function StyleMaker({ start, existing, onSave, onCancel, onDelete, preview }: {
           const t = ROOM_THEMES[k]; const on = (d.theme ?? "aero") === k && !d.bar;
           return (
             <button key={k} type="button" className="gf-group" aria-pressed={on} onClick={() => set({ theme: k, bar: undefined })}
-              style={{ padding: 6, border: 0, cursor: "pointer", display: "grid", boxShadow: on ? "0 0 0 2px #9ccc20" : undefined }}>
+              style={{ padding: 6, border: 0, cursor: "pointer", display: "grid", boxShadow: on ? "0 0 0 2px var(--ml-focus, #f5f5f7)" : undefined }}>
               <span style={{ height: 12, borderRadius: "6px 6px 0 0", background: t.bar }} />
               <span style={{ height: 26, borderRadius: "0 0 6px 6px", background: t.body, boxShadow: "inset 0 0 0 .5px rgba(0,0,0,.15)" }} />
               <span style={{ font: `600 12px ${font}`, color: "var(--gf-ink2)", marginTop: 5 }}>{t.name}</span>
@@ -110,13 +110,13 @@ function StyleMaker({ start, existing, onSave, onCancel, onDelete, preview }: {
           const on = (d.bg ?? "tema") === b.id;
           const v = roomLook({ ...d, bg: b.id }).vars as Record<string, string>;
           return (
-            <button key={b.id} type="button" className="gf-group" aria-pressed={on} onClick={() => set({ bg: b.id })} style={{ padding: 5, border: 0, cursor: "pointer", boxShadow: on ? "0 0 0 2px #9ccc20" : undefined }}>
+            <button key={b.id} type="button" className="gf-group" aria-pressed={on} onClick={() => set({ bg: b.id })} style={{ padding: 5, border: 0, cursor: "pointer", boxShadow: on ? "0 0 0 2px var(--ml-focus, #f5f5f7)" : undefined }}>
               <span style={{ display: "block", height: 34, borderRadius: 7, background: v["--cr-body"], boxShadow: "inset 0 0 0 .5px rgba(0,0,0,.2)" }} />
               <span style={{ display: "block", font: `600 11px ${font}`, color: "var(--gf-ink2)", marginTop: 4 }}>{b.name}</span>
             </button>
           );
         })}
-        <button type="button" className="gf-group" aria-pressed={d.bg === "color"} onClick={() => set({ bg: "color", body: d.body ?? "#fff0f6" })} style={{ padding: 5, border: 0, cursor: "pointer", boxShadow: d.bg === "color" ? "0 0 0 2px #9ccc20" : undefined }}>
+        <button type="button" className="gf-group" aria-pressed={d.bg === "color"} onClick={() => set({ bg: "color", body: d.body ?? "#fff0f6" })} style={{ padding: 5, border: 0, cursor: "pointer", boxShadow: d.bg === "color" ? "0 0 0 2px var(--ml-focus, #f5f5f7)" : undefined }}>
           <span style={{ display: "block", height: 34, borderRadius: 7, background: "conic-gradient(#fbd,#bdf,#bfd,#ffd,#fbd)" }} />
           <span style={{ display: "block", font: `600 11px ${font}`, color: "var(--gf-ink2)", marginTop: 4 }}>Un color</span>
         </button>

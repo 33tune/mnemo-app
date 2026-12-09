@@ -49,7 +49,7 @@ function FavAvatar({ s, changed, onOpen }: { s: Shortcut; changed: boolean; onOp
     <a href={`/${s.handle}`} draggable={false} onClick={e => { if (peekClick(e, { handle: s.handle, userId: s.userId, photo: s.photo, favorite: true })) return; onOpen(s); }} title={`@${s.handle}`} aria-label={`@${s.handle}${changed ? ", cambió su card" : ""}`}
       style={{ width: 56, flex: "none", textAlign: "center", textDecoration: "none", color: "var(--gf-ink2)", font: `500 11.5px ${font}` }}>
       <span style={{ width: 46, height: 46, borderRadius: 23, margin: "0 auto 4px", display: "grid", placeItems: "center", padding: 2.5, boxSizing: "border-box",
-        background: changed ? "conic-gradient(#C6F432, #eaffa0, #9BEA2A, #C6F432)" : "var(--gf-hair)", boxShadow: changed ? "0 0 8px rgba(198,244,50,.6)" : "none" }}>
+        background: changed ? "conic-gradient(#fff, #c9c9d2, #fff)" : "var(--gf-hair)", boxShadow: changed ? "0 0 8px rgba(255,255,255,.5)" : "none" }}>
       <span style={{ width: "100%", height: "100%", borderRadius: "50%", display: "grid", placeItems: "center", overflow: "hidden", border: "2.5px solid var(--gf-group)", boxSizing: "border-box",
         background: s.bg, color: s.nameColor, font: `700 16px ${font}` }}>
         {s.photo ? <img src={s.photo} alt="" draggable={false} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : (s.name || s.handle).slice(0, 1).toUpperCase()}
@@ -59,7 +59,7 @@ function FavAvatar({ s, changed, onOpen }: { s: Shortcut; changed: boolean; onOp
   );
 }
 
-export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, right = 14, screenTop = 0, embedded, only, hideSalas, startTab }: {
+export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, right = 14, screenTop = 0, embedded, only, hideSalas, startTab, search }: {
   /** pane (MyLand OS, Etapa 4a): fills the computer's Social window. */
   mode: "dock" | "screen" | "pane"; onClose?: () => void; top?: number; bottom?: number; right?: number;
   /** MyLand OS (Etapa 2): full-screen panel starting below a bar (Social's). */
@@ -72,6 +72,8 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
   hideSalas?: boolean;
   /** MyLand OS (Etapa 4b): /social/explorar?tab=… opens on that order (over what Explorar remembered). */
   startTab?: ExploreTab;
+  /** MyLand OS (2026-12-09): the search lives in Social's title bar (as in the prototype); Explorar shows the results. */
+  search?: { q: string; setQ: (q: string) => void };
 }) {
   useDisplayFont();
   const viewer = useViewerId();
@@ -94,7 +96,9 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
   const [more, setMore] = useState(mem?.more ?? false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [q, setQ] = useState("");
+  const [ownQ, setOwnQ] = useState("");
+  const q = search ? search.q : ownQ;
+  const setQ = search ? search.setQ : setOwnQ;
   const [hits, setHits] = useState<SearchHit[] | null>(null);
   const [editFavs, setEditFavs] = useState(false);
   const [changed, setChanged] = useState<Set<string>>(new Set());
@@ -270,11 +274,11 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
 
       <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", overflowX: "hidden", touchAction: "pan-y", padding: `0 ${pad}px 24px`, WebkitOverflowScrolling: "touch" }}>
         <div style={{ height: 14 }} />
-        <label className="gf-search">
+        {!search && <label className="gf-search">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m16.5 16.5 4.5 4.5" /></svg>
           <input value={q} onChange={e => setQ(e.target.value)} maxLength={40} placeholder="Buscar @usuario o nombre" aria-label="Buscar cards" />
           {q && <button type="button" className="gf-link" onClick={() => setQ("")} aria-label="Borrar búsqueda">Borrar</button>}
-        </label>
+        </label>}
         {query ? (
           <div className="gf-group" style={{ marginTop: 12, padding: "0 12px" }}>
             {hits === null && <p style={{ color: "var(--gf-ink3)", margin: 0, padding: "12px 0" }}>Buscando…</p>}

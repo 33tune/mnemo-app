@@ -34,7 +34,7 @@ export function MakerShell({ preview, top, groups, start, footer }: {
         {groups.map(g => {
           const isOpen = open === g.id;
           return (
-            <div key={g.id} style={{ borderRadius: 14, background: "var(--gf-well)", boxShadow: isOpen ? "inset 0 0 0 1.5px #9ccc20" : undefined }}>
+            <div key={g.id} style={{ borderRadius: 14, background: "var(--gf-well)", boxShadow: isOpen ? "inset 0 0 0 1.5px var(--ml-focus, #f5f5f7)" : undefined }}>
               <button type="button" ref={el => { if (el) heads.current.set(g.id, el); }} aria-expanded={isOpen} onClick={() => toggle(g.id)}
                 style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", minHeight: 48, padding: "6px 12px 6px 14px", border: "none", background: "none",
                   cursor: "pointer", color: "var(--gf-ink)", textAlign: "left", scrollMarginTop: 150 }}>
@@ -61,8 +61,8 @@ export function Tile({ on, label, onClick, children }: { on: boolean; label: str
   return (
     <button type="button" onClick={onClick} aria-pressed={on} title={label}
       style={{ display: "grid", justifyItems: "center", alignContent: "center", gap: 5, minWidth: 82, minHeight: 58, padding: "8px 6px 6px", borderRadius: 12, cursor: "pointer",
-        border: "none", background: on ? "color-mix(in srgb, #c6f432 26%, var(--gf-group))" : "var(--gf-group)", color: "var(--gf-ink)",
-        boxShadow: on ? "inset 0 0 0 2px #9ccc20" : "inset 0 0 0 1px rgba(0,0,0,.08)", font: `600 11px ${font}` }}>
+        border: "none", background: on ? "color-mix(in srgb, var(--ml-focus, #f5f5f7) 14%, var(--gf-group))" : "var(--gf-group)", color: "var(--gf-ink)",
+        boxShadow: on ? "inset 0 0 0 2px var(--ml-focus, #f5f5f7)" : "inset 0 0 0 1px rgba(0,0,0,.08)", font: `600 11px ${font}` }}>
       <span style={{ display: "grid", placeItems: "center", minHeight: 20, width: 76, overflow: "hidden" }}>{children}</span>
       <span>{label}</span>
     </button>
@@ -75,7 +75,7 @@ export function Colors({ label, value, onPick }: { label?: string; value: string
       {COLORS.map(c => (
         <button key={c} type="button" onClick={() => onPick(c)} aria-pressed={value.toLowerCase() === c} aria-label={c}
           style={{ width: 28, height: 28, borderRadius: "50%", border: "none", padding: 0, cursor: "pointer", background: c,
-            boxShadow: value.toLowerCase() === c ? "0 0 0 2px var(--gf-well, #fff), 0 0 0 4px #9ccc20" : "inset 0 0 0 1px rgba(0,0,0,.2)" }} />
+            boxShadow: value.toLowerCase() === c ? "0 0 0 2px var(--gf-well, #fff), 0 0 0 4px var(--ml-focus, #f5f5f7)" : "inset 0 0 0 1px rgba(0,0,0,.2)" }} />
       ))}
       <label title="Otro color" style={{ position: "relative", width: 28, height: 28, borderRadius: "50%", cursor: "pointer", overflow: "hidden",
         background: "conic-gradient(#ff3b3b, #ffe21a, #3bff6b, #1ae0ff, #b25bff, #ff3b3b)", boxShadow: "inset 0 0 0 1px rgba(0,0,0,.2)" }}>

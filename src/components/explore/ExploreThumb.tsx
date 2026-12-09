@@ -32,7 +32,7 @@ export default function ExploreThumb({ item, onFavorite, canFavorite, onOpen }: 
   if (broken) return null;
   // Grafito (2026-11-28): the name on a frosted strip (with the heart), EN VIVO as a graphite tag with the lime gem.
   const tag: React.CSSProperties = { position: "absolute", left: 8, top: 8, display: "flex", alignItems: "center", gap: 5, height: 21, padding: "0 9px", borderRadius: 99,
-    font: "700 10.5px var(--gf-font)", letterSpacing: ".05em", background: "rgba(20,22,26,.74)", color: "#C6F432", boxShadow: "inset 0 1px 0 rgba(255,255,255,.15)" };
+    font: "700 10.5px var(--gf-font)", letterSpacing: ".05em", background: "rgba(20,22,26,.74)", color: "#E8B43A", boxShadow: "inset 0 1px 0 rgba(255,255,255,.15)" };
   const cell = (
     <a href={`/${item.handle}`} data-explore-card=""
       // MyLand OS (Etapa 4b): in your own room a click opens the preview (bridge) instead of leaving.
@@ -72,7 +72,7 @@ export default function ExploreThumb({ item, onFavorite, canFavorite, onOpen }: 
   if (!item.pro) return cell;
   return (
     <div ref={frameRef} className="pcell" data-pa={shining ? "" : undefined}
-      style={{ borderRadius: 14, boxShadow: "0 0 16px rgba(198,244,50,.55), 0 0 4px rgba(95,225,255,.5)" }}>
+      style={{ borderRadius: 14, boxShadow: "0 0 16px rgba(255,255,255,.45), 0 0 4px rgba(95,225,255,.5)" }}>
       {cell}
     </div>
   );

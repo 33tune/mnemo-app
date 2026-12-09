@@ -86,7 +86,7 @@ export const EN: Record<string, string> = {
   "Siguiente card": "Next card", "Ver Fragmentos": "See Fragments", "Bloquear en mi muro": "Block on my wall",
   "Haz tu myLand gratis": "Make your myLand for free", "Crear el mío": "Make mine",
   "No se pudo bloquear. Prueba de nuevo.": "Could not block. Try again.",
-  "Descubrir": "Discover", "Ver todo": "See all", "Salas ahora": "Rooms now", "Cerrar Social": "Close Social", "Cerrar (esc)": "Close (esc)",
+  "Descubrir": "Discover", "Todo en Explorar ›": "All in Explore ›", "SALAS AHORA": "ROOMS NOW", "Buscar @usuario o nombre · ⌘K": "Search @user or name · ⌘K", "Ver todo": "See all", "Salas ahora": "Rooms now", "Cerrar Social": "Close Social", "Cerrar (esc)": "Close (esc)",
   "Filtrar salas": "Filter rooms", "1 post nuevo": "1 new post", "1 post nuevo. Actualizar": "1 new post. Refresh",
   "No se pudieron cargar las cards.": "The cards could not load.",
   "Siguiente": "Next", "Reintentar": "Try again", "Restablecer": "Reset", "Reemplazar": "Replace", "Deshacer": "Undo",
