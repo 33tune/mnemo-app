@@ -26,3 +26,14 @@ test("trialDaysLeft: whole days left, null when over or Pro", () => {
   assert.equal(trialDaysLeft("2026-12-09T11:00:00Z", now), null);
   assert.equal(trialDaysLeft(null, now), null);
 });
+
+import { placeNoteIt, fracOf } from "./noteIt";
+test("placeNoteIt / fracOf: inside the screen between the bars, and back", () => {
+  const p = placeNoteIt([1, 1], 1280, 800, 86, 104, 60, 100);
+  assert.deepEqual(p, { x: 1280 - 86 - 8, y: 800 - 100 - 104 });
+  assert.deepEqual(placeNoteIt([0, 0], 1280, 800, 86, 104, 60, 100), { x: 8, y: 60 });
+  const f = fracOf(400, 300, 1280, 800, 86, 104, 60, 100);
+  const back = placeNoteIt(f, 1280, 800, 86, 104, 60, 100);
+  assert.ok(Math.abs(back.x - 400) <= 1 && Math.abs(back.y - 300) <= 1);
+  assert.deepEqual(fracOf(-50, 5000, 1280, 800, 86, 104, 60, 100), [0, 1]);
+});

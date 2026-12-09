@@ -1534,3 +1534,5 @@ html[data-desk-studio][data-dock-clash-r] .mn-panel.mn-panel--docked[data-mnemo-
 .ml a.ml-appdl__back { color: var(--ml-ink-2); }
 .ml a.ml-appdl__back:hover { color: var(--ml-ink); }
 .ml a.ml-btn--primary { color: var(--ml-accent-ink); }
+.ml-noteit[data-dragging] { cursor: grabbing; z-index: 2147481200; }
+.ml-noteit[data-dragging] .ml-noteit__stack { transform: scale(1.12) rotate(-3deg); filter: drop-shadow(0 14px 18px rgba(0,0,0,.45)); }

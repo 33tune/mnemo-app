@@ -77,7 +77,7 @@ import RetroPlayer, { PAUSE_ROOM_MUSIC } from "@/components/pro/RetroPlayer";
 import { OPEN_PRO_STUDIO } from "@/components/pro/DesignPicker";
 import { OPEN_POST_DESIGNER } from "@/lib/postDesign";
 import ProPanel from "@/components/pro/ProPanel";
-import { roomPetsOf } from "@/lib/proCore";
+import { roomPetsShown } from "@/lib/proCore";
 import Pet from "@/components/pro/Pet";
 import { safeTextHtml, storedTextToPlain } from "@/lib/safeText";
 import { withPublished, hasUnpublishedChanges } from "@/lib/publishedState";
@@ -1519,7 +1519,7 @@ export default function CanvasBoard({
   const roomPlayer = roomPro && cardPlayer?.on && (canEdit || cardPlayer.tracks.length > 0)
     ? (playerDrag ? { ...cardPlayer, ...playerDrag } : cardPlayer) : null;
   // 2026-12-01: up to 3 pets in a room (roomPets; the first format had one: roomPet).
-  const roomPets = roomPro ? roomPetsOf(roomPro.prefs) : [];
+  const roomPets = roomPro ? roomPetsShown(roomPro.prefs) : [];
   const roomPet = roomPets.length > 0;
   function dragPlayer(e: React.PointerEvent) {
     const card = visProfiles[0], pl = card?.proPlayer;
@@ -4893,10 +4893,10 @@ export default function CanvasBoard({
         const busy = shareOpen || wallOpen || isLoading || tourOn;
         const bottomBar = phoneHome ? PHONE_DOCK_H + 70 : phonePublic ? (currentUserId ? PHONE_DOCK_H + 10 : 84) : deskHome || (!canEdit && currentUserId) ? DESK_DOCK_H + 24 : 78;
         return (<>
-          {/* Note it (2026-12-09): la pila de notitas, en la sala de cualquiera (no en el editor). */}
+          {/* Note it (2026-12-09): la pila de notitas, solo si la dueña la prendió en Widgets; ella la mueve (no en el editor). */}
           {!!wallOwnerId && !busy && (phoneHome || phonePublic || (desktop && (!canEdit || deskHome))) && (
             <NoteIt owner={wallOwnerId} ownerHandle={(userHandle || visProfiles[0]?.handle || "").replace(/^@/, "")} isOwner={!!canEdit}
-              pos={phoneHome || phonePublic ? { right: 12, bottom: bottomBar + 6 } : { left: 24, bottom: bottomBar }} />
+              phone={phoneHome || phonePublic} top={phoneHome || phonePublic ? 96 : 64} bottom={bottomBar} />
           )}
           {roomPet && !busy && (phoneHome || phonePublic || desktop) && roomPets.map((k, i) => <Pet key={k + i} kind={k} scale={phoneHome || phonePublic ? 0.75 : 1} bottom={bottomBar} />)}
           {roomPlayer && !busy && (phoneHome || (phonePublic && roomPlayer.tracks.length > 0)) && (

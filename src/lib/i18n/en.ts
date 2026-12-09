@@ -674,6 +674,17 @@ export const EN: Record<string, string> = {
   "Note it: notitas y dibujos en tu sala": "Note it: notes and drawings in your room",
   "Prueba gratis: te queda 1 día. Después, Note it es de Pro.": "Free trial: 1 day left. After that, Note it is Pro.",
   "Las notitas de esta sala están pausadas.": "Notes in this room are paused.",
+  "Mantén apretado para moverla": "Press and hold to move it",
+  "Terminó tu prueba de 3 días: Note it es de Pro.": "Your 3-day trial is over: Note it is Pro.",
+  "Notitas y dibujos que te dejan en tu sala. Mantén apretada la pila y arrástrala para moverla.": "Notes and drawings people leave in your room. Press and hold the stack and drag it to move it.",
+  "Prueba gratis: te queda 1 día.": "Free trial: 1 day left.",
+  "Pruébalo gratis 3 días. Mantén apretada la pila y arrástrala para moverla.": "Try it free for 3 days. Press and hold the stack and drag it to move it.",
+  "Hazte Pro": "Go Pro",
+  "El reproductor y las mascotas son de myLand Pro": "The player and pets are myLand Pro",
+  "Mira cómo quedan. Para ponerlos en tu sala, hazte Pro.": "See how they look. To put them in your room, go Pro.",
+  "Reproductor de música": "Music player",
+  "Mascotas en tu sala": "Pets in your room",
+  "WMP, iPod o Cassette en tu sala, con tus canciones": "WMP, iPod or Cassette in your room, with your songs",
 };
 
 /** Texts that carry a value: "2/4 · Tu foto", "Sala de @x en myLand"… */
@@ -727,4 +738,5 @@ export const EN_PATTERNS: [RegExp, (m: RegExpMatchArray, t: (s: string) => strin
   [/^(.+) · (\d+) de (\d+)$/, m => `${m[1]} · ${m[2]} of ${m[3]}`],
   [/^Prueba gratis: te quedan (\d+) días\. Después, Note it es de Pro\.$/, m => `Free trial: ${m[1]} days left. After that, Note it is Pro.`],
   [/^(\d+) imágenes, (\d+) stickers y música$/, m => `${m[1]} images, ${m[2]} stickers and music`],
+  [/^Prueba gratis: te quedan (\d+) días\.$/, m => `Free trial: ${m[1]} days left.`],
 ];

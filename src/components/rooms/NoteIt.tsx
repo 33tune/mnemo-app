@@ -15,7 +15,7 @@ import { useDragWindow } from "@/lib/useDragWindow";
 import { timeAgo } from "@/lib/comments";
 import { openPaywall } from "@/components/pro/Paywall";
 import {
-  loadNoteBoard, putNote, trialDaysLeft, removeNote, approveNote, setNoteMode, packStroke, strokesSize, strokePath, paperOf,
+  loadNoteBoard, putNote, trialDaysLeft, setNotePos, placeNoteIt, fracOf, DEFAULT_POS, NOTE_BOARD_EVENT, removeNote, approveNote, setNoteMode, packStroke, strokesSize, strokePath, paperOf,
   PAPERS, NOTE_COLORS, NOTE_SIZES, NOTE_PX, NOTE_TEXT_MAX, type Paper, type Stroke, type Note, type NoteBoard, type NoteMode,
 } from "@/lib/noteIt";
 
@@ -47,13 +47,22 @@ export function NotePaper({ paper, body, strokes, size, live, style }: { paper: 
   );
 }
 
-const BOARD_EVENT = "ml-noteit-changed";
+const BOARD_EVENT = NOTE_BOARD_EVENT;
+const W = 86, H = 104;
+const PAYWALL_SEEN = "ml_noteit_paywall_seen";
 
-export function NoteIt({ owner, ownerHandle, isOwner, pos, demo }: {
-  owner: string; ownerHandle: string; isOwner: boolean; pos: React.CSSProperties; demo?: NoteBoard;
+/**
+ * La pila en la sala. Solo está si la dueña la prendió en Widgets. La dueña la mueve: mantener apretado (dedo o mouse)
+ * y arrastrar; queda guardada para la compu y para el celular por separado. Un toque corto abre el visor.
+ */
+export function NoteIt({ owner, ownerHandle, isOwner, phone, top, bottom, demo }: {
+  owner: string; ownerHandle: string; isOwner: boolean; phone: boolean; top: number; bottom: number; demo?: NoteBoard;
 }) {
   const [board, setBoard] = useState<NoteBoard | null>(demo ?? null);
   const [open, setOpen] = useState(false);
+  const [vp, setVp] = useState<{ w: number; h: number } | null>(null);
+  const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
+  const press = useRef<{ t: number | null; sx: number; sy: number; ox: number; oy: number; on: boolean; moved: boolean } | null>(null);
   const reload = useCallback(() => { if (demo) return; loadNoteBoard(owner).then(setBoard, () => setBoard(null)); }, [owner, demo]);
   useEffect(() => { reload(); }, [reload]);
   useEffect(() => {
@@ -62,28 +71,70 @@ export function NoteIt({ owner, ownerHandle, isOwner, pos, demo }: {
     window.addEventListener(BOARD_EVENT, reload);
     return () => { window.clearInterval(t); window.removeEventListener(BOARD_EVENT, reload); };
   }, [reload, demo]);
-  if (!board) return null;
-  if ((board.mode === "off" || board.locked) && !isOwner) return null;
-  // Cuenta gratis con la prueba terminada: la pila queda con candado y abre el paywall de Pro.
-  if (board.locked) return (
-    <button type="button" className="ml-noteit ml-noteit--locked" data-mnemo-ui="" data-export-skip="" style={pos}
-      onClick={() => openPaywall("notes")} onPointerDown={e => e.stopPropagation()} aria-label="Note it es de Pro">
-      <span className="ml-noteit__stack" aria-hidden>
-        <span className="ml-note ml-noteit__blank"><Svg d={I.lock} size={22} sw={2.2} /></span>
-      </span>
-      <span className="ml-noteit__label">Note it · Pro</span>
-    </button>
-  );
-  const top = board.notes.slice(0, 3);
+  useEffect(() => {
+    const on = () => setVp({ w: window.innerWidth, h: window.innerHeight });
+    on(); window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  // Prueba gratis terminada con Note it prendido: la pila se va y la dueña ve el cartel de Pro una vez.
+  const lockedOn = !!board && isOwner && !!board.locked && !!board.shown;
+  useEffect(() => {
+    if (!lockedOn) return;
+    try { if (localStorage.getItem(PAYWALL_SEEN)) return; localStorage.setItem(PAYWALL_SEEN, "1"); } catch { return; }
+    const t = window.setTimeout(() => openPaywall("notes"), 1200);
+    return () => window.clearTimeout(t);
+  }, [lockedOn]);
+  if (!board || !vp || !board.shown || board.locked) return null;
+  if (board.mode === "off" && !isOwner) return null;
+
+  const key = phone ? "p" : "d";
+  const frac = board.pos?.[key] ?? DEFAULT_POS[key];
+  const at = drag ?? placeNoteIt(frac, vp.w, vp.h, W, H, top, bottom);
+  const tops = board.notes.slice(0, 3);
   const n = board.notes.length;
+
+  const end = () => { const p = press.current; if (p?.t) window.clearTimeout(p.t); press.current = null; };
+  const down = (e: React.PointerEvent) => {
+    e.stopPropagation();
+    if (!isOwner || e.button > 0) return;
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    const p = { t: null as number | null, sx: e.clientX, sy: e.clientY, ox: at.x, oy: at.y, on: false, moved: false };
+    p.t = window.setTimeout(() => { p.on = true; p.t = null; setDrag({ x: p.ox, y: p.oy }); try { navigator.vibrate?.(12); } catch { /* */ } }, 380);
+    press.current = p;
+  };
+  const move = (e: React.PointerEvent) => {
+    const p = press.current; if (!p) return;
+    const dx = e.clientX - p.sx, dy = e.clientY - p.sy;
+    if (!p.on) { if (Math.hypot(dx, dy) > 8) { p.moved = true; if (p.t) { window.clearTimeout(p.t); p.t = null; } } return; }
+    const lim = placeNoteIt([1, 1], vp.w, vp.h, W, H, top, bottom), min = placeNoteIt([0, 0], vp.w, vp.h, W, H, top, bottom);
+    setDrag({ x: Math.min(lim.x, Math.max(min.x, p.ox + dx)), y: Math.min(lim.y, Math.max(min.y, p.oy + dy)) });
+  };
+  const up = () => {
+    const p = press.current; end();
+    if (p?.on && drag) {
+      const f = fracOf(drag.x, drag.y, vp.w, vp.h, W, H, top, bottom);
+      const pos = { ...(board.pos ?? {}), [key]: f };
+      setBoard({ ...board, pos }); setDrag(null);
+      if (!demo) void setNotePos({ [key]: f });
+      return;
+    }
+    setDrag(null);
+    if (p && !p.moved) setOpen(true);
+  };
+
   return (
     <>
-      <button type="button" className="ml-noteit" data-mnemo-ui="" data-export-skip="" style={pos}
-        onClick={() => setOpen(true)} onPointerDown={e => e.stopPropagation()}
+      <button type="button" className="ml-noteit" data-mnemo-ui="" data-export-skip="" data-dragging={drag ? "" : undefined}
+        style={{ left: at.x, top: at.y, touchAction: isOwner ? "none" : undefined }}
+        onClick={() => { if (!isOwner) setOpen(true); }}
+        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { end(); setDrag(null); }}
+        onContextMenu={e => { if (isOwner) e.preventDefault(); }}
+        onKeyDown={e => { if (isOwner && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setOpen(true); } }}
+        title={isOwner ? "Mantén apretado para moverla" : undefined}
         aria-label={n ? `Note it: ${n} notitas` : "Note it: deja una notita"}>
         <span className="ml-noteit__stack" aria-hidden>
-          {top.length === 0 && <span className="ml-note ml-noteit__blank"><Svg d={I.plus} size={22} sw={2.4} /></span>}
-          {top.slice().reverse().map((nt, k, arr) => (
+          {tops.length === 0 && <span className="ml-note ml-noteit__blank"><Svg d={I.plus} size={22} sw={2.4} /></span>}
+          {tops.slice().reverse().map((nt, k, arr) => (
             <NotePaper key={nt.id} paper={nt.paper} body={nt.body} strokes={nt.strokes} size={64}
               style={{ position: "absolute", left: 0, top: 0, transform: `translate(${(arr.length - 1 - k) * 4}px, ${(arr.length - 1 - k) * -3}px) rotate(${nt.tilt}deg)` }} />
           ))}

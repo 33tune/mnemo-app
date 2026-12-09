@@ -153,14 +153,18 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 ## Note it, redes y app instalable (2026-12-09)
 - **Redes**: 46 redes con ícono (`src/lib/networks.ts`, `NetworkPicker.tsx`: buscador + «pega tu link»), en Tarjeta › Íconos.
 - **Note it** (`src/components/rooms/NoteIt.tsx`, `src/lib/noteIt.ts`, migración `20261209150000_note_it.sql`, aplicada):
-  pila de notitas (dibujo + texto 120) en la sala de todos (no en el editor). Escriben cuentas verificadas; 5 por persona
-  por sala, 80 por sala. Dueña: quitar, aprobar, Abiertas / Las reviso / Apagadas (`note_it_boards`). **Gratis = prueba
-  de 3 días** (arranca cuando la dueña ve su pila o le pegan la primera); después la pila desaparece para las visitas y la
-  dueña ve el candado → `openPaywall("notes")`. Pro / Fundador: siempre. Las notitas quedan guardadas.
+  pila de notitas (dibujo + texto 120). **Solo está si la dueña la prende en Widgets** (interruptor, apagado por defecto;
+  `note_it_boards.shown`, migración `20261209170000_note_it_switch.sql`). La dueña la mueve manteniéndola apretada y
+  arrastrando (posición guardada aparte para compu y celular, `pos`). Escriben cuentas verificadas; 5 por persona por sala,
+  80 por sala. Dueña: quitar, aprobar, Abiertas / Las reviso / Apagadas. **Gratis = prueba de 3 días** desde la primera vez
+  que la prende (`first_on`); después se apaga, sale una vez el cartel `openPaywall("notes")` y en Widgets queda con
+  candado. Pro / Fundador: siempre. Las notitas quedan guardadas.
+- **Widgets**: cada uno con interruptor (reproductor `proPlayer.on`, mascotas `prefs.petsOff`, Note it).
 - **App instalable (PWA)**: `src/app/manifest.ts`, íconos en `public/app/`, `public/sw.js` (solo página sin conexión +
   push/notificationclick listos; no cachea la app), `/app` (`AppDownload.tsx`: pasos del iPhone, botón Instalar en
   Android/compu, aviso si se abre desde Instagram/TikTok). `AppInstallBoot.tsx` (layout): registra el SW y muestra
-  «Descarga la app» una vez por visita (no en standalone, /app, legales, admin, login). Handles `app` y `descargar`
+  «Descarga la app» cada vez que se entra desde el navegador (nunca dentro de la app instalada, ni en /app, legales,
+  admin, login). Handles `app` y `descargar`
   reservados. Push sin hacer: falta tabla de suscripciones + claves VAPID.
 
 ## Pendientes conocidos (no arrancar sin OK)

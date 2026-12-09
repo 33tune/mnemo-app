@@ -1,14 +1,13 @@
 "use client";
 /**
  * App instalable (2026-12-09): registra el service worker y, cada vez que alguien entra a myLand desde el navegador
- * (una vez por visita), muestra arriba «Descarga la app de myLand». Tocarlo lleva a /app (instrucciones del iPhone,
- * instalar en Android). No sale si ya está abierta como app, ni en /app, ni en las páginas legales, admin o login.
+ * (cada vez que se abre o recarga la página), muestra arriba «Descarga la app». Tocarlo lleva a /app (instrucciones del
+ * iPhone, instalar en Android). Nunca dentro de la app instalada, ni en /app, ni en las páginas legales, admin o login.
  */
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { bootAppInstall, isStandalone, currentPlatform } from "@/lib/appInstall";
 
-const SEEN = "ml_app_promo_seen";
 const SKIP = /^\/(app|admin|terminos|privacidad|reembolsos|login|auth|reset-password|setup|crear|dev|pro)(\/|$)/;
 
 export default function AppInstallBoot() {
@@ -16,16 +15,14 @@ export default function AppInstallBoot() {
   const [show, setShow] = useState(false);
   const [phone, setPhone] = useState(true);
   useEffect(() => { bootAppInstall(); }, []);
+  // Una vez por entrada (al abrir o recargar), no en cada cambio de página dentro de myLand.
+  const first = useRef(path);
   useEffect(() => {
-    if (SKIP.test(path) || isStandalone()) return;
-    try { if (sessionStorage.getItem(SEEN) || localStorage.getItem("ml_app_installed")) return; } catch { return; }
-    const t = window.setTimeout(() => {
-      try { sessionStorage.setItem(SEEN, "1"); } catch { /* */ }
-      setPhone(currentPlatform() !== "desktop");
-      setShow(true);
-    }, 2500);
+    if (SKIP.test(first.current) || isStandalone()) return;
+    const t = window.setTimeout(() => { setPhone(currentPlatform() !== "desktop"); setShow(true); }, 2500);
     return () => window.clearTimeout(t);
-  }, [path]);
+  }, []);
+  useEffect(() => { if (SKIP.test(path)) setShow(false); }, [path]);
   useEffect(() => {
     if (!show) return;
     const t = window.setTimeout(() => setShow(false), 12000);

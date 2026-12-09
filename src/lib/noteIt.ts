@@ -26,13 +26,17 @@ export interface Stroke { c: string; w: number; p: number[]; e?: 1 }
 export type NoteMode = "open" | "approve" | "off";
 export interface Note { id: string; author: string; handle: string; paper: Paper; body: string; strokes: Stroke[]; tilt: number; approved: boolean; at: string }
 /** locked: cuenta gratis con la prueba de 3 días terminada (la dueña ve el candado de Pro; las visitas, nada). */
-export interface NoteBoard { mode: NoteMode; pending?: number | null; notes: Note[]; locked?: boolean; pro?: boolean; trialEnd?: string | null }
+/** shown: el interruptor de Widgets (apagado = no está en la sala). pos: dónde la puso la dueña (fracciones de la
+ *  pantalla, compu `d` y celular `p`). */
+export type NotePos = { d?: [number, number]; p?: [number, number] };
+export interface NoteBoard { mode: NoteMode; pending?: number | null; notes: Note[]; locked?: boolean; pro?: boolean; trialEnd?: string | null; shown?: boolean; pos?: NotePos }
 
 export async function loadNoteBoard(owner: string): Promise<NoteBoard | null> {
   const { data, error } = await createClient().rpc("note_it_list", { p_owner: owner });
   if (error) return null;
   const d = (data ?? {}) as Partial<NoteBoard> & { trial_end?: string | null };
-  return { mode: (d.mode as NoteMode) ?? "open", pending: d.pending ?? null, notes: (d.notes ?? []) as Note[], locked: !!d.locked, pro: !!d.pro, trialEnd: d.trial_end ?? null };
+  return { mode: (d.mode as NoteMode) ?? "open", pending: d.pending ?? null, notes: (d.notes ?? []) as Note[], locked: !!d.locked, pro: !!d.pro,
+    trialEnd: d.trial_end ?? null, shown: !!d.shown, pos: (d.pos ?? {}) as NotePos };
 }
 
 /** null si se pegó; "verify" si falta verificar; si no, el texto del error. */
@@ -53,6 +57,27 @@ export async function putNote(owner: string, paper: Paper, body: string, strokes
 
 export const removeNote = (id: string) => createClient().rpc("note_it_remove", { p_id: id }).then(r => !r.error);
 export const approveNote = (id: string) => createClient().rpc("note_it_approve", { p_id: id }).then(r => !r.error);
+/** El interruptor de Widgets. null si se guardó; "locked" si la prueba gratis terminó. */
+export const setNoteShown = (on: boolean) => createClient().rpc("note_it_set_shown", { p_on: on })
+  .then(r => (!r.error ? null : /notes_locked/.test(r.error.message ?? "") ? "locked" : "error"));
+export const setNotePos = (pos: NotePos) => createClient().rpc("note_it_set_pos", { p_pos: pos }).then(r => !r.error);
+/** Avisa a la pila de la sala que algo cambió (Widgets, el visor). */
+export const NOTE_BOARD_EVENT = "ml-noteit-changed";
+export const noteBoardChanged = () => { if (typeof window !== "undefined") window.dispatchEvent(new Event(NOTE_BOARD_EVENT)); };
+
+export const DEFAULT_POS = { d: [0.02, 0.62] as [number, number], p: [0.96, 0.62] as [number, number] };
+/** Dónde va la pila en píxeles, dentro de los bordes que deja la pantalla (barras arriba y abajo). */
+export function placeNoteIt(frac: [number, number], vw: number, vh: number, w: number, h: number, top: number, bottom: number) {
+  const maxX = Math.max(0, vw - w - 8), minY = top, maxY = Math.max(top, vh - bottom - h);
+  const x = Math.round(8 + Math.min(1, Math.max(0, frac[0])) * (maxX - 8));
+  const y = Math.round(minY + Math.min(1, Math.max(0, frac[1])) * (maxY - minY));
+  return { x, y };
+}
+export function fracOf(x: number, y: number, vw: number, vh: number, w: number, h: number, top: number, bottom: number): [number, number] {
+  const maxX = Math.max(9, vw - w - 8), minY = top, maxY = Math.max(top + 1, vh - bottom - h);
+  return [Math.round(Math.min(1, Math.max(0, (x - 8) / (maxX - 8))) * 1e4) / 1e4, Math.round(Math.min(1, Math.max(0, (y - minY) / (maxY - minY))) * 1e4) / 1e4];
+}
+
 export const setNoteMode = (mode: NoteMode) => createClient().rpc("note_it_set_mode", { p_mode: mode }).then(r => !r.error);
 
 /** Chico: puntos enteros dentro del papel, sin los que quedan a menos de 3 px del anterior. */
