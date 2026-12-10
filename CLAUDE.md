@@ -225,8 +225,8 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   notificaciones push (iOS 16.4+ si la agregan a inicio; Android + Play Store vía TWA, US$25), entrada por invitación o
   pago único "Pro de por vida", evento "invita a 3 → Pro". Para Play Store: Google exige su facturación para lo digital
   y reportar contenido (falta reportar mensajes en salas).
-- BUG conocido: `track()` en la base solo acepta una lista fija de nombres; `explore_salas`, `chatroom_open`,
-  `chatroom_join`, `chatroom_share` y `chatroom_paywall` se descartan sin aviso (agregarlos a la lista de `public.track`).
+- `track()` en la base solo acepta una lista fija de nombres: un evento nuevo hay que agregarlo a `public.track` o se
+  descarta sin aviso (arreglado el 2026-12-10 para pagos y salas: migración `20261210040000_track_paywall_events.sql`).
 
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).
