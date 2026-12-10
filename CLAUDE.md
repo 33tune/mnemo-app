@@ -108,6 +108,8 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   más a `pro_locked` 3 días), `premium_apply` (webhook, idempotente), `redeem_gift` / `gift_info`, `_post_style_for`
   (`post_wall_v2` guarda sin estilo a las cuentas del corte sin Premium), `author_rooms.premium`.
   `20261210150000_premium_revoke_trim.sql` (reembolso → recorta lo publicado en el momento), aplicada.
+  `20261210020000_premium_guard_empty_fix.sql` (aplicada): la sala nueva vacía (`data = {}`) no se toca; antes el guardia
+  dejaba `data` en NULL y 94 cuentas nuevas (22:40–02:00 UTC del 2026-12-09/10) quedaron sin sala (404) hasta volver a entrar.
 - Webhook `paddle-webhook`: `transaction.completed` con el precio Premium → `premium_apply` (`custom_data`: `user_id`,
   `kind` premium|gift, `gift_to`, `message`); `adjustment.*` aprobado (refund/chargeback) → revoca por `transaction_id`.
 - Cuentas viejas: mismos límites que tenían (10/10 o 3/3), pero sin insignia si no pagan.
