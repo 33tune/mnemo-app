@@ -5,6 +5,8 @@
 // the person's Pro from all their subscriptions, never touches a Pro set by hand).
 // 2026-12-10, myLand Premium (one-time payment): a completed transaction with the Premium price gives Premium to the
 // payer or creates a gift (premium_apply); an approved refund or chargeback of that transaction takes it back.
+// 2026-12-10: the Premium checkout can also carry the Pro trial (a second, recurring item): its subscription.*
+// events give the Pro (status trialing) as any other Pro.
 // Pro renewals also send transaction.completed: only the Premium price counts here, so they keep going to
 // paddle_apply through their subscription.* events as before.
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -14,7 +16,12 @@ const TIERS: Record<string, "pro" | "founder"> = {
   "pri_01m8qacqh7ad88kez4tqd6mev2": "pro", "pri_01m8qadg0acdebkmsz9y6c8vtj": "founder",   // sandbox
   "pri_01m8qdxk63x8drtzdf7c0v3d76": "pro", "pri_01m8qdycymacxacn1q1hswfds4": "founder",   // live
 };
-const tierOf = (price: string | null) => (price ? TIERS[price] ?? null : null);
+// 2026-12-10: the Pro price with a 30-day trial (Premium comes with 30 days of Pro free). Any price of myLand's
+// product that has a trial is Pro, so creating / changing that price in Paddle needs no change here.
+const PRODUCTS = new Set(["pro_01m8qdvnvczn7kwmdgkqtc2kcv", "pro_01m8qa7mg7tn85cbz549f4k6mp"]); // live, sandbox
+type Price = { id?: string; product_id?: string; trial_period?: unknown; billing_cycle?: unknown };
+const tierOf = (p: Price | null) =>
+  !p?.id ? null : TIERS[p.id] ?? (p.trial_period && p.product_id && PRODUCTS.has(p.product_id) ? "pro" : null);
 // Premium (one-time, lifetime). No Sandbox price: decided with the user, everything is tested in Live.
 const PREMIUM_PRICES = new Set(["pri_01m9ebs24efrkrv7sna5nvtny5"]);
 
@@ -48,7 +55,7 @@ async function verify(header: string | null, body: string, secret: string): Prom
 type Sub = {
   id?: string; status?: string; customer_id?: string;
   custom_data?: { user_id?: string } | null;
-  items?: { price?: { id?: string } }[];
+  items?: { price?: Price }[];
   current_billing_period?: { ends_at?: string } | null;
   scheduled_change?: { action?: string; effective_at?: string } | null;
   management_urls?: { cancel?: string; update_payment_method?: string } | null;
@@ -75,7 +82,9 @@ Deno.serve(async (req) => {
   if (!ev.event_type.startsWith("subscription.")) return Response.json({ ok: true, result: "skipped" });
 
   const d = ev.data ?? {};
-  const price = d.items?.[0]?.price?.id ?? null;
+  // A subscription's items are its recurring prices (the Premium of the same checkout is one-time, not here).
+  const item = (d.items ?? []).find(i => i.price?.billing_cycle) ?? d.items?.[0];
+  const price = item?.price?.id ?? null;
   const uid = d.custom_data?.user_id;
   const { data, error } = await sb.rpc("paddle_apply", {
     p_event_id: ev.event_id,
@@ -86,7 +95,7 @@ Deno.serve(async (req) => {
     p_user: uid && UUID.test(uid) ? uid : null,
     p_customer: d.customer_id ?? null,
     p_price: price,
-    p_tier: tierOf(price),
+    p_tier: tierOf(item?.price ?? null),
     p_status: d.status ?? "unknown",
     p_period_end: d.current_billing_period?.ends_at ?? null,
     p_cancel_at: d.scheduled_change?.action === "cancel" ? d.scheduled_change.effective_at ?? null : null,

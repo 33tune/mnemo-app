@@ -9,7 +9,8 @@
  */
 import React, { useEffect, useRef, useState } from "react";
 import { Badges, SamplePost } from "./ProShowcase";
-import { priceLabel } from "@/lib/paddle";
+import { priceLabel, PRO_TRIAL_DAYS } from "@/lib/paddle";
+import { buyPremium, useProTrial } from "@/lib/premiumBuy";
 import { PETS } from "@/lib/pets";
 import { LIMITS, myLimits, myPremiumNow, premiumLockedForMe } from "@/lib/pro";
 import type { LockedRow } from "@/lib/proLocked";
@@ -73,15 +74,37 @@ function Perks({ items }: { items: string[] }) {
   return <ul className="mpw__perks">{items.map(x => <li key={x}>{x}</li>)}</ul>;
 }
 
-function Cta({ href, label, onClose, note = true }: { href: string; label: string; onClose: () => void; note?: boolean }) {
+/** 2026-12-10: Pro builds on Premium, and Premium comes with 30 days of Pro free. So who isn't Premium yet gets
+ * «Hazte Premium» right here (checkout with the free days); who is Premium and can still try Pro gets the free days. */
+function Cta({ href, label, onClose, note = true, from }: { href: string; label: string; onClose: () => void; note?: boolean; from?: string }) {
   const ref = useRef<HTMLAnchorElement>(null);
+  const trial = useProTrial();
+  const prem = myPremiumNow();
+  const [busy, setBusy] = useState(false);
   useEffect(() => { ref.current?.focus({ preventScroll: true }); }, []);
+  if (trial && !prem) {
+    const buy = async () => {
+      setBusy(true);
+      const r = await buyPremium({ from: from ?? "pro_paywall" });
+      setBusy(false);
+      if (r.kind === "premium") onClose();
+    };
+    return <>
+      <div className="mpw__trial"><b>{`${PRO_TRIAL_DAYS} días de Pro GRATIS`}</b><span>vienen con Premium</span></div>
+      <div className="mpw__ctas">
+        <button type="button" onClick={buy} disabled={busy} className="ml-btn ml-btn--primary mpw__go">{busy ? "Abriendo…" : `Hazte Premium · ${priceLabel("premium", "es")} USD`}</button>
+        <button type="button" onClick={onClose} className="ml-btn ml-btn--secondary mpw__later">Ahora no</button>
+      </div>
+      <p className="mpw__price">{`Premium: pago único, de por vida · Pro gratis ${PRO_TRIAL_DAYS} días, después ${priceLabel("pro", "es")} USD al mes si no lo cancelas · `}<a href={href} onClick={onClose}>Ver planes</a></p>
+    </>;
+  }
+  const text = trial && prem ? `Probar ${PRO_TRIAL_DAYS} días gratis` : label;
   return <>
     <div className="mpw__ctas">
-      <a ref={ref} href={href} onClick={onClose} className="ml-btn ml-btn--primary mpw__go">{label}</a>
+      <a ref={ref} href={href} onClick={onClose} className="ml-btn ml-btn--primary mpw__go">{text}</a>
       <button type="button" onClick={onClose} className="ml-btn ml-btn--secondary mpw__later">Ahora no</button>
     </div>
-    {note && <p className="mpw__price">{`Desde ${priceLabel("pro", "es")} USD al mes · cancelas cuando quieras · 14 días de garantía`}</p>}
+    {note && <p className="mpw__price">{trial && prem ? `Gratis ${PRO_TRIAL_DAYS} días, después ${priceLabel("pro", "es")} USD al mes · cancelas cuando quieras` : `Desde ${priceLabel("pro", "es")} USD al mes · cancelas cuando quieras · 14 días de garantía`}</p>}
   </>;
 }
 
@@ -160,7 +183,7 @@ export function Paywall({ reason, onClose, limits }: { reason: PaywallReason; on
         : reason === "notes"
         ? ["Note it: notitas y dibujos en tu sala", `${P.images} imágenes, ${P.stickers} stickers y música`, "Cajas, blinkies y mascotas en tus posts", "Tus posts llegan a más gente"]
         : [`${P.images} imágenes y ${P.stickers} stickers`, "Música en tu sala y efectos de texto", "Cajas, blinkies y mascotas en tus posts", "Tus posts llegan a más gente"]} />
-      <Cta href={`/pro?from=${reason}`} label="Ver planes" onClose={onClose} />
+      <Cta href={`/pro?from=${reason}`} label="Ver planes" onClose={onClose} from={reason} />
     </Shell>
   );
 }
@@ -190,7 +213,7 @@ export function ProPitch({ segment, onClose }: { segment: ProSegment; onClose: (
       <p className="mpw__sub">{c.sub}</p>
       <div className="mpw__screen" aria-hidden><SamplePost i={c.sample} /></div>
       <Perks items={c.perks} />
-      <Cta href={`/pro?from=${segment}`} label="Ver planes" onClose={onClose} />
+      <Cta href={`/pro?from=${segment}`} label="Ver planes" onClose={onClose} from={`pitch_${segment}`} />
     </Shell>
   );
 }
@@ -256,6 +279,10 @@ const CSS = `
 .mpw__deadline b{font:800 22px ${font};color:#f5f5f7}
 .mpw__deadline small{font:500 12px ${font};color:rgba(245,245,247,.55)}
 .mpw__ctas{display:flex;gap:8px;justify-content:center;margin-top:4px}
+.mpw__trial{display:flex;flex-direction:column;gap:1px;margin:0 0 12px;padding:9px 12px;border-radius:12px;background:linear-gradient(90deg,rgba(198,244,50,.16),rgba(198,244,50,.05));box-shadow:inset 0 0 0 1px rgba(198,244,50,.5)}
+.mpw__trial b{font:800 15px var(--ml-font,${font});color:#C6F432}
+.mpw__trial span{font:500 12.5px var(--ml-font,${font});color:rgba(245,245,247,.7)}
+.mpw__price a{color:#9ED8FF;text-decoration:none}
 .mpw__go{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 20px;border-radius:999px;text-decoration:none;font-size:15px}
 .mpw__price{margin:12px 0 0;font:500 12px/1.45 var(--ml-font,${font});color:rgba(245,245,247,.55)}
 .mpw__price b{color:var(--gf-ink)}

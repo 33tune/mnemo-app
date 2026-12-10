@@ -52,8 +52,10 @@ const ES = (
       <li>
         myLand Premium es un pago único (no se renueva) que da, mientras exista myLand, la insignia verificada, los efectos
         de card, 3 stickers, 3 imágenes en la sala y el diseño de posts. Se puede comprar para uno o regalar a otra cuenta
-        (con su @ o con un link de regalo que se usa una sola vez). Pro y Fundador incluyen Premium mientras estén pagos;
-        quien paga dos meses seguidos de Pro o Fundador conserva Premium aunque después la suscripción termine.
+        (con su @ o con un link de regalo que se usa una sola vez). Pro y Fundador se contratan sobre Premium. Comprar Premium
+        para uno incluye una prueba gratis de 30 días de Pro, una sola vez por cuenta: es una suscripción a Pro que, si no
+        la cancelas antes de que termine la prueba, se renueva sola al precio de Pro (3,49 USD al mes + impuestos). La
+        cancelas cuando quieras desde {LEGAL.site}/pro o desde el correo de Paddle; Premium no se pierde al cancelarla.
       </li>
       <li>
         Nuestro proceso de pedidos lo realiza nuestro revendedor en línea <b>Paddle.com</b>. Paddle.com es el comerciante
@@ -131,8 +133,10 @@ const EN = (
       <li>
         myLand Premium is a one-time payment (it does not renew) that gives, for as long as myLand exists, the verified
         badge, card effects, 3 stickers, 3 images in your space and post design. You can buy it for yourself or gift it to
-        another account (by its @ or with a single-use gift link). Pro and Founder include Premium while they are paid;
-        anyone who pays two months in a row of Pro or Founder keeps Premium even after the subscription ends.
+        another account (by its @ or with a single-use gift link). Pro and Founder are added on top of Premium. Buying
+        Premium for yourself includes a 30-day free trial of Pro, once per account: it is a Pro subscription that, unless
+        you cancel it before the trial ends, renews automatically at the Pro price (3.49 USD a month + taxes). You can
+        cancel it anytime from {LEGAL.site}/pro or from Paddle's email; canceling it doesn't take away Premium.
       </li>
       <li>
         Our order process is conducted by our online reseller <b>Paddle.com</b>. Paddle.com is the Merchant of Record for

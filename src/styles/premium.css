@@ -63,6 +63,11 @@
 .ml-prem__price { margin: 14px 0 0; display: flex; align-items: baseline; gap: 8px; color: var(--ml-ink-3, rgba(245,245,247,.58)); font: 600 15px var(--ml-font); }
 .ml-prem__price b { font: 800 44px/1 var(--ml-font); letter-spacing: -.04em; color: var(--ml-ink, #F5F5F7); }
 .ml-prem__once { margin: 8px 0 0; font: 700 15px var(--ml-font); color: var(--ml-prem-lima); }
+.ml-prem__trial { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; display: flex; flex-direction: column; gap: 2px;
+  background: linear-gradient(90deg, rgba(198,244,50,.16), rgba(198,244,50,.05)); box-shadow: inset 0 0 0 1px rgba(198,244,50,.5); }
+.ml-prem__trial b { font: 800 15.5px var(--ml-font); letter-spacing: .01em; color: var(--ml-prem-lima); }
+.ml-prem__trial span { font: 500 13px/1.35 var(--ml-font); color: var(--ml-ink-2, rgba(245,245,247,.75)); }
+.ml-prem__trialdone b { color: var(--ml-prem-lima); }
 .ml-prem__lead { margin: 12px 0 0; font: 450 14px/1.5 var(--ml-font); color: var(--ml-ink-3, rgba(245,245,247,.58)); }
 .ml-prem__checks { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-direction: column; gap: 11px; }
 .ml-prem__checks li { display: flex; gap: 11px; align-items: flex-start; font: 500 14.5px/1.35 var(--ml-font); color: var(--ml-ink, #F5F5F7); }

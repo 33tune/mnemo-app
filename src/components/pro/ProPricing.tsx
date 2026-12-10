@@ -11,8 +11,8 @@ import { createClient } from "@/lib/supabase/client";
 import { sessionUser } from "@/lib/supabase/sessionUser";
 import { LIMITS, PRO_BADGE, FOUNDER_BADGE, serialLabel, MAX_PRESETS, type ProTier } from "@/lib/proCore";
 import { PREMIUM_PUBLISH, PREMIUM_DESIGNS } from "@/lib/premiumCore";
-import { PADDLE_TOKEN, priceLabel, loadPaddle, openCheckout } from "@/lib/paddle";
-import { buyPremium, type BuyResult } from "@/lib/premiumBuy";
+import { PADDLE_TOKEN, PRO_TRIAL_ON, PRO_TRIAL_DAYS, priceLabel, loadPaddle, openCheckout } from "@/lib/paddle";
+import { buyPremium, proTrialFor, type BuyResult } from "@/lib/premiumBuy";
 import { loadMyPro } from "@/lib/pro";
 import { track } from "@/lib/track";
 import { useLang } from "@/lib/i18n/useLang";
@@ -63,12 +63,20 @@ const TXT = {
     name: { pro: "Pro", founder: "Fundador" },
     title: "Elige cómo brilla tu myLand",
     sub: "Empieza gratis. Desbloquea Premium una sola vez. Sube a Pro cuando quieras más.",
+    subTrial: `Empieza gratis. Paga Premium una sola vez y te regalamos ${PRO_TRIAL_DAYS} días de Pro.`,
+    trialTag: `+ ${PRO_TRIAL_DAYS} DÍAS DE PRO GRATIS`,
+    trialPerk: `${PRO_TRIAL_DAYS} días de Pro gratis`,
+    trialFine: (x: string) => `Los ${PRO_TRIAL_DAYS} días de Pro son una prueba: si no la cancelas antes, sigue a ${x} USD al mes. Cancelas cuando quieras desde esta página.`,
+    proNeedsPrem: "Pro se suma a Premium. Hazte Premium y pruébalo gratis.",
+    proLeadTrial: `Tienes ${PRO_TRIAL_DAYS} días gratis. Cancelas cuando quieras.`,
+    startPrem: "Empieza con Premium", tryFree: `Probar ${PRO_TRIAL_DAYS} días gratis`,
+    trialing: (d: string, x: string) => `Prueba gratis hasta el ${d}. Después, ${x} USD al mes (cancelas cuando quieras).`,
     free: { name: "Gratis", per: "/ siempre", lead: "Tu card y la comunidad.",
       perks: ["Card con foto, nombre, frase y links", "Fondo de card", "Postear, likes, favoritos y muros", "3 salas de chat de prueba"] },
     prem: { tag: "PAGO ÚNICO · DE POR VIDA", per: "/ de por vida", lead: "Paga una vez. Es tuyo para siempre.",
       perks: ["Todo lo de Gratis", "Insignia verificada al lado de tu @", "Efectos de card y animaciones",
         `${M.stickers} stickers y ${M.images} imágenes en tu sala`, "Posts con tu letra, color, globo y animación"] },
-    pro: { per: "/ al mes", lead: "Incluye Premium. Con 2 meses seguidos, Premium es tuyo para siempre.",
+    pro: { per: "/ al mes", lead: "Todo lo de Premium y mucho más.",
       perks: ["Todo lo de Premium", `${P.stickers} stickers, ${P.images} imágenes y música`, "Widgets: reproductor y mascotas",
         "Estudio Pro: cajas, blinkies, mascotas", "Más alcance y salas de chat sin límite"] },
     founder: (x: string) => `Fundador · ${x} USD al mes`,
@@ -92,19 +100,27 @@ const TXT = {
     soon: "Muy pronto", opening: "Abriendo…", hasPlan: "Ya tienes un plan",
     buy: (n: string) => `Hacerme ${n}`,
     change: "¿Quieres cambiar de plan? Cancela el que tienes (sigue hasta el final del mes pago) y después elige el otro.",
-    foot: "Pagas con Paddle, nuestro revendedor oficial · + impuestos de tu país · 14 días de garantía · Pro incluye Premium; con 2 meses seguidos te quedas con Premium para siempre.",
+    foot: "Pagas con Paddle, nuestro revendedor oficial · + impuestos de tu país · 14 días de garantía · Para tener Pro primero necesitas Premium.",
     refunds: "Reembolsos",
   },
   en: {
     name: { pro: "Pro", founder: "Founder" },
     title: "Choose how your myLand shines",
     sub: "Start free. Unlock Premium just once. Go Pro whenever you want more.",
+    subTrial: `Start free. Pay for Premium just once and get ${PRO_TRIAL_DAYS} days of Pro on us.`,
+    trialTag: `+ ${PRO_TRIAL_DAYS} DAYS OF PRO FREE`,
+    trialPerk: `${PRO_TRIAL_DAYS} days of Pro for free`,
+    trialFine: (x: string) => `The ${PRO_TRIAL_DAYS} days of Pro are a trial: unless you cancel it first, it continues at ${x} USD a month. Cancel anytime from this page.`,
+    proNeedsPrem: "Pro builds on Premium. Get Premium and try it for free.",
+    proLeadTrial: `You have ${PRO_TRIAL_DAYS} free days. Cancel anytime.`,
+    startPrem: "Start with Premium", tryFree: `Try ${PRO_TRIAL_DAYS} days free`,
+    trialing: (d: string, x: string) => `Free trial until ${d}. Then ${x} USD a month (cancel anytime).`,
     free: { name: "Free", per: "/ forever", lead: "Your card and the community.",
       perks: ["Card with photo, name, tagline and links", "Card background", "Posting, likes, favorites and walls", "3 trial chat rooms"] },
     prem: { tag: "ONE PAYMENT · FOR LIFE", per: "/ for life", lead: "Pay once. It's yours forever.",
       perks: ["Everything in Free", "Verified badge next to your @", "Card effects and animations",
         `${M.stickers} stickers and ${M.images} images in your space`, "Posts with your font, color, bubble and animation"] },
-    pro: { per: "/ a month", lead: "Includes Premium. After 2 months in a row, Premium is yours forever.",
+    pro: { per: "/ a month", lead: "Everything in Premium and much more.",
       perks: ["Everything in Premium", `${P.stickers} stickers, ${P.images} images and music`, "Widgets: player and pets",
         "Pro Studio: boxes, blinkies, pets", "More reach and unlimited chat rooms"] },
     founder: (x: string) => `Founder · ${x} USD a month`,
@@ -128,7 +144,7 @@ const TXT = {
     soon: "Coming soon", opening: "Opening…", hasPlan: "You already have a plan",
     buy: (n: string) => `Get ${n}`,
     change: "Want to switch plans? Cancel the one you have (it lasts until the end of the paid month) and then pick the other.",
-    foot: "You pay through Paddle, our official reseller · + your country's taxes · 14-day guarantee · Pro includes Premium; after 2 months in a row you keep Premium forever.",
+    foot: "You pay through Paddle, our official reseller · + your country's taxes · 14-day guarantee · To get Pro you need Premium first.",
     refunds: "Refunds",
   },
 };
@@ -155,6 +171,7 @@ export function ProPricing() {
   const [waiting, setWaiting] = useState(false);
   const [msg, setMsg] = useState<"" | "slow" | "failed" | "premDone">("");
   const [gifting, setGifting] = useState(false);
+  const [trialOk, setTrialOk] = useState(false);
   const from = useRef("pro_page");
 
   const refresh = useCallback(async (u: User) => {
@@ -168,6 +185,7 @@ export function ProPricing() {
     setMe(active);
     setPremium(!!pr.data && !(pr.data as { revoked_at: string | null }).revoked_at);
     setSubs((s.data as SubRow[] | null) ?? []);
+    setTrialOk(await proTrialFor(u.id).catch(() => false));
     return active;
   }, [sb]);
 
@@ -191,13 +209,16 @@ export function ProPricing() {
 
   const buy = async (tier: ProTier) => {
     if (!user) { window.location.href = `/login?mode=login&next=${encodeURIComponent("/pro")}`; return; }
+    // Pro and Fundador build on Premium: without it, the button buys Premium (with the free days of Pro).
+    if (!premium && !me) { void buyPrem(); return; }
+    const trial = tier === "pro" && trialOk;
     setMsg(""); setBusy(tier);
     try {
       const Pd = await loadPaddle(e => {
         if (e.name === "checkout.completed") { track("checkout_done", { plan: tier, from: from.current }); void waitForPro(user); }
       });
-      track("checkout_open", { plan: tier, from: from.current });
-      openCheckout(Pd, tier, { id: user.id, email: user.email }, lang);
+      track("checkout_open", { plan: tier, from: from.current, trial });
+      openCheckout(Pd, tier, { id: user.id, email: user.email }, lang, undefined, trial);
     } catch {
       setMsg("failed");
     } finally {
@@ -209,7 +230,7 @@ export function ProPricing() {
     setMsg(""); setBusy("premium");
     const r: BuyResult = await buyPremium({ from: from.current, lang, onPaid: () => { setBusy(null); setWaiting(true); } });
     setBusy(null); setWaiting(false);
-    if (r.kind === "premium") { setPremium(true); setMsg("premDone"); void loadMyPro(true); }
+    if (r.kind === "premium") { setPremium(true); setMsg("premDone"); void loadMyPro(true); if (user) void refresh(user); }
     else if (r.kind === "slow" || r.kind === "failed") setMsg(r.kind);
   };
 
@@ -217,11 +238,14 @@ export function ProPricing() {
   const hasSub = !!live;
   const open = !!PADDLE_TOKEN;
   const isPrem = premium || !!me;
+  // The free days of Pro show only to who can still get them (and to who isn't signed in yet).
+  const trialShown = PRO_TRIAL_ON && (user === null || trialOk);
   const proDisabled = !open || user === undefined || (!!user && (hasSub || !!me || busy !== null || waiting));
   const premDisabled = !open || user === undefined || isPrem || busy !== null || waiting;
   const proLabel = (tier: ProTier) => {
     const name = t.name[tier];
-    return me?.tier === tier ? t.current : !open ? t.soon : busy === tier ? t.opening : user && (hasSub || me) ? t.hasPlan : tier === "founder" ? t.getFounder : t.buy(name);
+    return me?.tier === tier ? t.current : !open ? t.soon : busy === tier ? t.opening : user && (hasSub || me) ? t.hasPlan
+      : !isPrem && tier === "pro" ? t.startPrem : tier === "founder" ? t.getFounder : trialShown && isPrem ? t.tryFree : t.buy(name);
   };
   const premLabel = me ? t.premIncl : premium ? t.youPrem : !open ? t.soon : busy === "premium" ? t.opening : t.buyPrem;
   const cellText = (c: string) => (lang === "en" ? CELL_EN[c] ?? c : c);
@@ -239,7 +263,7 @@ export function ProPricing() {
 
       <section className="ml-pp__hero">
         <h1>{t.title}</h1>
-        <p>{t.sub}</p>
+        <p>{trialShown ? t.subTrial : t.sub}</p>
       </section>
 
       {me && (
@@ -247,7 +271,8 @@ export function ProPricing() {
           <img src={BADGE[me.tier]} alt="" width={28} height={28} />
           <div>
             <strong>{t.already(me.tier === "founder" ? `${t.name.founder} ${serialLabel(me.serial)}` : t.name.pro)}</strong>
-            {live?.cancel_at ? <span>{t.ends(fmtDate(live.cancel_at, lang), premium)}</span>
+            {live?.status === "trialing" && !live.cancel_at ? <span>{t.trialing(fmtDate(live.period_end, lang), priceLabel(live.tier, lang))}</span>
+              : live?.cancel_at ? <span>{t.ends(fmtDate(live.cancel_at, lang), premium)}</span>
               : live?.status === "past_due" ? <span>{t.pastDue}</span>
               : live?.period_end ? <span>{t.renews(fmtDate(live.period_end, lang))}</span>
               : me.source === "manual" ? <span>{t.manual}</span> : null}
@@ -276,6 +301,7 @@ export function ProPricing() {
           <span className="ml-pp__tag">{t.prem.tag}</span>
           <h2><PremiumBadge size={30} title={null} /> Premium</h2>
           <p className="ml-pp__price"><b>{priceLabel("premium", lang)} USD</b> <span>{t.prem.per}</span></p>
+          {trialShown && !isPrem && <span className="ml-pp__trial">{t.trialTag}</span>}
           <p className="ml-pp__lead ml-pp__lead--lima">{t.prem.lead}</p>
           <ul>{t.prem.perks.map(x => <li key={x}><Check on />{x}</li>)}</ul>
           <div className="ml-pp__row">
@@ -285,12 +311,13 @@ export function ProPricing() {
               <GiftIcon size={20} />
             </button>
           </div>
+          {trialShown && !isPrem && <p className="ml-pp__fine">{t.trialFine(priceLabel("pro", lang))}</p>}
         </article>
 
         <article className="ml-pp__plan">
           <h2><img src={PRO_BADGE} alt="" width={30} height={30} /> Pro</h2>
           <p className="ml-pp__price"><b>{priceLabel("pro", lang)} USD</b> <span>{t.pro.per}</span></p>
-          <p className="ml-pp__lead">{t.pro.lead}</p>
+          <p className="ml-pp__lead">{user && !isPrem && open ? t.proNeedsPrem : trialShown && isPrem && !me ? t.proLeadTrial : t.pro.lead}</p>
           <ul>{t.pro.perks.map(x => <li key={x}><Check on />{x}</li>)}</ul>
           <button type="button" className="ml-pp__btn ml-pp__btn--white" disabled={proDisabled} onClick={() => buy("pro")}>{proLabel("pro")}</button>
         </article>
@@ -318,7 +345,7 @@ export function ProPricing() {
               <tr>
                 <th scope="col"><span className="ml-pp__sr">{lang === "es" ? "Función" : "Feature"}</span></th>
                 <th scope="col">{t.free.name}<small>0 USD</small></th>
-                <th scope="col" className="ml-pp__hl"><span className="ml-pp__th"><PremiumBadge size={16} title={null} /> Premium</span><small>{priceLabel("premium", lang)} USD {t.once}</small></th>
+                <th scope="col" className="ml-pp__hl"><span className="ml-pp__th"><PremiumBadge size={16} title={null} /> Premium</span><small>{priceLabel("premium", lang)} USD {t.once}{trialShown && <em className="ml-pp__thtrial">{t.trialPerk}</em>}</small></th>
                 <th scope="col">Pro<small>{priceLabel("pro", lang)} USD {t.month}</small></th>
                 <th scope="col">{t.name.founder}<small>{priceLabel("founder", lang)} USD {t.month}</small></th>
               </tr>
@@ -341,7 +368,7 @@ export function ProPricing() {
                 <th />
                 <td><a className="ml-pp__mini ml-pp__mini--ghost" href={user ? "/dashboard" : "/login?mode=register"}>{t.start}</a></td>
                 <td className="ml-pp__hl"><button type="button" className="ml-pp__mini ml-pp__mini--lima" disabled={premDisabled} onClick={buyPrem}>{isPrem ? "✓" : t.buyShort}</button></td>
-                <td><button type="button" className="ml-pp__mini ml-pp__mini--white" disabled={proDisabled} onClick={() => buy("pro")}>{me?.tier === "pro" ? "✓" : t.buy("Pro")}</button></td>
+                <td><button type="button" className="ml-pp__mini ml-pp__mini--white" disabled={proDisabled} onClick={() => buy("pro")}>{me?.tier === "pro" ? "✓" : trialShown && isPrem ? t.tryFree : t.buy("Pro")}</button></td>
                 <td><button type="button" className="ml-pp__mini ml-pp__mini--gold" disabled={proDisabled} onClick={() => buy("founder")}>{me?.tier === "founder" ? "✓" : t.name.founder}</button></td>
               </tr>
             </tfoot>
@@ -381,6 +408,8 @@ const CSS = `
 .ml-pp__price b{font-size:44px;font-weight:800;letter-spacing:-.04em;color:#F5F5F7}
 .ml-pp__lead{margin:0 0 16px;color:rgba(245,245,247,.6);font-size:15px}
 .ml-pp__lead--lima{color:#C6F432;font-weight:700}
+.ml-pp__trial{align-self:flex-start;margin:6px 0 12px;padding:7px 12px;border-radius:10px;font:800 14px var(--ml-font,system-ui);letter-spacing:.05em;color:#C6F432;background:rgba(198,244,50,.12);box-shadow:inset 0 0 0 1px rgba(198,244,50,.45)}
+.ml-pp__fine{margin:12px 0 0;font-size:12.5px;line-height:1.4;color:rgba(245,245,247,.5)}
 .ml-pp__plan ul{list-style:none;margin:0 0 22px;padding:0;display:flex;flex-direction:column;gap:11px;flex:1;font-size:15.5px}
 .ml-pp__plan li{display:flex;gap:12px;align-items:flex-start}
 .ml-pp__plan li svg{flex:none;margin-top:1px}
@@ -391,6 +420,7 @@ const CSS = `
 .ml-pp__btn{flex:1;height:50px;display:inline-flex;align-items:center;justify-content:center;padding:0 18px;border:0;border-radius:999px;cursor:pointer;text-decoration:none;
   font:700 16px var(--ml-font,system-ui);letter-spacing:-.01em}
 .ml-pp__btn:disabled,.ml-pp__mini:disabled,.ml-pp__giftbtn:disabled{opacity:.55;cursor:default}
+.ml-pp__plan > .ml-pp__btn{flex:none}
 .ml-pp__btn--ghost{color:#F5F5F7;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 .ml-pp__btn--lima{color:#1d2600;background:linear-gradient(180deg,#e2ff7a,#b5e61d 55%,#a3d414);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 10px 24px -10px rgba(198,244,50,.7)}
 .ml-pp__btn--white{color:#111;background:linear-gradient(180deg,#fff,#e4e4e8)}
@@ -419,6 +449,7 @@ const CSS = `
 .ml-pp thead th{padding:16px 8px 14px;font-size:17px;font-weight:750;vertical-align:bottom}
 .ml-pp thead th small{display:block;font-size:12.5px;font-weight:500;color:rgba(245,245,247,.55);margin-top:3px}
 .ml-pp__th{display:inline-flex;align-items:center;gap:6px}
+.ml-pp__thtrial{display:block;font-style:normal;font-weight:750;color:#C6F432}
 .ml-pp th[scope=row]{text-align:left;font-weight:450;padding:15px 16px;width:40%}
 .ml-pp tbody tr{border-top:1px solid rgba(255,255,255,.07)}
 .ml-pp td{padding:12px 8px}

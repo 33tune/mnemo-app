@@ -23,6 +23,8 @@ const ES = (
       myLand Premium también tiene <b>14 días de garantía</b> desde la compra. Al reembolsarse, la cuenta deja de ser
       Premium: se quitan la insignia y lo Premium de lo que ven los demás (tu card queda guardada en tu editor). Si era un
       regalo, el reembolso lo pide quien pagó, y el regalo se quita de la cuenta que lo recibió (o el link deja de servir).
+      La prueba gratis de Pro que viene con Premium no se cobra; si se te cobró el primer mes de Pro después de la prueba
+      y no lo querías, también lo reembolsamos dentro de los 14 días desde ese cobro.
     </p>
     <h2>Renovaciones</h2>
     <p>
@@ -64,7 +66,8 @@ const EN = (
       myLand Premium also has a <b>14-day guarantee</b> from the purchase. Once refunded, the account is no longer Premium:
       the badge and the Premium things are removed from what others see (your card stays saved in your editor). If it was a
       gift, the person who paid requests the refund, and the gift is removed from the account that got it (or the link
-      stops working).
+      stops working). The free Pro trial that comes with Premium is not charged; if you were charged the first month of Pro
+      after the trial and didn't want it, we also refund it within 14 days of that charge.
     </p>
     <h2>Renewals</h2>
     <p>

@@ -97,10 +97,16 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   (sin Sandbox: el mismo ID en los dos ambientes; `NEXT_PUBLIC_PADDLE_PRICE_PREMIUM` lo pisa). Da: insignia verificada al
   lado del @ (`PremiumBadge`, solo Premium/Pro: el tilde gratis ya no se muestra), efectos de card, 3 stickers, 3 imágenes
   de sala, diseño de post (letra, color, globo, tamaño, animación) y 2 diseños guardados. Sin música, widgets, Estudio Pro
-  ni salas más allá de las 3 de prueba. **Pro incluye Premium mientras está pago**; con **2 pagos seguidos** (Paddle renueva la
-  suscripción) queda Premium para siempre (`source='pro'`, trigger `paddle_events_pro_premium`, migración
-  `20261209233000_pro_premium_two_months.sql`). Quienes ya tenían su fila 'pro' antes del cambio la conservan. Ex-Pro sin
-  Premium: aviso «Tu Pro terminó · Volviste al plan gratis» (`ProEndedNotice premium={false}`).
+  ni salas más allá de las 3 de prueba. **Pro incluye Premium mientras está pago.** Ex-Pro sin Premium: aviso «Tu Pro
+  terminó · Volviste al plan gratis» (`ProEndedNotice premium={false}`). Las filas `premium_members` 'pro' que ya existían
+  se conservan (la regla vieja de «2 meses de Pro = Premium» se quitó: migración `20261210050000_premium_gives_pro_trial.sql`).
+- **Premium trae 30 días de Pro gratis y Pro se compra solo con Premium (2026-12-10, pedido del usuario: prueba de Paddle,
+  con cobro automático después).** El checkout de Premium lleva un 2.º ítem: el precio Pro con `trial_period` de 30 días
+  (`PRO_TRIAL_PRICE_ID` en `src/lib/paddle.ts`, env `NEXT_PUBLIC_PADDLE_PRICE_PRO_TRIAL`; vacío = no hay prueba y no se
+  promete nada). Una vez por cuenta (`proTrialFor`: nunca tuvo suscripción ni es Pro). Quien recibió Premium de regalo
+  la tiene en su primer Pro. Sin Premium, los botones de Pro/Fundador compran Premium. El webhook toma como Pro cualquier
+  precio del producto myLand con prueba (`PRODUCTS` en `paddle-webhook`). Si Paddle rechaza el checkout combinado
+  (`checkout.error`), se abre Premium solo. Paywalls de Pro: a quien no es Premium, «Hazte Premium» con los 30 días.
 - Base (migración `20261210120000_premium.sql`, aplicada): `premium_members` (paddle/gift/pro/manual, `revoked_at`),
   `gift_codes`, `premium_of()`, `premium_list()`, `_room_limits()`, trigger `canvases_premium_guard` (recorta SOLO
   `data.published` de cuentas creadas desde el corte `_premium_from()` = `PREMIUM_FROM` en `src/lib/premiumCore.ts`,

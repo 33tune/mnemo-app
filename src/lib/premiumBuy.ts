@@ -5,7 +5,8 @@
  */
 import { createClient } from "@/lib/supabase/client";
 import { sessionUser } from "@/lib/supabase/sessionUser";
-import { PADDLE_TOKEN, loadPaddle, openCheckout, type GiftOrder } from "@/lib/paddle";
+import { useEffect, useState } from "react";
+import { PADDLE_TOKEN, PRO_TRIAL_ON, loadPaddle, openCheckout, type GiftOrder } from "@/lib/paddle";
 import { loadMyPro } from "@/lib/pro";
 import { track } from "@/lib/track";
 
@@ -15,6 +16,35 @@ export type BuyResult =
   | { kind: "slow" } | { kind: "failed" } | { kind: "login" } | { kind: "closed" };
 
 export const premiumOpen = () => !!PADDLE_TOKEN;
+
+/** Can this person still get the 30 free days of Pro? Only once: never had a Pro subscription (any status) and
+ * isn't Pro right now. Without the trial price in Paddle, nobody can. */
+export async function proTrialFor(uid: string): Promise<boolean> {
+  if (!PRO_TRIAL_ON) return false;
+  const sb = createClient();
+  const [subs, pro] = await Promise.all([
+    sb.from("paddle_subscriptions").select("id", { count: "exact", head: true }).eq("user_id", uid),
+    sb.from("pro_members").select("until").eq("user_id", uid).maybeSingle(),
+  ]);
+  if (subs.error) return false;
+  const row = pro.data as { until: string | null } | null;
+  const proNow = !!row && (!row.until || new Date(row.until) > new Date());
+  return (subs.count ?? 0) === 0 && !proNow;
+}
+
+let trialMemo: Promise<boolean> | null = null;
+/** proTrialFor for the signed-in person (false while it loads, or signed out). */
+export function useProTrial(): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (!PRO_TRIAL_ON) return;
+    let live = true;
+    trialMemo ??= sessionUser(createClient()).then(u => (u ? proTrialFor(u.id) : false)).catch(() => false);
+    void trialMemo.then(v => { if (live) setOn(v); });
+    return () => { live = false; };
+  }, []);
+  return on;
+}
 
 async function waitPremium(uid: string): Promise<boolean> {
   const sb = createClient();
@@ -48,6 +78,9 @@ export async function buyPremium(opts: { from: string; lang?: "es" | "en"; gift?
     return { kind: "login" };
   }
   const since = new Date(Date.now() - 60_000).toISOString();
+  // Premium for me carries the 30 free days of Pro (if I can still have them); a gift never does.
+  let trial = !opts.gift && await proTrialFor(user.id).catch(() => false);
+  trialMemo = null;
   return new Promise<BuyResult>(resolve => {
     let paid = false;
     loadPaddle(e => {
@@ -67,9 +100,14 @@ export async function buyPremium(opts: { from: string; lang?: "es" | "en"; gift?
         })();
       }
       if (e.name === "checkout.closed" && !paid) resolve({ kind: "closed" });
+      // If Paddle refuses the checkout with the trial in it, open Premium alone rather than nothing.
+      if (e.name === "checkout.error" && !paid && trial && window.Paddle) {
+        trial = false;
+        openCheckout(window.Paddle, "premium", { id: user.id, email: user.email }, opts.lang ?? "es", opts.gift, false);
+      }
     }).then(P => {
-      track("checkout_open", { plan: "premium", from: opts.from, gift: !!opts.gift });
-      openCheckout(P, "premium", { id: user.id, email: user.email }, opts.lang ?? "es", opts.gift);
+      track("checkout_open", { plan: "premium", from: opts.from, gift: !!opts.gift, trial });
+      openCheckout(P, "premium", { id: user.id, email: user.email }, opts.lang ?? "es", opts.gift, trial);
     }).catch(() => resolve({ kind: "failed" }));
   });
 }

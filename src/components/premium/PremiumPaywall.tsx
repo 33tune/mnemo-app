@@ -11,7 +11,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { premiumList, myPremiumNow } from "@/lib/pro";
 import { PREMIUM_PUBLISH, premiumPriceLabel } from "@/lib/premiumCore";
-import { buyPremium, giftLink, premiumOpen, type BuyResult } from "@/lib/premiumBuy";
+import { buyPremium, giftLink, premiumOpen, useProTrial, type BuyResult } from "@/lib/premiumBuy";
+import { PRO_TRIAL_DAYS, priceLabel } from "@/lib/paddle";
 import { usePhoneLayout } from "@/components/post/PostDesigner";
 import { track } from "@/lib/track";
 import type { LockedRow } from "@/lib/proLocked";
@@ -93,11 +94,13 @@ export function PremiumPaywall({ reason, onClose, onBought }: { reason: PremiumR
   useEffect(() => { buyRef.current?.focus({ preventScroll: true }); }, []);
   const open = premiumOpen();
   const already = myPremiumNow();
+  const trial = useProTrial() && !already;
+  const [gotTrial, setGotTrial] = useState(false);
 
   const buy = async () => {
     setState(null);
     const r = await buyPremium({ from: reason, onPaid: () => setState("waiting") });
-    if (r.kind === "premium") { setDone(true); setState(null); onBought?.(); return; }
+    if (r.kind === "premium") { setGotTrial(trial); setDone(true); setState(null); onBought?.(); return; }
     if (r.kind === "closed" || r.kind === "login") { setState(null); return; }
     setState(r);
   };
@@ -111,6 +114,7 @@ export function PremiumPaywall({ reason, onClose, onBought }: { reason: PremiumR
           <PremiumBadge size={64} title={null} />
           <h3 id="ml-prem-done">Ya eres Premium</h3>
           <p>Tu insignia ya está al lado de tu @. Publica tu card para que se vean tus efectos y stickers.</p>
+          {gotTrial && <p className="ml-prem__trialdone">{`Y tienes ${PRO_TRIAL_DAYS} días de Pro gratis: música, mascotas, más imágenes y stickers, Estudio Pro y salas sin límite.`}</p>}
           <button type="button" className="ml-btn ml-btn--primary ml-btn--lg" onClick={onClose}>Listo</button>
         </div>
       </PremiumShell>
@@ -122,6 +126,12 @@ export function PremiumPaywall({ reason, onClose, onBought }: { reason: PremiumR
       <div className="ml-prem__brand"><PremiumBadge size={phone ? 34 : 40} title={null} /><h2 id="ml-prem-title">Premium</h2></div>
       <p className="ml-prem__price"><b>{PRICE} USD</b><span>/ de por vida</span></p>
       <p className="ml-prem__once">Paga una vez. Es tuyo para siempre.</p>
+      {trial && (
+        <div className="ml-prem__trial">
+          <b>{`+ ${PRO_TRIAL_DAYS} días de Pro GRATIS`}</b>
+          <span>{phone ? "Música, mascotas, más imágenes y stickers." : "Música, mascotas, más imágenes y stickers, Estudio Pro y salas sin límite."}</span>
+        </div>
+      )}
       {!phone && <p className="ml-prem__lead">Tu insignia verificada y toda la personalización de myLand: efectos, stickers y posts con tu estilo.</p>}
       <ul className="ml-prem__checks">{(phone ? PERKS_PHONE : PERKS_DESK).map(x => <li key={x}><OkIcon />{x}</li>)}</ul>
       <div className="ml-prem__buyrow">
@@ -133,7 +143,8 @@ export function PremiumPaywall({ reason, onClose, onBought }: { reason: PremiumR
       <BuyStatus r={state} />
       {phone && <button type="button" className="ml-prem__later" onClick={onClose}>Ahora no</button>}
       <p className="ml-prem__fine">
-        {phone ? "+ impuestos" : "+ impuestos de tu país"} · 14 días de garantía · <a href={`/pro?from=${reason}`}>{phone ? "Ver Pro" : "¿Quieres más? Mira Pro"}</a>
+        {phone ? "+ impuestos" : "+ impuestos de tu país"} · 14 días de garantía · <a href={`/pro?from=${reason}`}>{phone ? "Ver planes" : "Compara los planes"}</a>
+        {trial && <><br />{`Después de los ${PRO_TRIAL_DAYS} días, Pro sigue a ${priceLabel("pro", "es")} USD al mes si no lo cancelas. Cancelas cuando quieras en myland.lol/pro.`}</>}
       </p>
     </div>
   );

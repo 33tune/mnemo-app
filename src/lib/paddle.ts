@@ -27,6 +27,14 @@ export const PRICE_IDS: Record<ProTier, string> = {
 export const PREMIUM_PRICE_ID = process.env.NEXT_PUBLIC_PADDLE_PRICE_PREMIUM || "pri_01m9ebs24efrkrv7sna5nvtny5";
 export type Plan = ProTier | "premium";
 
+/** 2026-12-10: Premium comes with 30 days of Pro free — a Paddle trial: the Pro price below has a 30-day
+ * `trial_period` (same product as Pro, 3,49 USD/month after the trial; Paddle charges it unless it's canceled).
+ * The Premium checkout carries it as a second item; who got Premium another way (gift) gets it on their first Pro.
+ * Empty = no trial yet (the price isn't created in Paddle): then nothing promises the 30 days. */
+export const PRO_TRIAL_PRICE_ID = process.env.NEXT_PUBLIC_PADDLE_PRICE_PRO_TRIAL || "";
+export const PRO_TRIAL_ON = !!PRO_TRIAL_PRICE_ID;
+export const PRO_TRIAL_DAYS = 30;
+
 /** Shown prices in USD (Paddle adds tax on top: the products are "Excludes tax"). Keep in sync with Paddle. */
 export const PRICE_USD: Record<Plan, number> = { pro: 3.49, founder: 7.49, premium: 3.99 };
 export const priceLabel = (plan: Plan, lang: "es" | "en") => (lang === "es" ? PRICE_USD[plan].toFixed(2).replace(".", ",") : PRICE_USD[plan].toFixed(2));
@@ -72,9 +80,17 @@ export function loadPaddle(listener: (e: PaddleEvent) => void): Promise<PaddleJs
   return loading;
 }
 
+/** What goes in the checkout: Premium (+ the Pro trial when it's for me and I can still have it), or a Pro plan
+ * (the trial price when I can still have it). Gifts never carry a trial. */
+export function checkoutItems(plan: Plan, gift: boolean, trial: boolean): { priceId: string; quantity: number }[] {
+  const withTrial = trial && PRO_TRIAL_ON && !gift;
+  if (plan === "premium") return [{ priceId: PREMIUM_PRICE_ID, quantity: 1 }, ...(withTrial ? [{ priceId: PRO_TRIAL_PRICE_ID, quantity: 1 }] : [])];
+  return [{ priceId: plan === "pro" && withTrial ? PRO_TRIAL_PRICE_ID : PRICE_IDS[plan], quantity: 1 }];
+}
+
 export interface GiftOrder { giftTo?: string | null; message?: string | null }
 
-export function openCheckout(P: PaddleJs, plan: Plan, user: { id: string; email?: string | null }, lang: "es" | "en" = "es", gift?: GiftOrder) {
+export function openCheckout(P: PaddleJs, plan: Plan, user: { id: string; email?: string | null }, lang: "es" | "en" = "es", gift?: GiftOrder, trial = false) {
   // The webhook reads customData to know whose Pro / Premium it is (or that it is a gift, and for whom).
   const customData: Record<string, string> = { user_id: user.id };
   if (plan === "premium") {
@@ -83,7 +99,7 @@ export function openCheckout(P: PaddleJs, plan: Plan, user: { id: string; email?
     if (gift?.message) customData.message = gift.message.slice(0, 140);
   }
   P.Checkout.open({
-    items: [{ priceId: plan === "premium" ? PREMIUM_PRICE_ID : PRICE_IDS[plan], quantity: 1 }],
+    items: checkoutItems(plan, !!gift, trial),
     ...(user.email ? { customer: { email: user.email } } : {}),
     customData,
     settings: { displayMode: "overlay", theme: "dark", locale: lang, allowLogout: false },

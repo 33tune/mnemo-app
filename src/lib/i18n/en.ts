@@ -6,6 +6,20 @@
  * A text that is missing here simply stays in Spanish.
  */
 export const EN: Record<string, string> = {
+  // Premium + 30 días de Pro gratis (2026-12-10)
+  "Y tienes 30 días de Pro gratis: música, mascotas, más imágenes y stickers, Estudio Pro y salas sin límite.": "And you have 30 days of Pro for free: music, pets, more images and stickers, Pro Studio and unlimited rooms.",
+  "+ 30 días de Pro GRATIS": "+ 30 days of Pro FREE",
+  "Música, mascotas, más imágenes y stickers.": "Music, pets, more images and stickers.",
+  "Música, mascotas, más imágenes y stickers, Estudio Pro y salas sin límite.": "Music, pets, more images and stickers, Pro Studio and unlimited rooms.",
+  "Compara los planes": "Compare the plans",
+  "Después de los 30 días, Pro sigue a 3,49 USD al mes si no lo cancelas. Cancelas cuando quieras en myland.lol/pro.": "After the 30 days, Pro continues at 3.49 USD a month unless you cancel it. Cancel anytime at myland.lol/pro.",
+  "30 días de Pro GRATIS": "30 days of Pro FREE",
+  "vienen con Premium": "come with Premium",
+  "Hazte Premium · 3,99 USD": "Get Premium · 3.99 USD",
+  "Abriendo…": "Opening…",
+  "Premium: pago único, de por vida · Pro gratis 30 días, después 3,49 USD al mes si no lo cancelas ·": "Premium: one payment, for life · Pro free for 30 days, then 3.49 USD a month unless you cancel ·",
+  "Probar 30 días gratis": "Try 30 days free",
+  "Gratis 30 días, después 3,49 USD al mes · cancelas cuando quieras": "Free for 30 days, then 3.49 USD a month · cancel anytime",
   // myLand Premium (2026-12-10)
   "Volviste al plan gratis": "You're back on the free plan",
   "Comprar Premium": "Buy Premium",
