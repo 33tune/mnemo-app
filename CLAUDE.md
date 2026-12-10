@@ -102,7 +102,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   se conservan (la regla vieja de «2 meses de Pro = Premium» se quitó: migración `20261210050000_premium_gives_pro_trial.sql`).
 - **Premium trae 30 días de Pro gratis y Pro se compra solo con Premium (2026-12-10, pedido del usuario: prueba de Paddle,
   con cobro automático después).** El checkout de Premium lleva un 2.º ítem: el precio Pro con `trial_period` de 30 días
-  (`PRO_TRIAL_PRICE_ID` en `src/lib/paddle.ts`, env `NEXT_PUBLIC_PADDLE_PRICE_PRO_TRIAL`; vacío = no hay prueba y no se
+  (`PRO_TRIAL_PRICE_ID` = `pri_01m9gj1whee8pz5rja54mws14r` en `src/lib/paddle.ts`, env `NEXT_PUBLIC_PADDLE_PRICE_PRO_TRIAL`; vacío = no hay prueba y no se
   promete nada). Una vez por cuenta (`proTrialFor`: nunca tuvo suscripción ni es Pro). Quien recibió Premium de regalo
   la tiene en su primer Pro. Sin Premium, los botones de Pro/Fundador compran Premium. El webhook toma como Pro cualquier
   precio del producto myLand con prueba (`PRODUCTS` en `paddle-webhook`). Si Paddle rechaza el checkout combinado

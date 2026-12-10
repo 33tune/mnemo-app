@@ -15,6 +15,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const TIERS: Record<string, "pro" | "founder"> = {
   "pri_01m8qacqh7ad88kez4tqd6mev2": "pro", "pri_01m8qadg0acdebkmsz9y6c8vtj": "founder",   // sandbox
   "pri_01m8qdxk63x8drtzdf7c0v3d76": "pro", "pri_01m8qdycymacxacn1q1hswfds4": "founder",   // live
+  "pri_01m9gj1whee8pz5rja54mws14r": "pro",   // live, Pro con 30 días gratis (viene con Premium)
 };
 // 2026-12-10: the Pro price with a 30-day trial (Premium comes with 30 days of Pro free). Any price of myLand's
 // product that has a trial is Pro, so creating / changing that price in Paddle needs no change here.

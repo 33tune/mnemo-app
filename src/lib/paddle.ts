@@ -31,7 +31,7 @@ export type Plan = ProTier | "premium";
  * `trial_period` (same product as Pro, 3,49 USD/month after the trial; Paddle charges it unless it's canceled).
  * The Premium checkout carries it as a second item; who got Premium another way (gift) gets it on their first Pro.
  * Empty = no trial yet (the price isn't created in Paddle): then nothing promises the 30 days. */
-export const PRO_TRIAL_PRICE_ID = process.env.NEXT_PUBLIC_PADDLE_PRICE_PRO_TRIAL || "";
+export const PRO_TRIAL_PRICE_ID = process.env.NEXT_PUBLIC_PADDLE_PRICE_PRO_TRIAL || "pri_01m9gj1whee8pz5rja54mws14r";
 export const PRO_TRIAL_ON = !!PRO_TRIAL_PRICE_ID;
 export const PRO_TRIAL_DAYS = 30;
 
