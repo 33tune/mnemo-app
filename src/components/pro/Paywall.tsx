@@ -11,6 +11,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Badges, SamplePost } from "./ProShowcase";
 import { priceLabel, PRO_TRIAL_DAYS } from "@/lib/paddle";
 import { buyPremium, useProTrial } from "@/lib/premiumBuy";
+import { SecurePay } from "@/components/premium/PremiumBits";
 import { PETS } from "@/lib/pets";
 import { LIMITS, myLimits, myPremiumNow, premiumLockedForMe } from "@/lib/pro";
 import type { LockedRow } from "@/lib/proLocked";
@@ -95,6 +96,7 @@ function Cta({ href, label, onClose, note = true, from }: { href: string; label:
         <button type="button" onClick={buy} disabled={busy} className="ml-btn ml-btn--primary mpw__go">{busy ? "Abriendo…" : `Hazte Premium · ${priceLabel("premium", "es")} USD`}</button>
         <button type="button" onClick={onClose} className="ml-btn ml-btn--secondary mpw__later">Ahora no</button>
       </div>
+      <SecurePay />
       <p className="mpw__price">{`Premium: pago único, de por vida · Pro gratis ${PRO_TRIAL_DAYS} días, después ${priceLabel("pro", "es")} USD al mes si no lo cancelas · `}<a href={href} onClick={onClose}>Ver planes</a></p>
     </>;
   }

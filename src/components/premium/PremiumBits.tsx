@@ -61,3 +61,28 @@ export function UserIcon({ size = 18 }: { size?: number }) {
 export function PremiumChip() {
   return <span className="ml-premchip">Premium</span>;
 }
+
+/** Closed padlock (the «pago seguro» line before every checkout). */
+export function LockIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden style={{ flex: "none" }}>
+      <rect x="2.5" y="7" width="11" height="7.5" rx="2" fill="#C6F432" />
+      <path d="M5 7V5.2a3 3 0 0 1 6 0V7" fill="none" stroke="#C6F432" strokeWidth="1.8" strokeLinecap="round" />
+      <circle cx="8" cy="10.6" r="1.2" fill="#1d2600" />
+    </svg>
+  );
+}
+
+/** 2026-12-10, pedido del usuario: que se sepa que el pago es seguro. Paddle's window (an iframe of paddle.com over
+ * myLand) is where people type their card: say so before they open it. `full` = the longer version (/pro). */
+export function SecurePay({ full = false, lang = "es" }: { full?: boolean; lang?: "es" | "en" }) {
+  const t = lang === "en"
+    ? { h: "Secure payment with Paddle", l: "A Paddle window opens: Paddle is the company that handles payments for myLand and thousands of apps." }
+    : { h: "Pago seguro con Paddle", l: "Se abre una ventana de Paddle: la empresa que cobra por myLand y por miles de apps." };
+  return (
+    <div className={`ml-secure${full ? " ml-secure--full" : ""}`} data-no-i18n={lang === "en" ? "" : undefined}>
+      <div className="ml-secure__row"><LockIcon /><b>{t.h}</b></div>
+      {full && <p>{t.l}</p>}
+    </div>
+  );
+}

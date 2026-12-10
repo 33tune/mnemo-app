@@ -181,3 +181,14 @@
 }
 .ml-premchip--tile { position: absolute; top: 6px; left: 6px; height: 17px; padding: 0 6px; font-size: 9.5px; letter-spacing: .02em; pointer-events: none;
   background: rgba(20,22,10,.75); }
+
+/* «Pago seguro con Paddle» (2026-12-10) */
+.ml-secure { margin: 12px 0 0; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.ml-secure__row { display: inline-flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 6px;
+  font: 600 13px/1.35 var(--ml-font, system-ui); color: rgba(245,245,247,.78); }
+.ml-secure__row b { color: #C6F432; font-weight: 750; }
+.ml-secure__row > span[aria-hidden] { color: rgba(245,245,247,.35); }
+.ml-secure p { margin: 0; max-width: 560px; font: 450 12.5px/1.45 var(--ml-font, system-ui); color: rgba(245,245,247,.55); }
+.ml-secure--full { margin: 22px auto 0; padding: 14px 18px; max-width: 1180px; border-radius: 16px;
+  background: rgba(198,244,50,.05); box-shadow: inset 0 0 0 1px rgba(198,244,50,.25); }
+.ml-secure--full .ml-secure__row { font-size: 15px; }

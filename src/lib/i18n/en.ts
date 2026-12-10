@@ -7,6 +7,8 @@
  */
 export const EN: Record<string, string> = {
   // Premium + 30 días de Pro gratis (2026-12-10)
+  "Pago seguro con Paddle": "Secure payment with Paddle",
+  "Se abre una ventana de Paddle: la empresa que cobra por myLand y por miles de apps.": "A Paddle window opens: Paddle is the company that handles payments for myLand and thousands of apps.",
   "Y tienes 30 días de Pro gratis: música, mascotas, más imágenes y stickers, Estudio Pro y salas sin límite.": "And you have 30 days of Pro for free: music, pets, more images and stickers, Pro Studio and unlimited rooms.",
   "+ 30 días de Pro GRATIS": "+ 30 days of Pro FREE",
   "Música, mascotas, más imágenes y stickers.": "Music, pets, more images and stickers.",

@@ -18,7 +18,7 @@ import { track } from "@/lib/track";
 import { useLang } from "@/lib/i18n/useLang";
 import type { Lang } from "@/lib/i18n/lang";
 import { LangSwitch, LegalLinks } from "@/components/site/LegalPage";
-import { PremiumBadge, GiftIcon } from "@/components/premium/PremiumBits";
+import { PremiumBadge, GiftIcon, SecurePay } from "@/components/premium/PremiumBits";
 import { GiftDialog } from "@/components/premium/PremiumPaywall";
 
 type Me = { tier: ProTier; serial: number | null; until: string | null; source: string } | null;
@@ -97,7 +97,7 @@ const TXT = {
     premDone: "¡Listo! Ya eres Premium: tu insignia y tus efectos ya se ven.",
     slow: "El pago salió bien. Tu plan puede tardar unos minutos en activarse: recarga esta página en un rato.",
     failed: "No se pudo abrir el pago. Revisa tu conexión (o el bloqueador de anuncios) y prueba de nuevo.",
-    soon: "Muy pronto", opening: "Abriendo…", hasPlan: "Ya tienes un plan",
+    soon: "Muy pronto", opening: "Abriendo Paddle…", hasPlan: "Ya tienes un plan",
     buy: (n: string) => `Hacerme ${n}`,
     change: "¿Quieres cambiar de plan? Cancela el que tienes (sigue hasta el final del mes pago) y después elige el otro.",
     foot: "Pagas con Paddle, nuestro revendedor oficial · + impuestos de tu país · 14 días de garantía · Para tener Pro primero necesitas Premium.",
@@ -141,7 +141,7 @@ const TXT = {
     premDone: "Done! You're Premium: your badge and effects show now.",
     slow: "Your payment went through. Your plan can take a few minutes to activate: reload this page in a bit.",
     failed: "Couldn't open the checkout. Check your connection (or ad blocker) and try again.",
-    soon: "Coming soon", opening: "Opening…", hasPlan: "You already have a plan",
+    soon: "Coming soon", opening: "Opening Paddle…", hasPlan: "You already have a plan",
     buy: (n: string) => `Get ${n}`,
     change: "Want to switch plans? Cancel the one you have (it lasts until the end of the paid month) and then pick the other.",
     foot: "You pay through Paddle, our official reseller · + your country's taxes · 14-day guarantee · To get Pro you need Premium first.",
@@ -311,6 +311,7 @@ export function ProPricing() {
               <GiftIcon size={20} />
             </button>
           </div>
+          <SecurePay lang={lang} />
           {trialShown && !isPrem && <p className="ml-pp__fine">{t.trialFine(priceLabel("pro", lang))}</p>}
         </article>
 
@@ -333,6 +334,8 @@ export function ProPricing() {
           {me?.tier === "founder" ? t.current : open && !(user && (hasSub || me)) && busy !== "founder" ? t.seeFounder : proLabel("founder")}
         </button>
       </section>
+
+      <SecurePay full lang={lang} />
 
       {hasSub && <p className="ml-pp__note">{t.change}</p>}
 

@@ -16,7 +16,7 @@ import { PRO_TRIAL_DAYS, priceLabel } from "@/lib/paddle";
 import { usePhoneLayout } from "@/components/post/PostDesigner";
 import { track } from "@/lib/track";
 import type { LockedRow } from "@/lib/proLocked";
-import { GiftIcon, OkIcon, PremiumBadge, UserIcon } from "./PremiumBits";
+import { GiftIcon, OkIcon, PremiumBadge, SecurePay, UserIcon } from "./PremiumBits";
 
 const PRICE = premiumPriceLabel("es");
 
@@ -140,6 +140,7 @@ export function PremiumPaywall({ reason, onClose, onBought }: { reason: PremiumR
         </button>
         <button type="button" className="ml-prem__gift" onClick={() => setGift(true)} aria-label="Regalar Premium" title="Regalar Premium" disabled={!open}><GiftIcon /></button>
       </div>
+      <SecurePay />
       <BuyStatus r={state} />
       {phone && <button type="button" className="ml-prem__later" onClick={onClose}>Ahora no</button>}
       <p className="ml-prem__fine">
@@ -268,6 +269,7 @@ export function GiftDialog({ onClose, from = "gift", to }: { onClose: () => void
             <button type="button" className="ml-prem__gel ml-prem__gel--block" disabled={!canPay} onClick={pay}>
               {!open ? "Muy pronto" : state === "waiting" ? "Preparando tu regalo…" : "Continuar al pago"}
             </button>
+            <SecurePay />
             <BuyStatus r={state === "waiting" ? null : state} />
             {state === "waiting" && <p className="ml-prem__status" role="status"><span className="ml-prem__spin" aria-hidden />¡Gracias! Preparando tu regalo…</p>}
             <p className="ml-prem__fine">Si ya tiene Premium, el link de regalo queda para que lo use otra persona.</p>
