@@ -27,3 +27,11 @@ export function safeNextPath(next: string | null | undefined, fallback = "/dashb
   if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return fallback;
   return /^[\x21-\x7e]*$/.test(next) ? next : fallback;
 }
+
+/** A profile link as people type or paste it (2026-12-10: links in bios came with a capital letter, an @, a dot or a
+ * space at the end and gave 404): "/Nico", "/@nico", "/nico." and "/nico%20" all lead to "nico". */
+export function normalizeHandleParam(raw: string): string {
+  let h = raw;
+  try { h = decodeURIComponent(raw); } catch { /* keep as is */ }
+  return h.trim().replace(/^@+/, "").replace(/[.,;:!?)\]'"\s]+$/, "").toLowerCase();
+}
