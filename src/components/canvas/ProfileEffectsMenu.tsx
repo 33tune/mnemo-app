@@ -15,6 +15,9 @@ import {
 } from "@/lib/cardFx";
 import { FX_PALETTES, FX_PALETTE_OPTIONS } from "@/lib/fxPalette";
 import { FinishGrid, PaletteField } from "./FxMenuParts";
+import { PremiumTilesContext } from "@/ui/EffectRow";
+import { premiumLockedForMe, useMyPremium } from "@/lib/pro";
+import { openPaywall } from "@/components/pro/Paywall";
 import { effectActions, effectState, type EffectOwner } from "@/lib/effectBinding";
 import {
   CARD_GLOW_DEFAULT_COLOR, CARD_BORDER_DEFAULT_WIDTH, CARD_BORDER_DEFAULT_COLOR, CARD_RADIUS_FALLBACK,
@@ -177,6 +180,11 @@ const GLOW_WHERE: Choice[] = [
  * preview, a few controls each and the rest under "Más ajustes"; the colored
  * effects share one palette picker (FxMenuParts › PaletteField).
  * `borderFooter`: the "Esquinas · Fondo" jump inside Borde. */
+const PREMIUM_TILES: ReadonlySet<string> = new Set(["holo", "glare", "edge", "glitter", "strass", "dust", "aura", "float", "breathe", "sway",
+  "heartbeat", "sweep", "borderRun", "tilt", "depth", "hover", "hoverScale", "spotlight", "ripple", "jelly", "spin", "entrance", "scanlines", "noise",
+  "flicker", "chroma"]);
+const NO_TILES: ReadonlySet<string> = new Set();
+
 export function CardEffectsSection({ borderFooter, ...props }: Props & { borderFooter?: React.ReactNode }) {
   const { raw } = props;
   const {
@@ -218,8 +226,15 @@ export function CardEffectsSection({ borderFooter, ...props }: Props & { borderF
   const cursor = [!!inter?.tilt3d && "Inclinar 3D", !!depth?.enabled && "Foto con profundidad", !!inter?.hoverGlow && "Brillo", hoverScaleOn && "Escala", !!inter?.spotlight && "Spotlight",
     !!mo?.ripple?.enabled && "Onda", !!mo?.jelly?.enabled && "Rebote", !!mo?.spin?.enabled && "Giro"];
   const retroOn = [!!retro?.scanlines?.enabled && "Scanlines", !!retro?.noise?.enabled && "Ruido VHS", !!retro?.flicker?.enabled && "Flicker", !!retro?.chromaticAberration?.enabled && "Aberración"];
+  // myLand Premium (2026-12-10): in a new account without Premium these tiles say «Premium» (they can be tried).
+  useMyPremium();
+  const premiumTiles = premiumLockedForMe() ? PREMIUM_TILES : NO_TILES;
   return (
-    <>
+    <PremiumTilesContext.Provider value={premiumTiles}>
+      {premiumTiles.size > 0 && (
+        <p className="ml-premhint">Estos efectos son Premium (pago único).{" "}
+          <button type="button" onClick={() => openPaywall("cardFx")}>Ver Premium</button></p>
+      )}
       {/* What makes the card feel like a collectible: a foil that moves
           with the light, the glare over it, a metal rim. */}
       <FxGroup label="Holo y reflejo" icon="sparkles" active={count(foil)}>
@@ -672,6 +687,6 @@ export function CardEffectsSection({ borderFooter, ...props }: Props & { borderF
           </EffectRow>
         </EffectList>
       </FxGroup>
-    </>
+    </PremiumTilesContext.Provider>
   );
 }

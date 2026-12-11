@@ -8,6 +8,7 @@ import { dropOutsideRoom } from "@/lib/roomBounds";
 import { collectStoragePaths } from "@/lib/storage/extractAssetPaths";
 import type { CanvasState } from "@/types";
 import type { Metadata } from "next";
+import { normalizeHandleParam } from "@/lib/handles";
 
 // Built once and kept a minute, then rebuilt on the next visit (ISR): Vercel's network serves it without running code.
 export const revalidate = 60;
@@ -15,7 +16,7 @@ export const revalidate = 60;
 export const dynamicParams = true;
 export function generateStaticParams() { return []; }
 
-const RESERVED = new Set(["login", "dashboard", "space", "auth", "api", "admin", "settings"]);
+const RESERVED = new Set(["login", "dashboard", "space", "auth", "api", "admin", "settings", "app"]);
 
 type ProfileRow = { user_id: string; handle: string; display_name: string | null; onboarding_completed: boolean | null };
 type Loaded = { profile: ProfileRow; data: unknown; ready: string[] } | null;
@@ -81,6 +82,12 @@ export default async function PublicPage({
   const { handle } = await params;
 
   if (RESERVED.has(handle)) notFound();
+  // "/Nico", "/@nico", "/nico." → "/nico" (handles are always lowercase).
+  const clean = normalizeHandleParam(handle);
+  if (clean !== handle) {
+    if (clean && !RESERVED.has(clean)) redirect(`/${clean}`);
+    notFound();
+  }
 
   // 2026-11-30 (Vercel's bill): the page is the same for every visitor and is built ahead (ISR, `revalidate` below):
   // no cookies, no User-Agent here. Phone / computer and "who is looking" are decided in the visitor's browser

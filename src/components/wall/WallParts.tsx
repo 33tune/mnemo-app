@@ -8,6 +8,7 @@
  */
 import { SkelPosts } from "@/components/ui/Skeleton";
 import { ProBadge, PostBox, RingAvatar, ProName, useBoxAnim } from "@/components/pro/ProBits";
+import { PremiumBadge } from "@/components/premium/PremiumBits";
 import { LookFrame, DecoRow, lookInk } from "@/components/pro/Look";
 import { Popover, designState, saveIntoPreset, saveAsNewPreset, undoToPreset, LookSample } from "@/components/pro/DesignPicker";
 import PostDesigner, { useApplyDesignDraft, savedDraftSeed, type DesignerSeed } from "@/components/post/PostDesigner";
@@ -15,7 +16,7 @@ import DesignRow from "@/components/post/DesignRow";
 import { ensureFont, isGothic, GOTHIC_FONTS } from "@/lib/gothicFonts";
 import { useMyPro, limitsOf } from "@/lib/pro";
 import { cleanLook, postPetsOf } from "@/lib/proCore";
-import { effectsLockedForMe } from "@/lib/pro";
+import { effectsLockedForMe, postDesignLockedForMe } from "@/lib/pro";
 import { openPaywall } from "@/components/pro/Paywall";
 import { isOfficial } from "@/lib/official";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -159,6 +160,7 @@ export function PostView(p: PostViewProps) {
             style={{ color: ink, fontWeight: 650, textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {founder && pro?.prefs.nameFx ? <ProName text={who} look={post.author.nameStyle} fallback={{ color: ink }} /> : who}
           </a>
+          {!pro && post.author.premium && <PremiumBadge size={p.compact ? 14 : 16} />}
           <ProBadge pro={pro} size={p.compact ? 17 : 20} />
           {isOfficial(post.author.handle) && (
             // eslint-disable-next-line @next/next/no-img-element
@@ -453,7 +455,7 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
       {open && (
         <div role="toolbar" aria-label="Estilo" style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", color: ink }}>
           {!reply && <DesignRow text={text} onDesign={openDesigner} onBusy={setLookBusy} />}
-          {reply && <button type="button" aria-label="Letra, colores, tamaño y animación" aria-expanded={!!aaOpen} onClick={e => { const el = e.currentTarget; setAaOpen(o => (o ? null : el)); }}
+          {reply && <button type="button" aria-label="Letra, colores, tamaño y animación" aria-expanded={!!aaOpen} onClick={e => { if (postDesignLockedForMe()) { openPaywall("postDesign"); return; } const el = e.currentTarget; setAaOpen(o => (o ? null : el)); }}
             style={{ ...tool(!!aaOpen), minWidth: 40, fontFamily: postFontFamily(st.font), fontSize: 15, gap: 5 }}>
             <span aria-hidden style={{ color: st.color, background: st.bg, borderRadius: 6, padding: "1px 5px", boxShadow: `0 0 0 1px ${hexAlpha(ink, 0.25)}` }}>Aa</span>
             <span aria-hidden style={{ opacity: .55, fontFamily: UI_FONT, fontSize: 11 }}>{aaOpen ? "▴" : "▾"}</span>

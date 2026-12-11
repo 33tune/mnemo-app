@@ -72,7 +72,12 @@ interface EffectRowProps {
 // inline. Turning a tile ON opens its parameters. APG: the tile is a real
 // role="switch" (Space/Enter), the chevron a separate button next to it
 // inside the tile — one role, one name each.
+/** myLand Premium (2026-12-10): tile ids that are Premium for this account — they get a «Premium» tag (they can still
+ * be tried: the published card goes without them). Empty set = nothing tagged. */
+export const PremiumTilesContext = React.createContext<ReadonlySet<string>>(new Set());
+
 export function EffectRow({ id, label, state, offState, paused, on, onToggle, active, icon, preview, children }: EffectRowProps) {
+  const premiumTag = useContext(PremiumTilesContext).has(id);
   const list = useContext(ListContext);
   const index = useContext(IndexContext);
   const cols = useContext(ColsContext);
@@ -109,7 +114,7 @@ export function EffectRow({ id, label, state, offState, paused, on, onToggle, ac
         aria-checked={toggleable ? !!on : undefined}
         aria-expanded={!toggleable && hasDetail ? open : undefined}
         aria-controls={!toggleable && open ? panelId : undefined}
-        aria-label={`${label}: ${stateText}`}
+        aria-label={`${label}: ${stateText}${premiumTag ? " · Premium" : ""}`}
         tabIndex={0}
         data-on={lit || undefined}
         data-open={open || undefined}
@@ -126,6 +131,7 @@ export function EffectRow({ id, label, state, offState, paused, on, onToggle, ac
             : <Icon name={icon ?? "sparkles"} size={22} />}
         </span>
         <span className="mn-tile__name">{label}</span>
+        {premiumTag && <span className="ml-premchip ml-premchip--tile" aria-hidden>Premium</span>}
         {!lit && paused && <span className="mn-tile__paused" title="Pausado · se guardan" aria-hidden />}
         {hasDetail && toggleable && (
           <button type="button" className="mn-tile__more" aria-label={`Ajustes de ${label}`} aria-expanded={open}

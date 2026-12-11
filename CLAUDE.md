@@ -44,7 +44,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - **Sentry** solo con `NEXT_PUBLIC_SENTRY_DSN`.
 
 ## myLand Pro y pagos (Paddle)
-- Planes: **Pro 3,49 USD/mes** y **Fundador 7,49 USD/mes** (desde el 2026-11-30; antes 3,20 / 7,40) (productos "Excludes tax": Paddle suma impuestos).
+- Planes: **Premium 3,99 USD una vez** (ver «myLand Premium»), **Pro 3,49 USD/mes** y **Fundador 7,49 USD/mes** (desde el 2026-11-30; antes 3,20 / 7,40) (productos "Excludes tax": Paddle suma impuestos).
 - Quién es Pro lo decide SOLO la base: `pro_members` (tier, serial de Fundador, `until`, `prefs`, `source`).
   `source = 'manual'` (p. ej. @nico Fundador #0001) nunca lo toca un pago.
 - Límites en `src/lib/proCore.ts` › `LIMITS`; lo que se ve en `src/components/pro/` y `src/styles/pro.css`.
@@ -92,6 +92,45 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   Mascotas e insignias con caché de 1 semana (`next.config.ts`): si cambia una imagen, cambiarle el nombre. Juntar los
   cambios en pocas subidas a `main` (cada subida es un build). Perfiles públicos: ISR 60 s, el usuario no quiere tocarlo.
 
+## myLand Premium (2026-12-10, rama `claude/keen-galileo-tqio09`; plan en `docs/premium/PLAN.md` de `claude/upbeat-euler-gervfz`)
+- **Premium = 3,99 USD pago único, de por vida** (+ impuestos, 14 días de garantía). Precio Live `pri_01m9ebs24efrkrv7sna5nvtny5`
+  (sin Sandbox: el mismo ID en los dos ambientes; `NEXT_PUBLIC_PADDLE_PRICE_PREMIUM` lo pisa). Da: insignia verificada al
+  lado del @ (`PremiumBadge`, solo Premium/Pro: el tilde gratis ya no se muestra), efectos de card, 3 stickers, 3 imágenes
+  de sala, diseño de post (letra, color, globo, tamaño, animación) y 2 diseños guardados. Sin música, widgets, Estudio Pro
+  ni salas más allá de las 3 de prueba. **Pro incluye Premium mientras está pago.** Ex-Pro sin Premium: aviso «Tu Pro
+  terminó · Volviste al plan gratis» (`ProEndedNotice premium={false}`). Las filas `premium_members` 'pro' que ya existían
+  se conservan (la regla vieja de «2 meses de Pro = Premium» se quitó: migración `20261210050000_premium_gives_pro_trial.sql`).
+- **Premium trae 30 días de Pro gratis y Pro se compra solo con Premium (2026-12-10, pedido del usuario: prueba de Paddle,
+  con cobro automático después).** El checkout de Premium lleva un 2.º ítem: el precio Pro con `trial_period` de 30 días
+  (`PRO_TRIAL_PRICE_ID` = `pri_01m9gj1whee8pz5rja54mws14r` en `src/lib/paddle.ts`, env `NEXT_PUBLIC_PADDLE_PRICE_PRO_TRIAL`; vacío = no hay prueba y no se
+  promete nada). Una vez por cuenta (`proTrialFor`: nunca tuvo suscripción ni es Pro). Quien recibió Premium de regalo
+  la tiene en su primer Pro. Sin Premium, los botones de Pro/Fundador compran Premium. El webhook toma como Pro cualquier
+  precio del producto myLand con prueba (`PRODUCTS` en `paddle-webhook`). Si Paddle rechaza el checkout combinado
+  (`checkout.error`), se abre Premium solo. Paywalls de Pro: a quien no es Premium, «Hazte Premium» con los 30 días.
+- Base (migración `20261210120000_premium.sql`, aplicada): `premium_members` (paddle/gift/pro/manual, `revoked_at`),
+  `gift_codes`, `premium_of()`, `premium_list()`, `_room_limits()`, trigger `canvases_premium_guard` (recorta SOLO
+  `data.published` de cuentas creadas desde el corte `_premium_from()` = `PREMIUM_FROM` en `src/lib/premiumCore.ts`,
+  migración `20261209224000_premium_from_now.sql`), `premium_lapse_tick` (cron `premium-lapse`, 10 min: ex-Pro → lo de
+  más a `pro_locked` 3 días), `premium_apply` (webhook, idempotente), `redeem_gift` / `gift_info`, `_post_style_for`
+  (`post_wall_v2` guarda sin estilo a las cuentas del corte sin Premium), `author_rooms.premium`.
+  `20261210150000_premium_revoke_trim.sql` (reembolso → recorta lo publicado en el momento), aplicada.
+  `20261210020000_premium_guard_empty_fix.sql` (aplicada): la sala nueva vacía (`data = {}`) no se toca; antes el guardia
+  dejaba `data` en NULL y 94 cuentas nuevas (22:40–02:00 UTC del 2026-12-09/10) quedaron sin sala (404) hasta volver a entrar.
+- Webhook `paddle-webhook`: `transaction.completed` con el precio Premium → `premium_apply` (`custom_data`: `user_id`,
+  `kind` premium|gift, `gift_to`, `message`); `adjustment.*` aprobado (refund/chargeback) → revoca por `transaction_id`.
+- Cuentas viejas: mismos límites que tenían (10/10 o 3/3), pero sin insignia si no pagan.
+- **Cuentas nuevas desde el 2026-12-09 22:40 UTC** (`_premium_from()` = `PREMIUM_FROM`) sin Premium: 0 stickers, 0 imágenes,
+  sin efectos Premium ni diseño de post. **Tocar algo Premium abre el paywall y no se aplica** (pedido del usuario: nada de
+  "se ve solo en tu editor"; guardia `premiumBlock` en `enqueueOp` de CanvasBoard, `myLimits()` 0/0, `set` de
+  PostDesigner). Etiqueta «Premium» en los efectos (`PremiumTilesContext`). La base además recorta lo publicado.
+- UI: `src/components/premium/` (`PremiumPaywall`, `GiftDialog`, `ProEndedNotice` = maqueta 7, `GiftRedeem` en
+  `/regalo/[code]`, `PendingGiftBoot`), `src/lib/premiumBuy.ts` (checkout directo desde el paywall y espera a la base),
+  `src/styles/premium.css`. `openPaywall(reason)`: razones Premium → paywall Premium; `gift` → regalar.
+- `/pro` (`ProPricing.tsx`, maqueta 4, oscuro): Gratis · Premium destacado · Pro, franja Fundador, tabla comparativa,
+  ES/EN, `?from=`. Métricas: `paywall_open` / `checkout_open` / `checkout_done` con `{ plan, from }`.
+- Falta: insignia «Regalador» (segunda etapa); regalar Pro 1 mes (botón «Más adelante»). Prueba final = compra real del
+  usuario, ver la insignia, reembolso desde Paddle, ver que se quita.
+
 ## Diseñar post (2026-12-09, rama `myland-os`)
 - Escritor (Feed, muro, Post del Dock): fila «DISEÑOS» (`src/components/post/DesignRow.tsx`: chips, «Ver todos», «Diseñar»)
   en vez de «Diseño ▾» y «Aa» (las respuestas siguen con «Aa»). «Diseñar» abre `PostDesigner.tsx` (ventana en la compu,
@@ -130,7 +169,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Blinkies en los mensajes (`20261201190000_chat_message_blinkies.sql`, `chat_send_v2`): quien armó blinkies en Estudio
   Pro elige hasta 3 por mensaje (botón al lado del campo de texto); se puede mandar solo blinkies. Solo Pro/Fundador.
 - Las salas privadas también aparecen listadas en Explorar (el tema se ve; los mensajes no).
-- Paywall: gratis sin salas de prueba → "Usaste tus 2 salas de prueba" + Hazte Pro; 1 h / 3 h con candado → `/pro`.
+- Paywall: gratis sin salas de prueba → "Usaste tus 3 salas de prueba" + Hazte Pro; 1 h / 3 h con candado → `/pro`.
 - Anuncio de novedades "Salas de chat" (`RoomsNews.tsx`, clave `mnemo_news_2026_12_01_salas`): 3 pasos dibujados con
   los componentes reales; una vez por navegador, para todos; esa visita reemplaza al anuncio Pro. El último paso abre
   "Abrir una sala".
@@ -141,14 +180,53 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   vez por navegador (clave `mnemo_news_2026_12_03_discord`) para todos los que entran (su sala o un perfil, con o sin
   cuenta). Esa visita no sale ningún otro anuncio. Post fijado de @nico = "Hola, métanse a discord".
 
-## Widgets y Mis salas (2026-12-01, solo admins los ven: `app_flags.widgets_visible_all = false`)
+## Widgets y Mis salas (2026-12-01; desde 2026-12-09 Widgets lo ven todos: `widgets_visible_all = true`)
+- Widgets: todos lo ven; reproductor y mascotas solo Pro (a una cuenta gratis, tocar el interruptor o el widget abre el
+  paywall `music` / `pets`). Note it: prueba gratis de 3 días, después paywall `notes`.
 - **Widgets** (`src/components/pro/WidgetsPanel.tsx`): botón junto a Explorar · Feed (compu) / botón en Inicio
   (celular). Reproductor de música (WMP/iPod/Cassette, canciones, arriba/abajo en el celular) y mascotas de la sala salen
   de Estudio Pro. Todos lo ven; sin Pro, con candado "Hazte Pro para activarlo". Las mascotas de los posts siguen en Pro.
 - **Mis salas** (`MisSalas.tsx`, Estudio Pro › Mis salas; migración `20261201170000_room_presets.sql`): guarda la sala
   completa (card + sala) y la pone de nuevo (borrador y publicada; recarga el editor). Pro 3, Fundador 5; sin Pro quedan
   guardadas con candado. La limpieza de archivos (cron y `runStorageCleanup`) respeta `room_presets` y `pro_locked`.
-- Mostrar a todos: `update public.app_flags set enabled = true where key = 'widgets_visible_all';`
+
+## Note it, redes y app instalable (2026-12-09)
+- **Redes**: 46 redes con ícono (`src/lib/networks.ts`, `NetworkPicker.tsx`: buscador + «pega tu link»), en Tarjeta › Íconos.
+- **Note it** (`src/components/rooms/NoteIt.tsx`, `src/lib/noteIt.ts`, migración `20261209150000_note_it.sql`, aplicada):
+  pila de notitas (dibujo + texto 120). **Solo está si la dueña la prende en Widgets** (interruptor, apagado por defecto;
+  `note_it_boards.shown`, migración `20261209170000_note_it_switch.sql`). La dueña la mueve manteniéndola apretada y
+  arrastrando (posición guardada aparte para compu y celular, `pos`). Escriben cuentas verificadas; 5 por persona por sala,
+  80 por sala. Dueña: quitar, aprobar, Abiertas / Las reviso / Apagadas. **Gratis = prueba de 3 días** desde la primera vez
+  que la prende (`first_on`); después se apaga, sale una vez el cartel `openPaywall("notes")` y en Widgets queda con
+  candado. Pro / Fundador: siempre. Las notitas quedan guardadas.
+- **Widgets**: cada uno con interruptor (reproductor `proPlayer.on`, mascotas `prefs.petsOff`, Note it).
+- **App instalable (PWA)**: `src/app/manifest.ts`, íconos en `public/app/`, `public/sw.js` (solo página sin conexión +
+  push/notificationclick listos; no cachea la app), `/app` (`AppDownload.tsx`: pasos del iPhone, botón Instalar en
+  Android/compu, aviso si se abre desde Instagram/TikTok). `AppInstallBoot.tsx` (layout): registra el SW y muestra
+  «Descarga la app» cada vez que se entra desde el navegador (nunca dentro de la app instalada, ni en /app, legales,
+  admin, login). Handles `app` y `descargar`
+  reservados. Push sin hacer: falta tabla de suscripciones + claves VAPID.
+
+## Análisis de retención y monetización (2026-12-05, datos de producción)
+- ~10k cuentas; las altas bajan (2.300/día en el pico → ~400 el 4/12), pero ~950 personas vuelven cada día (núcleo
+  estable). Vuelve algún día después del día siguiente: 20,5% (camadas 28/11–2/12). D1 20–27%, D3 10–14%, D7 3–6%.
+- Lo que retiene es lo SOCIAL del primer día: 59% no hace ninguna acción social y vuelve 7%; con 5 acciones (publicar,
+  dar like, favorito, recibir favorito, recibir like) vuelve 76%. Responder/escribir en muros ajenos/repostear → ~70%.
+  Sin verificar vuelve 5% (vs 36%): la verificación bloquea like/favoritos/escribir. Celular retiene 18,6% vs compu
+  33,9%, y el 85% entra por celular.
+- Uso (activos 3 días): editor 98%, muros ajenos 73%, Feed 59%, búsqueda 51%, likes 34% (~20 c/u), postean 33%.
+- Pagos: 8 activos (7 Pro, 1 Fundador), ~US$32/mes, 1 cancelación; /pro 587 visitas en 7 días → 1,4%. Pagan los MÁS
+  sociales (12x posts, 28x respuestas, 20x likes, 11x favoritos recibidos, 15x visitas): pagan por destacarse (caja del
+  post, mascotas en posts, reproductor). 108 gratis usaron salas de prueba, 12 las agotaron.
+- Plan propuesto (sin aprobar todavía): 1) que todo nuevo reciba likes/favoritos el 1.er día (su card y 1.er post se
+  muestran sí o sí en Nuevas/descubrimiento + aviso visible); 2) like y favoritos sin verificar (escribir sigue con
+  verificación); 3) celular: al volver abrir en Feed, cerrar el registro con "agrega 3 favoritos / da 3 likes"; 4) mail
+  diario de resumen (likes/favoritos/respuestas); 5) medir: track de paywall visto/clic. Después: PWA instalable con
+  notificaciones push (iOS 16.4+ si la agregan a inicio; Android + Play Store vía TWA, US$25), entrada por invitación o
+  pago único "Pro de por vida", evento "invita a 3 → Pro". Para Play Store: Google exige su facturación para lo digital
+  y reportar contenido (falta reportar mensajes en salas).
+- `track()` en la base solo acepta una lista fija de nombres: un evento nuevo hay que agregarlo a `public.track` o se
+  descarta sin aviso (arreglado el 2026-12-10 para pagos y salas: migración `20261210040000_track_paywall_events.sql`).
 
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).

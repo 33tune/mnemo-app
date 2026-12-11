@@ -12,7 +12,7 @@ export async function wallAuthors(supabase: SupabaseClient, ids: string[]): Prom
   if (!uniq.length) return out;
   // 2026-11-30: author_rooms = only the published card list + room color / wallpaper of each one (same RLS as reading
   // the tables), not the whole room: the browser can ask it directly.
-  type Row = { user_id: string; handle: string | null; display_name: string | null; room: unknown; pro?: unknown };
+  type Row = { user_id: string; handle: string | null; display_name: string | null; room: unknown; pro?: unknown; premium?: boolean };
   const rows: Row[] = [];
   for (let i = 0; i < uniq.length; i += 300) {
     const { data } = await supabase.rpc("author_rooms", { p_ids: uniq.slice(i, i + 300) });
@@ -31,6 +31,7 @@ export async function wallAuthors(supabase: SupabaseClient, ids: string[]): Prom
       name: (og?.name || (p.display_name as string | null) || handle).slice(0, 60),
       photo, pfpRadius: og?.pfpRadius ?? "50%", bg: og?.bg ?? "#17151c", nameColor: og?.nameColor ?? "#f6f3f8",
       ...pro(p.pro, card),
+      ...(p.premium ? { premium: true } : {}),
     });
   }
   return out;

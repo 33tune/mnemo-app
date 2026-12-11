@@ -11,7 +11,8 @@ import { proOf, type ProInfo } from "@/lib/proCore";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { VerifiedMark } from "@/components/verify/Verify";
+import { PremiumBadge } from "@/components/premium/PremiumBits";
+import { premiumList } from "@/lib/pro";
 import { EDITOR_UI_ATTR } from "@/lib/editorGuards";
 import { T } from "@/ui";
 import { PresenceLabel } from "@/components/presence/Presence";
@@ -24,8 +25,8 @@ export default function PublicBrandPill({ handle, ownerId }: { handle?: string; 
   useEffect(() => {
     if (!ownerId) return;
     let alive = true;
-    createClient().from("verified_users").select("user_id").eq("user_id", ownerId).maybeSingle()
-      .then(({ data }) => { if (alive) setVerified(!!data); }, () => {});
+    // 2026-12-10: the badge is Premium's (free verification no longer shows).
+    void premiumList().then(s => { if (alive) setVerified(s.has(ownerId)); });
     // Pro (2026-11-30): their badge (and the Founder number) next to the tilde.
     createClient().from("pro_members").select("tier, serial, prefs, until").eq("user_id", ownerId).maybeSingle()
       .then(({ data }) => {
@@ -52,7 +53,7 @@ export default function PublicBrandPill({ handle, ownerId }: { handle?: string; 
       </button>
       <img src="/logo.webp" alt="" width={34} height={34} draggable={false} className="mn-capsule__logo" />
       <span className="mn-capsule__name">myLand</span>
-      {handle && <span className="mn-capsule__path" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>@{handle}{verified && <span title="Cuenta verificada" aria-label="Cuenta verificada" style={{ display: "inline-flex" }}><VerifiedMark size={15} /></span>}<ProBadge pro={pro} size={18} serial /></span>}
+      {handle && <span className="mn-capsule__path" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>@{handle}{verified && !pro && <PremiumBadge size={15} />}<ProBadge pro={pro} size={18} serial /></span>}
       {/* Presencia (2026-11-28): En vivo / Activo hace… */}
       {ownerId && <span style={{ marginLeft: 6, marginRight: 4 }}><PresenceLabel userId={ownerId} /></span>}
     </div>

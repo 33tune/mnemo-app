@@ -9,11 +9,20 @@
  */
 import React, { useEffect, useRef, useState } from "react";
 import { Badges, SamplePost } from "./ProShowcase";
-import { priceLabel } from "@/lib/paddle";
-import { LIMITS, myLimits } from "@/lib/pro";
+import { priceLabel, PRO_TRIAL_DAYS } from "@/lib/paddle";
+import { buyPremium, useProTrial } from "@/lib/premiumBuy";
+import { SecurePay } from "@/components/premium/PremiumBits";
+import { PETS } from "@/lib/pets";
+import { LIMITS, myLimits, myPremiumNow, premiumLockedForMe } from "@/lib/pro";
 import type { LockedRow } from "@/lib/proLocked";
+import { GiftDialog, PremiumPaywall, type PremiumReason } from "@/components/premium/PremiumPaywall";
+import { track } from "@/lib/track";
 
-export type PaywallReason = "images" | "stickers" | "music" | "effects";
+/** Pro reasons (images, stickers, music, notes, pets: more than Premium gives) and, since 2026-12-10, Premium ones
+ * (premium, cardFx, postDesign, badge, publish, effects — text effects are Premium now) plus "gift". */
+export type PaywallReason = "images" | "stickers" | "music" | "effects" | "notes" | "pets"
+  | "premium" | "cardFx" | "postDesign" | "badge" | "publish" | "gift";
+const PREMIUM_REASONS = new Set<PaywallReason>(["premium", "cardFx", "postDesign", "badge", "publish", "effects"]);
 export type ProSegment = "poster" | "decorator" | "general";
 const EVT = "mnemo:paywall";
 export const openPaywall = (reason: PaywallReason) => { if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EVT, { detail: reason })); };
@@ -25,7 +34,15 @@ export function PaywallHost() {
     window.addEventListener(EVT, on);
     return () => window.removeEventListener(EVT, on);
   }, []);
-  return reason ? <Paywall reason={reason} onClose={() => setReason(null)} /> : null;
+  useEffect(() => { if (reason && !PREMIUM_REASONS.has(reason) && reason !== "gift" && !((reason === "stickers" || reason === "images") && premiumLockedForMe())) track("paywall_open", { plan: "pro", from: reason }); }, [reason]);
+  if (!reason) return null;
+  const close = () => setReason(null);
+  if (reason === "gift") return <GiftDialog onClose={close} />;
+  // Text effects: Premium unlocks them; who already is Premium (and still sees this) is past what Premium gives.
+  // Stickers / images at the limit: a new account without Premium gets the Premium paywall; everyone else, Pro.
+  const premiumLimit = (reason === "stickers" || reason === "images") && premiumLockedForMe();
+  if (premiumLimit || (PREMIUM_REASONS.has(reason) && !(reason === "effects" && myPremiumNow()))) return <PremiumPaywall reason={reason as PremiumReason} onClose={close} />;
+  return <Paywall reason={reason} onClose={close} />;
 }
 
 const P = LIMITS.pro;
@@ -58,15 +75,38 @@ function Perks({ items }: { items: string[] }) {
   return <ul className="mpw__perks">{items.map(x => <li key={x}>{x}</li>)}</ul>;
 }
 
-function Cta({ href, label, onClose, note = true }: { href: string; label: string; onClose: () => void; note?: boolean }) {
+/** 2026-12-10: Pro builds on Premium, and Premium comes with 30 days of Pro free. So who isn't Premium yet gets
+ * «Hazte Premium» right here (checkout with the free days); who is Premium and can still try Pro gets the free days. */
+function Cta({ href, label, onClose, note = true, from }: { href: string; label: string; onClose: () => void; note?: boolean; from?: string }) {
   const ref = useRef<HTMLAnchorElement>(null);
+  const trial = useProTrial();
+  const prem = myPremiumNow();
+  const [busy, setBusy] = useState(false);
   useEffect(() => { ref.current?.focus({ preventScroll: true }); }, []);
+  if (trial && !prem) {
+    const buy = async () => {
+      setBusy(true);
+      const r = await buyPremium({ from: from ?? "pro_paywall" });
+      setBusy(false);
+      if (r.kind === "premium") onClose();
+    };
+    return <>
+      <div className="mpw__trial"><b>{`${PRO_TRIAL_DAYS} días de Pro GRATIS`}</b><span>vienen con Premium</span></div>
+      <div className="mpw__ctas">
+        <button type="button" onClick={buy} disabled={busy} className="ml-btn ml-btn--primary mpw__go">{busy ? "Abriendo…" : `Hazte Premium · ${priceLabel("premium", "es")} USD`}</button>
+        <button type="button" onClick={onClose} className="ml-btn ml-btn--secondary mpw__later">Ahora no</button>
+      </div>
+      <SecurePay />
+      <p className="mpw__price">{`Premium: pago único, de por vida · Pro gratis ${PRO_TRIAL_DAYS} días, después ${priceLabel("pro", "es")} USD al mes si no lo cancelas · `}<a href={href} onClick={onClose}>Ver planes</a></p>
+    </>;
+  }
+  const text = trial && prem ? `Probar ${PRO_TRIAL_DAYS} días gratis` : label;
   return <>
     <div className="mpw__ctas">
-      <a ref={ref} href={href} onClick={onClose} className="ml-btn ml-btn--primary mpw__go">{label}</a>
+      <a ref={ref} href={href} onClick={onClose} className="ml-btn ml-btn--primary mpw__go">{text}</a>
       <button type="button" onClick={onClose} className="ml-btn ml-btn--secondary mpw__later">Ahora no</button>
     </div>
-    {note && <p className="mpw__price">{`Desde ${priceLabel("pro", "es")} USD al mes · cancelas cuando quieras · 14 días de garantía`}</p>}
+    {note && <p className="mpw__price">{trial && prem ? `Gratis ${PRO_TRIAL_DAYS} días, después ${priceLabel("pro", "es")} USD al mes · cancelas cuando quieras` : `Desde ${priceLabel("pro", "es")} USD al mes · cancelas cuando quieras · 14 días de garantía`}</p>}
   </>;
 }
 
@@ -92,9 +132,40 @@ function Player() {
   );
 }
 
+/** Tres mascotas quietas (primer cuadro de «idle»), en pixel art. */
+function PetsArt() {
+  return (
+    <div aria-hidden style={{ display: "flex", justifyContent: "center", alignItems: "flex-end", gap: 10, height: 110, padding: "6px 0 10px",
+      borderRadius: 12, background: "linear-gradient(180deg, transparent 60%, rgba(255,255,255,.06) 60%)" }}>
+      {PETS.slice(0, 4).map(p => (
+        <span key={p.id} style={{ width: 72, height: 72, imageRendering: "pixelated", transform: p.fly ? "translateY(-14px)" : undefined,
+          background: `url(${p.sheet}) 0 ${-p.anims.idle.row * 72}px / ${p.cols * 72}px auto no-repeat` }} />
+      ))}
+    </div>
+  );
+}
+
+/** Tres notitas apiladas, dibujadas. */
+function NotesArt() {
+  const n = [["#C6E4FF", 7, "M20 60 Q45 30 70 60 T120 60"], ["#FFC9DE", -5, "M25 70 L60 40 L95 70"], ["#FFEE8A", 2, "M25 55 Q50 85 75 55 Q100 25 120 55"]] as const;
+  return (
+    <div aria-hidden style={{ position: "relative", height: 150, display: "grid", placeItems: "center" }}>
+      {n.map(([bg, r, d], k) => (
+        <svg key={k} width="140" height="140" viewBox="0 0 140 140" style={{ position: "absolute", transform: `translate(${(k - 1) * 10}px, ${(1 - k) * 4}px) rotate(${r}deg)`, borderRadius: 3, background: bg, boxShadow: "0 6px 16px rgba(0,0,0,.35)" }}>
+          <path d={d} fill="none" stroke={k === 2 ? "#ff2d55" : "#2f86f6"} strokeWidth="6" strokeLinecap="round" />
+        </svg>
+      ))}
+    </div>
+  );
+}
+
 export function Paywall({ reason, onClose, limits }: { reason: PaywallReason; onClose: () => void; limits?: ReturnType<typeof myLimits> }) {
   const lim = limits ?? myLimits();
-  const head = reason === "music"
+  const head = reason === "pets"
+    ? { title: "Mascotas en tu sala", sub: "Caminan por tu sala, duermen, bostezan y van a donde tocas. Son de myLand Pro." }
+    : reason === "notes"
+    ? { title: "Note it es de Pro", sub: "Terminó tu prueba de 3 días. Con Pro tu sala sigue recibiendo notitas y dibujos, y vuelven las que ya te dejaron." }
+    : reason === "music"
     ? { title: "Ponle música a tu sala", sub: "Tu canción suena cuando alguien entra a tu myLand." }
     : reason === "effects"
       ? { title: "Efectos de texto", sub: "Letras que brillan, tiemblan o laten en tus posts: son de Pro." }
@@ -106,11 +177,15 @@ export function Paywall({ reason, onClose, limits }: { reason: PaywallReason; on
       <div className="mpw__hero"><Badges size={44} /></div>
       <h3 id="mnemo-pw-title" className="mpw__h">{head.title}</h3>
       <p className="mpw__sub">{head.sub}</p>
-      {reason === "music" ? <Player /> : reason === "effects"
+      {reason === "pets" ? <PetsArt /> : reason === "notes" ? <NotesArt /> : reason === "music" ? <Player /> : reason === "effects"
         ? <div className="mpw__screen" aria-hidden><SamplePost i={1} /></div>
         : <Meter have={reason === "stickers" ? lim.stickers : lim.images} pro={reason === "stickers" ? P.stickers : P.images} />}
-      <Perks items={[`${P.images} imágenes y ${P.stickers} stickers`, "Música en tu sala y efectos de texto", "Cajas, blinkies y mascotas en tus posts", "Tus posts llegan a más gente"]} />
-      <Cta href={`/pro?from=${reason}`} label="Ver planes" onClose={onClose} />
+      <Perks items={reason === "pets"
+        ? [`Hasta 3 mascotas en tu sala y en tus posts`, `${P.images} imágenes, ${P.stickers} stickers y música`, "Cajas y blinkies en tus posts", "Tus posts llegan a más gente"]
+        : reason === "notes"
+        ? ["Note it: notitas y dibujos en tu sala", `${P.images} imágenes, ${P.stickers} stickers y música`, "Cajas, blinkies y mascotas en tus posts", "Tus posts llegan a más gente"]
+        : [`${P.images} imágenes y ${P.stickers} stickers`, "Música en tu sala y efectos de texto", "Cajas, blinkies y mascotas en tus posts", "Tus posts llegan a más gente"]} />
+      <Cta href={`/pro?from=${reason}`} label="Ver planes" onClose={onClose} from={reason} />
     </Shell>
   );
 }
@@ -140,7 +215,7 @@ export function ProPitch({ segment, onClose }: { segment: ProSegment; onClose: (
       <p className="mpw__sub">{c.sub}</p>
       <div className="mpw__screen" aria-hidden><SamplePost i={c.sample} /></div>
       <Perks items={c.perks} />
-      <Cta href={`/pro?from=${segment}`} label="Ver planes" onClose={onClose} />
+      <Cta href={`/pro?from=${segment}`} label="Ver planes" onClose={onClose} from={`pitch_${segment}`} />
     </Shell>
   );
 }
@@ -206,6 +281,10 @@ const CSS = `
 .mpw__deadline b{font:800 22px ${font};color:#f5f5f7}
 .mpw__deadline small{font:500 12px ${font};color:rgba(245,245,247,.55)}
 .mpw__ctas{display:flex;gap:8px;justify-content:center;margin-top:4px}
+.mpw__trial{display:flex;flex-direction:column;gap:1px;margin:0 0 12px;padding:9px 12px;border-radius:12px;background:linear-gradient(90deg,rgba(198,244,50,.16),rgba(198,244,50,.05));box-shadow:inset 0 0 0 1px rgba(198,244,50,.5)}
+.mpw__trial b{font:800 15px var(--ml-font,${font});color:#C6F432}
+.mpw__trial span{font:500 12.5px var(--ml-font,${font});color:rgba(245,245,247,.7)}
+.mpw__price a{color:#9ED8FF;text-decoration:none}
 .mpw__go{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 20px;border-radius:999px;text-decoration:none;font-size:15px}
 .mpw__price{margin:12px 0 0;font:500 12px/1.45 var(--ml-font,${font});color:rgba(245,245,247,.55)}
 .mpw__price b{color:var(--gf-ink)}

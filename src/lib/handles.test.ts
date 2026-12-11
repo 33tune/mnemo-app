@@ -15,3 +15,15 @@ test("next is always a path on this site", () => {
     assert.equal(safeNextPath(bad), "/dashboard", String(bad));
   }
 });
+
+test("normalizeHandleParam: mayúsculas, @ y lo que sobra al final llevan al @ real", async () => {
+  const { normalizeHandleParam } = await import("./handles");
+  assert.equal(normalizeHandleParam("Nico"), "nico");
+  assert.equal(normalizeHandleParam("JIMENA"), "jimena");
+  assert.equal(normalizeHandleParam("@nico"), "nico");
+  assert.equal(normalizeHandleParam("%40nico"), "nico");
+  assert.equal(normalizeHandleParam("nico."), "nico");
+  assert.equal(normalizeHandleParam("nico%20"), "nico");
+  assert.equal(normalizeHandleParam("punk-fly"), "punk-fly");
+  assert.equal(normalizeHandleParam("sui_genesis"), "sui_genesis");
+});

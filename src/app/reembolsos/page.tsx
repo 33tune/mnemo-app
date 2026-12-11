@@ -10,13 +10,21 @@ const paddleNet = <a href="https://paddle.net" target="_blank" rel="noopener nor
 const ES = (
   <>
     <p>
-      Queremos que pagues solo si myLand Pro te sirve. Esta política aplica a myLand Pro y myLand Fundador. Los pagos los
+      Queremos que pagues solo si myLand Pro te sirve. Esta política aplica a myLand Premium, myLand Pro y myLand Fundador. Los pagos los
       procesa <b>Paddle.com</b>, nuestro revendedor oficial (Merchant of Record), que es quien hace las devoluciones.
     </p>
     <h2>Garantía de 14 días</h2>
     <p>
       Si no te convence, puedes pedir el reembolso completo dentro de los <b>14 días</b> desde tu primer pago de cualquiera
       de los dos planes. No te preguntamos por qué.
+    </p>
+    <h2>Premium (pago único)</h2>
+    <p>
+      myLand Premium también tiene <b>14 días de garantía</b> desde la compra. Al reembolsarse, la cuenta deja de ser
+      Premium: se quitan la insignia y lo Premium de lo que ven los demás (tu card queda guardada en tu editor). Si era un
+      regalo, el reembolso lo pide quien pagó, y el regalo se quita de la cuenta que lo recibió (o el link deja de servir).
+      La prueba gratis de Pro que viene con Premium no se cobra; si se te cobró el primer mes de Pro después de la prueba
+      y no lo querías, también lo reembolsamos dentro de los 14 días desde ese cobro.
     </p>
     <h2>Renovaciones</h2>
     <p>
@@ -45,13 +53,21 @@ const ES = (
 const EN = (
   <>
     <p>
-      We want you to pay only if myLand Pro is useful to you. This policy applies to myLand Pro and myLand Founder. Payments
+      We want you to pay only if myLand Pro is useful to you. This policy applies to myLand Premium, myLand Pro and myLand Founder. Payments
       are processed by <b>Paddle.com</b>, our official reseller (Merchant of Record), which issues the refunds.
     </p>
     <h2>14-day guarantee</h2>
     <p>
       If you&apos;re not happy, you can request a full refund within <b>14 days</b> of your first payment for either plan. No
       questions asked.
+    </p>
+    <h2>Premium (one-time payment)</h2>
+    <p>
+      myLand Premium also has a <b>14-day guarantee</b> from the purchase. Once refunded, the account is no longer Premium:
+      the badge and the Premium things are removed from what others see (your card stays saved in your editor). If it was a
+      gift, the person who paid requests the refund, and the gift is removed from the account that got it (or the link
+      stops working). The free Pro trial that comes with Premium is not charged; if you were charged the first month of Pro
+      after the trial and didn't want it, we also refund it within 14 days of that charge.
     </p>
     <h2>Renewals</h2>
     <p>

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import type { ContactLink, ProfileCardData } from "@/types";
-import { MenuSection, MenuNote, SliderRow, ColorRow, TextInput, IconButton, Tabs, refocusFieldControl, ExampleStrip } from "@/ui";
+import { MenuSection, MenuNote, SliderRow, ColorRow, TextInput, IconButton, Tabs, refocusFieldControl } from "@/ui";
 
 /** "Ejemplos en lo vacío": tap a network and its link starts written for you. */
 export const SAMPLE_NETWORKS: { id: string; label: string; prefix: string }[] = [
@@ -22,6 +22,8 @@ import { CONTACT_LINKS_MAX, CONTACT_LINK_ICON_SIZE, CONTACT_LINK_ICON_SIZE_MIN, 
 import { DEFAULT_ROLE_OPACITY, withOpacity } from "@/lib/cardColors";
 import BlockStyleFields from "./BlockStyleFields";
 import { linksController } from "@/lib/objectControllers";
+import { NetworkGrid, NetworkPaste } from "./NetworkPicker";
+import type { Network } from "@/lib/networks";
 
 type ContactLinksPatch = Partial<ProfileCardData>;
 
@@ -49,6 +51,9 @@ export default function ProfileContactLinksMenu({ card, baseColor, fitsInCard, o
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editUrl, setEditUrl] = useState("");
   const [bad, setBad] = useState(false);
+  // v6 (5a/5b): the networks grid → «pega tu link»; «URL personalizada» shows the plain field.
+  const [net, setNet] = useState<Network | null>(null);
+  const [custom, setCustom] = useState(false);
   // Editor v3 Phase C: writes go through the links controller.
   const linksCtl = linksController(links, onChange);
   // The icons' color (2026-10-21: in Íconos, next to the size). A color
@@ -145,11 +150,10 @@ export default function ProfileContactLinksMenu({ card, baseColor, fitsInCard, o
           );
         })}
 
-        {links.length === 0 && (
-          <ExampleStrip label="Redes" onPick={id => { const n = SAMPLE_NETWORKS.find(x => x.id === id); if (n) { setNewUrl(n.prefix); setBad(false); focusFieldEnd("URL del link nuevo"); } }}
-            examples={SAMPLE_NETWORKS.map(n => ({ id: n.id, label: n.label, node: <PlatformIcon platform={n.id as Parameters<typeof PlatformIcon>[0]["platform"]} size={22} color="currentColor" /> }))} />
-        )}
-        {links.length < CONTACT_LINKS_MAX && (
+        {links.length < CONTACT_LINKS_MAX && !custom && (net
+          ? <NetworkPaste key={net.id} n={net} onBack={() => setNet(null)} onAdd={u => { linksCtl.add(u); setNet(null); }} />
+          : <NetworkGrid onPick={n => { setNet(n); setBad(false); }} onCustom={() => { setCustom(true); focusFieldEnd("URL del link nuevo"); }} />)}
+        {links.length < CONTACT_LINKS_MAX && custom && (
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
             <TextInput
               value={newUrl}
@@ -165,6 +169,7 @@ export default function ProfileContactLinksMenu({ card, baseColor, fitsInCard, o
               size={44} className={draftReady ? "mn-iconbtn--accent" : "mn-iconbtn--filled"} />
           </div>
         )}
+        {custom && links.length < CONTACT_LINKS_MAX && <button type="button" className="ml-net__backlink" style={{ alignSelf: "flex-start" }} onClick={() => { setCustom(false); setNewUrl(""); }}>‹ Volver a Redes</button>}
         {bad && <MenuNote tone="warn">Esa dirección de billetera no parece válida: revisa que esté completa y sin errores.</MenuNote>}
         {links.length > 0 && <span className="mn-linkrow__count">{links.length}/{CONTACT_LINKS_MAX}</span>}
         <MenuNote>Pega la dirección de tu billetera (Bitcoin, Ethereum, Solana, USDT, Litecoin, Dogecoin, Monero, BNB o Tron): en la card el ícono solo copia la dirección.</MenuNote>

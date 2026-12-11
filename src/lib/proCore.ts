@@ -83,6 +83,8 @@ export interface ProPrefs {
   roomPet?: { kind: string; on?: boolean };
   /** The pets walking in MY room (2026-12-01: up to 3; replaces roomPet). */
   roomPets?: string[];
+  /** Widgets (2026-12-09): interruptor de las mascotas de la sala (guarda cuáles eligió). */
+  petsOff?: boolean;
   badgeHidden?: boolean;
 }
 export interface ProInfo { tier: ProTier; serial: number | null; prefs: ProPrefs }
@@ -284,6 +286,7 @@ export function cleanPrefs(raw: unknown): ProPrefs {
     delete out.roomPet;
   }
   if (p.badgeHidden === true) out.badgeHidden = true;
+  if (p.petsOff === true) out.petsOff = true;
   return out;
 }
 
@@ -295,6 +298,11 @@ export function roomPetsOf(p: ProPrefs | undefined | null): string[] {
   if (!p) return [];
   if (Array.isArray(p.roomPets)) return p.roomPets.slice(0, 3);
   return p.roomPet?.on !== false && p.roomPet?.kind ? [p.roomPet.kind] : [];
+}
+
+/** The pets that walk in the room: none while the Widgets switch is off. */
+export function roomPetsShown(p: ProPrefs | undefined | null): string[] {
+  return p?.petsOff ? [] : roomPetsOf(p);
 }
 
 /** The pets of a post: the list (2026-12-01) or the one pet of the first format. */

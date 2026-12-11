@@ -64,9 +64,12 @@ import { useIsMobile } from "@/hooks/useIsMobile";
 import { mobileView, cardViewRect, phoneScreenRect, onPhoneScreen, type MobileFit } from "@/lib/mobileFit";
 import { desktopViewFit, dropOutsideRoomElements } from "@/lib/roomBounds";
 import { imageSlots, withinImageLimit } from "@/lib/canvasLimits";
-import { myLimits, myProNow, musicLockedForMe, myNewFreeAccount, loadMyPro, useMyPro } from "@/lib/pro";
+import { myLimits, myProNow, musicLockedForMe, myNewFreeAccount, loadMyPro, useMyPro, useMyPremium, myPremiumNow, premiumLockedForMe, premiumUse, usesPremium, premiumChips, stripPremiumFx, premiumFxUsed } from "@/lib/pro";
+import { PremiumUseBar } from "@/components/premium/PremiumUseBar";
+import { ProEndedNotice } from "@/components/premium/PremiumPaywall";
 import { loadMyLocked, lockExtras, clearMyLocked, type LockedRow } from "@/lib/proLocked";
-import { PaywallHost, openPaywall, LockedNotice, type ProSegment } from "@/components/pro/Paywall";
+import { PaywallHost, openPaywall, LockedNotice, type ProSegment, type PaywallReason } from "@/components/pro/Paywall";
+import { NoteIt } from "@/components/rooms/NoteIt";
 import { ChatRoomHost } from "@/components/rooms/ChatRoom";
 import { ProfileRoom } from "@/components/rooms/RoomLists";
 import { useUiFlags } from "@/lib/chatRooms";
@@ -76,7 +79,7 @@ import RetroPlayer, { PAUSE_ROOM_MUSIC } from "@/components/pro/RetroPlayer";
 import { OPEN_PRO_STUDIO } from "@/components/pro/DesignPicker";
 import { OPEN_POST_DESIGNER } from "@/lib/postDesign";
 import ProPanel from "@/components/pro/ProPanel";
-import { roomPetsOf } from "@/lib/proCore";
+import { roomPetsShown } from "@/lib/proCore";
 import Pet from "@/components/pro/Pet";
 import { safeTextHtml, storedTextToPlain } from "@/lib/safeText";
 import { withPublished, hasUnpublishedChanges } from "@/lib/publishedState";
@@ -1518,7 +1521,7 @@ export default function CanvasBoard({
   const roomPlayer = roomPro && cardPlayer?.on && (canEdit || cardPlayer.tracks.length > 0)
     ? (playerDrag ? { ...cardPlayer, ...playerDrag } : cardPlayer) : null;
   // 2026-12-01: up to 3 pets in a room (roomPets; the first format had one: roomPet).
-  const roomPets = roomPro ? roomPetsOf(roomPro.prefs) : [];
+  const roomPets = roomPro ? roomPetsShown(roomPro.prefs) : [];
   const roomPet = roomPets.length > 0;
   function dragPlayer(e: React.PointerEvent) {
     const card = visProfiles[0], pl = card?.proPlayer;
@@ -1612,6 +1615,13 @@ export default function CanvasBoard({
   // Paywall de cuentas nuevas (2026-12-01): a new free account keeps 3 images / 3 stickers / no music — the rest waits
   // 3 days in pro_locked (and a notice says so); once Pro, everything comes back. Runs once per editor load.
   const [lockedRow, setLockedRow] = useState<LockedRow | null>(null);
+  // Someone who had Pro (a Paddle subscription of theirs exists): their notice is «Tu Pro terminó», not the free one.
+  const [exPro, setExPro] = useState(false);
+  useEffect(() => {
+    if (!lockedRow || !currentUserId) return;
+    createClient().from("paddle_subscriptions").select("id", { count: "exact", head: true })
+      .then(({ count }) => setExPro((count ?? 0) > 0), () => {});
+  }, [lockedRow, currentUserId]);
   const lockedDone = useRef(false);
   useEffect(() => {
     if (!canEdit || isLoading || myPro === undefined || !currentUserId || !visProfiles[0] || lockedDone.current) return;
@@ -1645,6 +1655,19 @@ export default function CanvasBoard({
     })();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canEdit, isLoading, myPro, currentUserId, visProfiles.length]);
+  // myLand Premium (2026-12-10): a free account of the Premium era tries Premium things in its editor; the bar says
+  // they only show there. Closing it hides it until what is used changes.
+  useMyPremium();
+  const premUse = useMemo(() => premiumUse({ profiles: visProfiles.slice(0, 1), images, spaceMusic }), [visProfiles, images, spaceMusic]);
+  const premKey = premiumChips(premUse).join("|");
+  const [premClosed, setPremClosed] = useState<string | null>(null);
+  const premBarOn = !!canEdit && inSpace && !isLoading && !!visProfiles[0] && premiumLockedForMe() && usesPremium(premUse) && premClosed !== premKey;
+  const stripPremium = () => {
+    const prof = visProfiles[0]; if (!prof) return;
+    updateProfile(prof.id, { effects: stripPremiumFx(prof.effects), stickers: [] });
+    for (const im of images) enqueueOp({ type: "delete_image", id: im.id });
+    track("premium_strip", { fx: premUse.fx.length, stickers: premUse.stickers, images: premUse.images });
+  };
   // The personal Pro ad (NewsDialog): who posts a lot hears about reach and post decoration; who decorates a lot,
   // about more stickers / images / music.
   const [adSegment, setAdSegment] = useState<ProSegment>("general");
@@ -2612,8 +2635,22 @@ export default function CanvasBoard({
   const runHistoryRef = useRef(runHistory);
   runHistoryRef.current = runHistory;
 
+  // myLand Premium (2026-12-09): a new account without Premium can't turn on a Premium effect or add a sticker or a
+  // room image: the paywall opens and nothing changes (closing it leaves the card as it was).
+  function premiumBlock(op: CanvasOp): PaywallReason | null {
+    if (op.type === "add_image") return "images";
+    if (op.type !== "update_profile") return null;
+    const cur = elementsRef.current.find(e => e.elementType === "profile" && e.id === op.id) as unknown as ProfileCardData | undefined;
+    if (op.patch.effects !== undefined) {
+      const before = premiumFxUsed(cur?.effects);
+      if (premiumFxUsed(op.patch.effects).some(l => !before.includes(l))) return "cardFx";
+    }
+    if (Array.isArray(op.patch.stickers) && op.patch.stickers.length > (cur?.stickers?.length ?? 0)) return "stickers";
+    return null;
+  }
   function enqueueOp(op: CanvasOp, opts: { record?: boolean } = {}) {
     if (!canEdit) return;
+    if (premiumLockedForMe()) { const why = premiumBlock(op); if (why) { openPaywall(why); return; } }
     userInteractedRef.current = true;
     if (opts.record !== false) recordOp(op);
     if (!firstEditRef.current && currentUserId) {
@@ -3081,6 +3118,8 @@ export default function CanvasBoard({
     const html = document.documentElement;
     const busyUi = document.visibilityState !== "visible" || env.wallOpen || env.hidden || html.hasAttribute("data-arrange") || stickerEditing.get().cardId !== null;
     if (busyUi || publishingRef.current || dirtyRef.current) { t.timer = window.setTimeout(runExploreThumb, 15_000); return; }
+    // myLand Premium: the photo is taken from the editor's card, so while it is trying Premium things it is not taken.
+    if (premiumLockedForMe()) { const u = premiumUse(state); if (u.fx.length || u.stickers) return; }
     const card = publicCardOf(state);
     const el = card ? document.querySelector<HTMLElement>(`[data-profile-card][data-card-id="${card.id}"]`) : null;
     if (!card || !el || el.getBoundingClientRect().width < 10) return;
@@ -4846,6 +4885,9 @@ export default function CanvasBoard({
       ...(!canEdit ? { height: "100dvh", minHeight: "100dvh", overflow: "hidden", overscrollBehavior: "none" } : {}),
       // MyLand OS: your room on a computer (Inicio and the editor) is one screen too — never a scroll.
       ...(canEdit && !phoneEdit && !mobileFit ? { height: "100dvh", minHeight: "100dvh", overflow: "hidden", overscrollBehavior: "none" } : {}),
+      // 2026-12-09 (scrolleaba en el celular): tu sala en el celular también es una pantalla. 100vh en iOS cuenta la barra
+      // del navegador y dejaba bajar unos píxeles.
+      ...(canEdit && phoneEdit ? { height: "100dvh", minHeight: "100dvh", overflow: "hidden", overscrollBehavior: "none" } : {}),
       display: "flex", alignItems: "flex-start",
       cursor: addingText?"text":rotating?"crosshair":creatingCard?"crosshair":dragging?"grabbing":(spaceCursor?.url?`url(${spaceCursor.url}) 0 0, auto`:"default"),
       fontFamily: spaceFont ? `"${spaceFont.name}", ${SANS}` : SANS,
@@ -4892,6 +4934,11 @@ export default function CanvasBoard({
         const busy = shareOpen || wallOpen || isLoading || tourOn;
         const bottomBar = phoneHome ? PHONE_DOCK_H + 70 : phonePublic ? (currentUserId ? PHONE_DOCK_H + 10 : 84) : deskHome || (!canEdit && currentUserId) ? DESK_DOCK_H + 24 : 78;
         return (<>
+          {/* Note it (2026-12-09): la pila de notitas, solo si la dueña la prendió en Widgets; ella la mueve (no en el editor). */}
+          {!!wallOwnerId && !busy && (phoneHome || phonePublic || (desktop && (!canEdit || deskHome))) && (
+            <NoteIt owner={wallOwnerId} ownerHandle={(userHandle || visProfiles[0]?.handle || "").replace(/^@/, "")} isOwner={!!canEdit}
+              phone={phoneHome || phonePublic} top={phoneHome || phonePublic ? 96 : 64} bottom={bottomBar} />
+          )}
           {roomPet && !busy && (phoneHome || phonePublic || desktop) && roomPets.map((k, i) => <Pet key={k + i} kind={k} scale={phoneHome || phonePublic ? 0.75 : 1} bottom={bottomBar} />)}
           {roomPlayer && !busy && (phoneHome || (phonePublic && roomPlayer.tracks.length > 0)) && (
             <div data-export-skip="" style={{ position: "fixed", left: "50%", transform: "translateX(-50%)", zIndex: 2147480950,
@@ -4959,7 +5006,12 @@ export default function CanvasBoard({
       {/* MyLand OS (Etapa 4b): bridges — in your own room, an avatar / card / @ inside Social opens a preview. */}
       {canEdit && (phoneEdit || deskShell) && <ProfilePeekHost phone={!!phoneEdit} newTab={!phoneEdit} />}
       {uiFlags?.salas && !canEdit && <ProfileRoom ownerId={ownerUserId} phone={isMobile} />}
-      {canEdit && lockedRow && !myPro && <LockedNotice row={lockedRow} onClose={() => setLockedRow(null)} />}
+      {canEdit && lockedRow && !myPro && (myPremiumNow() || exPro
+        ? <ProEndedNotice row={lockedRow} premium={myPremiumNow()} onClose={() => setLockedRow(null)} />
+        : <LockedNotice row={lockedRow} onClose={() => setLockedRow(null)} />)}
+      {premBarOn && (!phoneEdit || (phoneTab === "editar" && !phoneSheetOpen && !studioWin)) && !wallOpen && !exploreOpen && (
+        <PremiumUseBar use={premUse} onStrip={stripPremium} onUnlock={() => openPaywall("publish")} onClose={() => setPremClosed(premKey)} />
+      )}
       {firstPostOpen && <FirstPostSheet onPost={postFirst} onClose={() => setFirstPostOpen(false)} />}
       {phoneEdit && deskTipOpen && !readyOpen && !firstPostOpen && <DesktopTipSheet onClose={() => { guideMarkSeen("desk"); setDeskTipOpen(false); }} />}
       {phoneEdit && !phonePreview && (

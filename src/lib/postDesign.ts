@@ -125,7 +125,8 @@ export function readDraft(raw: string | null, now = Date.now()): DesignDraft | n
   try {
     const d = JSON.parse(raw) as DesignDraft;
     if (!d || typeof d !== "object" || typeof d.at !== "number" || now - d.at > DRAFT_TTL) return null;
-    if (!proPartsOf(d.look).length) return null;
+    // Something Pro (caja, globo, blinkies, mascota) or, since Premium (2026-12-10), at least a style.
+    if (!proPartsOf(d.look).length && !Object.keys(cleanPostStyle(d.style)).length) return null;
     return { look: d.look, style: cleanPostStyle(d.style), at: d.at };
   } catch { return null; }
 }

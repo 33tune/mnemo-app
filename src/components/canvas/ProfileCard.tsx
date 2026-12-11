@@ -151,7 +151,7 @@ function ContactLinkIcon({
   const coin = walletCoin(link.url, link.coin);
   if (coin) return <WalletCopyIcon address={link.url} coin={coin} color={color} size={size} opacity={opacity} menuOpen={menuOpen} didDragRef={didDragRef} />;
   const platform = detectPlatform(link.url);
-  const safeUrl = link.url.startsWith("http") ? link.url : `https://${link.url}`;
+  const safeUrl = link.url.startsWith("http") || link.url.startsWith("mailto:") ? link.url : `https://${link.url}`;
   return (
     <a
       href={safeUrl}

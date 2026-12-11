@@ -12,22 +12,64 @@ import { PETS, MAX_ROOM_PETS } from "@/lib/pets";
 import { CloseGlyph } from "@/components/gf/GfThemeButton";
 import { PlayerSection } from "./ProPanel";
 import { Tile } from "./Maker";
+import { MlSwitch } from "@/ui/os/MlSwitch";
+import { useViewerId } from "@/lib/viewer";
+import { openPaywall, type PaywallReason } from "./Paywall";
+import { loadNoteBoard, setNoteShown, noteBoardChanged, trialDaysLeft, type NoteBoard } from "@/lib/noteIt";
+
+/** Note it en Widgets: el interruptor (gratis con prueba de 3 días, Pro siempre). */
+function NoteItSection() {
+  const me = useViewerId();
+  const [b, setB] = useState<NoteBoard | null | undefined>(undefined);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => { if (me) loadNoteBoard(me).then(setB, () => setB(null)); }, [me]);
+  if (!me || b === undefined) return null;
+  if (b === null) return null;
+  const days = trialDaysLeft(b.trialEnd);
+  const flip = async (on: boolean) => {
+    if (on && b.locked) { openPaywall("notes"); return; }
+    setErr(null); setB({ ...b, shown: on });
+    const r = await setNoteShown(on);
+    if (r === "locked") { setB({ ...b, shown: false, locked: true }); openPaywall("notes"); return; }
+    if (r) { setB(b); setErr("No se pudo guardar. Prueba de nuevo."); return; }
+    loadNoteBoard(me).then(x => { if (x) setB(x); });
+    noteBoardChanged();
+  };
+  const note = b.locked
+    ? "Terminó tu prueba de 3 días: Note it es de Pro."
+    : b.pro ? "Notitas y dibujos que te dejan en tu sala. Mantén apretada la pila y arrástrala para moverla."
+      : days ? (days === 1 ? "Prueba gratis: te queda 1 día." : `Prueba gratis: te quedan ${days} días.`)
+        : "Pruébalo gratis 3 días. Mantén apretada la pila y arrástrala para moverla.";
+  return (
+    <div className="gf-group" style={{ padding: 6 }}>
+      <MlSwitch checked={!!b.shown && !b.locked} onChange={v => void flip(v)} label="Note it" description={note} />
+      {b.locked && (
+        <div style={{ padding: "4px 8px 8px" }}>
+          <button type="button" className="ml-btn ml-btn--primary ml-btn--sm" onClick={() => openPaywall("notes")}>Hazte Pro</button>
+        </div>
+      )}
+      {err && <p role="status" style={{ margin: "0 8px 8px", font: `600 12.5px ${font}`, color: "var(--ml-red-ink)" }}>{err}</p>}
+    </div>
+  );
+}
 
 export const WIDGETS_PANEL_ID = "mnemo-widgets";
 export const WIDGETS_DOCK_W = 440;
 const font = "var(--gf-font)";
 
-function Locked({ children, locked }: { children: React.ReactNode; locked: boolean }) {
+/** Cuentas gratis: el widget se ve, pero tocarlo abre el paywall de Pro. */
+function Locked({ children, locked, reason }: { children: React.ReactNode; locked: boolean; reason: PaywallReason }) {
   if (!locked) return <>{children}</>;
   return (
     <div style={{ position: "relative" }}>
-      <div aria-hidden style={{ opacity: .45, pointerEvents: "none", filter: "grayscale(.4)" }}>{children}</div>
-      <a href="/pro" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", textDecoration: "none" }} aria-label="Hazte Pro para activarlo">
-        <span className="gf-btn gf-btn--lima" style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 38, padding: "0 16px", borderRadius: 999, boxShadow: "0 6px 18px rgba(0,0,0,.25)" }}>
+      <div aria-hidden style={{ opacity: .55, pointerEvents: "none", filter: "grayscale(.3)" }}>{children}</div>
+      <button type="button" onClick={() => openPaywall(reason)} aria-label="Hazte Pro para activarlo"
+        style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", border: "none", background: "none", cursor: "pointer", padding: 0 }}>
+        <span className="ml-btn ml-btn--primary ml-btn--sm" style={{ boxShadow: "0 6px 18px rgba(0,0,0,.25)" }}>
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
           Hazte Pro para activarlo
         </span>
-      </a>
+      </button>
     </div>
   );
 }
@@ -58,13 +100,10 @@ export default function WidgetsPanel({ mode, top, right, bottom, onClose, player
   const pets = roomPetsOf(prefs);
   const pl: ProPlayer = player ?? { on: false, skin: "wmp", tracks: [] };
 
-  const Head = ({ title, on, note }: { title: string; on?: boolean; note: string }) => (
-    <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <h3 style={{ margin: 0, font: `700 16px ${font}`, color: "var(--gf-ink)" }}>{title}</h3>
-        <small style={{ font: `500 12.5px ${font}`, color: "var(--gf-ink3)" }}>{note}</small>
-      </div>
-      {on !== undefined && <span className="gf-chip" aria-pressed={on} style={{ height: 24, fontSize: 11.5, pointerEvents: "none" }}>{on ? "Activado" : "Apagado"}</span>}
+  /** Cada widget con su interruptor para ponerlo y sacarlo de la sala. */
+  const Head = ({ title, on, note, onChange, reason }: { title: string; on: boolean; note: string; onChange?: (v: boolean) => void; reason: PaywallReason }) => (
+    <div style={{ margin: "-8px -8px 6px" }}>
+      <MlSwitch checked={on && !locked} disabled={!locked && !onChange} onChange={v => (locked ? openPaywall(reason) : onChange?.(v))} label={title} description={note} />
     </div>
   );
 
@@ -78,30 +117,33 @@ export default function WidgetsPanel({ mode, top, right, bottom, onClose, player
         {onClose && <button type="button" className="ml-btn ml-btn--primary ml-pro__done" onClick={onClose} aria-label="Cerrar Widgets" title="Cerrar">Listo</button>}
       </div>
       <div style={{ flex: 1, overflowY: "auto", padding: `14px ${dock ? 16 : 12}px 28px`, overscrollBehavior: "contain", display: "grid", gap: 14, alignContent: "start" }}>
+        <NoteItSection />
         {locked && (
           <div className="gf-group" style={{ padding: 14 }}>
-            <b style={{ display: "block", font: `700 15px ${font}`, color: "var(--gf-ink)" }}>Los widgets son de myLand Pro</b>
+            <b style={{ display: "block", font: `700 15px ${font}`, color: "var(--gf-ink)" }}>El reproductor y las mascotas son de myLand Pro</b>
             <p style={{ margin: "4px 0 0", font: `500 12.5px/1.45 ${font}`, color: "var(--gf-ink2)" }}>Mira cómo quedan. Para ponerlos en tu sala, hazte Pro.</p>
           </div>
         )}
         <div className="gf-group" style={{ padding: 14 }}>
-          <Head title="Reproductor de música" on={locked ? undefined : pl.on} note="WMP, iPod o Cassette en tu sala, con tus canciones" />
-          <Locked locked={locked}>
+          <Head title="Reproductor de música" on={pl.on} note="WMP, iPod o Cassette en tu sala, con tus canciones"
+            onChange={onPlayer ? v => onPlayer({ ...pl, on: v }) : undefined} reason="music" />
+          <Locked locked={locked} reason="music">
             {onPlayer ? (
               <PlayerSection player={pl} onPlayer={onPlayer} onUploadSong={onUploadSong} maxSongs={lim.songs} songMb={lim.songMb} />
             ) : <p style={{ margin: 0, font: `500 13px ${font}`, color: "var(--gf-ink2)" }}>Ábrelo desde el editor de tu sala para cambiarlo.</p>}
           </Locked>
         </div>
         <div className="gf-group" style={{ padding: 14 }}>
-          <Head title="Mascotas en tu sala" note={`Hasta ${MAX_ROOM_PETS}. Caminan por tu sala y van a donde tocas.`} />
-          <Locked locked={locked}>
+          <Head title="Mascotas en tu sala" on={!prefs.petsOff && pets.length > 0} note={`Hasta ${MAX_ROOM_PETS}. Caminan por tu sala y van a donde tocas.`}
+            onChange={v => change({ ...prefs, petsOff: v ? undefined : true, roomPet: undefined, roomPets: v && pets.length === 0 ? [PETS[0].id] : pets })} reason="pets" />
+          <Locked locked={locked} reason="pets">
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
               {PETS.map(pet => {
                 const on = pets.includes(pet.id);
                 const full = !on && pets.length >= MAX_ROOM_PETS;
                 return (
                   <Tile key={pet.id} on={on} label={pet.label}
-                    onClick={() => { if (full || locked) return; change({ ...prefs, roomPet: undefined, roomPets: on ? pets.filter(k => k !== pet.id) : [...pets, pet.id] }); }}>
+                    onClick={() => { if (full || locked) return; change({ ...prefs, petsOff: undefined, roomPet: undefined, roomPets: on ? pets.filter(k => k !== pet.id) : [...pets, pet.id] }); }}>
                     <span aria-hidden style={{ width: 32, height: 32, display: "block", opacity: full ? 0.35 : 1, imageRendering: "pixelated",
                       background: `url(${pet.sheet}) 0 ${-pet.anims.idle.row * 32}px / ${pet.cols * 32}px auto no-repeat` }} />
                   </Tile>

@@ -1,11 +1,16 @@
 "use client";
 import { useState } from "react";
 import { type Coin, COIN_COLORS, COIN_LABELS, walletCoin } from "@/lib/wallets";
+import { NETWORKS, NETWORK_BY_ID, networkOf } from "@/lib/networks";
 
 export type Platform =
   | "discord" | "instagram" | "spotify" | "tiktok" | "github"
   | "twitter" | "twitch" | "youtube" | "steam" | "telegram"
   | "linkedin" | "facebook" | "soundcloud" | "link"
+  // v6 (5a, 2026-12-07): the new networks (lib/networks.ts, drawn from their own paths).
+  | "snapchat" | "paypal" | "roblox" | "cashapp" | "venmo" | "playstation" | "whatsapp" | "applemusic" | "gitlab" | "reddit" | "vk"
+  | "bluesky" | "namemc" | "onlyfans" | "kick" | "pinterest" | "lastfm" | "letterboxd" | "kofi" | "buymeacoffee" | "threads"
+  | "patreon" | "signal" | "pixiv" | "gmail" | "myanimelist" | "tumblr" | "deviantart"
   // Crypto wallets (2026-11-13): the "url" is an address and the icon copies it.
   | Coin;
 
@@ -28,7 +33,8 @@ export const PLATFORM_COLORS: Record<Platform, string> = {
   soundcloud: "#FF5500",
   link:       "#aaaaaa",
   ...COIN_COLORS,
-};
+  ...newNets("color"),
+} as Record<Platform, string>;
 
 export const PLATFORM_LABELS: Record<Platform, string> = {
   discord:    "Discord",
@@ -46,9 +52,17 @@ export const PLATFORM_LABELS: Record<Platform, string> = {
   soundcloud: "SoundCloud",
   link:       "Link",
   ...COIN_LABELS,
-};
+  ...newNets("label"),
+} as Record<Platform, string>;
+
+function newNets(k: "color" | "label"): Record<string, string> {
+  return Object.fromEntries(NETWORKS.filter(n => n.path).map(n => [n.id, k === "color" ? (n.color === "#000000" || n.color === "#181717" || n.color === "#12161A" ? "#ffffff" : n.color!) : n.label]));
+}
 
 export function detectPlatform(url: string): Platform {
+  // New networks first, by the link's host (so roblox.com is never taken for x.com).
+  const nw = networkOf(url);
+  if (nw) return nw.id as Platform;
   const u = url.toLowerCase();
   if (u.includes("discord.gg") || u.includes("discord.com")) return "discord";
   if (u.includes("instagram.com")) return "instagram";
@@ -68,6 +82,8 @@ export function detectPlatform(url: string): Platform {
 
 export function PlatformIcon({ platform, size, color }: { platform: Platform; size: number; color: string }) {
   const p = { width: size, height: size, fill: color, viewBox: "0 0 24 24" };
+  const nw = NETWORK_BY_ID.get(platform);
+  if (nw?.path) return <svg {...p}><path d={nw.path} /></svg>;
 
   if (platform === "discord") return (
     <svg {...p}><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
@@ -156,7 +172,7 @@ export function SocialIconBtn({ platform, url, color, size = 16 }: {
   size?: number;
 }) {
   const [hov, setHov] = useState(false);
-  const safeUrl = url.startsWith("http") ? url : `https://${url}`;
+  const safeUrl = url.startsWith("http") || url.startsWith("mailto:") ? url : `https://${url}`;
   const platColor = PLATFORM_COLORS[platform] ?? color;
 
   return (

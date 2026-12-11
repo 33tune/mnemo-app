@@ -1,5 +1,5 @@
 "use client";
-import { myLimits, myProNow } from "@/lib/pro";
+import { myLimits, myProNow, premiumLockedForMe } from "@/lib/pro";
 import { openPaywall } from "@/components/pro/Paywall";
 import React, { useEffect, useRef, useState } from "react";
 import type { CardSticker, ProfileCardData } from "@/types";
@@ -67,7 +67,8 @@ export default function ProfileStickersMenu({ card, onChange }: Props) {
 
   function addSample(id: string) {
     const x = SAMPLE_STICKERS.find(s => s.id === id);
-    if (!x || full) return;
+    if (!x) return;
+    if (full) { if (!myProNow()) openPaywall("stickers"); return; }
     const st = newSticker(crypto.randomUUID(), `${ASSET}/editor/stickers/${x.id}.webp`, x.w, x.h, card.w, card.h);
     setStickers([...(card.stickers ?? []), st]);
     stickerEditing.start(card.id, [st.id]);
@@ -141,13 +142,13 @@ export default function ProfileStickersMenu({ card, onChange }: Props) {
         {full && !myProNow() ? (
           // 2026-12-01: at the free limit the field opens the paywall.
           <button type="button" className="gf-btn gf-btn--lima" onClick={() => openPaywall("stickers")} style={{ height: 44, borderRadius: 999, justifyContent: "center" }}>
-            Más stickers con Pro
+            {premiumLockedForMe() ? "Stickers con Premium" : "Más stickers con Pro"}
           </button>
         ) : (
           <UploadField kind="logo" value={null} label={full ? `Máximo ${myLimits().stickers} stickers` : busy ? "Subiendo…" : "Agregar sticker"}
             caption="PNG, GIF o WebP" accept="image/*" onFile={add} disabled={full || busy} />
         )}
-        {stickers.length === 0 && (
+        {stickers.length === 0 && !(full && !myProNow()) && (
           <ExampleStrip label="Stickers de ejemplo" onPick={addSample}
             examples={SAMPLE_STICKERS.map(s => ({ id: s.id, label: s.label, image: `${ASSET}/editor/stickers/${s.id}.webp` }))} />
         )}
