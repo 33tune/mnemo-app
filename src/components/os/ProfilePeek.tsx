@@ -18,6 +18,7 @@ import { liveRooms, openChatRoom, type LiveRoom } from "@/lib/chatRooms";
 import { HeartIcon } from "@/components/canvas/StatsRow";
 import { CloseGlyph } from "@/components/gf/GfThemeButton";
 import { OPEN_PEEK, announceFavorite, peekRoomHref, peekWallHref, registerPeekHost, type PeekTarget } from "@/lib/profilePeek";
+import { avatarSrc } from "@/lib/thumbImages";
 
 interface PeekData {
   userId: string | null;
@@ -111,7 +112,7 @@ function ProfilePeek({ target, phone, newTab, onClose }: { target: PeekTarget; p
           ? <img src={(d?.thumb || target.thumb)!} alt="" draggable={false} />
           : d && (d.photo
             // eslint-disable-next-line @next/next/no-img-element
-            ? <img src={d.photo} alt="" draggable={false} className="ml-peek__avatar" />
+            ? <img src={avatarSrc(d.photo)} alt="" draggable={false} className="ml-peek__avatar" />
             : <span className="ml-peek__letter" aria-hidden>{(d.name || d.handle).slice(0, 1).toUpperCase()}</span>)}
         {!d && <span className="gf-skel" style={{ position: "absolute", inset: 0 }} />}
       </div>

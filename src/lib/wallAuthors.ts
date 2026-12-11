@@ -4,11 +4,23 @@ import { ogCardOf } from "@/lib/ogCard";
 import type { CanvasState, ProfileCardData } from "@/types";
 import type { PostAuthor } from "@/lib/wall";
 import { proOf } from "@/lib/proCore";
+import { avatarSrc } from "@/lib/thumbImages";
+
+// 2026-12-11 (Supabase: author_rooms was ~110k calls a day): in the browser, each author is remembered for 3 minutes,
+// so the Feed, walls, replies and rooms opened one after another do not ask again for the same people.
+const CACHE_MS = 180_000;
+const cache = new Map<string, { at: number; a: PostAuthor }>();
 
 /** @, name, card photo and colors of each user (from the PUBLISHED card). */
 export async function wallAuthors(supabase: SupabaseClient, ids: string[]): Promise<Map<string, PostAuthor>> {
   const out = new Map<string, PostAuthor>();
-  const uniq = [...new Set(ids.filter(Boolean))];
+  const browser = typeof window !== "undefined";
+  const now = Date.now();
+  const uniq = [...new Set(ids.filter(Boolean))].filter(id => {
+    const hit = browser ? cache.get(id) : undefined;
+    if (hit && now - hit.at < CACHE_MS) { out.set(id, hit.a); return false; }
+    return true;
+  });
   if (!uniq.length) return out;
   // 2026-11-30: author_rooms = only the published card list + room color / wallpaper of each one (same RLS as reading
   // the tables), not the whole room: the browser can ask it directly.
@@ -25,14 +37,16 @@ export async function wallAuthors(supabase: SupabaseClient, ids: string[]): Prom
     const og = state ? ogCardOf(state, handle) : null;
     const card = state ? ((state.profiles ?? []).find(c => c.isPublic) ?? (state.profiles ?? [])[0]) as ProfileCardData | undefined : undefined;
     const photo = typeof card?.photo === "string" && /^https?:\/\//.test(card.photo) ? card.photo : null;
-    out.set(p.user_id as string, {
+    const a: PostAuthor = {
       id: p.user_id as string,
       handle: handle.startsWith("temp_") ? "" : handle,
       name: (og?.name || (p.display_name as string | null) || handle).slice(0, 60),
-      photo, pfpRadius: og?.pfpRadius ?? "50%", bg: og?.bg ?? "#17151c", nameColor: og?.nameColor ?? "#f6f3f8",
+      photo: avatarSrc(photo), pfpRadius: og?.pfpRadius ?? "50%", bg: og?.bg ?? "#17151c", nameColor: og?.nameColor ?? "#f6f3f8",
       ...pro(p.pro, card),
       ...(p.premium ? { premium: true } : {}),
-    });
+    };
+    out.set(a.id, a);
+    if (browser) cache.set(a.id, { at: now, a });
   }
   return out;
 }

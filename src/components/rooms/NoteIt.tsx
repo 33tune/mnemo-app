@@ -68,7 +68,7 @@ export function NoteIt({ owner, ownerHandle, isOwner, phone, top, bottom, demo }
   useEffect(() => { reload(); }, [reload]);
   useEffect(() => {
     if (demo) return;
-    const t = window.setInterval(() => { if (document.visibilityState === "visible") reload(); }, 90_000);
+    const t = window.setInterval(() => { if (document.visibilityState === "visible") reload(); }, 180_000);
     window.addEventListener(BOARD_EVENT, reload);
     return () => { window.clearInterval(t); window.removeEventListener(BOARD_EVENT, reload); };
   }, [reload, demo]);

@@ -22,7 +22,7 @@ export default function ModerationNotice() {
       sb.rpc("my_moderation_notices").then(({ data: rows }) => { if (on && rows) setList(rows as Notice[]); }, () => {});
     });
     load();
-    const iv = window.setInterval(() => { if (document.visibilityState === "visible") load(); }, 90_000);
+    const iv = window.setInterval(() => { if (document.visibilityState === "visible") load(); }, 600_000); // 2026-12-11 (Supabase logs): was 90 s
     return () => { on = false; window.clearInterval(iv); };
   }, []);
   const n = list[0];

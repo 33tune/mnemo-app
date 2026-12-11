@@ -16,6 +16,7 @@ import { useShortcuts } from "@/hooks/useShortcuts";
 import { barShortcuts, changedSince, readSeenSigs, writeSeenSigs, type Shortcut } from "@/lib/shortcuts";
 import { cleanSearchQuery, type SearchHit } from "@/lib/userSearch";
 import { HeartIcon } from "./StatsRow";
+import { avatarSrc } from "@/lib/thumbImages";
 
 export const SHORTCUTS_BAR_H = 76;
 const AVATAR = 46;
@@ -55,7 +56,7 @@ function Avatar({ s, current, onMenu, changed, onOpen }: { s: Shortcut; current:
           boxShadow: unseen ? "0 0 0 2px rgba(14,12,18,.9)" : "inset 0 0 0 1px rgba(255,255,255,.12)",
         }}>
           {s.photo
-            ? <img src={s.photo} alt="" draggable={false} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+            ? <img src={avatarSrc(s.photo)} alt="" draggable={false} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
             : (s.name || s.handle).slice(0, 1).toUpperCase()}
         </span>
       </span>
@@ -124,7 +125,7 @@ function SearchPopover({ onClose, center }: { onClose: () => void; center: strin
                 onMouseEnter={e => { e.currentTarget.style.background = "rgba(255,255,255,.08)"; }}
                 onMouseLeave={e => { e.currentTarget.style.background = "transparent"; }}>
                 <span aria-hidden style={{ width: 36, height: 36, borderRadius: 10, background: h.bg, flex: "none", display: "grid", placeItems: "center", overflow: "hidden" }}>
-                  {h.photo && <img src={h.photo} alt="" style={{ width: 28, height: 28, objectFit: "cover", borderRadius: h.pfpRadius }} />}
+                  {h.photo && <img src={avatarSrc(h.photo)} alt="" style={{ width: 28, height: 28, objectFit: "cover", borderRadius: h.pfpRadius }} />}
                 </span>
                 <span style={{ minWidth: 0, display: "flex", flexDirection: "column" }}>
                   <span style={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{h.name}</span>
@@ -239,7 +240,7 @@ export default function ShortcutsBar({ left = 0, right = 0, bottom = 12, current
           {sc.list.map(s => (
             <div key={s.userId} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 4px", opacity: s.hidden ? 0.5 : 1 }}>
               <span style={{ width: 30, height: 30, borderRadius: s.pfpRadius, overflow: "hidden", background: s.bg, flex: "none" }}>
-                {s.photo && <img src={s.photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}
+                {s.photo && <img src={avatarSrc(s.photo)} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}
               </span>
               <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>@{s.handle}</span>
               <button type="button" onClick={() => sc.setFlags(s.userId, { pinned: !s.pinned })} aria-pressed={s.pinned} style={pill(s.pinned)}>{s.pinned ? "Fijado" : "Fijar"}</button>

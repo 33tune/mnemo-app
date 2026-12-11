@@ -90,7 +90,7 @@ export function useFeedRooms(): LiveRoom[] {
     let alive = true;
     const read = () => Promise.resolve(createClient().rpc("chat_live_feed")).then(({ data }) => { if (alive && Array.isArray(data)) setRooms(data as LiveRoom[]); }, () => undefined);
     void read();
-    const iv = window.setInterval(() => { if (document.visibilityState === "visible") void read(); }, 60_000);
+    const iv = window.setInterval(() => { if (document.visibilityState === "visible") void read(); }, 120_000);
     return () => { alive = false; window.clearInterval(iv); };
   }, [flags?.salas]);
   return flags?.salas ? rooms.filter(r => !seenAtLoad.has(r.id)) : [];

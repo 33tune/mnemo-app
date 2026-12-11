@@ -15,6 +15,7 @@ import { fragSrc } from "@/components/feed/Fragments";
 import { useViewerId } from "@/lib/viewer";
 import { track } from "@/lib/track";
 import HRow from "./HRow";
+import { avatarSrc } from "@/lib/thumbImages";
 
 const font = "var(--gf-font)";
 
@@ -116,7 +117,7 @@ function Tile({ it, onOpen, onHold }: { it: StickerItem; onOpen: () => void; onH
       </button>
       <a href={`/${it.ownerHandle}`} style={{ display: "flex", alignItems: "center", gap: 6, padding: "0 10px 9px", color: "var(--gf-ink2)", textDecoration: "none", font: `600 12px ${font}`, minWidth: 0 }}>
         <span style={{ width: 20, height: 20, borderRadius: 10, overflow: "hidden", flex: "none", background: it.owner?.bg ?? "#222" }}>
-          {it.owner?.photo && <img src={it.owner.photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}
+          {it.owner?.photo && <img src={avatarSrc(it.owner.photo)} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}
         </span>
         <span data-no-i18n="" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>@{it.ownerHandle}</span>
         {it.reposts > 0 && (

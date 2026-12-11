@@ -27,6 +27,7 @@ import { track } from "@/lib/track";
 import { loadExplore, saveExplore, markExploreReopen } from "@/lib/exploreMemory";
 import { CloseGlyph } from "@/components/gf/GfThemeButton";
 import { PEEK_FAV, peekClick } from "@/lib/profilePeek";
+import { avatarSrc } from "@/lib/thumbImages";
 
 export const EXPLORE_PANEL_ID = "mnemo-explore";
 /** The dock's width on a computer (2026-11-28: wider, more presence). */
@@ -53,7 +54,7 @@ function FavAvatar({ s, changed, onOpen }: { s: Shortcut; changed: boolean; onOp
         background: changed ? "conic-gradient(#fff, #c9c9d2, #fff)" : "var(--gf-hair)", boxShadow: changed ? "0 0 8px rgba(255,255,255,.5)" : "none" }}>
       <span style={{ width: "100%", height: "100%", borderRadius: "50%", display: "grid", placeItems: "center", overflow: "hidden", border: "2.5px solid var(--gf-group)", boxSizing: "border-box",
         background: s.bg, color: s.nameColor, font: `700 16px ${font}` }}>
-        {s.photo ? <img src={s.photo} alt="" draggable={false} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : (s.name || s.handle).slice(0, 1).toUpperCase()}
+        {s.photo ? <img src={avatarSrc(s.photo)} alt="" draggable={false} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : (s.name || s.handle).slice(0, 1).toUpperCase()}
       </span></span>
       <span style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>@{s.handle}</span>
     </a>
@@ -287,7 +288,7 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
             {hits && hits.map(h => (
               <a key={h.handle} href={`/${h.handle}`} onClick={e => { if (peekClick(e, { handle: h.handle, name: h.name, photo: h.photo })) return; leaving(); }} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderBottom: "0.5px solid var(--gf-hair)", color: "var(--gf-ink)", textDecoration: "none" }}>
                 <span style={{ width: 46, height: 46, borderRadius: 23, background: h.bg, flex: "none", overflow: "hidden", display: "grid", placeItems: "center" }}>
-                  {h.photo && <img src={h.photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
+                  {h.photo && <img src={avatarSrc(h.photo)} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
                 </span>
                 <span style={{ minWidth: 0 }}>
                   <span style={{ display: "block", font: `600 15px ${font}`, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} data-no-i18n="">{h.name}</span>
@@ -319,7 +320,7 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
                     {sc.list.map(s => (
                       <div key={s.userId} style={{ display: "flex", alignItems: "center", gap: 10, padding: "7px 0", opacity: s.hidden ? .5 : 1 }}>
                         <span style={{ width: 32, height: 32, borderRadius: 16, overflow: "hidden", background: s.bg, flex: "none" }}>
-                          {s.photo && <img src={s.photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}
+                          {s.photo && <img src={avatarSrc(s.photo)} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}
                         </span>
                         <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>@{s.handle}</span>
                         <button type="button" className="gf-chip" onClick={() => sc.setFlags(s.userId, { pinned: !s.pinned })} aria-pressed={s.pinned}>{s.pinned ? "Fijado" : "Fijar"}</button>
@@ -407,7 +408,7 @@ export function ExploreButton({ open, onToggle, left = 0, right = 0, bottom = 16
           {favs.map((s, i) => (
             <span key={s.userId} style={{ width: 28, height: 28, borderRadius: 14, marginLeft: i ? -9 : 0, overflow: "hidden", background: s.bg,
               boxShadow: "0 0 0 2px var(--gf-group), 0 1px 3px rgba(0,0,0,.2)" }}>
-              {s.photo && <img src={s.photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}
+              {s.photo && <img src={avatarSrc(s.photo)} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}
             </span>
           ))}
         </span>

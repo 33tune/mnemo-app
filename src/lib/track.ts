@@ -21,12 +21,57 @@ export type TrackEvent =
   | "explore_salas" | "chatroom_open" | "chatroom_join" | "chatroom_share" | "chatroom_paywall"
   | "paywall_open" | "checkout_open" | "checkout_done" | "gift_redeem" | "premium_strip";
 
+// 2026-12-11 (Supabase: ~225k "track" calls a day, each one a billed log line): events wait up to 4 s and go together
+// in ONE call (public.track_batch, migration 20261211120000), at most 20 per call. When the page is hidden or left,
+// what is waiting goes right away with a keepalive request (like visitTrail's "visit_end").
+type Queued = { n: string; p: string; x: Record<string, unknown> | null };
+let queue: Queued[] = [];
+let timer: ReturnType<typeof setTimeout> | null = null;
+let token: string | null = null;
+let listening = false;
+
+function listen() {
+  if (listening) return;
+  listening = true;
+  try {
+    const sb = createClient();
+    sb.auth.getSession().then(({ data }) => { token = data.session?.access_token ?? null; }).catch(() => undefined);
+    sb.auth.onAuthStateChange((_e, s) => { token = s?.access_token ?? null; });
+  } catch { /* no session: anonymous */ }
+  const now = () => flush(true);
+  window.addEventListener("pagehide", now);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") now(); });
+}
+
+function flush(leaving = false) {
+  if (timer) { clearTimeout(timer); timer = null; }
+  while (queue.length) {
+    const events = queue.slice(0, 20);
+    queue = queue.slice(20);
+    try {
+      if (leaving) {
+        const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+        const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+        if (!url || !key) return;
+        void fetch(`${url}/rest/v1/rpc/track_batch`, {
+          method: "POST", keepalive: true,
+          headers: { "Content-Type": "application/json", apikey: key, Authorization: `Bearer ${token ?? key}` },
+          body: JSON.stringify({ p_actor: deviceKey(), p_events: events }),
+        }).catch(() => undefined);
+      } else {
+        createClient().rpc("track_batch", { p_actor: deviceKey(), p_events: events }).then(() => undefined, () => undefined);
+      }
+    } catch { /* analytics never breaks the app */ }
+  }
+}
+
 function send(name: string, props?: Record<string, unknown>) {
   try {
     if (typeof window === "undefined") return;
-    const path = window.location.pathname;
-    void createClient().rpc("track", { p_name: name, p_actor: deviceKey(), p_path: path, p_props: props ?? null })
-      .then(() => undefined, () => undefined);
+    listen();
+    queue.push({ n: name, p: window.location.pathname.slice(0, 120), x: props ?? null });
+    if (queue.length >= 20) flush();
+    else if (!timer) timer = setTimeout(() => flush(), 4000);
   } catch { /* analytics never breaks the app */ }
 }
 

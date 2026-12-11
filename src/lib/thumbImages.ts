@@ -141,3 +141,11 @@ export function phonePictures<T extends Pics>(state: T, supabaseUrl: string, rea
   const wallpaper = pic(state.wallpaper, 900) as string | undefined;
   return { ...state, profiles, images, ...(state.wallpaper !== undefined ? { wallpaper } : {}) } as T;
 }
+
+/** Small round avatars (Feed, walls, lists, 2026-12-11, Supabase egress): the stored still copy (s240, a few KB)
+ * instead of the card's full photo (up to 600 KB for a 32 px circle). A GIF photo shows still here (its card keeps
+ * the animation). If the copy is missing, ThumbFallback shows the original. */
+export function avatarSrc<T extends string | null | undefined>(u: T): T {
+  if (!u || !DIRECT_THUMBS) return u;
+  return (variantUrl(u, 240, false, SB) ?? u) as T;
+}

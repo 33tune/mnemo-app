@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from "react";
 import { InspectorShell, MenuNote, TextInput, Icon, T } from "@/ui";
 import { cleanSearchQuery, type SearchHit } from "@/lib/userSearch";
+import { avatarSrc } from "@/lib/thumbImages";
 
 export interface SearchPanelProps {
   id?: string;
@@ -72,7 +73,7 @@ export default function SearchPanel(p: SearchPanelProps) {
                   <span aria-hidden style={{ width: 44, height: 44, borderRadius: 12, background: h.bg, flex: "none", display: "grid", placeItems: "center", overflow: "hidden" }}>
                     {h.photo
                       // eslint-disable-next-line @next/next/no-img-element
-                      ? <img src={h.photo} alt="" loading="lazy" style={{ width: 34, height: 34, objectFit: "cover", borderRadius: h.pfpRadius }} />
+                      ? <img src={avatarSrc(h.photo)} alt="" loading="lazy" style={{ width: 34, height: 34, objectFit: "cover", borderRadius: h.pfpRadius }} />
                       : <span style={{ color: h.nameColor, display: "grid" }}><Icon name="user" size={18} /></span>}
                   </span>
                   <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
