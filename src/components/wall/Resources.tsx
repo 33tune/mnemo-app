@@ -50,8 +50,10 @@ const EyeOffIcon = ({ size = 14 }: { size?: number }) => svg(<><path d="M3 3l18 
 export interface ResourceTarget { ownerId: string; ownerHandle: string; owner?: PostAuthor; key: string; src: string }
 
 // ── The tab ──────────────────────────────────────────────────────────────────
-export function ResourcesTab({ ownerId, ownerHandle, owner, resources, ink, accent, own, newTab, onDeleteResource }: {
+export function ResourcesTab({ ownerId, ownerHandle, owner, resources, ink, accent, own, newTab, onDeleteResource, top }: {
   ownerId: string; ownerHandle: string; owner?: PostAuthor; resources: Resource[]; ink: string; accent: string; own: boolean; newTab?: boolean;
+  /** Alma (2026-12-11): va arriba de los fragmentos, en la misma pestaña. */
+  top?: React.ReactNode;
   /** Editor only: take it out of the card / room. */
   onDeleteResource?: (key: string) => void;
 }) {
@@ -65,6 +67,7 @@ export function ResourcesTab({ ownerId, ownerHandle, owner, resources, ink, acce
 
   return (
     <div style={{ flex: 1, overflowY: "auto", overscrollBehavior: "contain", padding: "10px 0 12px" }}>
+      {top}
       {showMine && (
         <section aria-label={own ? "Tus recursos" : `Recursos de @${ownerHandle}`} style={{ opacity: allHidden ? 0.5 : 1 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "0 14px 8px", color: dim, font: `700 10.5px ${UI_FONT}`, letterSpacing: ".08em", textTransform: "uppercase" }}>

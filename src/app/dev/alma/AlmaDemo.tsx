@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { DeskDock } from "@/components/os/DeskDock";
 import { AlmaHost, AlmaOrb, useAlmaDock } from "@/components/alma/AlmaHost";
-import { AlmaBackTab, AlmaTitleChip } from "@/components/alma/AlmaParts";
+import { AlmaBack, AlmaTitleChip } from "@/components/alma/AlmaParts";
 
 export default function AlmaDemo() {
   const [view, setView] = useState<string | null>(null);
@@ -19,7 +19,7 @@ export default function AlmaDemo() {
         <div className="ml" style={{ position: "absolute", left: "50%", top: 30, transform: "translateX(-50%)", width: 366, height: 578, borderRadius: 18, overflow: "hidden", display: "flex", flexDirection: "column",
           background: "linear-gradient(#6d6f78, #2b2c33)", boxShadow: "0 20px 60px rgba(0,0,0,.6)" }}>
           <div style={{ height: 56 }} />
-          <AlmaBackTab userId={user} />
+          <div style={{ flex: 1, overflowY: "auto" }}><AlmaBack userId={user} /></div>
         </div>
       </div>
     );

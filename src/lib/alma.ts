@@ -1,35 +1,55 @@
 "use client";
 /**
- * Alma (MVP, 2026-12-11) — lo que la app lee de la base. Todo directo a Supabase (nada pasa por Vercel) y sin
- * sondeos: `alma_me()` se lee al entrar a tu sala, al abrir Alma y al volver a la pestaña (como mucho cada 5 min;
- * la base también guarda 5 min). Los títulos junto al @ salen en tandas (`alma_titles`, hasta 100 por llamada) y
- * quedan en memoria. Ver supabase/migrations/20261211120000_alma.sql.
+ * Alma v2 (2026-12-11) — lo que la app lee y hace en la base. Todo directo a Supabase (nada pasa por Vercel) y sin
+ * sondeos: `alma_me()` se lee al entrar a tu sala, al abrir Alma y al volver a la pestaña (como mucho cada 5 min, o
+ * al abrir Alma). Los títulos junto al @ salen en tandas (`alma_titles`, hasta 100 por llamada) y quedan en memoria.
+ * Ver supabase/migrations/20261211180000_alma_v2.sql y src/lib/almaGame.ts.
  */
 import { useEffect, useSyncExternalStore } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useUiFlags } from "@/lib/chatRooms";
-import { NO_TITLE } from "@/lib/almaCatalog";
+import type { Mood, SendaId } from "@/lib/almaGame";
 
 export interface AlmaMe {
+  started: true;
+  senda: SendaId;
+  layer: number;
+  frags: number;
+  fragNeed: number | null;
+  bat: number;
+  batNeed: number;
   title: string | null;
   chosen: string | null;
-  layer: number;
-  freq: number[];
-  up: boolean[];
-  interference: number;
-  roles: string[];
-  logros: string[];
+  titles: string[];
+  pending: string[] | null;
+  powers: string[];
+  equipped: string[];
+  slots: number;
+  vitrina: string[];
+  vitMax: number;
+  hand: string[] | null;
+  pick: string | null;
+  canReroll: boolean;
+  pro: boolean;
+  hint: string | null;
+  mood: Mood;
   unseen: string[];
-  next: string | null;
+  day: string;
 }
+export interface AlmaNew { started: false; recommend: SendaId }
+export type AlmaState = AlmaMe | AlmaNew;
+
 export interface AlmaPublic {
-  title: string | null;
+  senda: SendaId;
   layer: number;
-  freq: number[];
-  showcase: string[];
-  logros: string[];
-  roles_n: number;
+  title: string | null;
+  equipped: string[];
+  vitrina: string[];
+  titles_n: number;
+  powers_n: number;
+  fx: string[];
 }
+export interface AlmaBadge { title: string | null; powers: string[]; fx: string[] }
 
 let sb: ReturnType<typeof createClient> | null = null;
 const db = () => (sb ??= createClient());
@@ -41,26 +61,25 @@ export function useAlmaOn(): boolean {
 
 // ── Mi Alma (un solo estado compartido por el orbe, el Dock y la ventana) ──────────────────────────────────────
 const REFRESH_MS = 5 * 60_000;
-let me: AlmaMe | null = null;
+let me: AlmaState | null = null;
 let meAt = 0;
-let meP: Promise<AlmaMe | null> | null = null;
+let meP: Promise<AlmaState | null> | null = null;
 const meSubs = new Set<() => void>();
 const emitMe = () => meSubs.forEach(f => f());
+const setMe = (v: AlmaState | null) => { if (v) { me = v; meAt = Date.now(); emitMe(); } return me; };
 
-export function loadAlmaMe(force = false): Promise<AlmaMe | null> {
+export function loadAlmaMe(force = false): Promise<AlmaState | null> {
   if (meP) return meP;
   if (!force && me && Date.now() - meAt < REFRESH_MS) return Promise.resolve(me);
   meP = Promise.resolve(db().rpc("alma_me")).then(({ data, error }) => {
     meP = null;
-    if (error || !data) return me;
-    me = data as AlmaMe; meAt = Date.now(); emitMe();
-    return me;
+    return error || !data ? me : setMe(data as AlmaState);
   }, () => { meP = null; return me; });
   return meP;
 }
 
 /** Mi Alma. `enabled` = Alma visible y con sesión. Vuelve a leer al volver a la pestaña (máx. cada 5 min). */
-export function useAlmaMe(enabled: boolean): AlmaMe | null {
+export function useAlmaMe(enabled: boolean): AlmaState | null {
   const v = useSyncExternalStore(cb => { meSubs.add(cb); return () => { meSubs.delete(cb); }; }, () => me, () => null);
   useEffect(() => {
     if (!enabled) return;
@@ -72,17 +91,33 @@ export function useAlmaMe(enabled: boolean): AlmaMe | null {
   return enabled ? v : null;
 }
 
-export async function setAlmaTitle(id: string | null): Promise<boolean> {
-  const { data, error } = await db().rpc("alma_set_title", { p_role: id });
+async function act(fn: string, args?: Record<string, unknown>): Promise<AlmaState | null> {
+  const { data, error } = await db().rpc(fn, args);
+  if (error || !data) return null;
+  return setMe(data as AlmaState);
+}
+/** Tras cambiar mi título o poderes, el chip se vuelve a pedir (se borran los guardados: es barato). */
+const forgetMine = () => { badges.clear(); ver++; badgeSubs.forEach(f => f()); };
+
+export const startAlma = (senda: SendaId) => act("alma_start", { p_senda: senda });
+export const chooseAlmaTitle = async (id: string) => { const r = await act("alma_choose", { p_title: id }); forgetMine(); return r; };
+export const pickAlmaCard = (id: string) => act("alma_pick", { p_card: id });
+export const rerollAlma = () => act("alma_reroll");
+
+async function bool(fn: string, args: Record<string, unknown>, patch: Partial<AlmaMe>): Promise<boolean> {
+  const { data, error } = await db().rpc(fn, args);
   if (error || !data) return false;
-  if (me) { me = { ...me, chosen: id, title: id ?? me.title }; emitMe(); }
-  titles.delete(myId ?? "");
+  if (me?.started) { me = { ...me, ...patch } as AlmaMe; emitMe(); }
+  forgetMine();
   return true;
 }
+export const setAlmaTitle = (id: string | null) => bool("alma_set_title", { p_title: id }, { chosen: id, title: id === "-" ? null : id });
+export const equipAlma = (ids: string[]) => bool("alma_equip", { p_ids: ids }, { equipped: ids });
+export const setAlmaVitrina = (ids: string[]) => bool("alma_vitrina", { p_ids: ids }, { vitrina: ids });
 
 export async function markAlmaSeen(ids: string[]): Promise<void> {
   if (!ids.length) return;
-  if (me) { me = { ...me, unseen: me.unseen.filter(x => !ids.includes(x)) }; emitMe(); }
+  if (me?.started) { me = { ...me, unseen: me.unseen.filter(x => !ids.includes(x)) }; emitMe(); }
   await db().rpc("alma_seen", { p_ids: ids }).then(() => undefined, () => undefined);
 }
 
@@ -91,52 +126,50 @@ export async function loadAlmaPublic(userId: string): Promise<AlmaPublic | null>
   return error || !data ? null : (data as AlmaPublic);
 }
 
-// ── Títulos junto al @ (en tandas) ────────────────────────────────────────────────────────────────────────────
-let myId: string | null = null;
-export const setAlmaViewer = (id: string | null) => { myId = id; };
-const titles = new Map<string, string | null>();
+// ── Título junto al @ (en tandas) ─────────────────────────────────────────────────────────────────────────────
+const badges = new Map<string, AlmaBadge | null>();
 const pending = new Set<string>();
-const titleSubs = new Set<() => void>();
+const badgeSubs = new Set<() => void>();
 let timer: ReturnType<typeof setTimeout> | null = null;
 let ver = 0;
 
-function flushTitles() {
+function flush() {
   timer = null;
   const ids = [...pending].slice(0, 100);
   ids.forEach(id => pending.delete(id));
-  if (pending.size) timer = setTimeout(flushTitles, 0);
+  if (pending.size) timer = setTimeout(flush, 0);
   if (!ids.length) return;
   void Promise.resolve(db().rpc("alma_titles", { p_users: ids })).then(({ data }) => {
-    for (const id of ids) titles.set(id, null);
-    for (const row of (data ?? []) as { user_id: string; title: string }[]) titles.set(row.user_id, row.title);
-    ver++; titleSubs.forEach(f => f());
-  }, () => { for (const id of ids) titles.set(id, null); });
+    for (const id of ids) badges.set(id, null);
+    for (const r of (data ?? []) as { user_id: string; title: string | null; powers: string[] | null; fx: string[] | null }[]) {
+      badges.set(r.user_id, { title: r.title, powers: r.powers ?? [], fx: r.fx ?? [] });
+    }
+    ver++; badgeSubs.forEach(f => f());
+  }, () => { for (const id of ids) badges.set(id, null); });
 }
 
-/** El título (id de rol) de una cuenta, o null. Pide en tandas los que aún no conoce. */
-export function useAlmaTitle(userId: string | null | undefined, enabled: boolean): string | null {
-  useSyncExternalStore(cb => { titleSubs.add(cb); return () => { titleSubs.delete(cb); }; }, () => ver, () => 0);
-  const own = !!userId && userId === myId && me ? (me.chosen === NO_TITLE ? null : me.title) : undefined;
+/** Título y poderes de una cuenta, o null. Pide en tandas los que aún no conoce. */
+export function useAlmaBadge(userId: string | null | undefined, enabled: boolean): AlmaBadge | null {
+  const v = useSyncExternalStore(cb => { badgeSubs.add(cb); return () => { badgeSubs.delete(cb); }; }, () => ver, () => 0);
   useEffect(() => {
-    if (!enabled || !userId || titles.has(userId) || pending.has(userId)) return;
+    if (!enabled || !userId || badges.has(userId) || pending.has(userId)) return;
     pending.add(userId);
-    if (!timer) timer = setTimeout(flushTitles, 40);
-  }, [enabled, userId]);
+    if (!timer) timer = setTimeout(flush, 40);
+  }, [enabled, userId, v]);
   if (!enabled || !userId) return null;
-  if (own !== undefined) return own;
-  return titles.get(userId) ?? null;
+  return badges.get(userId) ?? null;
 }
 
 // ── Sonido: un blip corto de radio vieja (sin archivos) ────────────────────────────────────────────────────────
 let ctx: AudioContext | null = null;
-export function almaBlip(kind: "blip" | "reveal" = "blip") {
+export function almaBlip(kind: "blip" | "reveal" | "card" = "blip") {
   try {
     if (typeof window === "undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return;
     ctx ??= new AC();
     const t = ctx.currentTime;
-    const notes = kind === "reveal" ? [523.25, 659.25, 783.99, 1046.5] : [880, 1320];
+    const notes = kind === "reveal" ? [523.25, 659.25, 783.99, 1046.5] : kind === "card" ? [392, 587.33] : [880, 1320];
     notes.forEach((f, i) => {
       const o = ctx!.createOscillator(), g = ctx!.createGain();
       o.type = "square"; o.frequency.value = f;

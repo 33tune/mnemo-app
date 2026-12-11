@@ -1,183 +1,416 @@
 "use client";
 /**
- * Alma (MVP, 2026-12-11) — lo privado: el menú (ventana en la compu, hoja en el celular), la lista de roles,
- * el orbe flotante del celular y la ceremonia de un rol o logro nuevo. Ver docs/alma/screens/mvp.
- *
- * Nada de números: Layer 01–13, frecuencias en rayitas, interferencia como estática. Al ganar algo el orbe late,
- * suena un blip y, al abrir Alma, se revela con estática (hasta 3 por vez; el resto queda con punto rojo).
+ * Alma v2 (2026-12-11) — el juego. Ventana en la compu, hoja en el celular; la primera vez, la intro a pantalla
+ * completa (Eco habla y eliges tu senda). Encima: las cartas del día, la bifurcación de títulos y la ceremonia
+ * de lo nuevo (lugar, título, poder). Ver src/lib/almaGame.ts (las reglas) y docs/alma/screens/v2.
  */
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { MlSheet, MlWindow } from "@/ui/os";
 import {
-  ALMA_FAMILIES, ALMA_LAYERS, ALMA_LOGROS, ALMA_ROLES, NO_TITLE, RARITY_LABEL, RARITY_RANK,
-  almaLogro, almaRole, layerLabel, logroImg, roleImg, type AlmaFamily,
-} from "@/lib/almaCatalog";
-import { almaBlip, loadAlmaMe, markAlmaSeen, setAlmaTitle, useAlmaMe, type AlmaMe } from "@/lib/alma";
-import { Frequencies, LayerBar, RoleTile } from "./AlmaParts";
+  ALMA_CFG, ALMA_LAYERS, CARDS, CARD_BACK, POWERS, RARITY, SECRETS, SENDAS, almaCard, almaPower, almaSecret, almaSenda,
+  almaTitle, cardFront, ecoLine, layerLabel, maskImg, placeImg, placeName, powerImg, titleImg, type Mood, type SendaId,
+} from "@/lib/almaGame";
+import {
+  almaBlip, chooseAlmaTitle, equipAlma, loadAlmaMe, markAlmaSeen, pickAlmaCard, rerollAlma, setAlmaTitle, setAlmaVitrina, startAlma,
+  useAlmaMe, type AlmaMe, type AlmaState,
+  type AlmaNew,
+} from "@/lib/alma";
+import { AlmaStage, PowerIcon, SignalBar } from "./AlmaParts";
 
-const INTERF = [
-  ["Señal limpia", "Nada de estática. Sigue respondiendo y reaccionando a otros."],
-  ["Poca interferencia", "Se limpia cuando respondes y reaccionas a otros."],
-  ["Interferencia", "Hace rato nadie te habla. Se limpia cuando respondes y reaccionas a otros."],
-  ["Mucha estática", "Tu señal se está apagando. Responde o reacciona a alguien para limpiarla."],
-  ["Casi sin señal", "Tu alma está llena de estática. Dar es lo único que la limpia."],
-] as const;
-const SIGNAL = ["Señal estable", "Señal estable", "Señal débil", "Señal débil", "Señal perdida"];
+type View = "home" | "titles" | "powers" | "vitrina";
+const seedOf = (s: string) => [...s].reduce((a, c) => a + c.charCodeAt(0), 0);
 
-/** Mis roles, el título primero y después los más raros. */
-function ownedRoles(me: AlmaMe) {
-  const title = me.chosen === NO_TITLE ? null : me.title;
-  return me.roles.map(almaRole).filter(Boolean).map(r => r!)
-    .sort((a, b) => Number(b.id === title) - Number(a.id === title) || RARITY_RANK[b.rarity] - RARITY_RANK[a.rarity]);
-}
+// ── Intro: Eco habla y eliges tu senda (una sola vez) ─────────────────────────────────────────────────────────
+const INTRO: [Mood, string][] = [
+  ["fading", "…¿hay alguien ahí?"],
+  ["surprised", "Te escucho. Hace mucho que nadie llegaba hasta acá."],
+  ["calm", "Soy Eco. Vivo en la estática de la Red. Esta máscara es tu alma."],
+  ["determined", "Cada vez que le das algo a alguien, tu señal se hace más fuerte. Así se viaja más hondo."],
+  ["secret", "Pero primero dime cómo te mueves por la Red."],
+];
 
-function AlmaMain({ me, onRoles, wide }: { me: AlmaMe; onRoles: () => void; wide: boolean }) {
-  const [tip, setTip] = useState<{ kind: "role" | "logro"; id: string } | null>(null);
-  const title = me.chosen === NO_TITLE ? null : almaRole(me.title);
-  const owned = ownedRoles(me);
-  const locked = ALMA_ROLES.filter(r => r.rarity !== "secret" && !me.roles.includes(r.id));
-  const tiles = [...owned.slice(0, 10).map(r => ({ r, lock: false })), ...locked.slice(0, Math.max(0, 10 - Math.min(10, owned.length))).map(r => ({ r, lock: true }))];
-  const next = almaRole(me.next);
-  const itf = Math.max(0, Math.min(4, me.interference));
-  const unseen = new Set(me.unseen);
-  const tipRole = tip?.kind === "role" ? almaRole(tip.id) : null;
-  const tipLogro = tip?.kind === "logro" ? almaLogro(tip.id) : null;
-  const tipOwned = tipRole ? me.roles.includes(tipRole.id) : tipLogro ? me.logros.includes(tipLogro.id) : false;
-
-  const hero = (
-    <div className="al-hero">
-      {title
-        ? <span className="al-portrait" style={{ backgroundImage: `url(${roleImg(title.id)})` }}><i className="al-scan" /><i className="al-static" style={{ opacity: 0.06 + itf * 0.1 }} /></span>
-        : <span className="al-portrait al-portrait--none"><i className="al-static" style={{ opacity: .4 }} /></span>}
-      <div style={{ minWidth: 0 }}>
-        <div className="al-kicker"><span data-no-i18n="">LAYER {layerLabel(me.layer)}</span> · <span>{SIGNAL[itf]}</span></div>
-        <div className="al-title" data-no-i18n="">{title ? title.name : "Sin título"}</div>
-        <div className="al-sub">Tu título junto a tu @ · <button type="button" className="al-link" onClick={onRoles}>Cambiar</button></div>
-        <LayerBar layer={me.layer} next={me.layer < ALMA_LAYERS} />
-      </div>
-    </div>
-  );
-  const freq = (
-    <div className="al-card"><div className="al-h">Frecuencias <span>lo que más haces</span></div><Frequencies freq={me.freq} up={me.up} /></div>
-  );
-  const interf = (
-    <div className="al-card al-interf">
-      <span className="al-interf__band"><i className="al-static" style={{ opacity: 0.15 + itf * 0.2 }} /></span>
-      <p><strong>{INTERF[itf][0]}</strong>{INTERF[itf][1]}</p>
-    </div>
-  );
-  const nextCard = next && (
-    <div className="al-card al-next">
-      <span className="al-ghost" style={{ backgroundImage: `url(${roleImg(next.id)})` }}><i className="al-static" /></span>
-      <div><div className="al-kicker">Próxima señal</div><div className="al-q" aria-label="Rol oculto">? ? ? ? ?</div><p>{next.hint}</p></div>
-    </div>
-  );
-  const roles = (
-    <div className="al-card">
-      <div className="al-h">Roles <button type="button" onClick={onRoles}><span data-no-i18n="">{me.roles.length} / {ALMA_ROLES.length}</span> · Ver todos</button></div>
-      <div className="al-grid" style={{ "--n": 5 } as React.CSSProperties}>
-        {tiles.map(({ r, lock }) => (
-          <RoleTile key={r.id} id={r.id} lock={lock} eq={!lock && r.id === title?.id} isNew={unseen.has(r.id)} label={lock ? "Rol bloqueado" : r.name}
-            onClick={() => setTip(tip?.id === r.id ? null : { kind: "role", id: r.id })} />
-        ))}
-      </div>
-      {tipRole && (
-        <p className="al-tip">
-          {tipOwned
-            ? <><b data-no-i18n="">{tipRole.name}</b> · {tipRole.family === "Secret" ? "Secreto" : tipRole.family} · {RARITY_LABEL[tipRole.rarity]}{tipRole.id !== title?.id && <> · <button type="button" className="al-link" onClick={() => { void setAlmaTitle(tipRole.id); setTip(null); }}>Usar como título</button></>}</>
-            : <><b>? ? ?</b> · <i>{tipRole.hint}</i></>}
-        </p>
+function AlmaIntro({ rec, onDone, onClose }: { rec: SendaId; onDone: () => void; onClose: () => void }) {
+  const [step, setStep] = useState(0);
+  const [pick, setPick] = useState<SendaId>(rec);
+  const [busy, setBusy] = useState(false);
+  const choosing = step >= INTRO.length;
+  const s = almaSenda(pick)!;
+  const go = async () => {
+    setBusy(true);
+    const r = await startAlma(pick);
+    setBusy(false);
+    if (r) { almaBlip("reveal"); onDone(); }
+  };
+  return (
+    <div className="al-vn" role="dialog" aria-modal="true" aria-label="Alma" data-mnemo-ui="" data-export-skip="">
+      <span className="al-vn__bg" style={{ backgroundImage: `url(${placeImg(1)})` }} />
+      <div className="al-vn__top"><span className="al-k">Alma · Señal perdida</span><button type="button" className="al-vn__x" onClick={onClose}>Cerrar</button></div>
+      {!choosing ? (
+        <button type="button" className="al-vn__tap" onClick={() => { almaBlip(); setStep(n => n + 1); }} aria-label="Seguir">
+          <span className="al-vn__mask" style={{ backgroundImage: `url(${maskImg(INTRO[step][0])})` }} />
+          <span className="al-vn__box"><b data-no-i18n="">ECO</b><span key={step} className="al-type">{INTRO[step][1]}</span><i className="al-vn__more">▼</i></span>
+        </button>
+      ) : (
+        <div className="al-vn__pick">
+          <h2>¿Cómo te mueves por la Red?</h2>
+          <p>Tu senda define tus títulos y tus poderes. Eco miró lo que haces y te recomienda una.</p>
+          <div className="al-sendas">
+            {SENDAS.map(x => (
+              <button key={x.id} type="button" className="al-senda" aria-pressed={pick === x.id} style={{ "--c": x.color } as React.CSSProperties} onClick={() => setPick(x.id)}>
+                <span className="al-senda__im" style={{ backgroundImage: `url(${titleImg(x.img)})` }} />
+                <span className="al-senda__tx"><b>{x.name} <em data-no-i18n="">{x.stat}</em></b><small>{x.desc}</small></span>
+                {x.id === rec && <span className="al-senda__rec">Tu señal más fuerte</span>}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="ml-btn ml-btn--primary ml-btn--lg" disabled={busy} onClick={() => void go()}>
+            {busy ? "Conectando…" : <>Seguir la senda: {s.name}</>}
+          </button>
+          <p className="al-vn__fine">No se puede cambiar después. Nada de lo que ganes se pierde.</p>
+        </div>
       )}
     </div>
   );
-  const logros = (
+}
+
+// ── Inicio ────────────────────────────────────────────────────────────────────────────────────────────────────
+function Home({ me, wide, go, onCards, onFork }: { me: AlmaMe; wide: boolean; go: (v: View) => void; onCards: () => void; onFork: () => void }) {
+  const senda = almaSenda(me.senda)!;
+  const title = almaTitle(me.title);
+  const card = almaCard(me.pick);
+  const hint = almaSecret(me.hint);
+  const full = me.bat >= me.batNeed;
+  const nextLayer = Math.min(ALMA_LAYERS, me.layer + 1);
+  const totalSlots = Math.max(me.slots, ALMA_CFG.slots.base + ALMA_CFG.slots.at.length + (me.pro ? ALMA_CFG.slots.pro : 0));
+  const lockLabel = (i: number) => {
+    const at = ALMA_CFG.slots.at.filter(l => l > me.layer);
+    const k = i - me.slots;
+    return k < at.length ? `Layer ${layerLabel(at[k])}` : "Pro";
+  };
+  const stage = <AlmaStage layer={me.layer} mood={me.mood} line={ecoLine(me.mood, seedOf(me.day) + me.layer)} />;
+  const who = (
+    <div className="al-who">
+      <div style={{ minWidth: 0 }}>
+        <div className="al-k" style={{ color: senda.color }}>Senda · {senda.name}</div>
+        <h3 data-no-i18n="">{title ? title.name : "Sin título"}</h3>
+        <small>Tu título junto a tu @</small>
+      </div>
+      <button type="button" className="al-link" onClick={() => go("titles")}>Títulos <span data-no-i18n="">{me.titles.length}</span> ›</button>
+    </div>
+  );
+  const signal = (
     <div className="al-card">
-      <div className="al-h">Logros <span data-no-i18n="">{me.logros.length} / {ALMA_LOGROS.length}</span></div>
-      <div className="al-ach" style={{ "--n": wide ? 5 : 6 } as React.CSSProperties}>
-        {ALMA_LOGROS.map(l => {
-          const has = me.logros.includes(l.id);
+      <div className="al-h">Señal del día <span>{full ? "llena · vuelve mañana" : "se recarga a las 6:00"}</span></div>
+      <SignalBar bat={me.bat} need={me.batNeed} />
+      <p className="al-p">{full
+        ? <>Eco te dejó un <b>fragmento</b>. Mañana a las 6:00 se vacía y puedes llenarla de nuevo.</>
+        : <>Se llena <b>dando</b>: responde, deja un like, un favorito, escribe en un muro o deja un note it. Llena = un <b>fragmento</b>.</>}</p>
+    </div>
+  );
+  const cards = (
+    <div className="al-card al-tx">
+      {card
+        ? <span className="al-tx__one" style={{ backgroundImage: `url(${cardFront(card)})` }} />
+        : <span className="al-tx__fan"><i /><i /><i /></span>}
+      <div>
+        <div className="al-k al-k--gold">Transmisión del día</div>
+        {card
+          ? <><b>{card.name}</b><p className="al-p">{card.desc}</p></>
+          : <><b>3 cartas te esperan<span className="al-dot" /></b><p className="al-p">Elige una. Dura hasta las 6:00.</p></>}
+      </div>
+      <button type="button" className="al-btn" data-sec={card ? "" : undefined} onClick={onCards}>{card ? "Ver" : "Abrir"}</button>
+    </div>
+  );
+  const travel = me.pending ? (
+    <div className="al-card al-fork-cta">
+      <div className="al-k al-k--gold">Bifurcación</div>
+      <b>Dos títulos te esperan. Elige uno: el otro se pierde.</b>
+      <button type="button" className="ml-btn ml-btn--primary" onClick={onFork}>Elegir</button>
+    </div>
+  ) : me.fragNeed ? (
+    <div className="al-card">
+      <div className="al-h">Próximo lugar <span data-no-i18n="">{me.frags} / {me.fragNeed}</span></div>
+      <div className="al-frags">
+        <span className="al-frags__next" style={{ backgroundImage: `url(${placeImg(nextLayer)})` }}><i className="al-static" /></span>
+        <div className="al-frags__row">{Array.from({ length: me.fragNeed }, (_, i) => <i key={i} data-on={i < me.frags ? "" : undefined} />)}</div>
+      </div>
+      <p className="al-p">Junta los fragmentos y llegas al <span data-no-i18n="">Layer {layerLabel(nextLayer)}</span>.</p>
+    </div>
+  ) : (
+    <div className="al-card"><div className="al-h">Llegaste al final</div><p className="al-p">Recorriste los 13 lugares. Lo que viene, lo vas a descubrir.</p></div>
+  );
+  const powers = (
+    <div className="al-card">
+      <div className="al-h">Poderes <button type="button" onClick={() => go("powers")}><span data-no-i18n="">{me.powers.length}</span> · Ver</button></div>
+      <div className="al-slots">
+        {Array.from({ length: totalSlots }, (_, i) => {
+          const id = me.equipped[i];
+          if (id) return <button key={i} type="button" className="al-slot" data-eq="" onClick={() => go("powers")} aria-label={almaPower(id)?.name}><PowerIcon id={id} size={40} /><small>{almaPower(id)?.name}</small></button>;
+          if (i < me.slots) return <button key={i} type="button" className="al-slot" data-empty="" onClick={() => go("powers")} aria-label="Equipar un poder"><small>Vacío</small></button>;
+          return <span key={i} className="al-slot" data-lock=""><small data-no-i18n={lockLabel(i) === "Pro" ? undefined : ""}>{lockLabel(i)}</small></span>;
+        })}
+      </div>
+    </div>
+  );
+  const extra = (
+    <>
+      {hint && <div className="al-card al-hint"><div className="al-k">Eco te contó un secreto</div><p className="al-p">{hint.hint}</p></div>}
+      <button type="button" className="al-row-link" onClick={() => go("vitrina")}>Tu vitrina <span>lo que se ve en el dorso de tu card ›</span></button>
+    </>
+  );
+  return wide
+    ? <div className="al"><div className="al-cols"><div>{stage}{who}{signal}</div><div>{cards}{travel}{powers}{extra}</div></div></div>
+    : <div className="al">{stage}{who}{signal}{cards}{travel}{powers}{extra}</div>;
+}
+
+// ── Títulos: tu senda (con sus bifurcaciones) y los secretos ──────────────────────────────────────────────────
+function Titles({ me }: { me: AlmaMe }) {
+  const tree = ALMA_CFG.trees[me.senda];
+  const layers = Object.keys(tree).map(Number).sort((a, b) => a - b);
+  const using = me.title;
+  const node = (id: string, layer: number, lost?: boolean) => {
+    const has = me.titles.includes(id);
+    const t = almaTitle(id)!;
+    return (
+      <div key={id} className="al-node" data-use={has && using === id ? "" : undefined} data-lock={!has ? "" : undefined} data-lost={lost ? "" : undefined}>
+        <span className="al-node__im" style={{ backgroundImage: `url(${titleImg(id)})` }}>{!has && <i className="al-static" />}</span>
+        <div><b data-no-i18n={has ? "" : undefined}>{has ? t.name : lost ? t.name : "? ? ?"}</b>
+          <small>{lost ? "Se perdió en la bifurcación" : has ? <>Ganado en el <span data-no-i18n="">Layer {layerLabel(layer)}</span></> : <>Llega en el <span data-no-i18n="">Layer {layerLabel(layer)}</span></>}</small></div>
+        {has && (using === id
+          ? <button type="button" className="al-btn" onClick={() => void setAlmaTitle("-")} title="Quitar el título">Usando</button>
+          : <button type="button" className="al-btn" data-sec="" onClick={() => void setAlmaTitle(id)}>Usar</button>)}
+      </div>
+    );
+  };
+  return (
+    <div className="al">
+      <p className="al-p" style={{ margin: 0 }}>Tu senda tiene <b>6 títulos</b>. En los <span data-no-i18n="">Layers 06 y 11</span> eliges uno de dos: el otro se pierde para siempre.</p>
+      <div className="al-path">
+        {layers.map((l, i) => {
+          const ids = tree[l];
+          const link = i < layers.length - 1 ? <span className="al-link-line" data-on={me.layer > l ? "" : undefined} /> : null;
+          if (ids.length === 1) return <React.Fragment key={l}>{node(ids[0], l)}{link}</React.Fragment>;
+          const chosen = ids.find(x => me.titles.includes(x));
           return (
-            <button key={l.id} type="button" data-lock={has ? undefined : ""} data-new={unseen.has(l.id) ? "" : undefined}
-              aria-label={has ? l.name : "Logro bloqueado"} onClick={() => setTip(tip?.id === l.id ? null : { kind: "logro", id: l.id })}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={logroImg(l.id)} alt="" width={40} height={40} loading="lazy" />
+            <React.Fragment key={l}>
+              <div className="al-forklbl"><span data-no-i18n="">Layer {layerLabel(l)}</span> · <span>Eliges uno</span></div>
+              <div className="al-fork">{ids.map(x => node(x, l, !!chosen && chosen !== x))}</div>
+              {link}
+            </React.Fragment>
+          );
+        })}
+      </div>
+      <div className="al-card">
+        <div className="al-h">Secretos <span data-no-i18n="">{SECRETS.filter(s => me.titles.includes(s.id)).length} / {SECRETS.length}</span></div>
+        <div className="al-secrets">
+          {SECRETS.map(s => {
+            const has = me.titles.includes(s.id);
+            return (
+              <div key={s.id} className="al-node" data-use={using === s.id ? "" : undefined} data-lock={!has ? "" : undefined}>
+                <span className="al-node__im" style={{ backgroundImage: `url(${titleImg(s.id)})` }}>{!has && <i className="al-static" />}</span>
+                <div><b data-no-i18n={has ? "" : undefined}>{has ? s.name : "? ? ?"}</b><small data-rumor="">{has || me.hint === s.id ? s.hint : "Nadie sabe cómo se consigue."}</small></div>
+                {has && (using === s.id
+                  ? <button type="button" className="al-btn" onClick={() => void setAlmaTitle("-")}>Usando</button>
+                  : <button type="button" className="al-btn" data-sec="" onClick={() => void setAlmaTitle(s.id)}>Usar</button>)}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      {using && <button type="button" className="al-row-link" onClick={() => void setAlmaTitle("-")}>No mostrar ningún título</button>}
+    </div>
+  );
+}
+
+// ── Poderes ───────────────────────────────────────────────────────────────────────────────────────────────────
+function Powers({ me }: { me: AlmaMe }) {
+  const [sel, setSel] = useState<string | null>(me.equipped[0] ?? me.powers[0] ?? null);
+  const p = almaPower(sel);
+  const owned = !!sel && me.powers.includes(sel);
+  const eq = !!sel && me.equipped.includes(sel);
+  const full = me.equipped.length >= me.slots;
+  const toggle = () => {
+    if (!sel) return;
+    if (eq) void equipAlma(me.equipped.filter(x => x !== sel));
+    else if (!full) { almaBlip(); void equipAlma([...me.equipped, sel]); }
+  };
+  const list = [...POWERS].sort((a, b) => Number(me.powers.includes(b.id)) - Number(me.powers.includes(a.id)));
+  return (
+    <div className="al">
+      <div className="al-card">
+        <div className="al-h">Equipados <span data-no-i18n="">{me.equipped.length} / {me.slots}</span></div>
+        <div className="al-slots">
+          {Array.from({ length: me.slots }, (_, i) => {
+            const id = me.equipped[i];
+            return id
+              ? <button key={i} type="button" className="al-slot" data-eq="" onClick={() => setSel(id)} aria-label={almaPower(id)?.name}><PowerIcon id={id} size={40} /></button>
+              : <span key={i} className="al-slot" data-empty="" />;
+          })}
+        </div>
+        <p className="al-p" style={{ marginTop: 8 }}>Se abren más espacios en los <span data-no-i18n="">Layers 05 y 10</span>{me.pro ? "." : <>. Con Pro, uno más.</>}</p>
+      </div>
+      {p && (
+        <div className="al-card al-pdetail" data-sel="">
+          <span className="al-slot" data-eq={owned ? "" : undefined} data-dark={!owned ? "" : undefined}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={powerImg(p.id)} alt="" width={56} height={56} />
+          </span>
+          <div>
+            <b>{owned || p.id !== "cursed-tape" ? p.name : "? ? ?"}</b>
+            <p className="al-p">{owned ? p.desc : p.id === "cursed-tape" ? "Secreto." : "Todavía no es tuyo. Sale al viajar más hondo o en una carta."}</p>
+          </div>
+        </div>
+      )}
+      {p && owned && (
+        <button type="button" className={`ml-btn ml-btn--lg ${eq ? "ml-btn--secondary" : "ml-btn--primary"}`} disabled={!eq && full} onClick={toggle}>
+          {eq ? "Quitar" : full ? "No hay espacio: quita uno" : <>Equipar {p.name}</>}
+        </button>
+      )}
+      <div className="al-card">
+        <div className="al-h">Tus poderes <span data-no-i18n="">{me.powers.length} / {POWERS.length}</span></div>
+        <div className="al-pgrid">
+          {list.map(x => {
+            const has = me.powers.includes(x.id);
+            return (
+              <button key={x.id} type="button" className="al-slot" data-eq={me.equipped.includes(x.id) ? "" : undefined} data-dark={!has ? "" : undefined}
+                aria-pressed={sel === x.id} onClick={() => setSel(x.id)} aria-label={has ? x.name : "Poder bloqueado"}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={powerImg(x.id)} alt="" width={40} height={40} loading="lazy" />
+              </button>
+            );
+          })}
+        </div>
+        <p className="al-p" style={{ marginTop: 8 }}>Salen al llegar a lugares nuevos y en cartas raras. Nunca se compran.</p>
+      </div>
+    </div>
+  );
+}
+
+// ── Vitrina: qué ven los demás en el dorso de tu card ────────────────────────────────────────────────────────
+function Vitrina({ me }: { me: AlmaMe }) {
+  const [sel, setSel] = useState<string[]>(me.vitrina);
+  const items = [...me.titles, ...me.powers];
+  const toggle = (id: string) => {
+    const next = sel.includes(id) ? sel.filter(x => x !== id) : sel.length < me.vitMax ? [...sel, id] : sel;
+    setSel(next); void setAlmaVitrina(next);
+  };
+  return (
+    <div className="al">
+      <p className="al-p" style={{ margin: 0 }}>Elige hasta <b data-no-i18n="">{me.vitMax}</b> cosas para mostrar en el dorso de tu card.{me.pro ? "" : " Con Pro, hasta 6."}</p>
+      <div className="al-vit al-vit--pick">
+        {items.map(id => {
+          const t = almaTitle(id);
+          const on = sel.includes(id);
+          return (
+            <button key={id} type="button" aria-pressed={on} onClick={() => toggle(id)} data-kind={t ? "title" : "power"}
+              style={t ? { backgroundImage: `url(${titleImg(id)})` } : undefined} aria-label={t?.name ?? almaPower(id)?.name}>
+              {!t && <PowerIcon id={id} size={44} />}
+              <em data-no-i18n={t ? "" : undefined}>{t ? t.name : almaPower(id)?.name}</em>
+              {on && <span className="al-vit__n" data-no-i18n="">{sel.indexOf(id) + 1}</span>}
             </button>
           );
         })}
       </div>
-      {tipLogro && (
-        <p className="al-tip">
-          {tipOwned || tipLogro.rarity !== "secret" ? <><b>{tipOwned ? tipLogro.name : "? ? ?"}</b> · {tipLogro.hint}</> : <><b>? ? ?</b> · <i>Secreto.</i></>}
-        </p>
-      )}
     </div>
   );
-  return wide
-    ? <div className="al">{hero}<div className="al-cols"><div>{freq}{interf}{nextCard}</div><div>{roles}{logros}</div></div></div>
-    : <div className="al">{hero}{freq}{interf}{nextCard}{roles}{logros}</div>;
 }
 
-function AlmaRoleList({ me, onBack }: { me: AlmaMe; onBack?: () => void }) {
-  const [fam, setFam] = useState<AlmaFamily | "all">("all");
-  const title = me.chosen === NO_TITLE ? null : me.title;
-  const list = useMemo(() => {
-    const has = new Set(me.roles);
-    return ALMA_ROLES.filter(r => fam === "all" || r.family === fam)
-      .sort((a, b) => Number(has.has(b.id)) - Number(has.has(a.id)) || Number(a.rarity === "secret") - Number(b.rarity === "secret"));
-  }, [me.roles, fam]);
-  const pick = (id: string | null) => { void setAlmaTitle(id); };
+// ── Las 3 cartas del día ──────────────────────────────────────────────────────────────────────────────────────
+function Cards({ me, onClose }: { me: AlmaMe; onClose: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [flip, setFlip] = useState<number | null>(me.pick && me.hand ? me.hand.indexOf(me.pick) : null);
+  const hand = me.hand ?? [];
+  const pick = async (i: number) => {
+    if (me.pick || busy) return;
+    setBusy(true); setFlip(i); almaBlip("card");
+    await pickAlmaCard(hand[i]);
+    setBusy(false); almaBlip("reveal");
+  };
+  const reroll = async () => { setBusy(true); setFlip(null); await rerollAlma(); setBusy(false); };
+  const picked = almaCard(me.pick);
   return (
-    <div className="al">
-      {onBack && <button type="button" className="al-pill al-back-btn" onClick={onBack}>‹ Alma</button>}
-      <div className="al-chips" role="group" aria-label="Familias">
-        <button type="button" className="ml-chip" aria-pressed={fam === "all"} onClick={() => setFam("all")}>Todos</button>
-        {ALMA_FAMILIES.map(f => (
-          <button key={f} type="button" className="ml-chip" aria-pressed={fam === f} onClick={() => setFam(f)} data-no-i18n={f === "Secret" ? undefined : ""}>{f === "Secret" ? "Secretos" : f}</button>
-        ))}
+    <div className="al-vn al-cards" role="dialog" aria-modal="true" aria-label="Transmisión del día" data-mnemo-ui="" data-export-skip="">
+      <div className="al-vn__top"><span className="al-k al-k--gold">Transmisión del día</span><button type="button" className="al-vn__x" onClick={onClose}>Cerrar</button></div>
+      <div className="al-cards__head">
+        <h2>{picked ? picked.name : "Elige una carta"}</h2>
+        <p>{picked ? picked.desc : "Su efecto dura hasta las 6:00."}</p>
       </div>
-      <div className="al-rows">
-        {list.map(r => {
-          const has = me.roles.includes(r.id);
-          const eq = has && r.id === title;
+      <div className="al-deal">
+        {hand.map((id, i) => {
+          const c = almaCard(id) ?? CARDS[0];
+          const up = flip === i;
           return (
-            <div key={r.id} className="al-row" data-eq={eq ? "" : undefined}>
-              <RoleTile id={r.id} lock={!has} label={has ? r.name : "Rol bloqueado"} />
-              <div>
-                <b data-no-i18n={has ? "" : undefined}>{has ? r.name : "? ? ?"}</b>
-                {has
-                  ? <small>{r.family === "Secret" ? "Secreto" : r.family} · {RARITY_LABEL[r.rarity]}</small>
-                  : <small data-rumor="">{r.rarity === "secret" ? "Secreto · " : ""}{r.hint}</small>}
-              </div>
-              {has && (eq
-                ? <button type="button" className="al-pill" data-pri="" onClick={() => pick(NO_TITLE)} title="Quitar el título">Usando</button>
-                : <button type="button" className="al-pill" onClick={() => pick(r.id)}>Usar</button>)}
-            </div>
+            <button key={`${id}-${i}`} type="button" className="al-card3" data-up={up ? "" : undefined} data-dim={flip !== null && !up ? "" : undefined}
+              disabled={!!me.pick || busy} onClick={() => void pick(i)} aria-label={up ? c.name : "Carta boca abajo"}>
+              <span className="al-card3__in">
+                <span className="al-card3__back" style={{ backgroundImage: `url(${CARD_BACK})` }} />
+                <span className="al-card3__front" style={{ backgroundImage: `url(${cardFront(c)})` }}>
+                  <span className="al-card3__face"><span className="al-k">{RARITY[c.rarity]}</span><b>{c.name}</b><small>{c.desc}</small></span>
+                </span>
+              </span>
+            </button>
           );
         })}
       </div>
-      <p className="al-sub" style={{ margin: 0 }}>Tu rol es tu título: sale junto a tu @ en el Feed, los muros y el dorso de tu card. Los roles no se pierden.</p>
+      <div className="al-cards__foot">
+        {me.pick
+          ? <>
+              <button type="button" className="ml-btn ml-btn--primary ml-btn--lg" onClick={onClose}>Listo</button>
+              {me.canReroll && <button type="button" className="ml-btn ml-btn--secondary ml-btn--lg" disabled={busy} onClick={() => void reroll()}>Volver a tirar · Pro</button>}
+            </>
+          : <p className="al-p">Toca una. Las otras dos se van.</p>}
+      </div>
     </div>
   );
 }
 
-/** Ceremonia: un rol o un logro nuevo se revela entre estática. */
-function AlmaUnlock({ id, layer, onDone }: { id: string; layer: number; onDone: (useIt: boolean) => void }) {
-  const role = almaRole(id);
-  const logro = role ? null : almaLogro(id);
-  useEffect(() => { almaBlip("reveal"); }, [id]);
-  if (!role && !logro) return null;
+// ── Bifurcación: dos títulos, uno se pierde ───────────────────────────────────────────────────────────────────
+function Fork({ me, onDone }: { me: AlmaMe; onDone: () => void }) {
+  const opts = me.pending ?? [];
+  const [sel, setSel] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const go = async () => { if (!sel) return; setBusy(true); await chooseAlmaTitle(sel); setBusy(false); almaBlip("reveal"); onDone(); };
+  const t = almaTitle(sel);
   return (
-    <div className="al-unlock" role="dialog" aria-modal="true" aria-label={role ? `Rol nuevo: ${role.name}` : `Logro nuevo: ${logro!.name}`} data-mnemo-ui="" data-export-skip="">
+    <div className="al-vn" role="dialog" aria-modal="true" aria-label="Bifurcación" data-mnemo-ui="" data-export-skip="">
+      <span className="al-vn__bg" style={{ backgroundImage: `url(${placeImg(me.layer)})` }} />
+      <div className="al-vn__top"><span className="al-k al-k--gold">Bifurcación · <span data-no-i18n="">Layer {layerLabel(me.layer)}</span></span><button type="button" className="al-vn__x" onClick={onDone}>Después</button></div>
+      <div className="al-fork-in">
+        <span className="al-vn__mask al-vn__mask--sm" style={{ backgroundImage: `url(${maskImg("worried")})` }} />
+        <p className="al-say al-say--c"><b data-no-i18n="">ECO</b>Dos caminos. El que no elijas se pierde para siempre. Hasta que no elijas, no puedes seguir viajando.</p>
+        <div className="al-fork al-fork--big">
+          {opts.map(id => (
+            <button key={id} type="button" className="al-forkopt" aria-pressed={sel === id} onClick={() => setSel(id)}>
+              <span style={{ backgroundImage: `url(${titleImg(id)})` }} /><b data-no-i18n="">{almaTitle(id)?.name}</b>
+            </button>
+          ))}
+        </div>
+        <button type="button" className="ml-btn ml-btn--primary ml-btn--lg" disabled={!sel || busy} onClick={() => void go()}>
+          {t ? <>Elegir {t.name}</> : "Toca uno"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ── Ceremonia: lugar nuevo, título nuevo o poder nuevo ────────────────────────────────────────────────────────
+function Unlock({ id, onDone }: { id: string; onDone: (useIt: boolean) => void }) {
+  const layer = /^L\d+$/.test(id) ? Number(id.slice(1)) : 0;
+  const title = almaTitle(id);
+  const power = almaPower(id);
+  useEffect(() => { almaBlip("reveal"); }, [id]);
+  const secret = SECRETS.some(s => s.id === id);
+  return (
+    <div className="al-unlock" role="dialog" aria-modal="true" data-mnemo-ui="" data-export-skip="">
       <div className="al-unlock__in">
-        <div className="al-kicker"><span>{role ? "Señal nueva" : "Logro nuevo"}</span> · <span data-no-i18n="">LAYER {layerLabel(layer)}</span></div>
-        {role
-          ? <div className="al-unlock__img" style={{ backgroundImage: `url(${roleImg(role.id)})` }}><i className="al-scan" /><i className="al-static" /><i className="al-unlock__tear" /></div>
-          // eslint-disable-next-line @next/next/no-img-element
-          : <div className="al-unlock__img" data-logro=""><img src={logroImg(logro!.id)} alt="" /><i className="al-static" /></div>}
-        <h2 data-no-i18n={role ? "" : undefined}>{role ? role.name : logro!.name}</h2>
-        <p>{role ? <>{role.family === "Secret" ? "Secreto" : role.family} · {RARITY_LABEL[role.rarity]}<br />Ahora es tuyo. No se pierde.</> : logro!.hint}</p>
+        <div className="al-k">{layer ? <>Lugar nuevo · <span data-no-i18n="">Layer {layerLabel(layer)}</span></> : title ? (secret ? "Secreto" : "Título nuevo") : "Poder nuevo"}</div>
+        {layer > 0 && <div className="al-unlock__img" data-wide="" style={{ backgroundImage: `url(${placeImg(layer)})` }}><i className="al-scan" /><i className="al-static" /><i className="al-unlock__tear" /></div>}
+        {title && <div className="al-unlock__img" style={{ backgroundImage: `url(${titleImg(title.id)})` }}><i className="al-scan" /><i className="al-static" /><i className="al-unlock__tear" /></div>}
+        {power && <div className="al-unlock__img" data-power=""><PowerIcon id={power.id} size={120} /><i className="al-static" /></div>}
+        <h2 data-no-i18n={title ? "" : undefined}>{layer ? placeName(layer) : title ? title.name : power!.name}</h2>
+        <p>{layer ? "Tu alma viajó más hondo en la Red." : title ? "Ahora es tuyo. No se pierde." : power!.desc}</p>
         <div style={{ height: 6 }} />
-        {role
+        {title
           ? <>
               <button type="button" className="ml-btn ml-btn--primary ml-btn--lg" onClick={() => onDone(true)} autoFocus>Usar como título</button>
               <button type="button" className="ml-btn ml-btn--secondary ml-btn--lg" onClick={() => onDone(false)}>Más tarde</button>
@@ -188,25 +421,33 @@ function AlmaUnlock({ id, layer, onDone }: { id: string; layer: number; onDone: 
   );
 }
 
-/** El menú Alma: ventana (compu) u hoja (celular), con su ceremonia de desbloqueo. */
+const started = (s: AlmaState | null): s is AlmaMe => !!s && s.started;
+
+/** Alma: intro la primera vez; después el juego (ventana en la compu, hoja en el celular). */
 export function AlmaHost({ open, onClose, phone }: { open: boolean; onClose: () => void; phone: boolean }) {
-  const me = useAlmaMe(true);
-  const [view, setView] = useState<"alma" | "roles">("alma");
+  const st = useAlmaMe(true);
+  const [view, setView] = useState<View>("home");
+  const [cards, setCards] = useState(false);
+  const [fork, setFork] = useState(false);
   const [queue, setQueue] = useState<string[]>([]);
-  const queued = useRef(false);
+  const queued = useRef<string>("");
   useEffect(() => {
-    if (!open) { setView("alma"); queued.current = false; setQueue([]); return; }
-    void loadAlmaMe();
+    if (!open) { setView("home"); setCards(false); setFork(false); queued.current = ""; setQueue([]); return; }
+    void loadAlmaMe(true);
   }, [open]);
-  // Al abrir: hasta 3 ceremonias (los roles primero); lo demás queda visto con su punto rojo hasta cerrar.
+  // Lo nuevo se revela de a uno (lugares primero, después títulos y poderes); hasta 4 por vez.
+  const me = started(st) ? st : null;
+  const unseenKey = me ? me.unseen.join(",") : "";
   useEffect(() => {
-    if (!open || !me || queued.current) return;
-    queued.current = true;
-    const roles = me.unseen.filter(id => almaRole(id));
-    const logros = me.unseen.filter(id => !almaRole(id));
-    setQueue([...roles, ...logros].slice(0, 3));
-  }, [open, me]);
-  const close = () => { if (me?.unseen.length) void markAlmaSeen(me.unseen); onClose(); };
+    if (!open || !me || !unseenKey || queued.current === unseenKey) return;
+    queued.current = unseenKey;
+    const u = me.unseen;
+    const order = [...u.filter(x => /^L\d+$/.test(x) && x !== "L1"), ...u.filter(x => almaTitle(x)), ...u.filter(x => almaPower(x))];
+    const rest = u.filter(x => !order.includes(x));
+    if (rest.length) void markAlmaSeen(rest);
+    setQueue(order.slice(0, 4));
+    if (order.length > 4) void markAlmaSeen(order.slice(4));
+  }, [open, me, unseenKey]);
   const done = (useIt: boolean) => {
     const id = queue[0];
     if (useIt && id) void setAlmaTitle(id);
@@ -214,32 +455,49 @@ export function AlmaHost({ open, onClose, phone }: { open: boolean; onClose: () 
     setQueue(q => q.slice(1));
   };
   if (!open) return null;
+  if (st && !st.started) return <AlmaIntro rec={(st as AlmaNew).recommend} onDone={() => void loadAlmaMe(true)} onClose={onClose} />;
+  const titles: Record<View, string> = { home: "Alma", titles: "Títulos", powers: "Poderes", vitrina: "Vitrina" };
   const body = !me
     ? <div className="al"><div className="al-empty">Sintonizando…</div></div>
-    : view === "roles" ? <AlmaRoleList me={me} onBack={phone ? undefined : () => setView("alma")} /> : <AlmaMain me={me} wide={!phone} onRoles={() => setView("roles")} />;
+    : view === "titles" ? <Titles me={me} />
+    : view === "powers" ? <Powers me={me} />
+    : view === "vitrina" ? <Vitrina me={me} />
+    : <Home me={me} wide={!phone} go={setView} onCards={() => setCards(true)} onFork={() => setFork(true)} />;
+  const back = view !== "home" ? () => setView("home") : undefined;
   return (
     <>
       {phone
-        ? <MlSheet open onClose={close} title={view === "roles" ? "Roles" : "Alma"} detents={[0.94]} initialDetent={0} doneLabel="Cerrar" modal onBack={view === "roles" ? () => setView("alma") : undefined}>{body}</MlSheet>
-        : <MlWindow title={view === "roles" ? "Alma · Roles" : "Alma"} onClose={close} size="xl" z={2147481400}
-            x={typeof window !== "undefined" ? Math.max(8, Math.round(window.innerWidth / 2 - 360)) : 80} y={48} origin="85% 120%"
-            height={view === "roles" && typeof window !== "undefined" ? Math.max(360, window.innerHeight - 160) : undefined}>{body}</MlWindow>}
-      {queue[0] && me && <AlmaUnlock id={queue[0]} layer={me.layer} onDone={done} />}
+        ? <MlSheet open onClose={onClose} title={titles[view]} detents={[0.94]} initialDetent={0} doneLabel="Cerrar" modal onBack={back}>{body}</MlSheet>
+        : <MlWindow title={view === "home" ? "Alma" : `Alma · ${titles[view]}`} onClose={onClose} size="xl" z={2147481400}
+            x={typeof window !== "undefined" ? Math.max(8, Math.round(window.innerWidth / 2 - 430)) : 80} y={40} origin="85% 120%"
+            height={view !== "home" && typeof window !== "undefined" ? Math.max(360, window.innerHeight - 150) : undefined}>
+            {back && <button type="button" className="al-backbtn" onClick={back}>‹ Alma</button>}{body}
+          </MlWindow>}
+      {me && cards && <Cards me={me} onClose={() => setCards(false)} />}
+      {me && fork && me.pending && <Fork me={me} onDone={() => setFork(false)} />}
+      {me && !cards && !fork && queue[0] && <Unlock id={queue[0]} onDone={done} />}
     </>
   );
 }
 
-/** Celular: el orbe flotante sobre tu sala (el Dock no cambia). Tu rol adentro y el anillo de tu Layer. */
+/** Lo que hay para hacer: cosas nuevas, las cartas sin elegir, una bifurcación. */
+export function almaTodo(s: AlmaState | null): number {
+  if (!started(s)) return s ? 1 : 0;
+  return s.unseen.filter(x => x !== "L1").length + (s.pick ? 0 : 1) + (s.pending ? 1 : 0);
+}
+
+/** Celular: el orbe flotante sobre tu sala (el Dock no cambia): tu máscara y el anillo de la señal del día. */
 export function AlmaOrb({ top, onOpen }: { top: string; onOpen: () => void }) {
-  const me = useAlmaMe(true);
-  const n = me?.unseen.length ?? 0;
-  const role = me ? almaRole(me.chosen === NO_TITLE ? null : me.title) : null;
-  useAlmaBlip(me);
+  const st = useAlmaMe(true);
+  const n = almaTodo(st);
+  const me = started(st) ? st : null;
+  useAlmaBlip(n);
+  const pct = me ? Math.round((me.bat / me.batNeed) * 100) : 0;
   return (
     <button type="button" className="al-orb" data-mnemo-ui="" data-export-skip="" style={{ top }} onClick={onOpen} data-pulse={n ? "" : undefined}
       aria-label={n ? `Alma, ${n} nuevos` : "Alma"}>
-      <span className="al-orb__ball" style={{ "--al-p": `${Math.round(((me?.layer ?? 1) / ALMA_LAYERS) * 100)}%` } as React.CSSProperties}>
-        <span className="al-orb__in" style={role ? { backgroundImage: `url(${roleImg(role.id)})` } : undefined} />
+      <span className="al-orb__ball" style={{ "--al-p": `${pct}%` } as React.CSSProperties}>
+        <span className="al-orb__in" style={{ backgroundImage: `url(${maskImg(me ? me.mood : "calm")})` }} />
         {n > 0 && <span className="ml-badge" aria-hidden>{n > 9 ? "9+" : n}</span>}
       </span>
       <span className="al-orb__lbl">Alma</span>
@@ -248,21 +506,20 @@ export function AlmaOrb({ top, onOpen }: { top: string; onOpen: () => void }) {
 }
 
 /** Blip cuando llega algo nuevo mientras estás en la app (no al cargar). */
-export function useAlmaBlip(me: AlmaMe | null) {
+export function useAlmaBlip(n: number) {
   const last = useRef<number | null>(null);
   useEffect(() => {
-    if (!me) return;
-    const n = me.unseen.length;
     if (last.current !== null && n > last.current) almaBlip();
     last.current = n;
-  }, [me]);
+  }, [n]);
 }
 
-/** Lo que el ícono del Dock de la compu necesita: imagen de tu rol, número de cosas nuevas. */
+/** Lo que el ícono del Dock de la compu necesita: tu máscara y cuántas cosas hay para hacer. */
 export function useAlmaDock(on: boolean) {
-  const me = useAlmaMe(on);
-  useAlmaBlip(me);
+  const st = useAlmaMe(on);
+  const n = almaTodo(st);
+  useAlmaBlip(n);
+  const mood = useMemo(() => (started(st) ? st.mood : "calm"), [st]);
   if (!on) return undefined;
-  const role = me ? almaRole(me.chosen === NO_TITLE ? null : me.title) : null;
-  return { img: role ? roleImg(role.id) : null, badge: me?.unseen.length ?? 0 };
+  return { img: maskImg(mood), badge: n };
 }

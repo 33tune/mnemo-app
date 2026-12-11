@@ -236,18 +236,21 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - `space_mobile` / `mobileMerge.ts` sin entrada en la UI (limpieza pendiente).
 - Supabase Pro y Vercel Pro recomendados antes de un pico de tráfico.
 
-## Alma (2026-12-11, rama `claude/upbeat-euler-gervfz`, en prueba; NO a main sin OK)
-Juego de rol sobre lo que ya pasa en la app. Diseño en `docs/alma/` (`HANDOFF.md`, `screens/mvp/` = capturas aprobadas,
-`assets/` originales; imágenes nuevas en `docs/alma/assets/public/alma/` + `manifest.json`).
-- Se ve: 5 frecuencias en pips (HYPE, CHARM, BOND, CRAFT, VOID; sin números), Layer 01–13, roles = títulos (72, nunca se
-  pierden), logros (19, Cursed Tape secreto y difícil), Interferencia (estática que se limpia dando a otros), sonido +
-  pulso + ceremonia al desbloquear. Celular: orbe en Inicio (el Dock del celular NO cambia). Compu: ítem Alma en el Dock
-  (⌥A / Alt+A). Dorso de la card: pestaña Alma junto a Muro. Título al lado del @ en los posts.
-- Catálogo: `src/lib/almaCatalog.ts` (= filas de `alma_catalog`; `almaCatalog.test.ts` verifica que coincidan y que
-  existan las imágenes `public/alma/**.webp`). Cliente: `src/lib/alma.ts` (caché 5 min, títulos en lote de hasta 100),
-  `src/components/alma/` (`AlmaHost`, `AlmaParts`), `src/styles/alma.css`. Vista previa: `/dev/alma` (404 en producción).
-- Base: `supabase/migrations/20261211120000_alma.sql` (idempotente; la pega el usuario en el SQL Editor). Sin triggers ni
-  cron: `alma_me()` recalcula si el estado tiene más de 5 min, `alma_public()` más de 1 día, `alma_titles()` solo lee.
-  Métricas de las tablas que ya existen (hora local Buenos Aires). Visible solo para admins (`ui_flags().alma`); para
-  todos: `update public.app_flags set enabled = true where key = 'alma_visible_all';`
-- Falta: multiplicador del Feed (×1,6 gratis / ×2 Pro), regalar stickers, misiones diarias.
+## Alma v2 (2026-12-11, rama `claude/upbeat-euler-gervfz`, en prueba; NO a main sin OK)
+Juego sin historia escrita: la vive cada persona. Para quitarlo todo: `docs/alma/QUITAR.md`.
+- Eco = máscara de porcelana (9 caras según el ánimo: `_alma_mood`). Al entrar: intro + elegir **senda** (Vacío, Lazo,
+  Señal, Encanto, Taller; se recomienda una por lo que hace). No se cambia.
+- **Señal del día**: se llena DANDO (likes, respuestas, muros ajenos, favoritos, note its, posts propios hasta 2); llena =
+  1 fragmento. Día de 6:00 a 6:00 (Buenos Aires). Nada retroactivo: cuenta desde `started_at` (máx. 3 días atrás).
+- 13 **Layers** = 13 lugares (fondos pixel). Títulos por senda (L1, 3, 6, 9, 11, 13); en L6 y L11 **bifurcación**: elige
+  uno, el otro se pierde, y no se sube hasta elegir. **Poderes** (18) en L1,2,4,5,7,8,10,12; espacios 2 (+1 L5, +1 L10,
+  +1 Pro); algunos cambian el título (fx) o la señal. **3 cartas por día** (dura hasta 6:00; Pro vuelve a tirar 1 vez).
+  6 **secretos** (3:33, 4:04, 23:59, 3 noches a las 3, post con 30 likes, L13; 3 secretos = Cinta maldita).
+- Dorso de la card: la pestaña Fragmentos se llama «Alma» y muestra arriba el alma (lugar, título, poderes, vitrina de
+  hasta 3, Pro 6). Celular: orbe (máscara) en Inicio; compu: ítem Alma en el Dock (⌥A). Título al lado del @.
+- Código: `src/lib/almaGame.ts` (catálogo = `_alma_cfg()`; `almaGame.test.ts` verifica que coincidan, imágenes e inglés),
+  `src/lib/alma.ts`, `src/components/alma/`, `src/styles/alma.css`, `public/alma/` (mask, places, powers, sigils, cards,
+  roles). Imágenes extra (eventos, lugares de más) en `docs/alma/assets/public/alma/`. Vista previa `/dev/alma`.
+- Base: `20261211180000_alma_v2.sql` (reemplaza la v1; tabla `alma_state`, sin triggers ni cron, todo se calcula en
+  `alma_me()`). Visible solo para admins; para todos: `update public.app_flags set enabled = true where key = 'alma_visible_all';`
+- Falta: eventos (luna llena, apagón…), multiplicador del Feed, regalar.
