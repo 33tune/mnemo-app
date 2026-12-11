@@ -9,6 +9,7 @@ import "@/ui/editor.css";
 import "@/styles/grafito.css";
 import "@/styles/pro.css";
 import "@/styles/rooms.css";
+import "@/styles/alma.css";
 // MyLand OS (rediseño, Etapa 1): tokens --ml-* + componentes base (src/ui/os), todo dentro de .ml / .ml-*.
 import "@/styles/myland-os.css";
 import "@/styles/premium.css";

@@ -1,0 +1,970 @@
+[
+ {
+  "file": "/alma/cards/card-common.png",
+  "size": [
+   300,
+   464
+  ],
+  "use": "Carta de boon común"
+ },
+ {
+  "file": "/alma/cards/card-epic.png",
+  "size": [
+   300,
+   464
+  ],
+  "use": "Carta de boon épica"
+ },
+ {
+  "file": "/alma/cards/card-legendary.png",
+  "size": [
+   300,
+   464
+  ],
+  "use": "Carta de boon legendaria y dorso provisorio"
+ },
+ {
+  "file": "/alma/cards/card-rare.png",
+  "size": [
+   300,
+   464
+  ],
+  "use": "Carta de boon rara"
+ },
+ {
+  "file": "/alma/fx/cursor-block.png",
+  "size": [
+   129,
+   118
+  ],
+  "use": "Cursor que parpadea (opcional)"
+ },
+ {
+  "file": "/alma/fx/glitch.png",
+  "size": [
+   249,
+   140
+  ],
+  "use": "Efecto rango nuevo"
+ },
+ {
+  "file": "/alma/fx/halo-ring.png",
+  "size": [
+   201,
+   208
+  ],
+  "use": "Efecto rol nuevo"
+ },
+ {
+  "file": "/alma/fx/pixel-burst.png",
+  "size": [
+   191,
+   188
+  ],
+  "use": "Efecto equipar charm"
+ },
+ {
+  "file": "/alma/fx/red-shadow.png",
+  "size": [
+   209,
+   209
+  ],
+  "use": "Fondo de Overdrive"
+ },
+ {
+  "file": "/alma/fx/scanlines.png",
+  "size": [
+   216,
+   161
+  ],
+  "use": "Overlay opcional del menú Alma"
+ },
+ {
+  "file": "/alma/fx/signal-bars.png",
+  "size": [
+   194,
+   187
+  ],
+  "use": "Aviso de hora dorada"
+ },
+ {
+  "file": "/alma/fx/sparkle.png",
+  "size": [
+   183,
+   191
+  ],
+  "use": "Efecto +XP"
+ },
+ {
+  "file": "/alma/fx/static.png",
+  "size": [
+   210,
+   210
+  ],
+  "use": "Transición de cartas y rango nuevo"
+ },
+ {
+  "file": "/alma/objects/cables.png",
+  "size": [
+   222,
+   147
+  ],
+  "use": "Extra, sin uso asignado"
+ },
+ {
+  "file": "/alma/objects/crt.png",
+  "size": [
+   214,
+   213
+  ],
+  "use": "Extra, sin uso asignado"
+ },
+ {
+  "file": "/alma/objects/floppy.png",
+  "size": [
+   164,
+   161
+  ],
+  "use": "Insignia familia Quill (provisoria)"
+ },
+ {
+  "file": "/alma/objects/headphones.png",
+  "size": [
+   224,
+   234
+  ],
+  "use": "Extra, sin uso asignado"
+ },
+ {
+  "file": "/alma/objects/keycap.png",
+  "size": [
+   153,
+   145
+  ],
+  "use": "Extra, sin uso asignado"
+ },
+ {
+  "file": "/alma/objects/pc-tower.png",
+  "size": [
+   183,
+   236
+  ],
+  "use": "Extra, sin uso asignado"
+ },
+ {
+  "file": "/alma/objects/router.png",
+  "size": [
+   204,
+   146
+  ],
+  "use": "Extra, sin uso asignado"
+ },
+ {
+  "file": "/alma/objects/telephone.png",
+  "size": [
+   217,
+   204
+  ],
+  "use": "Extra, sin uso asignado"
+ },
+ {
+  "file": "/alma/objects/utility-pole.png",
+  "size": [
+   230,
+   236
+  ],
+  "use": "Extra, sin uso asignado"
+ },
+ {
+  "file": "/alma/roles/bear-monitor.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia familia Sugar"
+ },
+ {
+  "file": "/alma/roles/cable-angel.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia familia Halo"
+ },
+ {
+  "file": "/alma/roles/ghost-powerlines.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia familia Void"
+ },
+ {
+  "file": "/alma/roles/girl-screen.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia familia Ruin"
+ },
+ {
+  "file": "/alma/roles/halo-chair.png",
+  "size": [
+   181,
+   182
+  ],
+  "use": "Insignia de roles secretos (en gris hasta ganarlos)"
+ },
+ {
+  "file": "/alma/roles/hand-screen.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia familia Ink"
+ },
+ {
+  "file": "/alma/roles/light-door.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia familia Pixel"
+ },
+ {
+  "file": "/alma/roles/moon-poles.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia familia Spark"
+ },
+ {
+  "file": "/alma/roles/red-eye.png",
+  "size": [
+   181,
+   182
+  ],
+  "use": "Insignia familia Chaos"
+ },
+ {
+  "file": "/alma/sigils/cable-gate.png",
+  "size": [
+   251,
+   232
+  ],
+  "use": "Charm Gatekeeper"
+ },
+ {
+  "file": "/alma/sigils/cracked-mirror.png",
+  "size": [
+   212,
+   241
+  ],
+  "use": "Charm Night Bloom"
+ },
+ {
+  "file": "/alma/sigils/cursed-tape.png",
+  "size": [
+   258,
+   199
+  ],
+  "use": "Charm Cursed Tape"
+ },
+ {
+  "file": "/alma/sigils/glitch-mask.png",
+  "size": [
+   204,
+   239
+  ],
+  "use": "Charm Ghost Mode"
+ },
+ {
+  "file": "/alma/sigils/hair-plug.png",
+  "size": [
+   221,
+   236
+  ],
+  "use": "Charm Hair Line"
+ },
+ {
+  "file": "/alma/sigils/red-string-cursor.png",
+  "size": [
+   153,
+   230
+  ],
+  "use": "Charm Red String"
+ },
+ {
+  "file": "/alma/sigils/shrine-rope-pole.png",
+  "size": [
+   263,
+   245
+  ],
+  "use": "Charm Rising Star"
+ },
+ {
+  "file": "/alma/sigils/static-lantern.png",
+  "size": [
+   158,
+   248
+  ],
+  "use": "Charm Spark"
+ },
+ {
+  "file": "/alma/sigils/talisman-crt.png",
+  "size": [
+   223,
+   225
+  ],
+  "use": "Charm Spotlight"
+ },
+ {
+  "file": "/alma/roles/lurker.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Lurker"
+ },
+ {
+  "file": "/alma/roles/night-owl.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Night Owl"
+ },
+ {
+  "file": "/alma/roles/wifi-phantom.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Wifi Phantom"
+ },
+ {
+  "file": "/alma/roles/static-saint.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Static Saint"
+ },
+ {
+  "file": "/alma/roles/nobody-knows.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Nobody Knows"
+ },
+ {
+  "file": "/alma/roles/crybaby.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Crybaby"
+ },
+ {
+  "file": "/alma/roles/black-lace.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Black Lace"
+ },
+ {
+  "file": "/alma/roles/airplane-mode-heart.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Airplane Mode Heart"
+ },
+ {
+  "file": "/alma/roles/velvet-ruin.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Velvet Ruin"
+ },
+ {
+  "file": "/alma/roles/fallen-halo.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Fallen Halo"
+ },
+ {
+  "file": "/alma/roles/requiem.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Requiem"
+ },
+ {
+  "file": "/alma/roles/red-flag.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Red Flag"
+ },
+ {
+  "file": "/alma/roles/hot-take.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Hot Take"
+ },
+ {
+  "file": "/alma/roles/chaos-gremlin.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Chaos Gremlin"
+ },
+ {
+  "file": "/alma/roles/unfiltered.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Unfiltered"
+ },
+ {
+  "file": "/alma/roles/agent-of-chaos.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Agent of Chaos"
+ },
+ {
+  "file": "/alma/roles/main-villain.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Main Villain"
+ },
+ {
+  "file": "/alma/roles/sugar-rush.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Sugar Rush"
+ },
+ {
+  "file": "/alma/roles/bunny-byte.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Bunny Byte"
+ },
+ {
+  "file": "/alma/roles/mochi-heart.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Mochi Heart"
+ },
+ {
+  "file": "/alma/roles/strawberry-milk.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Strawberry Milk"
+ },
+ {
+  "file": "/alma/roles/glitter-gremlin.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Glitter Gremlin"
+ },
+ {
+  "file": "/alma/roles/pastel-menace.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Pastel Menace"
+ },
+ {
+  "file": "/alma/roles/soft-glow.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Soft Glow"
+ },
+ {
+  "file": "/alma/roles/cloud-walker.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Cloud Walker"
+ },
+ {
+  "file": "/alma/roles/feather-light.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Feather Light"
+ },
+ {
+  "file": "/alma/roles/heaven-sent.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Heaven Sent"
+ },
+ {
+  "file": "/alma/roles/digital-saint.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Digital Saint"
+ },
+ {
+  "file": "/alma/roles/respawn.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Respawn"
+ },
+ {
+  "file": "/alma/roles/side-quest.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Side Quest"
+ },
+ {
+  "file": "/alma/roles/save-point.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Save Point"
+ },
+ {
+  "file": "/alma/roles/player-2.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Player 2"
+ },
+ {
+  "file": "/alma/roles/speedrunner.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Speedrunner"
+ },
+ {
+  "file": "/alma/roles/final-boss.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Final Boss"
+ },
+ {
+  "file": "/alma/roles/doodle-demon.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Doodle Demon"
+ },
+ {
+  "file": "/alma/roles/sketchbook-ghost.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Sketchbook Ghost"
+ },
+ {
+  "file": "/alma/roles/loose-line.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Loose Line"
+ },
+ {
+  "file": "/alma/roles/color-thief.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Color Thief"
+ },
+ {
+  "file": "/alma/roles/ink-witch.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Ink Witch"
+ },
+ {
+  "file": "/alma/roles/museum-ghost.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Museum Ghost"
+ },
+ {
+  "file": "/alma/roles/party-starter.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Party Starter"
+ },
+ {
+  "file": "/alma/roles/fan-favorite.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Fan Favorite"
+ },
+ {
+  "file": "/alma/roles/hype-machine.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Hype Machine"
+ },
+ {
+  "file": "/alma/roles/center-stage.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Center Stage"
+ },
+ {
+  "file": "/alma/roles/group-chat-queen.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Group Chat Queen"
+ },
+ {
+  "file": "/alma/roles/it-girl.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol It Girl"
+ },
+ {
+  "file": "/alma/roles/diary-leaker.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Diary Leaker"
+ },
+ {
+  "file": "/alma/roles/smudged-ink.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Smudged Ink"
+ },
+ {
+  "file": "/alma/roles/lost-letter.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Lost Letter"
+ },
+ {
+  "file": "/alma/roles/midnight-poet.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Midnight Poet"
+ },
+ {
+  "file": "/alma/roles/poison-pen.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Poison Pen"
+ },
+ {
+  "file": "/alma/roles/last-chapter.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Last Chapter"
+ },
+ {
+  "file": "/alma/roles/glitch-angel.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Glitch Angel"
+ },
+ {
+  "file": "/alma/roles/error-404.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Error 404"
+ },
+ {
+  "file": "/alma/roles/last-online.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Last Online"
+ },
+ {
+  "file": "/alma/roles/ghost-in-the-feed.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Ghost in the Feed"
+ },
+ {
+  "file": "/alma/roles/unknown-signal.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Unknown Signal"
+ },
+ {
+  "file": "/alma/roles/static-bloom.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Static Bloom"
+ },
+ {
+  "file": "/alma/roles/wired-child.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Wired Child"
+ },
+ {
+  "file": "/alma/roles/last-train.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Last Train"
+ },
+ {
+  "file": "/alma/roles/signal-lost.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Signal Lost"
+ },
+ {
+  "file": "/alma/roles/insomnia.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Insomnia"
+ },
+ {
+  "file": "/alma/roles/afterglow.png",
+  "size": [
+   182,
+   182
+  ],
+  "use": "Insignia del rol Afterglow"
+ },
+ {
+  "file": "/alma/logros/first-post.png",
+  "size": [
+   128,
+   128
+  ],
+  "use": "Logro first-post"
+ },
+ {
+  "file": "/alma/logros/first-fav.png",
+  "size": [
+   128,
+   128
+  ],
+  "use": "Logro first-fav"
+ },
+ {
+  "file": "/alma/logros/seven-days.png",
+  "size": [
+   128,
+   128
+  ],
+  "use": "Logro seven-days"
+ },
+ {
+  "file": "/alma/logros/hundred-views.png",
+  "size": [
+   128,
+   128
+  ],
+  "use": "Logro hundred-views"
+ },
+ {
+  "file": "/alma/logros/verified.png",
+  "size": [
+   128,
+   128
+  ],
+  "use": "Logro verified"
+ },
+ {
+  "file": "/alma/logros/first-note.png",
+  "size": [
+   128,
+   128
+  ],
+  "use": "Logro first-note"
+ },
+ {
+  "file": "/alma/logros/moon.png",
+  "size": [
+   128,
+   128
+  ],
+  "use": "Logro moon"
+ },
+ {
+  "file": "/alma/logros/old-key.png",
+  "size": [
+   128,
+   128
+  ],
+  "use": "Logro old-key"
+ },
+ {
+  "file": "/alma/logros/first-room.png",
+  "size": [
+   128,
+   128
+  ],
+  "use": "Logro first-room"
+ },
+ {
+  "file": "/alma/logros/layer-3.png",
+  "size": [
+   128,
+   128
+  ],
+  "use": "Logro layer-3"
+ },
+ {
+  "file": "/alma/logros/layer-7.png",
+  "size": [
+   128,
+   128
+  ],
+  "use": "Logro layer-7"
+ },
+ {
+  "file": "/alma/logros/layer-13.png",
+  "size": [
+   128,
+   128
+  ],
+  "use": "Logro layer-13"
+ },
+ {
+  "file": "/alma/logros/ten-replies.png",
+  "size": [
+   128,
+   128
+  ],
+  "use": "Logro ten-replies"
+ },
+ {
+  "file": "/alma/logros/crown.png",
+  "size": [
+   128,
+   128
+  ],
+  "use": "Logro crown"
+ },
+ {
+  "file": "/alma/logros/first-image.png",
+  "size": [
+   128,
+   128
+  ],
+  "use": "Logro first-image"
+ },
+ {
+  "file": "/alma/logros/hundred-likes.png",
+  "size": [
+   128,
+   128
+  ],
+  "use": "Logro hundred-likes"
+ },
+ {
+  "file": "/alma/logros/comeback.png",
+  "size": [
+   128,
+   128
+  ],
+  "use": "Logro comeback"
+ },
+ {
+  "file": "/alma/logros/torii.png",
+  "size": [
+   128,
+   128
+  ],
+  "use": "Logro torii"
+ }
+]

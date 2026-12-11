@@ -27,6 +27,13 @@ test("Dock de la compu: 3 principales y los accesos directos; Salas y Widgets so
   assert.match(none.find(i => i.id === "editar")!.tip, /Ctrl\+E/);
   assert.match(all.find(i => i.id === "editar")!.tip, /⌘E/);
   for (const i of all) assert.ok(SHELL_ICON[i.icon], i.id);
+  // Alma (2026-12-11): al final, solo con su flag; el resto del Dock queda igual.
+  assert.ok(!all.some(i => i.id === "alma"));
+  const alma = deskDockItems({ salas: true, widgets: true, mac: true, alma: true });
+  assert.equal(alma.at(-1)!.id, "alma");
+  assert.match(alma.at(-1)!.tip, /⌥A/);
+  assert.deepEqual(alma.slice(0, -1).map(i => i.id), all.map(i => i.id));
+  assert.ok(SHELL_ICON[alma.at(-1)!.icon]);
 });
 
 test("insignia de avisos: vacía en 0, hasta 9 y después 9+", () => {
@@ -47,6 +54,7 @@ test("atajos: ⌘E / Ctrl+E, ⇧⌘C, ⌥N, ⌥1, ⌥2, ⌥W; los reservados del
   assert.equal(matchShellShortcut(key("Digit1", { alt: true }, "¡"), true), "social");
   assert.equal(matchShellShortcut(key("Digit2", { alt: true }), false), "notices");
   assert.equal(matchShellShortcut(key("KeyW", { alt: true }), false), "closeAll");
+  assert.equal(matchShellShortcut(key("KeyA", { alt: true }, "å"), true), "alma");
   assert.equal(matchShellShortcut(key("KeyN", { meta: true }), true), null);
   assert.equal(matchShellShortcut(key("Digit1", { meta: true }), true), null);
   assert.equal(matchShellShortcut(key("KeyN"), true), null);

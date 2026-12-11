@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Tu sala con el botón Alma</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Geist,system-ui,sans-serif;color:#F5F5F7}
+a{color:#9ED8FF}a:hover{color:#cdeaff}
+@keyframes orbPulse{0%,100%{box-shadow:0 0 0 0 rgba(158,216,255,.55),inset 0 1px 0 rgba(255,255,255,.7)}50%{box-shadow:0 0 0 10px rgba(158,216,255,0),inset 0 1px 0 rgba(255,255,255,.7)}}
+@media (prefers-reduced-motion: reduce){*{animation:none !important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: radial-gradient(120% 70% at 50% 20%, #4a2a5e 0%, #24143a 50%, #121015 100%)">
+
+  <div aria-hidden="true" style="position: absolute; left: 30px; top: 150px; width: 70px; height: 70px; border-radius: 16px; background: linear-gradient(160deg,#ff9cc9,#8a4a8c); transform: rotate(-8deg); opacity: .7"></div>
+  <div aria-hidden="true" style="position: absolute; left: 300px; top: 560px; width: 60px; height: 60px; border-radius: 50%; background: linear-gradient(160deg,#9ED8FF,#3d6fae); opacity: .6"></div>
+  <div aria-hidden="true" style="position: absolute; left: 40px; top: 600px; width: 90px; height: 50px; border-radius: 12px; background: linear-gradient(160deg,#e2d9ff,#6c5a9c); transform: rotate(6deg); opacity: .6"></div>
+
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 28px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; background: linear-gradient(180deg,rgba(70,68,76,.97) 0%,rgba(40,38,45,.97) 50%,rgba(30,29,34,.98) 51%,rgba(36,34,40,.98) 100%); box-shadow: 0 1px 0 rgba(0,0,0,.6); font-size: 13px; font-weight: 700">
+    <span>myLand</span>
+    <span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: rgba(245,245,247,.72)">21:58</span>
+  </div>
+
+  <a href="Main.dc.html" aria-label="Abrir Alma: tienes un boon listo" style="position: absolute; right: 14px; top: 44px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #F5F5F7">
+    <span style="position: relative; width: 60px; height: 60px; border-radius: 50%; background: conic-gradient(#9ED8FF 0 64%, rgba(255,255,255,.14) 64% 100%); display: grid; place-items: center">
+      <span style="width: 50px; height: 50px; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #ffffff 0%, #d4efff 20%, #6aa8e8 55%, #1f3c66 100%); animation: orbPulse 2.4s ease-in-out infinite; display: grid; place-items: center; font-family: 'Geist Mono', monospace; font-size: 15px; font-weight: 600; color: #0c1a2e">23</span>
+      <span style="position: absolute; right: -2px; top: -2px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: #D9201F; font-size: 11px; font-weight: 700; display: grid; place-items: center; box-shadow: 0 0 0 2px #121015">1</span>
+    </span>
+    <span style="height: 20px; padding: 0 8px; border-radius: 999px; background: rgba(30,29,34,.92); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); font-size: 11px; font-weight: 650; display: inline-flex; align-items: center">Alma</span>
+  </a>
+
+  <div style="position: absolute; left: 14px; top: 56px; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-radius: 17px; background: rgba(30,29,34,.92); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), 0 10px 24px rgba(0,0,0,.4); font-size: 12px; font-weight: 600; white-space: nowrap">
+    <span style="width: 8px; height: 8px; border-radius: 4px; background: #FFB43B"></span>Hora dorada en 2 min
+  </div>
+
+  <div style="position: absolute; left: 65px; top: 170px; width: 260px; height: 380px; box-sizing: border-box; border-radius: 22px; padding: 22px; background: linear-gradient(170deg, #ffe3f1, #ffc4e0); box-shadow: 0 30px 60px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.6); display: flex; flex-direction: column; align-items: center; gap: 10px; color: #5a1f45; text-align: center">
+    <span style="width: 110px; height: 110px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #ff9cc9 60%, #c2337f); box-shadow: 0 0 0 4px #fff"></span>
+    <span style="font-size: 22px; font-weight: 700">nube oscura</span>
+    <span style="font-size: 13px; font-weight: 600; opacity: .8">@nubeoscura</span>
+    <span style="font-size: 13px; line-height: 18px">durmiendo en otra pestaña</span>
+    <span style="margin-top: auto; height: 24px; padding: 0 10px; border-radius: 999px; background: rgba(90,31,69,.12); font-size: 11.5px; font-weight: 650; display: inline-flex; align-items: center">3AM Ghost · Void</span>
+  </div>
+
+  <nav aria-label="Secciones" style="position: absolute; left: 10px; right: 10px; bottom: 14px; height: 72px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-radius: 20px; background: rgba(110,140,180,.22); backdrop-filter: blur(24px); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 0 0 1px rgba(0,0,0,.7)">
+    <sc-for list="{{ dock }}" as="d" hint-placeholder-count="4">
+      <button style="background: none; border: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #F5F5F7; font: 600 11px Geist, sans-serif"><span style="{{ d.tile }}"></span>{{ d.label }}</button>
+    </sc-for>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tile = on => 'width: 32px; height: 32px; border-radius: 10px; background: linear-gradient(180deg,' + (on ? '#d4efff,#4f8fd6' : '#f2f2f6,#9a9aa6') + '); box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 0 0 .5px rgba(0,0,0,.6)' + (on ? ', 0 0 12px rgba(158,216,255,.7)' : '');
+    return { dock: [{ label: 'Inicio', tile: tile(true) }, { label: 'Social', tile: tile(false) }, { label: 'Editar', tile: tile(false) }, { label: 'Vos', tile: tile(false) }] };
+  }
+}
+</script>
+</body>
+</html>

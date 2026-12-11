@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Boon del día</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Geist,system-ui,sans-serif;color:#F5F5F7}
+a{color:#9ED8FF}a:hover{color:#cdeaff}
+@keyframes flipIn{0%{transform:perspective(600px) rotateY(90deg) scale(.9)}70%{transform:perspective(600px) rotateY(-8deg) scale(1.04)}100%{transform:perspective(600px) rotateY(0) scale(1)}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@media (prefers-reduced-motion: reduce){*{animation:none !important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: radial-gradient(80% 50% at 50% 40%, rgba(181,140,255,.35), transparent 65%), radial-gradient(70% 40% at 100% 100%, rgba(90,200,220,.18), transparent 60%), #121015">
+
+  <div style="flex: none; height: 28px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; background: linear-gradient(180deg,rgba(70,68,76,.97) 0%,rgba(40,38,45,.97) 50%,rgba(30,29,34,.98) 51%,rgba(36,34,40,.98) 100%); box-shadow: 0 1px 0 rgba(0,0,0,.6); font-size: 13px; font-weight: 700">
+    <span>myLand</span>
+    <span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: rgba(245,245,247,.72)">21:59</span>
+  </div>
+
+  <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 20px 14px">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center">
+      <h1 style="margin: 0; font-size: 26px; line-height: 30px; font-weight: 700">{{ title }}</h1>
+      <span style="font-size: 13px; color: rgba(245,245,247,.72)">{{ hint }}</span>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: 100%">
+      <sc-for list="{{ cards }}" as="c" hint-placeholder-count="3">
+        <button onClick="{{ c.tap }}" aria-label="{{ c.aria }}" style="{{ c.box }}">
+          <sc-if value="{{ c.hidden }}" hint-placeholder-val="{{ true }}">
+            <span style="margin-top: auto; height: 22px; padding: 0 9px; border-radius: 999px; background: rgba(18,16,21,.8); font-size: 11px; font-weight: 650; display: inline-flex; align-items: center">Tocar</span>
+          </sc-if>
+          <sc-if value="{{ c.shown }}" hint-placeholder-val="{{ false }}">
+            <span style="{{ c.gem }}"></span>
+            <span style="font-size: 13.5px; font-weight: 700; line-height: 17px">{{ c.name }}</span>
+            <span style="font-size: 11.5px; line-height: 15px; color: rgba(245,245,247,.78)">{{ c.text }}</span>
+            <span style="margin-top: auto; font-family: 'Geist Mono', monospace; font-size: 10.5px; color: {{ c.color }}">{{ c.rarity }}</span>
+          </sc-if>
+        </button>
+      </sc-for>
+    </div>
+
+    <div style="width: 100%; display: flex; flex-direction: column; gap: 8px">
+      <button onClick="{{ confirm }}" style="{{ cta }}">{{ ctaLabel }}</button>
+      <button onClick="{{ reroll }}" style="height: 44px; border: 0; border-radius: 999px; cursor: pointer; font: 600 14px Geist, sans-serif; color: #F5F5F7; background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14)">Volver a tirar · <span style="color: #1B1206; background: linear-gradient(180deg,#FFE7A0,#E8B43A); padding: 1px 6px; border-radius: 999px; font-size: 11px; font-weight: 700">Pro</span></button>
+      <a href="Main.dc.html" style="align-self: center; font-size: 13px; padding: 8px">Volver a Alma</a>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { revealed: false, chosen: -1, done: false }; }
+  renderVals() {
+    const { revealed, chosen, done } = this.state;
+    const rar = { 'Común': '#F5F5F7', 'Raro': '#9ED8FF', 'Épico': '#b58cff', 'Legendario': '#FFB43B' };
+    const boons = [
+      { name: 'Sugar Rush', art: '/alma/cards/card-common.png', text: 'Tus note its y stickers dan doble Bond hoy.', rarity: 'Común' },
+      { name: 'Golden Hour+', art: '/alma/cards/card-rare.png', text: 'Tu hora dorada dura 2 h y da alcance ×1,5.', rarity: 'Raro' },
+      { name: 'Halo', art: '/alma/cards/card-epic.png', text: 'Tu card brilla dorada 24 h en Explorar.', rarity: 'Épico' }
+    ];
+    return {
+      title: done ? boons[chosen].name + ' activo' : (revealed ? 'Elige una' : 'Tu boon del día'),
+      hint: done ? 'Dura hasta mañana a las 6. Mañana hay 3 cartas nuevas.' : (revealed ? 'Las otras dos se van.' : 'Toca una carta para darlas vuelta.'),
+      cards: boons.map((b, i) => {
+        const c = rar[b.rarity];
+        const sel = chosen === i;
+        const dim = revealed && chosen >= 0 && !sel;
+        return {
+          ...b, color: c,
+          hidden: !revealed, shown: revealed,
+          aria: revealed ? b.name + ', ' + b.rarity : 'Carta boca abajo',
+          tap: () => { if (done) return; if (!revealed) this.setState({ revealed: true }); else this.setState({ chosen: i }); },
+          box: 'height: 200px; padding: 12px 10px; border: 0; border-radius: 14px; cursor: pointer; text-align: left; color: #F5F5F7; font-family: Geist, sans-serif; display: flex; flex-direction: column; gap: 6px; ' +
+            (revealed ? 'background: linear-gradient(180deg, rgba(18,16,21,.35), rgba(18,16,21,.92) 55%), url(' + b.art + ') center / cover; image-rendering: pixelated; animation: flipIn .5s ease-out ' + (i * 0.12) + 's both; box-shadow: inset 0 0 0 ' + (sel ? '2px ' : '1px ') + c + ', 0 0 ' + (sel ? '34px ' : '18px ') + c + '55' : 'background: url(/alma/cards/card-legendary.png) center / cover; image-rendering: pixelated; align-items: center; animation: floaty 2.4s ease-in-out ' + (i * 0.3) + 's infinite; box-shadow: inset 0 0 0 1px rgba(255,255,255,.3), inset 0 1px 0 rgba(255,255,255,.4), 0 12px 28px rgba(0,0,0,.5)') +
+            (dim ? '; opacity: .4; transform: scale(.94)' : '') + (sel ? '; transform: translateY(-8px)' : ''),
+          gem: 'width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffffff, ' + c + ' 60%, #121015 120%); box-shadow: 0 0 14px ' + c + '88'
+        };
+      }),
+      confirm: () => { if (chosen >= 0) this.setState({ done: true }); },
+      reroll: () => this.setState({ revealed: false, chosen: -1, done: false }),
+      ctaLabel: done ? 'Listo' : (chosen >= 0 ? 'Activar ' + boons[chosen].name : 'Elige una carta'),
+      cta: 'height: 52px; border: 0; border-radius: 999px; cursor: pointer; font: 650 15px Geist, sans-serif; color: #121015; background: linear-gradient(180deg,#FFFFFF,#E9E9EE); box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px rgba(0,0,0,.6), 0 4px 14px rgba(0,0,0,.35)' + (chosen < 0 ? '; opacity: .5' : '')
+    };
+  }
+}
+</script>
+</body>
+</html>

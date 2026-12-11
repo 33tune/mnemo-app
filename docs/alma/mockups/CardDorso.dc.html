@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Dorso de la card: Alma con el estilo del muro</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600;700&amp;family=Geist+Mono:wght@500;600&amp;family=DM+Sans:wght@400;600;700&amp;family=Fredoka:wght@400;600&amp;family=VT323&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Geist,system-ui,sans-serif;color:#F5F5F7}
+a{color:inherit}
+@keyframes holo{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+@media (prefers-reduced-motion: reduce){*{animation:none !important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: radial-gradient(120% 70% at 50% 20%, #4a2a5e 0%, #24143a 50%, #121015 100%)">
+
+  <div style="flex: none; height: 28px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; background: linear-gradient(180deg,rgba(70,68,76,.97) 0%,rgba(40,38,45,.97) 50%,rgba(30,29,34,.98) 51%,rgba(36,34,40,.98) 100%); box-shadow: 0 1px 0 rgba(0,0,0,.6); font-size: 13px; font-weight: 700">
+    <span>myLand</span>
+    <span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: rgba(245,245,247,.72)">22:03</span>
+  </div>
+
+  <div style="flex: 1; display: flex; align-items: center; justify-content: center; padding: 16px">
+    <div style="{{ cardStyle }}">
+      <div role="tablist" aria-label="Dorso de la card" style="{{ tabsStyle }}">
+        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
+          <button role="tab" aria-selected="{{ t.on }}" onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.label }}</button>
+        </sc-for>
+      </div>
+
+      <sc-if value="{{ isAlma }}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <span style="width: 44px; height: 44px; border-radius: 50%; flex: none; background: radial-gradient(circle at 35% 30%, #fff, #ff9cc9 60%, #c2337f); box-shadow: 0 0 0 2px {{ accent }}"></span>
+          <div style="display: flex; flex-direction: column; gap: 3px; min-width: 0">
+            <span style="font-size: 16px; font-weight: 700">@nubeoscura</span>
+            <span style="{{ roleChip }}">3AM Ghost · Void</span>
+          </div>
+          <span style="margin-left: auto; display: flex; flex-direction: column; align-items: flex-end">
+            <span style="font-family: 'Geist Mono', monospace; font-size: 22px; font-weight: 600; color: {{ accent }}">23</span>
+            <span style="font-size: 10.5px; opacity: .7">nivel</span>
+          </span>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          <sc-for list="{{ ranks }}" as="r" hint-placeholder-count="5">
+            <div style="{{ rowStyle }}">
+              <span style="font-family: 'Geist Mono', monospace; font-size: 11px; letter-spacing: .04em; opacity: .7; width: 52px">{{ r.stat }}</span>
+              <span style="flex: 1; font-size: 14px; font-weight: 700">{{ r.rank }}</span>
+              <span style="display: flex; gap: 3px" aria-label="{{ r.aria }}">
+                <sc-for list="{{ r.pips }}" as="p" hint-placeholder-count="5">
+                  <span style="{{ p.style }}"></span>
+                </sc-for>
+              </span>
+            </div>
+          </sc-for>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 8px">
+          <span style="font-size: 12px; font-weight: 700; opacity: .75">Charms</span>
+          <span style="width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #9ED8FF 55%, #121015 130%)" title="Ghost Mode"></span>
+          <span style="width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #9ED8FF 55%, #121015 130%)" title="Night Bloom"></span>
+          <span style="width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #FF5C9A 55%, #121015 130%)" title="Spark"></span>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; justify-content: space-between; align-items: baseline">
+            <span style="font-size: 13px; font-weight: 700">Fragmentos de su alma</span>
+            <a href="#" style="font-size: 12px; opacity: .8">Ver todos</a>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px" aria-hidden="true">
+            <span style="aspect-ratio: 1; border-radius: 9px; background: linear-gradient(160deg,#3d6fae,#121a2b)"></span>
+            <span style="aspect-ratio: 1; border-radius: 9px; background: linear-gradient(160deg,#ffd1ec,#8a4a8c)"></span>
+            <span style="aspect-ratio: 1; border-radius: 9px; background: linear-gradient(160deg,#62d1c2,#1d3b3a)"></span>
+            <span style="aspect-ratio: 1; border-radius: 9px; background: linear-gradient(160deg,#e2d9ff,#3a2a5a)"></span>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isMuro }}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div style="{{ bubble }}"><b>@pastelmenace</b> tu sala de noche es lo más lindo que vi hoy</div>
+          <div style="{{ bubble }}"><b>@inkwitch</b> ¿cómo conseguiste 3AM Ghost?</div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isAvisos }}" hint-placeholder-val="{{ false }}">
+        <div style="{{ bubble }}">3 personas guardaron tu card en su álbum.</div>
+      </sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"wallBg":{"editor":"color","default":"#2a0f22","options":["#2a0f22","#fff0f8","#0d1b2a","#f4f4f6"]},"wallInk":{"editor":"color","default":"#ffd6ec","options":["#ffd6ec","#5a1f45","#cfe8ff","#1c1c22"]},"wallAccent":{"editor":"color","default":"#ff5c9a","options":["#ff5c9a","#c2337f","#9ED8FF","#6c5ce7"]},"wallFont":{"editor":"enum","default":"Fredoka","options":["Fredoka","DM Sans","VT323","Space Mono"]},"wallRadius":{"editor":"range","default":24,"min":0,"max":40,"step":1},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { tab: 'Alma' }; }
+  renderVals() {
+    const bg = this.props.wallBg ?? '#2a0f22';
+    const ink = this.props.wallInk ?? '#ffd6ec';
+    const accent = this.props.wallAccent ?? '#ff5c9a';
+    const font = this.props.wallFont ?? 'Fredoka';
+    const rad = this.props.wallRadius ?? 24;
+    const tab = this.state.tab;
+    const ranks = [
+      { stat: 'HYPE', rank: 'Trending', n: 3 },
+      { stat: 'CHARM', rank: 'Heartthrob', n: 3 },
+      { stat: 'BOND', rank: 'Bestie', n: 3 },
+      { stat: 'CRAFT', rank: 'Maker', n: 2 },
+      { stat: 'VOID', rank: 'Phantom', n: 4 }
+    ];
+    return {
+      accent,
+      isAlma: tab === 'Alma', isMuro: tab === 'Muro', isAvisos: tab === 'Avisos',
+      cardStyle: 'width: 340px; box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; gap: 14px; border-radius: ' + rad + 'px; background: ' + bg + '; color: ' + ink + '; font-family: \'' + font + '\', Geist, sans-serif; box-shadow: 0 30px 60px rgba(0,0,0,.55), inset 0 0 0 1px ' + accent + '55',
+      tabsStyle: 'display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; height: 36px; padding: 3px; box-sizing: border-box; border-radius: ' + Math.min(rad, 18) + 'px; background: ' + ink + '14; box-shadow: inset 0 0 0 1px ' + ink + '22',
+      tabs: ['Muro', 'Alma', 'Avisos'].map(label => {
+        const on = label === tab;
+        return { label, on, pick: () => this.setState({ tab: label }), style: 'border: 0; cursor: pointer; border-radius: ' + Math.min(rad, 15) + 'px; font: ' + (on ? '700' : '500') + ' 13px \'' + font + '\', Geist, sans-serif; color: ' + (on ? bg : ink) + '; background: ' + (on ? accent : 'transparent') };
+      }),
+      roleChip: 'align-self: flex-start; height: 22px; padding: 0 9px; border-radius: 999px; display: inline-flex; align-items: center; font-size: 11.5px; font-weight: 700; color: ' + bg + '; background: linear-gradient(90deg,' + accent + ',' + ink + ',' + accent + '); background-size: 200% 100%; animation: holo 4s linear infinite',
+      rowStyle: 'display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border-radius: ' + Math.min(rad, 12) + 'px; background: ' + ink + '0f',
+      ranks: ranks.map(r => ({ ...r, aria: 'Rango ' + r.n + ' de 5', pips: [1, 2, 3, 4, 5].map(i => ({ style: 'width: 8px; height: 8px; border-radius: 50%; background: ' + (i <= r.n ? accent : ink + '33') })) })),
+      bubble: 'padding: 12px; border-radius: ' + Math.min(rad, 14) + 'px; background: ' + ink + '12; font-size: 13.5px; line-height: 19px'
+    };
+  }
+}
+</script>
+</body>
+</html>

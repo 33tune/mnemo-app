@@ -31,6 +31,8 @@ import { useViewerId } from "@/lib/viewer";
 import { createClient } from "@/lib/supabase/client";
 import { track } from "@/lib/track";
 import { isVerifyError, requestVerify } from "@/lib/verify";
+import { useAlmaOn } from "@/lib/alma";
+import { AlmaBackTab } from "@/components/alma/AlmaParts";
 
 const TURN_MS = 230;
 const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -55,7 +57,7 @@ export function turn(el: HTMLElement, from: number, to: number, ms: number, easi
 /** The back's effects (wall.ts › wallBackEffects). */
 export const backEffects = wallBackEffects;
 
-type Tab = "wall" | "resources" | "news";
+type Tab = "wall" | "alma" | "resources" | "news";
 
 export interface WallPanelProps {
   card: ProfileCardData;
@@ -86,7 +88,9 @@ export default function WallPanel(p: WallPanelProps) {
   const count = useCommentCount(p.ownerUserId);
   const own = w.isOwner;
   const unread = useUnreadActivity(own);
-  const [tab, setTab] = useState<Tab>(p.startTab === "news" || p.startTab === "resources" ? p.startTab : "wall");
+  const [tab, setTab] = useState<Tab>(p.startTab === "news" || p.startTab === "resources" || p.startTab === "alma" ? p.startTab : "wall");
+  // Alma (2026-12-11): pestaña pública al lado de Muro (solo con ui_flags.alma).
+  const almaOn = useAlmaOn();
   const shell = useRef<HTMLDivElement>(null);
   const face = useRef<HTMLDivElement>(null);
   const cardAnim = useRef<Animation | null>(null);
@@ -176,6 +180,7 @@ export default function WallPanel(p: WallPanelProps) {
   if (!box) return null;
   const tabs: { id: Tab; label: string; icon: React.ReactNode; dot?: boolean }[] = [
     { id: "wall", label: "Muro", icon: <WallIcon size={17} /> },
+    ...(almaOn ? [{ id: "alma" as const, label: "Alma", icon: null }] : []),
     { id: "resources", label: "Fragmentos", icon: <ResourcesIcon size={17} /> },
     ...(own ? [{ id: "news" as const, label: "Avisos", icon: <BellIcon size={17} />, dot: unread > 0 }] : []),
   ];
@@ -205,7 +210,7 @@ export default function WallPanel(p: WallPanelProps) {
                   const on = tab === t.id;
                   return (
                     <button key={t.id} type="button" role="tab" aria-selected={on} onClick={() => setTab(t.id)}
-                      style={{ position: "relative", flex: "none", height: 32, padding: "0 14px", borderRadius: 999, border: "none", cursor: "pointer",
+                      style={{ position: "relative", flex: "none", height: 32, padding: tabs.length > 3 ? "0 11px" : "0 14px", borderRadius: 999, border: "none", cursor: "pointer",
                         font: `650 13px ${UI_FONT}`, color: on ? "#121015" : "#F5F5F7",
                         background: on ? "linear-gradient(180deg,#FFFFFF,#E9E9EE)" : "rgba(28,26,32,.42)",
                         boxShadow: on ? "inset 0 1px 0 #fff, 0 2px 8px rgba(0,0,0,.25)" : "inset 0 0 0 1px rgba(255,255,255,.14)",
@@ -230,6 +235,7 @@ export default function WallPanel(p: WallPanelProps) {
                 <WallBody w={w} ink={ink} accent={look.accent} wallBg={look.bg} ownerHandle={p.ownerHandle} newTab={p.newTab}
                   loginHref={`/login?next=${typeof location !== "undefined" ? encodeURIComponent(location.pathname + "?muro=1") : "/"}`} />
               )}
+              {tab === "alma" && almaOn && <AlmaBackTab userId={p.ownerUserId} />}
               {tab === "resources" && (
                 <ResourcesTab ownerId={p.ownerUserId} ownerHandle={p.ownerHandle} owner={{ id: p.ownerUserId, name: p.ownerHandle, ...owner }} resources={p.resources ?? []}
                   ink={ink} accent={look.accent} own={own} newTab={p.newTab} onDeleteResource={p.onDeleteResource} />

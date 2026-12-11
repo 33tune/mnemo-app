@@ -94,11 +94,11 @@ export const MAX_ROOM_DESIGNS = 8;
 export const MAX_ROOM_BLINKIES = 4;
 
 /** Who sees what while things are being tried (2026-12-01): ui_flags() — admins see Salas and Widgets first. */
-export interface UiFlags { admin: boolean; salas: boolean; widgets: boolean }
+export interface UiFlags { admin: boolean; salas: boolean; widgets: boolean; alma: boolean }
 let flagsP: Promise<UiFlags> | null = null;
 let flagsV: UiFlags | null = null;
 export function loadUiFlags(): Promise<UiFlags> {
-  if (!flagsP) flagsP = Promise.resolve(db().rpc("ui_flags")).then(({ data }) => (flagsV = { admin: false, salas: false, widgets: false, ...((data ?? {}) as Partial<UiFlags>) }), () => (flagsV = { admin: false, salas: false, widgets: false }));
+  if (!flagsP) flagsP = Promise.resolve(db().rpc("ui_flags")).then(({ data }) => (flagsV = { admin: false, salas: false, widgets: false, alma: false, ...((data ?? {}) as Partial<UiFlags>) }), () => (flagsV = { admin: false, salas: false, widgets: false, alma: false }));
   return flagsP;
 }
 export function useUiFlags(): UiFlags | null {

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Roles y vibras en el Feed</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@500;600&amp;family=Fredoka:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Geist,system-ui,sans-serif;color:#F5F5F7}
+a{color:#9ED8FF}a:hover{color:#cdeaff}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: radial-gradient(90% 55% at 15% 0%, rgba(120,170,230,.3), transparent 60%), radial-gradient(70% 45% at 100% 90%, rgba(90,200,220,.18), transparent 60%), #121015">
+
+  <div style="position: relative; flex: none; height: 28px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; background: linear-gradient(180deg,rgba(70,68,76,.97) 0%,rgba(40,38,45,.97) 50%,rgba(30,29,34,.98) 51%,rgba(36,34,40,.98) 100%); box-shadow: 0 1px 0 rgba(0,0,0,.6); font-size: 13px; font-weight: 700">
+    <span>myLand</span>
+    <span style="display: flex; gap: 4px; align-items: center" aria-label="Energía 72, cansancio 35, ánimo 88">
+      <span style="width: 22px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden"><span style="display: block; width: 72%; height: 100%; background: #8DD66F"></span></span>
+      <span style="width: 22px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden"><span style="display: block; width: 35%; height: 100%; background: #9ED8FF"></span></span>
+      <span style="width: 22px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden"><span style="display: block; width: 88%; height: 100%; background: #FF5C9A"></span></span>
+    </span>
+  </div>
+
+  <section style="position: relative; flex: 1; min-height: 0; margin: 10px; display: flex; flex-direction: column; border-radius: 12px; background: rgba(110,140,180,.22); backdrop-filter: blur(24px) saturate(140%); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 0 0 1px rgba(0,0,0,.75), 0 28px 64px -16px rgba(0,0,0,.8)" aria-label="Feed">
+    <div style="flex: none; height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 12px">
+      <h1 style="flex: 1; margin: 0; font-size: 13.5px; font-weight: 700; color: #fff; text-shadow: 0 0 10px rgba(255,255,255,.55), 0 1px 0 rgba(0,0,0,.5)">Feed</h1>
+      <button aria-label="Cerrar" style="width: 40px; height: 22px; border: 0; border-radius: 5px; background: linear-gradient(180deg,#E8A396,#C9452F 50%,#B0301C 51%,#D2623F); box-shadow: inset 0 1px 0 rgba(255,255,255,.45); display: grid; place-items: center">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <div style="flex: 1; min-height: 0; margin: 0 6px 6px; padding: 12px; border-radius: 6px; background: #1A191E; display: flex; flex-direction: column; gap: 14px">
+
+      <div style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px; border-radius: 24px; background: rgba(30,29,34,.92); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), 0 14px 30px rgba(0,0,0,.5)">
+        <span style="width: 8px; height: 8px; border-radius: 4px; background: #FFB43B; flex: none"></span>
+        <span style="flex: 1; font-size: 13px; font-weight: 550">Tu post está en llamas</span>
+        <span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #FFB43B">+15 fama</span>
+      </div>
+
+      <article style="display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; gap: 8px; align-items: center; height: 34px">
+          <span style="width: 30px; height: 30px; border-radius: 9px; flex: none; background: radial-gradient(circle at 30% 25%, #ffffff 0%, #9ED8FF 30%, #3d6fae 70%, #1c2c4a 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.6)"></span>
+          <span style="font-size: 14px; font-weight: 650">@nubeoscura</span>
+          <span style="height: 22px; padding: 0 9px; border-radius: 999px; display: inline-flex; align-items: center; background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); font-size: 11.5px; font-weight: 600; color: #9ED8FF">3AM Ghost</span>
+          <span style="margin-left: auto; font-size: 11.5px; color: rgba(245,245,247,.58)">2 h</span>
+        </div>
+        <div style="padding: 14px; border-radius: 12px; background: #232228; box-shadow: inset 0 0 0 .5px rgba(255,255,255,.1), 0 0 0 1px rgba(255,180,59,.55), 0 0 26px rgba(255,180,59,.32)">
+          <p style="margin: 0; font-size: 15px; line-height: 22px">son las 3:12 y el feed está más vivo que yo</p>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; height: 26px; font-size: 12px; color: rgba(245,245,247,.72)">
+          <span style="height: 22px; padding: 0 9px; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px; background: rgba(255,180,59,.14); color: #FFB43B; font-weight: 650">
+            <svg width="11" height="11" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1c1 3 4 4.5 4 8.5A4 4 0 0 1 5 9.5c0-1.6.8-2.6 1.6-3.4.2 1.4 1 2.1 1.8 2.2C8 6 8 3.5 9 1z" fill="#FFB43B"/></svg>En llamas
+          </span>
+          <span>48 likes</span><span>12 respuestas</span>
+          <span style="margin-left: auto; font-family: 'Geist Mono', monospace; font-size: 11px; color: #9ED8FF">racha ×1,2</span>
+        </div>
+      </article>
+
+      <article style="display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; gap: 8px; align-items: center; height: 34px">
+          <span style="width: 30px; height: 30px; border-radius: 15px; flex: none; background: radial-gradient(circle at 35% 30%, #fff, #ff9cc9); box-shadow: inset 0 1px 0 rgba(255,255,255,.6)"></span>
+          <span style="font-size: 14px; font-weight: 650">@pastelmenace</span>
+          <span style="height: 22px; padding: 0 9px; border-radius: 999px; display: inline-flex; align-items: center; background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); font-size: 11.5px; font-weight: 600; color: #ff9cc9">Mochi Heart</span>
+          <span style="height: 18px; padding: 0 7px; border-radius: 999px; display: inline-flex; align-items: center; background: linear-gradient(180deg,#FFE7A0,#E8B43A); color: #1B1206; font-size: 10px; font-weight: 700">Pro</span>
+        </div>
+        <div style="padding: 16px; border-radius: 24px; background: #fff0f8; border: 3px dotted #ff7ac0; display: flex; flex-direction: column; gap: 10px">
+          <p style="margin: 0; font-family: Fredoka, Geist, sans-serif; font-size: 16px; line-height: 22px; color: #c2337f">hice stickers nuevos para mi sala, ¿cuál les gusta más?</p>
+          <div style="display: flex; gap: 6px" aria-hidden="true">
+            <span style="width: 44px; height: 30px; border-radius: 6px; background: linear-gradient(90deg,#ffd1ec,#c9f1ff)"></span>
+            <span style="width: 44px; height: 30px; border-radius: 6px; background: linear-gradient(90deg,#eaffb0,#ffd1ec)"></span>
+            <span style="width: 44px; height: 30px; border-radius: 6px; background: linear-gradient(90deg,#e2d9ff,#c9f1ff)"></span>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; height: 26px; font-size: 12px; color: rgba(245,245,247,.72)">
+          <span style="height: 22px; padding: 0 9px; border-radius: 999px; display: inline-flex; align-items: center; background: rgba(255,92,154,.14); color: #FF5C9A; font-weight: 650">Tibia</span>
+          <span>9 likes</span><span>4 respuestas</span>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <nav aria-label="Dock" style="position: relative; flex: none; margin: 0 10px 14px; height: 64px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-radius: 18px; background: rgba(110,140,180,.22); backdrop-filter: blur(24px); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 0 0 1px rgba(0,0,0,.7)">
+    <button style="background: none; border: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #F5F5F7; font: 600 11px Geist, sans-serif"><span style="width: 28px; height: 28px; border-radius: 9px; background: linear-gradient(180deg,#d4efff,#4f8fd6); box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 0 12px rgba(158,216,255,.7)"></span>Feed</button>
+    <button style="background: none; border: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #F5F5F7; font: 600 11px Geist, sans-serif"><span style="width: 28px; height: 28px; border-radius: 9px; background: linear-gradient(180deg,#f2f2f6,#9a9aa6); box-shadow: inset 0 1px 0 rgba(255,255,255,.55)"></span>Explorar</button>
+    <a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #F5F5F7; font: 600 11px Geist, sans-serif; text-decoration: none"><span style="width: 28px; height: 28px; border-radius: 9px; background: linear-gradient(180deg,#f2f2f6,#9a9aa6); box-shadow: inset 0 1px 0 rgba(255,255,255,.55)"></span>Alma</a>
+    <button style="background: none; border: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #F5F5F7; font: 600 11px Geist, sans-serif"><span style="width: 28px; height: 28px; border-radius: 9px; background: linear-gradient(180deg,#f2f2f6,#9a9aa6); box-shadow: inset 0 1px 0 rgba(255,255,255,.55)"></span>Post</button>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

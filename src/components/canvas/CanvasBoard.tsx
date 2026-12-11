@@ -73,6 +73,7 @@ import { NoteIt } from "@/components/rooms/NoteIt";
 import { ChatRoomHost } from "@/components/rooms/ChatRoom";
 import { ProfileRoom } from "@/components/rooms/RoomLists";
 import { useUiFlags } from "@/lib/chatRooms";
+import { AlmaHost, AlmaOrb, useAlmaDock } from "@/components/alma/AlmaHost";
 import WidgetsPanel, { WidgetsButton } from "@/components/pro/WidgetsPanel";
 import { useProOf } from "@/components/pro/ProBits";
 import RetroPlayer, { PAUSE_ROOM_MUSIC } from "@/components/pro/RetroPlayer";
@@ -1505,6 +1506,10 @@ export default function CanvasBoard({
   // Widgets (2026-12-01): music player + room pets, out of Estudio Pro (only admins see it for now: ui_flags).
   const [widgetsOpen, setWidgetsOpen] = useState(false);
   const uiFlags = useUiFlags();
+  // Alma (2026-12-11): ventana (compu) u hoja (celular); solo con ui_flags.alma (admins hasta prenderlo).
+  const almaOn = !!canEdit && !!uiFlags?.alma;
+  const [almaOpen, setAlmaOpen] = useState(false);
+  const almaDock = useAlmaDock(almaOn && !phoneEdit);
   // "Abrir Estudio" from the post writer's design menu.
   useEffect(() => {
     const open = () => {
@@ -1990,15 +1995,17 @@ export default function CanvasBoard({
       case "muro": if (wallOpen && wallTab !== "news") setWallClosing(true); else openWall("wall"); break;
       case "avisos": openNotices(); break;
       case "widgets": toggleDeskPanel("widgets"); break;
+      case "alma": setAlmaOpen(o => !o); break;
     }
   };
-  const runShortcut = (k: "editor" | "copyLink" | "compose" | "social" | "notices" | "closeAll") => {
+  const runShortcut = (k: "editor" | "copyLink" | "compose" | "social" | "notices" | "closeAll" | "alma") => {
     if (k === "editor") { if (deskHome) openDeskEditor(); else goDeskHome(); }
     else if (k === "copyLink") void copyMyLink(myHandle);
     else if (k === "compose") setComposeOpen(true);
     else if (k === "social") { if (!deskHome) goDeskHome(); runDeskDock("social"); }
     else if (k === "notices") openNotices();
-    else { closeDeskPanels(); setComposeOpen(false); if (wallOpen) setWallClosing(true); }
+    else if (k === "alma") { if (almaOn) setAlmaOpen(o => !o); }
+    else { closeDeskPanels(); setComposeOpen(false); setAlmaOpen(false); if (wallOpen) setWallClosing(true); }
   };
   useShellShortcuts(deskShell && !isLoading && !shareOpen, isMacUi, runShortcut);
   const mk = (mac: string, pc: string) => (isMacUi ? mac : pc);
@@ -4972,6 +4979,10 @@ export default function CanvasBoard({
           <WidgetsButton compact open={widgetsOpen} onToggle={() => setWidgetsOpen(true)} />
         </div>
       )}
+      {phoneEdit && almaOn && phoneTab === "inicio" && !shareOpen && !wallOpen && !isLoading && !widgetsOpen && (
+        <AlmaOrb top="calc(env(safe-area-inset-top, 0px) + 96px)" onOpen={() => setAlmaOpen(true)} />
+      )}
+      {almaOn && almaOpen && <AlmaHost open phone={!!phoneEdit} onClose={() => setAlmaOpen(false)} />}
       {phoneEdit && widgetsOpen && phoneTab === "inicio" && (
         <WidgetsPanel mode="screen" bottom={PHONE_DOCK_H} onClose={() => setWidgetsOpen(false)} player={visProfiles[0]?.proPlayer}
           onPlayer={next => { if (visProfiles[0]) updateProfile(visProfiles[0].id, { proPlayer: next }); }} onUploadSong={uploadSong} />
@@ -5835,8 +5846,8 @@ export default function CanvasBoard({
           <MenuBar menus={deskMenus} unread={unreadActivity} onBell={openNotices}
             status={publishState === "pending" || publishState === "publishing" ? { label: "Guardando…", tone: "busy" } : { label: "En vivo", tone: "live" }}
             avatarUrl={visProfiles[0]?.photo || null} avatarOpen={!!vosOpen} onAvatar={() => toggleDeskPanel("vos")} />
-          <DeskDock unread={unreadActivity} salas={!!uiFlags?.salas} widgets={!!uiFlags?.widgets} mac={isMacUi} onRun={runDeskDock}
-            open={{ inicio: !feedOpen && !exploreOpen && !salasOpen && !proOpen && !widgetsOpen && !vosOpen && !wallOpen, social: feedOpen || exploreOpen || salasOpen,
+          <DeskDock unread={unreadActivity} salas={!!uiFlags?.salas} widgets={!!uiFlags?.widgets} mac={isMacUi} onRun={runDeskDock} alma={almaDock}
+            open={{ alma: almaOpen, inicio: !feedOpen && !exploreOpen && !salasOpen && !proOpen && !widgetsOpen && !vosOpen && !wallOpen, social: feedOpen || exploreOpen || salasOpen,
               feed: feedOpen, explorar: exploreOpen, salas: salasOpen, muro: wallOpen && wallTab !== "news", avisos: wallOpen && wallTab === "news", widgets: widgetsOpen }} />
           {!wallOpen && <VerifyPill style={{ top: MENU_BAR_H + 12, left: 14, zIndex: 2147481100 }} />}
         </>

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Charms</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Geist,system-ui,sans-serif;color:#F5F5F7}
+a{color:#9ED8FF}a:hover{color:#cdeaff}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion: reduce){*{animation:none !important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: radial-gradient(90% 55% at 85% 0%, rgba(120,170,230,.32), transparent 60%), radial-gradient(70% 45% at 0% 95%, rgba(90,200,220,.2), transparent 60%), #121015">
+
+  <div style="flex: none; height: 28px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; background: linear-gradient(180deg,rgba(70,68,76,.97) 0%,rgba(40,38,45,.97) 50%,rgba(30,29,34,.98) 51%,rgba(36,34,40,.98) 100%); box-shadow: 0 1px 0 rgba(0,0,0,.6); font-size: 13px; font-weight: 700">
+    <span>myLand</span>
+    <span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: rgba(245,245,247,.72)">22:01</span>
+  </div>
+
+  <section aria-label="Charms" style="flex: 1; min-height: 0; margin: 10px 10px 14px; display: flex; flex-direction: column; border-radius: 12px; background: rgba(110,140,180,.22); backdrop-filter: blur(24px) saturate(140%); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 0 0 1px rgba(0,0,0,.75), 0 28px 64px -16px rgba(0,0,0,.8)">
+    <div style="flex: none; height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 12px">
+      <h1 style="flex: 1; margin: 0; font-size: 13.5px; font-weight: 700; color: #fff; text-shadow: 0 0 10px rgba(255,255,255,.55), 0 1px 0 rgba(0,0,0,.5)">Charms</h1>
+      <a href="Main.dc.html" aria-label="Volver a Alma" style="width: 40px; height: 22px; border-radius: 5px; background: linear-gradient(180deg,#E8A396,#C9452F 50%,#B0301C 51%,#D2623F); box-shadow: inset 0 1px 0 rgba(255,255,255,.45); display: grid; place-items: center">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </a>
+    </div>
+
+    <div style="flex: 1; min-height: 0; margin: 0 6px 6px; padding: 14px; border-radius: 6px; background: #1A191E; display: flex; flex-direction: column; gap: 14px">
+
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline">
+          <span style="font-size: 14px; font-weight: 700">Equipados</span>
+          <span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: rgba(245,245,247,.72)">{{ usedLabel }}</span>
+        </div>
+        <div style="display: flex; gap: 6px; align-items: center" aria-label="{{ usedLabel }}">
+          <sc-for list="{{ notches }}" as="n" hint-placeholder-count="6">
+            <span style="{{ n.style }}"></span>
+          </sc-for>
+          <span style="margin-left: 4px; height: 18px; padding: 0 7px; border-radius: 999px; display: inline-flex; align-items: center; background: linear-gradient(180deg,#FFE7A0,#E8B43A); color: #1B1206; font-size: 10px; font-weight: 700">+1 con Pro</span>
+        </div>
+        <div style="display: flex; gap: 8px; min-height: 52px; padding: 8px; border-radius: 14px; background: #121015; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08)">
+          <sc-for list="{{ equippedList }}" as="e" hint-placeholder-count="3">
+            <img src="{{ e.img }}" alt="{{ e.name }}" style="{{ e.gem }}">
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+        <sc-for list="{{ charms }}" as="c" hint-placeholder-count="8">
+          <button onClick="{{ c.tap }}" aria-pressed="{{ c.on }}" aria-label="{{ c.aria }}" style="{{ c.tile }}">
+            <img src="{{ c.img }}" alt="" style="{{ c.gem }}">
+            <span style="font-size: 11px; font-weight: 650; line-height: 13px; text-align: center">{{ c.name }}</span>
+            <span style="font-family: 'Geist Mono', monospace; font-size: 10px; color: rgba(245,245,247,.58)">{{ c.costLabel }}</span>
+          </button>
+        </sc-for>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 14px; background: #232228; box-shadow: inset 0 0 0 .5px rgba(255,255,255,.08)">
+        <div style="display: flex; justify-content: space-between; align-items: baseline">
+          <span style="font-size: 15px; font-weight: 700">{{ sel.name }}</span>
+          <span style="font-family: 'Geist Mono', monospace; font-size: 11px; color: {{ sel.color }}">{{ sel.req }}</span>
+        </div>
+        <span style="font-size: 13px; line-height: 18px; color: rgba(245,245,247,.78)">{{ sel.text }}</span>
+        <span style="font-size: 12px; color: {{ msgColor }}">{{ msg }}</span>
+      </div>
+
+      <span style="font-size: 12px; line-height: 16px; color: rgba(245,245,247,.58)">Los charms salen de tus stats. Subir de nivel te da más espacios: 3 al empezar, hasta 8.</span>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { on: ['ghost', 'night', 'spark'], sel: 'night', msg: '' }; }
+  renderVals() {
+    const stat = { VOID: '#9ED8FF', CHARM: '#FF5C9A', HYPE: '#FFB43B', BOND: '#8DD66F' };
+    const all = [
+      { id: 'ghost', img: '/alma/sigils/glitch-mask.png', name: 'Ghost Mode', cost: 1, s: 'VOID', lv: 10, text: 'Tus visitas a otros perfiles no se ven.' },
+      { id: 'night', img: '/alma/sigils/cracked-mirror.png', name: 'Night Bloom', cost: 2, s: 'VOID', lv: 25, text: 'Tus posts entre las 0 y las 5 salen primero en el Feed.' },
+      { id: 'spark', img: '/alma/sigils/static-lantern.png', name: 'Spark', cost: 1, s: 'CHARM', lv: 10, text: 'Tus posts se prenden fuego con 30 reacciones en vez de 40.' },
+      { id: 'spot', img: '/alma/sigils/talisman-crt.png', name: 'Spotlight', cost: 3, s: 'HYPE', lv: 25, text: 'Tu post más nuevo sale arriba en el Feed, 1 vez por día.' },
+      { id: 'rising', img: '/alma/sigils/shrine-rope-pole.png', name: 'Rising Star', cost: 2, s: 'HYPE', lv: 10, text: 'Tu card aparece en Almas en ascenso de Explorar.' },
+      { id: 'bff', img: '/alma/sigils/red-string-cursor.png', name: 'Red String', cost: 2, s: 'BOND', lv: 25, text: 'Hilo rojo: tus favoritos ven tus posts antes que los demás.' },
+      { id: 'sweet', img: '/alma/sigils/cable-gate.png', name: 'Gatekeeper', cost: 1, s: 'BOND', lv: 10, text: 'Tus note its dan +2 de mood a quien los recibe.' },
+      { id: 'sealed', img: '/alma/sigils/cursed-tape.png', name: 'Cursed Tape', cost: 3, s: 'VOID', lv: 40, locked: true, text: 'Un post que solo se lee cuando junta 20 likes.' }
+    ];
+    const budget = 5;
+    const on = this.state.on;
+    const used = all.filter(c => on.indexOf(c.id) >= 0).reduce((a, c) => a + c.cost, 0);
+    const gem = (c, size) => 'width: ' + size + 'px; height: ' + size + 'px; flex: none; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 0 6px ' + stat[c.s] + '88); animation: pop .35s ease-out both';
+    const sel = all.find(c => c.id === this.state.sel) || all[0];
+    return {
+      usedLabel: used + ' de ' + budget + ' espacios',
+      notches: [0, 1, 2, 3, 4, 5].map(i => ({ style: 'width: 18px; height: 18px; border-radius: 50%; ' + (i >= budget ? 'background: transparent; box-shadow: inset 0 0 0 1.5px rgba(255,231,160,.6)' : i < used ? 'background: radial-gradient(circle at 35% 30%, #fff, #9ED8FF 60%); box-shadow: 0 0 8px rgba(158,216,255,.6)' : 'background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,.18)') })),
+      equippedList: all.filter(c => on.indexOf(c.id) >= 0).map(c => ({ name: c.name, img: c.img, gem: gem(c, 40) })),
+      charms: all.map(c => {
+        const isOn = on.indexOf(c.id) >= 0;
+        return {
+          ...c, on: isOn,
+          aria: c.name + ', cuesta ' + c.cost + (c.locked ? ', bloqueado' : isOn ? ', equipado' : ''),
+          costLabel: c.locked ? c.s + ' ' + c.lv : '●'.repeat(c.cost),
+          gem: c.locked ? 'width: 40px; height: 40px; object-fit: contain; image-rendering: pixelated; filter: grayscale(1) brightness(.5)' : gem(c, 40),
+          tile: 'height: 100px; padding: 8px 4px; border: 0; border-radius: 12px; cursor: pointer; color: #F5F5F7; font-family: Geist, sans-serif; display: flex; flex-direction: column; align-items: center; gap: 5px; background: ' + (isOn ? '#2a2d38' : '#232228') + '; box-shadow: ' + (isOn ? 'inset 0 0 0 1.5px ' + stat[c.s] : 'inset 0 0 0 .5px rgba(255,255,255,.08)') + (c.locked ? '; opacity: .55' : ''),
+          tap: () => {
+            if (c.locked) { this.setState({ sel: c.id, msg: 'Se desbloquea con ' + c.s + ' nivel ' + c.lv + '.' }); return; }
+            if (isOn) { this.setState({ on: on.filter(x => x !== c.id), sel: c.id, msg: 'Quitado.' }); return; }
+            if (used + c.cost > budget) { this.setState({ sel: c.id, msg: 'No entra: libera ' + (used + c.cost - budget) + ' espacio(s).' }); return; }
+            this.setState({ on: on.concat(c.id), sel: c.id, msg: 'Equipado.' });
+          }
+        };
+      }),
+      sel: { name: sel.name, text: sel.text, req: sel.s + ' ' + sel.lv, color: stat[sel.s] },
+      msg: this.state.msg || 'Toca un charm para equiparlo o quitarlo.',
+      msgColor: this.state.msg.indexOf('No entra') === 0 ? '#FFB43B' : 'rgba(245,245,247,.58)'
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -8,6 +8,7 @@
  */
 import { SkelPosts } from "@/components/ui/Skeleton";
 import { ProBadge, PostBox, RingAvatar, ProName, useBoxAnim } from "@/components/pro/ProBits";
+import { AlmaTitleChip } from "@/components/alma/AlmaParts";
 import { PremiumBadge } from "@/components/premium/PremiumBits";
 import { LookFrame, DecoRow, lookInk } from "@/components/pro/Look";
 import { Popover, designState, saveIntoPreset, saveAsNewPreset, undoToPreset, LookSample } from "@/components/pro/DesignPicker";
@@ -162,6 +163,7 @@ export function PostView(p: PostViewProps) {
           </a>
           {!pro && post.author.premium && <PremiumBadge size={p.compact ? 14 : 16} />}
           <ProBadge pro={pro} size={p.compact ? 17 : 20} />
+          <AlmaTitleChip userId={post.author.id} />
           {isOfficial(post.author.handle) && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src="/logo.webp" alt="myLand" title="myLand" width={15} height={15} draggable={false} style={{ flex: "none", display: "block", borderRadius: 4 }} />

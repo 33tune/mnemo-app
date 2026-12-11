@@ -235,3 +235,19 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Tablas viejas sin uso (chats, notas, etc.) no borradas; `_reel_blank` por borrar; cuentas de prueba `qarec_a/b`.
 - `space_mobile` / `mobileMerge.ts` sin entrada en la UI (limpieza pendiente).
 - Supabase Pro y Vercel Pro recomendados antes de un pico de tráfico.
+
+## Alma (2026-12-11, rama `claude/upbeat-euler-gervfz`, en prueba; NO a main sin OK)
+Juego de rol sobre lo que ya pasa en la app. Diseño en `docs/alma/` (`HANDOFF.md`, `screens/mvp/` = capturas aprobadas,
+`assets/` originales; imágenes nuevas en `docs/alma/assets/public/alma/` + `manifest.json`).
+- Se ve: 5 frecuencias en pips (HYPE, CHARM, BOND, CRAFT, VOID; sin números), Layer 01–13, roles = títulos (72, nunca se
+  pierden), logros (19, Cursed Tape secreto y difícil), Interferencia (estática que se limpia dando a otros), sonido +
+  pulso + ceremonia al desbloquear. Celular: orbe en Inicio (el Dock del celular NO cambia). Compu: ítem Alma en el Dock
+  (⌥A / Alt+A). Dorso de la card: pestaña Alma junto a Muro. Título al lado del @ en los posts.
+- Catálogo: `src/lib/almaCatalog.ts` (= filas de `alma_catalog`; `almaCatalog.test.ts` verifica que coincidan y que
+  existan las imágenes `public/alma/**.webp`). Cliente: `src/lib/alma.ts` (caché 5 min, títulos en lote de hasta 100),
+  `src/components/alma/` (`AlmaHost`, `AlmaParts`), `src/styles/alma.css`. Vista previa: `/dev/alma` (404 en producción).
+- Base: `supabase/migrations/20261211120000_alma.sql` (idempotente; la pega el usuario en el SQL Editor). Sin triggers ni
+  cron: `alma_me()` recalcula si el estado tiene más de 5 min, `alma_public()` más de 1 día, `alma_titles()` solo lee.
+  Métricas de las tablas que ya existen (hora local Buenos Aires). Visible solo para admins (`ui_flags().alma`); para
+  todos: `update public.app_flags set enabled = true where key = 'alma_visible_all';`
+- Falta: multiplicador del Feed (×1,6 gratis / ×2 Pro), regalar stickers, misiones diarias.

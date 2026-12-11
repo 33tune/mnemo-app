@@ -31,6 +31,7 @@ export const SHELL_ICON = {
   fav: "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z",
   mail: "M3 6h18v12H3zM3 7l9 6 9-6",
   post: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4M14 20h6",
+  alma: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 11.5v1",
 } as const;
 export type ShellIcon = keyof typeof SHELL_ICON;
 
@@ -53,9 +54,9 @@ export const LONG_PRESS_MS = 450;
 export const LONG_PRESS_SLOP = 10;
 
 /** Dock de la compu: 3 principales | accesos directos. */
-export type DeskDockId = "inicio" | "social" | "editar" | "post" | "feed" | "explorar" | "salas" | "muro" | "favoritos" | "avisos" | "widgets";
+export type DeskDockId = "inicio" | "social" | "editar" | "post" | "feed" | "explorar" | "salas" | "muro" | "favoritos" | "avisos" | "widgets" | "alma";
 export type DeskDockItem = { id: DeskDockId; label: string; icon: ShellIcon; tip: string; main: boolean };
-export function deskDockItems(opts: { salas: boolean; widgets: boolean; mac: boolean }): DeskDockItem[] {
+export function deskDockItems(opts: { salas: boolean; widgets: boolean; mac: boolean; alma?: boolean }): DeskDockItem[] {
   const k = (mac: string, pc: string) => (opts.mac ? mac : pc);
   const all: (DeskDockItem & { when?: boolean })[] = [
     { id: "inicio", label: "Inicio", icon: "home", tip: "Inicio · tu sala", main: true },
@@ -69,6 +70,8 @@ export function deskDockItems(opts: { salas: boolean; widgets: boolean; mac: boo
     { id: "favoritos", label: "Favoritos", icon: "fav", tip: "Tus favoritos", main: false },
     { id: "avisos", label: "Avisos", icon: "bell", tip: `Avisos · ${k("⌥2", "Alt+2")}`, main: false },
     { id: "widgets", label: "Widgets", icon: "widgets", tip: "Widgets de tu sala", main: false, when: opts.widgets },
+    // Alma (2026-12-11): al final, después de Widgets. Solo con ui_flags.alma.
+    { id: "alma", label: "Alma", icon: "alma", tip: `Alma · ${k("⌥A", "Alt+A")}`, main: false, when: !!opts.alma },
   ];
   return all.filter(i => i.when !== false).map(({ when: _w, ...i }) => i);
 }
@@ -77,7 +80,7 @@ export function deskDockItems(opts: { salas: boolean; widgets: boolean; mac: boo
  * Atajos del shell en la compu. Los del README que el navegador se reserva (⌘N, ⌘1, ⌘2, ⇧⌘Q, ⌥⌘W) no se pueden
  * atrapar, así que van con ⌥ (Alt). Se lee `code` y no `key`: en Mac ⌥N escribe «˜».
  */
-export type ShellShortcut = "editor" | "copyLink" | "compose" | "social" | "notices" | "closeAll";
+export type ShellShortcut = "editor" | "copyLink" | "compose" | "social" | "notices" | "closeAll" | "alma";
 export type KeyLike = { key: string; code?: string; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean };
 export function matchShellShortcut(e: KeyLike, mac: boolean): ShellShortcut | null {
   const cmd = mac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
@@ -90,6 +93,7 @@ export function matchShellShortcut(e: KeyLike, mac: boolean): ShellShortcut | nu
     if (code === "Digit1") return "social";
     if (code === "Digit2") return "notices";
     if (code === "KeyW") return "closeAll";
+    if (code === "KeyA") return "alma";
   }
   return null;
 }
