@@ -1935,6 +1935,18 @@ export default function CanvasBoard({
   /** Compu: the Salas list and Vos as side panels (Feed / Explorar / Pro / Widgets already had theirs). */
   const [salasOpen, setSalasOpen] = useState(false);
   const [vosOpen, setVosOpen] = useState<VosPage | true | false>(false);
+  // Muro dado vuelta + abrir otra pantalla (pestaña del celular, Feed, Explorar, Pro, Alma…) = el muro se cierra;
+  // antes quedaba por encima. Solo si el muro ya estaba abierto antes (Avisos cambia de pestaña y lo abre a la vez).
+  const screenKey = `${phoneTab}|${feedOpen}|${exploreOpen}|${salasOpen}|${proOpen}|${widgetsOpen}|${!!vosOpen}|${almaOpen}`;
+  const prevScreen = useRef({ key: screenKey, wall: wallOpen });
+  useEffect(() => {
+    const prev = prevScreen.current;
+    prevScreen.current = { key: screenKey, wall: wallOpen };
+    if (prev.key === screenKey || !prev.wall || !wallOpen) return;
+    const a = prev.key.split("|"), b = screenKey.split("|");
+    // Cambió la pestaña del celular, o algo pasó de cerrado a abierto.
+    if (a[0] !== b[0] || b.some((v, i) => i > 0 && v === "true" && a[i] !== "true")) setWallClosing(true);
+  }, [screenKey, wallOpen]); // eslint-disable-line react-hooks/exhaustive-deps
   const [shellTheme, setShellTheme] = useEditorTheme();
   const [shellLang, setShellLang] = useLang();
   const deskPanelTop = deskHome || railShown ? MENU_BAR_H + 12 : sheetMode ? UIT.ui.size.editorTopbarH + UIT.ui.size.dockMargin : UIT.ui.size.dockMargin;
