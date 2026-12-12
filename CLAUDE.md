@@ -236,8 +236,8 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   `wallAuthors` con caché de 3 min en el navegador, `tutorial.mp4` con `preload="none"`, sondeos más espaciados
   (Avisos 5 min, moderación 10 min, salas en vivo 90 s, Note it 3 min, presencia 4 min), `track()` en lote
   (`track_batch`, migración `20261211120000_track_batch.sql`, aplicada).
-- Backfill de copias faltantes (~18.800 originales): edge function TEMPORAL `thumbs-put` (clave de un solo uso en
-  `_thumbs_put_token`, lista en `_thumbs_todo`); al terminar se reemplaza por un stub 410 y se borran esas dos tablas.
+- Backfill de copias faltantes (2026-12-12, terminado): ~18.600 de ~18.800 originales con copia; ~160 fallaron (cortes
+  de red). La edge function `thumbs-put` quedó inservible (se borraron `_thumbs_put_token` y `_thumbs_todo`); se puede borrar.
 - Visto de paso: ~100–200 timeouts de la base (544) cada 15 min, de antes de estos cambios. Sin investigar.
 
 ## Pendientes conocidos (no arrancar sin OK)
