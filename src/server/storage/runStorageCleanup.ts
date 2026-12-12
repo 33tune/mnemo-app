@@ -4,7 +4,7 @@ import { planCleanup, CLEANUP_BUCKET, type QueuedFile, type StoredFile } from "@
 
 export interface CleanupResult { deleted: number; aborted?: string }
 
-const PAGE = 1000;
+const PAGE = 1000;  // canvas_ops por página
 /** Past this many pending ops the data is not read whole: no cleanup. */
 const MAX_OPS = 20000;
 
@@ -46,14 +46,13 @@ export async function runUserStorageCleanup(sb: SupabaseClient, userId: string, 
   const queueRes = await sb.from("storage_cleanup_queue").select("id, path, created_at").eq("user_id", userId);
   const queue: QueuedFile[] = queueRes.error ? [] : (queueRes.data ?? []) as QueuedFile[];
 
+  // Los archivos de su carpeta, por índice (my_storage_files, ~50 ms). Antes storage.list(), que pasa por
+  // storage.search: 10–25 s por persona y, con muchas a la vez, la base entera se ponía lenta (2026-12-12).
+  // Si la función no responde, solo se usa la cola (como antes cuando el listado fallaba).
   const files: StoredFile[] = [];
-  for (let offset = 0; ; offset += PAGE) {
-    const list = await sb.storage.from(CLEANUP_BUCKET).list(userId, { limit: PAGE, offset });
-    if (list.error) break; // listing not allowed: only the queue is used
-    for (const f of list.data ?? []) {
-      if (f.id) files.push({ path: `${userId}/${f.name}`, created_at: f.created_at });
-    }
-    if ((list.data ?? []).length < PAGE) break;
+  const own = await sb.rpc("my_storage_files");
+  if (!own.error) {
+    for (const f of (own.data ?? []) as { name: string; created_at: string | null }[]) files.push({ path: f.name, created_at: f.created_at });
   }
 
   // ── Delete ───────────────────────────────────────────────────────────────
