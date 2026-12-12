@@ -236,23 +236,30 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - `space_mobile` / `mobileMerge.ts` sin entrada en la UI (limpieza pendiente).
 - Supabase Pro y Vercel Pro recomendados antes de un pico de tráfico.
 
-## Alma (v4 2026-12-12, rama `claude/upbeat-euler-gervfz`, en prueba; NO a main sin OK)
-Tu huella en myLand (no es un juego: sin intro, personaje, lore, niveles, poderes, cartas ni sonidos; pedido del usuario).
-Para quitarlo todo: `docs/alma/QUITAR.md`.
-- **7 stats de 0 a 100** con los últimos 30 días, **pesados por antigüedad** (exp(-días/10): si dejas de usar myLand,
-  bajan; Explorer = personas distintas en 14 días). Escala por percentiles reales (`_alma4_scale()`: p50→30, p75→50,
-  p90→70, p99→90, 3×p99→100; migración `20261212040000_alma_v4_scale.sql`, aplicada). Flechitas de sube/baja contra hace
-  ~1 semana (`days`, 8 fotos diarias → `week` en `alma_me`). Blogger (posts), Replier
-  (respuestas y muros ajenos), Friendly (likes y favoritos que das), Explorer (personas distintas), Reach (visitas), Resonance
-  (likes y reposts recibidos), Buzz (mensajes en tu muro). No hay buenas ni malas; en la UI no se nombran los grupos
-  (Expression/Influence) ni se explican (en tu Alma, tocar una barra muestra qué mide y tu número).
-- **Huella** = estrella de 7 puntas (`soulPath` en `src/lib/almaGame.ts`, con valles entre puntas: con todo alto sigue siendo estrella), frase neutra (`describeAlma`). Historial por mes.
-- **Títulos = logros** (46, nombres en inglés, imágenes `public/alma/roles/`): reglas en `_alma4_tick` y texto en `TITLES`;
-  una vez ganado, queda. Uno al lado del @ (`alma_set_title`), **Pines** en el dorso: 3 (6 Pro) (`alma_set_pins`).
-- Dónde: dorso de la card (cualquiera ve huella, stats y pines; tu dorso suma «Tus títulos y pines») y el Dock de la compu.
-  Sin orbe en el celular. Código: `src/lib/alma.ts`, `src/components/alma/`, `src/styles/alma.css`; vista `/dev/alma`.
-- Base: `20261212030000_alma_v4.sql` (aplicada; borró las funciones del juego, columnas viejas quedan sin uso). Sin cron ni
-  triggers: `alma_me` recalcula stats y títulos como mucho 1 vez por hora (~0,5 s la cuenta más activa). El dorso
-  (`alma_public`) devuelve lo guardado al instante (~3 ms) con `stale`; si es viejo, la app llama `alma_refresh` detrás
-  (solo stats). Caché de 5 min en memoria y se pide al dar vuelta la card. Pines del dorso: solo imagen y nombre.
+## Alma (v5 2026-12-12, rama `claude/upbeat-euler-gervfz`, en prueba; NO a main sin OK)
+«La vibración de tu alma en myLand» (no es un juego: sin intro, personaje, lore, niveles, poderes, cartas ni sonidos;
+sin figura/estrella: solo barras, pedido del usuario). Para quitarlo todo: `docs/alma/QUITAR.md`.
+- **Stats que se miden unas contra otras, no contadores** (migración `20261212060000_alma_v5_vibe.sql`, aplicada; base
+  `_alma4_refresh`). Últimos 30 días pesados exp(-días/10) (si dejas de usar myLand, todo baja). Curva
+  `_alma5_curve(x, ref, a) = 100/(1+(ref/x)^a)`, tope 99 (nada se llena). Referencias medidas en producción:
+  **Vibe** = actividad 3·posts+2·respuestas+½·likes+favoritos (ref 11 = p75) · **Blogger/Replier/Friendly** = qué parte de
+  tu actividad es cada cosa (se reparten: si una sube, otra baja; ×150, equilibrado = 50) · **Explorer** = personas
+  distintas / √interacciones en 14 días (ref 3,2) · **Resonance** = likes+reposts por post (ref 3,1, suavizado) ·
+  **Buzz** = mensajes de otros en tu muro por post (ref 0,6) · **Reach** = gente que viene a ti / gente a la que vas
+  (14 días, ref 1). Con pocos datos, todo se multiplica por una confianza (sin extremos por casualidad).
+- UI: Vibe (barra grande arriba) + 7 barras; flechitas sube/baja contra hace ~1 semana (`days` → `week` en `alma_me`).
+  En tu Alma, tocar una barra muestra qué mide y tu número (`counts`: posts, respuestas, `in`/`out`…). Frase neutra
+  (`describeAlma`; «Alma en silencio» con Vibe < 8).
+- **Títulos = logros** (46, nombres en inglés, imágenes `public/alma/roles/`) con **4 dificultades** (`tier`: Fácil,
+  Media, Difícil, Legendaria; puntitos de color). Metas en `_alma5_needs()` (base) = `need` en `TITLES` (un test lo
+  verifica). Los «kawaii» (Strawberry Milk, Pastel Menace) piden escribirle a otros; los misteriosos (Lurker, Airplane
+  Mode Heart, Museum Ghost, Nobody Knows) piden casi no escribir: quien se mantiene de un lado no gana los del otro.
+  Una vez ganado, queda. Uno al lado del @ (`alma_set_title`), **Pines** en el dorso: 3 (6 Pro) (`alma_set_pins`).
+  El 2026-12-12 se borraron los títulos ganados con las reglas viejas (estaba solo para admins).
+- Dónde: dorso de la card (cualquiera ve Vibe, stats y pines; tu dorso suma «Tus títulos y pines») y el Dock de la compu.
+  Código: `src/lib/alma.ts`, `src/lib/almaGame.ts`, `src/components/alma/`, `src/styles/alma.css`; vista `/dev/alma`.
+- Base: sin cron ni triggers. `alma_me` recalcula stats y títulos como mucho 1 vez por hora; el dorso (`alma_public`)
+  devuelve lo guardado al instante con `stale` y la app llama `alma_refresh` detrás (solo stats). Caché de 5 min en
+  memoria y se pide al dar vuelta la card. **Ojo con la carga**: la base anda al límite (`feed_post_stats_refresh` tarda
+  ~20 s cada 2 min y hay 3–8% de 5xx); consultas pesadas de análisis la tumban: siempre con `statement_timeout` y muestra.
   Visible solo para admins; para todos: `update public.app_flags set enabled = true where key = 'alma_visible_all';`

@@ -17,12 +17,9 @@
 .al-empty { padding: 40px 12px; text-align: center; font-size: 13px; opacity: .7; }
 
 /* La huella */
-.al-soul { display: block; flex: none; color: currentColor; overflow: visible; }
-.al-soul__lbl { font: 700 10.5px var(--ml-font); letter-spacing: .02em; }
 
 /* Cabecera de tu Alma */
 .al-head { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 4px 8px 6px; }
-.al-head .al-soul { margin: -6px 0 -4px; }
 .al-head__lead { font: 800 17px var(--ml-font); letter-spacing: -.01em; }
 .al-head__txt { margin: 0; max-width: 320px; font-size: 13px; line-height: 1.4; color: var(--ml-ink-2); }
 .al-head__title { margin-top: 6px; font-size: 11.5px; color: var(--ml-ink-3); }
@@ -54,8 +51,6 @@ button.al-row { cursor: pointer; padding: 3px 0; }
 .al-row small em { font-style: normal; font-weight: 650; opacity: 1; }
 
 /* Cómo fue cambiando */
-.al-evo { display: flex; justify-content: space-around; }
-.al-evo div { display: flex; flex-direction: column; align-items: center; gap: 4px; font: 500 11px var(--ml-mono); color: var(--ml-ink-3); }
 
 /* Pines y títulos */
 .al-pins { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -114,7 +109,6 @@ button.al-row { cursor: pointer; padding: 3px 0; }
 .al-back--wait { pointer-events: none; }
 .al-sk { display: block; height: 12px; width: 120px; margin: 6px 0; border-radius: 6px; background: rgba(255,255,255,.12); animation: al-sk 1.1s ease-in-out infinite alternate; }
 .al-sk--short { width: 160px; }
-.al-sk--soul { flex: none; width: 118px; height: 118px; margin: 0; border-radius: 50%; }
 .al-sk--rows { width: 100%; height: 150px; border-radius: 14px; }
 @keyframes al-sk { from { opacity: .45; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .al-sk { animation: none; } }
@@ -133,3 +127,24 @@ button.al-row { cursor: pointer; padding: 3px 0; }
 .al-chip > i { flex: none; width: 14px; height: 14px; border-radius: 50%; background: center/cover; image-rendering: pixelated; }
 .al-chip > span { overflow: hidden; text-overflow: ellipsis; }
 .al-chip[data-rare] > span { background: var(--ml-gold); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* Alma v5: Vibe (la barra grande), dificultad de los títulos. */
+.al-vibe { display: grid; grid-template-columns: 76px 1fr 38px; align-items: center; column-gap: 8px; margin: 2px 0 12px; }
+.al-vibe > b { font: 900 15px var(--ml-font); letter-spacing: .02em; color: #D9FF4A; }
+.al-vibe__bar { position: relative; height: 12px; border-radius: 6px; overflow: hidden; background: rgba(255,255,255,.1); }
+.al-vibe__bar i { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: linear-gradient(90deg, #8DD66F, #D9FF4A 55%, #FFF6A8);
+  box-shadow: 0 0 12px rgba(217,255,74,.55); animation: al-vibe 2.4s ease-in-out infinite alternate; }
+@keyframes al-vibe { from { filter: brightness(.9); } to { filter: brightness(1.18); } }
+@media (prefers-reduced-motion: reduce) { .al-vibe__bar i { animation: none; } }
+.al-vibe__n { display: flex; align-items: center; justify-content: flex-end; gap: 4px; font: 800 15px var(--ml-mono); }
+.al-back .al-vibe { grid-template-columns: 70px 1fr 30px; margin-bottom: 9px; }
+.al-back .al-vibe > b, .al-back .al-vibe__n { font-size: 13px; }
+.al-back__stats { padding: 12px 12px 6px; border-radius: 14px; background: rgba(20,19,24,.38); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+.al-back .al-back__stats .al-rows { padding: 0; background: none; box-shadow: none; border-radius: 0; }
+.al-pips { display: inline-flex; gap: 3px; margin: 2px 0; }
+.al-pips i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.18); }
+.al-pips i[data-on] { background: #CFCFD6; }
+.al-pips[data-tier="2"] i[data-on] { background: #8DD66F; }
+.al-pips[data-tier="3"] i[data-on] { background: #C9A6FF; }
+.al-pips[data-tier="4"] i[data-on] { background: #FFD45C; box-shadow: 0 0 6px rgba(255,212,92,.7); }
+.al-detail__tier { display: inline-flex; align-items: center; gap: 6px; font: 600 11.5px var(--ml-font); color: var(--ml-ink-3); }

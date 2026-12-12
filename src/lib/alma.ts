@@ -15,8 +15,8 @@ export type { AlmaStats };
 
 export interface AlmaMe {
   stats: AlmaStats;
-  /** Lo que mide cada stat, en números (últimos 30 días): «12 posts», «340 visitas»… */
-  counts: Partial<Record<keyof AlmaStats, number>>;
+  /** Los números detrás de cada stat (últimos 30 días): posts, respuestas, personas, `in`/`out` (Reach)… */
+  counts: Record<string, number>;
   /** Tu huella de meses anteriores (la más vieja primero), para «Cómo fue cambiando». */
   history: { month: string; stats: AlmaStats }[];
   /** Títulos ganados (para siempre). */

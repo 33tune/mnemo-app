@@ -6,21 +6,18 @@
  */
 import React, { useEffect, useState } from "react";
 import { MlSheet, MlWindow } from "@/ui/os";
-import { TITLES, almaTitle, describeAlma, titleImg, type AlmaTitle } from "@/lib/almaGame";
+import { TIERS, TITLES, almaTitle, describeAlma, titleImg, type AlmaTitle } from "@/lib/almaGame";
 import { loadAlmaMe, markAlmaSeen, setAlmaPins, setAlmaTitle, useAlmaMe, type AlmaMe } from "@/lib/alma";
-import { SoulShape, StatRows, TitlePin } from "./AlmaParts";
+import { StatRows, TitlePin, VibeMeter } from "./AlmaParts";
 
 type Tab = "stats" | "titles";
 type Filter = "all" | "have" | "missing";
-const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-const monthName = (m: string) => MONTHS[Math.max(0, Math.min(11, Number(m.slice(5, 7)) - 1))] ?? m;
 
-function Head({ me, size }: { me: AlmaMe; size: number }) {
+function Head({ me }: { me: AlmaMe }) {
   const d = describeAlma(me.stats);
   const t = almaTitle(me.title);
   return (
     <div className="al-head">
-      <SoulShape stats={me.stats} size={size} labels />
       <b className="al-head__lead" data-no-i18n="">{d.lead}</b>
       <p className="al-head__txt">{d.text}</p>
       {t && <span className="al-head__title">Al lado de tu @: <b data-no-i18n="">{t.name}</b></span>}
@@ -30,27 +27,23 @@ function Head({ me, size }: { me: AlmaMe; size: number }) {
 
 function Stats({ me }: { me: AlmaMe }) {
   return (
-    <>
-      <div className="al-card"><StatRows stats={me.stats} counts={me.counts} week={me.week} /><p className="al-fade">Cuentan los últimos 30 días: si dejas de usar myLand, bajan.</p></div>
-      {me.history.length > 0 && (
-        <div className="al-card">
-          <div className="al-h">Cómo fue cambiando<span>por mes</span></div>
-          <div className="al-evo">
-            {[...me.history.slice(-3), { month: "hoy", stats: me.stats }].map(h => (
-              <div key={h.month}><SoulShape stats={h.stats} size={72} /><span>{h.month === "hoy" ? "hoy" : monthName(h.month)}</span></div>
-            ))}
-          </div>
-        </div>
-      )}
-    </>
+    <div className="al-card">
+      <VibeMeter v={me.stats.vibe} prev={me.week?.vibe} />
+      <StatRows stats={me.stats} counts={me.counts} week={me.week} />
+      <p className="al-fade">Cuentan los últimos 30 días: si dejas de usar myLand, bajan.</p>
+    </div>
   );
 }
+
+const Pips = ({ tier }: { tier: number }) => (
+  <span className="al-pips" data-tier={tier} aria-label={TIERS[tier as 1]}>{[1, 2, 3, 4].map(i => <i key={i} data-on={i <= tier ? "" : undefined} />)}</span>
+);
 
 function Titles({ me, onPick }: { me: AlmaMe; onPick: (id: string) => void }) {
   const [f, setF] = useState<Filter>("all");
   const have = new Set(me.titles);
   const list = TITLES.filter(t => f === "all" || (f === "have") === have.has(t.id))
-    .sort((a, b) => Number(have.has(b.id)) - Number(have.has(a.id)));
+    .sort((a, b) => Number(have.has(b.id)) - Number(have.has(a.id)) || a.tier - b.tier);
   const unseen = new Set(me.unseen);
   useEffect(() => {
     if (!me.unseen.length) return;
@@ -76,11 +69,12 @@ function Titles({ me, onPick }: { me: AlmaMe; onPick: (id: string) => void }) {
           const got = have.has(t.id);
           const p = !got && t.need ? Math.min(1, (me.progress[t.id] ?? 0) / t.need) : 0;
           return (
-            <button key={t.id} type="button" className="al-tile" data-got={got ? "" : undefined} data-rare={t.rare ? "" : undefined} onClick={() => onPick(t.id)}>
+            <button key={t.id} type="button" className="al-tile" data-got={got ? "" : undefined} data-rare={t.tier === 4 ? "" : undefined} onClick={() => onPick(t.id)}>
               <i style={{ backgroundImage: `url(${titleImg(t.id)})` }} aria-hidden />
               {unseen.has(t.id) && <em className="al-tile__new">Nuevo</em>}
               {me.title === t.id && <em className="al-tile__use">En tu @</em>}
               <b data-no-i18n="">{t.name}</b>
+              <Pips tier={t.tier} />
               {got ? <small>{me.pins.includes(t.id) ? "En tus pines" : "Conseguido"}</small> : <small>{t.how}</small>}
               {!got && p > 0 && <span className="al-tile__bar"><span style={{ width: `${p * 100}%` }} /></span>}
             </button>
@@ -102,7 +96,8 @@ function TitleDetail({ me, t, onClose }: { me: AlmaMe; t: AlmaTitle; onClose: ()
     <div className="al-detail" role="dialog" aria-modal="true" aria-label={t.name} onClick={onClose} data-mnemo-ui="" data-export-skip="">
       <div className="al-detail__box" onClick={e => e.stopPropagation()}>
         <i className="al-detail__img" data-got={got ? "" : undefined} style={{ backgroundImage: `url(${titleImg(t.id)})` }} aria-hidden />
-        <b className="al-detail__name" data-rare={t.rare ? "" : undefined} data-no-i18n="">{t.name}</b>
+        <b className="al-detail__name" data-rare={t.tier === 4 ? "" : undefined} data-no-i18n="">{t.name}</b>
+        <span className="al-detail__tier"><Pips tier={t.tier} />{TIERS[t.tier]}</span>
         <p className="al-detail__how">{t.how}</p>
         {!got && t.need && (
           <div className="al-detail__prog">
@@ -142,7 +137,7 @@ export function AlmaHost({ open, onClose, phone, startTab = "stats" }: { open: b
         <MlSheet open onClose={onClose} title="Alma" detents={[0.94]} initialDetent={0} doneLabel="Cerrar" modal>
           {!me ? empty : (
             <div className="al">
-              <Head me={me} size={230} />
+              <Head me={me} />
               <div className="al-seg" role="tablist">
                 <button type="button" role="tab" aria-selected={tab === "stats"} onClick={() => setTab("stats")}>Stats</button>
                 <button type="button" role="tab" aria-selected={tab === "titles"} onClick={() => setTab("titles")}>
@@ -159,7 +154,7 @@ export function AlmaHost({ open, onClose, phone, startTab = "stats" }: { open: b
           height={typeof window !== "undefined" ? Math.max(420, window.innerHeight - 150) : undefined}>
           {!me ? empty : (
             <div className="al al--wide">
-              <div className="al-col"><Head me={me} size={270} /><Stats me={me} /></div>
+              <div className="al-col"><Head me={me} /><Stats me={me} /></div>
               <div className="al-col"><Titles me={me} onPick={setPick} /></div>
             </div>
           )}
