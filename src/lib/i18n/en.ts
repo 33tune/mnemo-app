@@ -7,6 +7,11 @@
  */
 export const EN: Record<string, string> = {
   // Alma v4 (2026-12-12): huella, stats y títulos
+  "Da 10 favoritos en 30 días.": "Give 10 favorites in 30 days.",
+  "Recibe 100 favoritos en 30 días.": "Get 100 favorites in 30 days.",
+  "Deja 3 note its en 30 días.": "Leave 3 note its in 30 days.",
+  "Deja 20 note its en 30 días.": "Leave 20 note its in 30 days.",
+  "Recibe 10 note its en tu sala en 30 días.": "Get 10 note its in your room in 30 days.",
   "Qué parte de lo que haces son posts.": "How much of what you do is posts.",
   "Qué parte de lo que haces son respuestas y mensajes en muros ajenos.": "How much of what you do is replies and messages on other walls.",
   "Qué parte de lo que haces son likes y favoritos.": "How much of what you do is likes and favorites.",

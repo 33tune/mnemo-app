@@ -17,7 +17,7 @@ function countText(id: StatId, c: Record<string, number>): string | null {
     case "blogger": return `${n("blogger")} posts`;
     case "replier": return `${n("replier")} respuestas`;
     case "friendly": return `${n("friendly")} likes y favoritos`;
-    case "explorer": return `${n("explorer")} personas en 14 días`;
+    case "explorer": return `${n("explorer")} personas`;
     case "reach": return c.in != null ? `vienen ${n("in")} · vas a ${n("out")}` : null;
     case "resonance": return `${per(n("resonance"))} por post`;
     case "buzz": return `${per(n("buzz"))} por post`;

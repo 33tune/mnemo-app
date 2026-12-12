@@ -1,10 +1,10 @@
 "use client";
 /**
- * Alma v4 (2026-12-12) — lo que la app lee y hace en la base. Todo directo a Supabase (nada pasa por Vercel) y sin
- * sondeos: `alma_me()` se lee al abrir Alma o tu dorso (como mucho cada 5 min). Las stats las calcula la base y las
- * guarda 1 hora; las de otra persona (`alma_public`) se recalculan solo si alguien la mira y tienen más de 1 hora.
- * Los títulos junto al @ salen en tandas (`alma_titles`, hasta 100 por llamada) y quedan en memoria.
- * Ver src/lib/almaGame.ts.
+ * Alma (v6, 2026-12-12) — lo que la app lee y hace en la base. Todo directo a Supabase (nada pasa por Vercel), sin
+ * sondeos ni tiempo real. La base lleva una «libretita» por persona y por día (`alma_day`, la llenan triggers al
+ * postear, dar like, visitar…): `alma_me()` / `alma_public()` solo suman esas ≤ 30 filas, así que son en vivo y livianas.
+ * Mi Alma se vuelve a pedir al abrirla; la de otros queda 5 min en memoria. Los títulos junto al @ salen en tandas
+ * (`alma_titles`, hasta 100 por llamada). Ver src/lib/almaGame.ts.
  */
 import { useEffect, useSyncExternalStore } from "react";
 import { createClient } from "@/lib/supabase/client";

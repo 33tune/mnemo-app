@@ -7,7 +7,7 @@
  *  - Explorer: si repartes tu actividad entre mucha gente o la guardas para pocas personas.
  *  - Resonance / Buzz: lo que recibe cada post (publicar más sin que te respondan más las baja).
  *  - Reach: la gente que viene a ti contra la gente a la que vas tú.
- * Ninguna llega a 100 (tope 99). Los títulos son logros con 4 dificultades; algunos dependen de tu forma de ser
+ * Ninguna llega a 100 (tope 99). Se calculan al abrir, sumando la «libretita» del día (`alma_day`, v6): en vivo y livianas. Los títulos son logros con 4 dificultades; algunos dependen de tu forma de ser
  * (los «kawaii» piden escribirle a otros, los misteriosos piden casi no escribir). Una vez ganado, queda.
  */
 
@@ -45,20 +45,20 @@ export const TIERS: Record<TitleTier, string> = { 1: "Fácil", 2: "Media", 3: "D
 export const TITLES: AlmaTitle[] = [
   // Fácil
   { id: "feather-light", name: "Feather Light", how: "Publica tu primer post.", need: 1, tier: 1 },
-  { id: "mochi-heart", name: "Mochi Heart", how: "Da 10 favoritos.", need: 10, tier: 1 },
+  { id: "mochi-heart", name: "Mochi Heart", how: "Da 10 favoritos en 30 días.", need: 10, tier: 1 },
   { id: "soft-glow", name: "Soft Glow", how: "Recibe 25 likes en 30 días.", need: 25, tier: 1 },
   { id: "heaven-sent", name: "Heaven Sent", how: "Escribe en 5 muros ajenos en 30 días.", need: 5, tier: 1 },
-  { id: "halo-chair", name: "Seraph.exe", how: "Deja 3 note its.", need: 3, tier: 1 },
+  { id: "halo-chair", name: "Seraph.exe", how: "Deja 3 note its en 30 días.", need: 3, tier: 1 },
   // Media
   { id: "bunny-byte", name: "Bunny Byte", how: "Responde a 15 personas distintas en 30 días.", need: 15, tier: 2 },
   { id: "ink-witch", name: "Ink Witch", how: "Publica 40 posts en 30 días.", need: 40, tier: 2 },
   { id: "hand-screen", name: "Hand on Glass", how: "Publica 7 días seguidos.", need: 7, tier: 2 },
   { id: "sketchbook-ghost", name: "Sketchbook Ghost", how: "Publica 10 posts con imagen en 30 días.", need: 10, tier: 2 },
   { id: "diary-leaker", name: "Diary Leaker", how: "Publica 8 posts largos (más de 400 letras) en 30 días.", need: 8, tier: 2 },
-  { id: "doodle-demon", name: "Doodle Demon", how: "Deja 20 note its.", need: 20, tier: 2 },
+  { id: "doodle-demon", name: "Doodle Demon", how: "Deja 20 note its en 30 días.", need: 20, tier: 2 },
   { id: "color-thief", name: "Color Thief", how: "Repostea 60 posts en 30 días.", need: 60, tier: 2 },
-  { id: "fan-favorite", name: "Fan Favorite", how: "Recibe 100 favoritos.", need: 100, tier: 2 },
-  { id: "bear-monitor", name: "Teddy.exe", how: "Recibe 10 note its en tu sala.", need: 10, tier: 2 },
+  { id: "fan-favorite", name: "Fan Favorite", how: "Recibe 100 favoritos en 30 días.", need: 100, tier: 2 },
+  { id: "bear-monitor", name: "Teddy.exe", how: "Recibe 10 note its en tu sala en 30 días.", need: 10, tier: 2 },
   { id: "night-owl", name: "Night Owl", how: "Usa myLand de madrugada (0 a 5 h) en 10 días del último mes.", need: 10, tier: 2 },
   { id: "ghost-powerlines", name: "3AM Ghost", how: "Publica entre las 3 y las 4 de la mañana.", tier: 2 },
   { id: "moon-poles", name: "Moon Wire", how: "Publica una noche de luna llena.", tier: 2 },

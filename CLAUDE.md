@@ -236,7 +236,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - `space_mobile` / `mobileMerge.ts` sin entrada en la UI (limpieza pendiente).
 - Supabase Pro y Vercel Pro recomendados antes de un pico de tráfico.
 
-## Alma (v5 2026-12-12, rama `claude/upbeat-euler-gervfz`, en prueba; NO a main sin OK)
+## Alma (v6 2026-12-12, rama `claude/upbeat-euler-gervfz`, en prueba; NO a main sin OK)
 «La vibración de tu alma en myLand» (no es un juego: sin intro, personaje, lore, niveles, poderes, cartas ni sonidos;
 sin figura/estrella: solo barras, pedido del usuario). Para quitarlo todo: `docs/alma/QUITAR.md`.
 - **Stats que se miden unas contra otras, no contadores** (migración `20261212060000_alma_v5_vibe.sql`, aplicada; base
@@ -258,8 +258,12 @@ sin figura/estrella: solo barras, pedido del usuario). Para quitarlo todo: `docs
   El 2026-12-12 se borraron los títulos ganados con las reglas viejas (estaba solo para admins).
 - Dónde: dorso de la card (cualquiera ve Vibe, stats y pines; tu dorso suma «Tus títulos y pines») y el Dock de la compu.
   Código: `src/lib/alma.ts`, `src/lib/almaGame.ts`, `src/components/alma/`, `src/styles/alma.css`; vista `/dev/alma`.
-- Base: sin cron ni triggers. `alma_me` recalcula stats y títulos como mucho 1 vez por hora; el dorso (`alma_public`)
-  devuelve lo guardado al instante con `stale` y la app llama `alma_refresh` detrás (solo stats). Caché de 5 min en
-  memoria y se pide al dar vuelta la card. **Ojo con la carga**: la base anda al límite (`feed_post_stats_refresh` tarda
-  ~20 s cada 2 min y hay 3–8% de 5xx); consultas pesadas de análisis la tumban: siempre con `statement_timeout` y muestra.
+- **Base v6 = libretita** (migración `20261212070000_alma_v6_daily.sql`): `alma_day` (1 fila por persona y día, contadores)
+  + `alma_pairs` (solo las parejas de HOY, para contar personas distintas). Triggers AFTER INSERT livianos (`_alma6_on_*`)
+  en comments, comment_likes, favorites, reposts, profile_views y note_its: suman 1 a un contador (con `exception when
+  others` para no romper nunca el insert original). **Empieza de 0 para todos el 2026-12-12, sin cargar el mes anterior.**
+  Leer = sumar ≤ 30 filas (`_alma6_sums` → `_alma6_stats`): `alma_public`/`alma_refresh` en vivo y sin escribir; `alma_me`
+  además calcula títulos. Cron `alma-gc` (07:17 diario) borra parejas viejas y días de más de 35. Se borraron las funciones
+  pesadas viejas (`_alma4_tick`, `_alma4_refresh`, …). **Nunca correr consultas pesadas de análisis en producción**: la base
+  anda al límite (`feed_post_stats_refresh` ~20 s cada 2 min, 4–5% de 5xx en horas pico, reinicios el 2026-12-12).
   Visible solo para admins; para todos: `update public.app_flags set enabled = true where key = 'alma_visible_all';`
