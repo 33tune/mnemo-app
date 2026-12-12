@@ -238,7 +238,8 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 
 ## Alma (2026-12-11, rama `claude/upbeat-euler-gervfz`, en prueba; NO a main sin OK)
 Juego sin historia escrita: la vive cada persona. Para quitarlo todo: `docs/alma/QUITAR.md`.
-- Eco = máscara de porcelana (9 caras según tus stats: `_alma_mood`). Al entrar: intro de 5 líneas y empieza solo.
+- Eco = máscara de porcelana (9 caras según tus stats: `_alma_mood`). Intro = **portal** (no novela visual, pedido del
+  usuario): mantener apretado para sintonizar → aparece la máscara → tocar sus 5 señales (stats) → «Despertarla».
 - **5 stats a cuidar (0–100)**: HYPE (likes, reposts y comentarios que recibes), CHARM (favoritos y visitas que recibes),
   BOND (respuestas, muros ajenos, note its que das), CRAFT (posts propios, con diseño/imagen, tocar tu card), VOID (likes
   que das, conectarte de noche). Puntos del día (tope 40) de los últimos 7 días × 0,75^días: si no las cuidas, bajan

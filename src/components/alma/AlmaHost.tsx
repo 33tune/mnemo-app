@@ -7,7 +7,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { MlSheet, MlWindow } from "@/ui/os";
 import {
-  ALMA_CFG, ALMA_LAYERS, CARDS, CARD_BACK, POWERS, RARITY, SECRETS, almaCard, almaPower, almaSecret, almaStat,
+  ALMA_CFG, ALMA_LAYERS, CARDS, CARD_BACK, POWERS, RARITY, SECRETS, STATS, almaCard, almaPower, almaSecret, almaStat,
   almaTitle, cardFront, ecoLine, layerLabel, maskImg, placeImg, placeName, powerImg, titleImg, type Mood,
 } from "@/lib/almaGame";
 import {
@@ -19,35 +19,104 @@ import { AlmaStage, PowerIcon, StatBars } from "./AlmaParts";
 type View = "home" | "titles" | "powers" | "vitrina";
 const seedOf = (s: string) => [...s].reduce((a, c) => a + c.charCodeAt(0), 0);
 
-// ── Intro: Eco habla y te presenta tus stats (una sola vez) ─────────────────────────────────────────────────
-const INTRO: [Mood, string][] = [
-  ["fading", "…¿hay alguien ahí?"],
-  ["surprised", "Te escucho. Hace mucho que nadie llegaba hasta acá."],
-  ["calm", "Soy Eco. Vivo en la estática de la Red. Esta máscara es tu alma."],
-  ["determined", "Tu alma tiene 5 stats: HYPE, CHARM, BOND, CRAFT y VOID. Suben con lo que haces en myLand."],
-  ["worried", "Si las descuidas, bajan… y yo me apago. Cuídalas y viajamos más hondo."],
-];
+// ── Intro: un portal. Mantienes apretado para sintonizar, aparece tu alma y tocas sus 5 señales ─────────────────
+const HOLD_MS = 1600;
 
 function AlmaIntro({ onDone, onClose }: { onDone: () => void; onClose: () => void }) {
-  const [step, setStep] = useState(0);
+  const [phase, setPhase] = useState<"tune" | "wake" | "signals">("tune");
+  const [charge, setCharge] = useState(0);
+  const [lit, setLit] = useState<string[]>([]);
+  const [sel, setSel] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const next = async () => {
-    almaBlip();
-    if (step < INTRO.length - 1) { setStep(n => n + 1); return; }
+  const holding = useRef(false);
+  const raf = useRef(0);
+  const last = useRef(0);
+  const chargeRef = useRef(0);
+  // Cargar mientras se aprieta; si suelta, se descarga (el doble de rápido).
+  const loop = (t: number) => {
+    const dt = last.current ? t - last.current : 16;
+    last.current = t;
+    const next = Math.max(0, Math.min(1, chargeRef.current + (holding.current ? dt / HOLD_MS : -dt / (HOLD_MS / 2))));
+    chargeRef.current = next;
+    setCharge(next);
+    if (next >= 1) {
+      holding.current = false; almaBlip("reveal"); setPhase("wake");
+      window.setTimeout(() => setPhase("signals"), 1400);
+      return;
+    }
+    if (next > 0 || holding.current) raf.current = requestAnimationFrame(loop);
+    else last.current = 0;
+  };
+  const press = (on: boolean) => {
+    if (phase !== "tune") return;
+    if (on && !holding.current) almaBlip();
+    holding.current = on;
+    cancelAnimationFrame(raf.current);
+    last.current = 0;
+    raf.current = requestAnimationFrame(loop);
+  };
+  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+  const tap = (id: string) => {
+    setSel(id);
+    if (!lit.includes(id)) { almaBlip(lit.length === STATS.length - 1 ? "reveal" : "blip"); setLit(l => [...l, id]); }
+  };
+  const enter = async () => {
     if (busy) return;
     setBusy(true);
     const r = await startAlma();
     setBusy(false);
     if (r) { almaBlip("reveal"); onDone(); }
   };
+  const all = lit.length === STATS.length;
+  const s = almaStat(sel);
   return (
-    <div className="al-vn" role="dialog" aria-modal="true" aria-label="Alma" data-mnemo-ui="" data-export-skip="">
-      <span className="al-vn__bg" style={{ backgroundImage: `url(${placeImg(1)})` }} />
-      <div className="al-vn__top"><span className="al-k">Alma · Señal perdida</span><button type="button" className="al-vn__x" onClick={onClose}>Cerrar</button></div>
-      <button type="button" className="al-vn__tap" onClick={() => void next()} aria-label="Seguir" disabled={busy}>
-        <span className="al-vn__mask" style={{ backgroundImage: `url(${maskImg(INTRO[step][0])})` }} />
-        <span className="al-vn__box"><b data-no-i18n="">ECO</b><span key={step} className="al-type">{busy ? "Conectando…" : INTRO[step][1]}</span><i className="al-vn__more">▼</i></span>
-      </button>
+    <div className="al-portal" data-phase={phase} role="dialog" aria-modal="true" aria-label="Alma" data-mnemo-ui="" data-export-skip=""
+      style={{ "--q": charge } as React.CSSProperties}>
+      <span className="al-portal__noise" />
+      <div className="al-vn__top"><span className="al-k" data-no-i18n="">ALMA · LAYER 00</span><button type="button" className="al-vn__x" onClick={onClose}>Cerrar</button></div>
+      <div className="al-portal__mid">
+        <div className="al-portal__ring">
+          <i className="al-portal__r1" /><i className="al-portal__r2" /><i className="al-portal__r3" />
+          <svg className="al-portal__arc" viewBox="0 0 100 100" aria-hidden><circle cx="50" cy="50" r="47" pathLength={100} style={{ strokeDashoffset: 100 - charge * 100 }} /></svg>
+          {phase === "tune"
+            ? <button type="button" className="al-portal__core" aria-label="Mantén apretado para sintonizar"
+                onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); press(true); }} onPointerUp={() => press(false)} onPointerCancel={() => press(false)}
+                onKeyDown={e => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); press(true); } }}
+                onKeyUp={e => { if (e.key === " " || e.key === "Enter") press(false); }}
+                onContextMenu={e => e.preventDefault()}>
+                <span className="al-portal__dot" />
+              </button>
+            : <span className="al-portal__mask" style={{ backgroundImage: `url(${maskImg(all ? "happy" : phase === "wake" ? "surprised" : "calm")})` }} role="img" aria-label="Tu alma" />}
+          {phase === "signals" && STATS.map((x, i) => {
+            const a = (i / STATS.length) * Math.PI * 2 - Math.PI / 2;
+            return (
+              <button key={x.id} type="button" className="al-portal__node" data-on={lit.includes(x.id) ? "" : undefined} aria-pressed={sel === x.id}
+                style={{ "--c": x.color, left: `${50 + Math.cos(a) * 50}%`, top: `${50 + Math.sin(a) * 50}%`, animationDelay: `${i * 0.12}s` } as React.CSSProperties}
+                onClick={() => tap(x.id)}>
+                <span data-no-i18n="">{x.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div className="al-portal__foot">
+        {phase === "tune" && <p className="al-portal__hint">{charge > 0 ? "Sintonizando…" : "Mantén apretado para sintonizar"}</p>}
+        {phase === "wake" && <p className="al-portal__hint">Te encontré.</p>}
+        {phase === "signals" && (
+          <>
+            <p className="al-portal__line">
+              {s ? <><b data-no-i18n="" style={{ color: s.color }}>{s.name}</b> {s.desc}</> : "Esta máscara es tu alma. Tiene 5 señales: tócalas."}
+            </p>
+            <div className="al-portal__count" data-no-i18n="">{STATS.map(x => <i key={x.id} data-on={lit.includes(x.id) ? "" : undefined} style={{ "--c": x.color } as React.CSSProperties} />)}</div>
+            {all
+              ? <>
+                  <p className="al-portal__fine">Si las cuidas, viajas más hondo. Si no, bajan solas.</p>
+                  <button type="button" className="ml-btn ml-btn--primary ml-btn--lg" disabled={busy} onClick={() => void enter()}>{busy ? "Conectando…" : "Despertarla"}</button>
+                </>
+              : <button type="button" className="al-portal__skip" onClick={() => void enter()} disabled={busy}>Saltar</button>}
+          </>
+        )}
+      </div>
     </div>
   );
 }

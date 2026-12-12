@@ -168,22 +168,6 @@
 @keyframes al-blink { 50% { opacity: .2; } }
 .al-type { display: inline-block; animation: al-typein .6s steps(20) both; }
 @keyframes al-typein { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-.al-vn__pick { position: relative; flex: 1; overflow-y: auto; width: 100%; max-width: 520px; margin: 0 auto; padding: 6px 16px calc(env(safe-area-inset-bottom, 0px) + 22px);
-  display: flex; flex-direction: column; gap: 10px; }
-.al-vn__pick h2 { margin: 0; font: 800 24px var(--ml-font); }
-.al-vn__pick > p { margin: 0 0 4px; font-size: 13px; color: rgba(255,255,255,.7); line-height: 1.4; }
-.al-vn__pick .ml-btn { width: 100%; margin-top: 4px; }
-.al-vn__fine { margin: 0; text-align: center; font-size: 11.5px; color: rgba(255,255,255,.55); }
-.al-sendas { display: flex; flex-direction: column; gap: 8px; }
-.al-senda { display: flex; gap: 11px; align-items: center; padding: 8px; border: none; border-radius: 12px; cursor: pointer; text-align: left; color: #fff;
-  background: rgba(20,22,30,.82); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
-.al-senda[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--c), 0 0 18px color-mix(in srgb, var(--c) 35%, transparent); background: color-mix(in srgb, var(--c) 12%, rgba(20,22,30,.9)); }
-.al-senda__im { flex: none; width: 54px; height: 54px; border-radius: 8px; background: center/cover; image-rendering: pixelated; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
-.al-senda__tx { flex: 1; min-width: 0; }
-.al-senda__tx b { display: block; font: 800 15px var(--ml-font); }
-.al-senda__tx em { font: 600 9.5px var(--ml-mono); font-style: normal; letter-spacing: .12em; color: var(--c); margin-left: 4px; }
-.al-senda__tx small { display: block; font-size: 12px; color: rgba(255,255,255,.65); line-height: 1.3; }
-.al-senda__rec { flex: none; max-width: 78px; font: 700 9px var(--ml-mono); letter-spacing: .08em; color: var(--c); text-transform: uppercase; text-align: right; }
 
 /* Cartas */
 .al-cards { background: radial-gradient(70% 50% at 50% 40%, #142033, #05060a 72%); }
@@ -294,3 +278,52 @@
 @media (prefers-reduced-motion: reduce) {
   .al *, .al-vn, .al-vn *, .al-orb *, .al-unlock, .al-unlock *, .al-chip, .ml-ddock__item[data-app="alma"] .ml-ddock__tile { animation: none !important; transition: none !important; }
 }
+
+/* ── Intro = portal (2026-12-12). Mantener apretado → la estática se limpia → aparece la máscara → 5 señales. ── */
+.al-portal { position: fixed; inset: 0; z-index: 2147482000; display: flex; flex-direction: column; background: radial-gradient(70% 55% at 50% 45%, #0d1a2a, #04050a 70%);
+  color: #fff; font-family: var(--ml-font); overflow: hidden; animation: al-in .4s ease-out; touch-action: none; user-select: none; -webkit-user-select: none; }
+.al-portal__noise { position: absolute; inset: -40px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .75 0 0 0 0 .87 0 0 0 0 1 0 0 0 2.2 -.9'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 180px; mix-blend-mode: screen;
+  opacity: calc(.55 - var(--q, 0) * .47); animation: al-hiss .2s steps(3) infinite; pointer-events: none; }
+.al-portal[data-phase="wake"] .al-portal__noise, .al-portal[data-phase="signals"] .al-portal__noise { opacity: .07; transition: opacity .8s; }
+.al-portal .al-vn__top { z-index: 2; }
+.al-portal__mid { position: relative; flex: 1; display: grid; place-items: center; min-height: 0; }
+.al-portal__ring { position: relative; width: min(70vw, 340px, 46vh); aspect-ratio: 1; }
+.al-portal__ring > i { position: absolute; border-radius: 50%; pointer-events: none; }
+.al-portal__r1 { inset: 0; border: 1.5px dashed rgba(158,216,255,.6); box-shadow: 0 0 20px rgba(158,216,255,.15); animation: al-spin 24s linear infinite; }
+.al-portal__r2 { inset: 9%; border: 1px solid rgba(158,216,255,.4); box-shadow: 0 0 calc(10px + var(--q, 0) * 50px) rgba(158,216,255,calc(.15 + var(--q, 0) * .5)), inset 0 0 40px rgba(158,216,255,.12);
+  animation: al-spin 40s linear infinite reverse; background: conic-gradient(from 0deg, transparent 0 70%, rgba(158,216,255,.16) 85%, transparent); }
+.al-portal__r3 { inset: 22%; border: 2px dotted rgba(201,166,255,.55); animation: al-spin 12s linear infinite; }
+@keyframes al-spin { to { rotate: 360deg; } }
+.al-portal__arc { opacity: clamp(0, calc(var(--q, 0) * 30), 1); position: absolute; inset: -3%; width: 106%; height: 106%; rotate: -90deg; pointer-events: none; }
+.al-portal__arc circle { fill: none; stroke: #c8ecff; stroke-width: 1.6; stroke-dasharray: 100; stroke-linecap: round; filter: drop-shadow(0 0 4px #9ED8FF); }
+.al-portal:not([data-phase="tune"]) .al-portal__arc { opacity: 0; transition: opacity .6s; }
+.al-portal__core { position: absolute; inset: 30%; border: none; border-radius: 50%; cursor: pointer; display: grid; place-items: center; -webkit-tap-highlight-color: transparent;
+  background: radial-gradient(circle, rgba(158,216,255,calc(.12 + var(--q, 0) * .5)), rgba(158,216,255,.02) 70%); transform: scale(calc(1 - var(--q, 0) * .08)); }
+.al-portal__core:focus-visible { outline: 2px solid #9ED8FF; outline-offset: 4px; }
+.al-portal__dot { width: 18%; aspect-ratio: 1; border-radius: 50%; background: #e8f7ff; box-shadow: 0 0 calc(14px + var(--q, 0) * 40px) calc(4px + var(--q, 0) * 14px) rgba(158,216,255,.85); animation: al-breath 2.4s ease-in-out infinite; }
+@keyframes al-breath { 50% { transform: scale(1.35); opacity: .75; } }
+.al-portal__mask { position: absolute; inset: 14%; border-radius: 50%; background: center/cover; image-rendering: pixelated; animation: al-wake 1.2s cubic-bezier(.2,.9,.3,1.2) both, al-float 4s 1.2s ease-in-out infinite;
+  filter: drop-shadow(0 0 24px rgba(158,216,255,.6)); }
+@keyframes al-wake { 0% { opacity: 0; transform: scale(.3); filter: brightness(4) blur(6px); } 60% { opacity: 1; filter: brightness(1.6) blur(0); } 100% { transform: scale(1); } }
+.al-portal__node { position: absolute; translate: -50% -50%; min-width: 62px; padding: 7px 9px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
+  background: rgba(6,8,14,.82); color: color-mix(in srgb, var(--c) 55%, #556); font: 700 10.5px var(--ml-mono); letter-spacing: .12em; cursor: pointer;
+  animation: al-node .5s cubic-bezier(.2,.9,.3,1.3) both; -webkit-tap-highlight-color: transparent; }
+.al-portal__node::before { content: ""; position: absolute; inset: -4px; border-radius: 13px; border: 1px solid var(--c); opacity: 0; animation: al-ping 1.8s ease-out infinite; }
+.al-portal__node[data-on] { color: #fff; border-color: var(--c); background: color-mix(in srgb, var(--c) 30%, rgba(6,8,14,.9)); box-shadow: 0 0 18px color-mix(in srgb, var(--c) 70%, transparent); }
+.al-portal__node[data-on]::before { animation: none; }
+.al-portal__node[aria-pressed="true"] { transform: scale(1.1); }
+@keyframes al-node { from { opacity: 0; translate: -50% -50%; transform: scale(.2); } }
+@keyframes al-ping { 0% { opacity: .7; transform: scale(.9); } 100% { opacity: 0; transform: scale(1.35); } }
+.al-portal__foot { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; max-width: 460px; margin: 0 auto;
+  padding: 0 20px calc(env(safe-area-inset-bottom, 0px) + 26px); min-height: 150px; justify-content: flex-end; text-align: center; }
+.al-portal__foot .ml-btn { width: 100%; }
+.al-portal__hint { margin: 0; font: 600 12px var(--ml-mono); letter-spacing: .14em; text-transform: uppercase; color: #9ED8FF; animation: al-softblink 1.8s ease-in-out infinite; }
+@keyframes al-softblink { 50% { opacity: .45; } }
+.al-portal__line { margin: 0; min-height: 40px; font: 500 13.5px/1.45 var(--ml-mono); color: rgba(232,247,255,.88); }
+.al-portal__line b { font-weight: 800; letter-spacing: .1em; margin-right: 4px; }
+.al-portal__count { display: flex; gap: 6px; }
+.al-portal__count i { width: 22px; height: 5px; border-radius: 2px; background: rgba(255,255,255,.12); }
+.al-portal__count i[data-on] { background: var(--c); box-shadow: 0 0 8px var(--c); }
+.al-portal__fine { margin: 0; font-size: 12px; color: rgba(255,255,255,.6); }
+.al-portal__skip { border: none; background: none; color: rgba(255,255,255,.45); font: 600 12px var(--ml-font); cursor: pointer; padding: 6px 10px; }
+@media (prefers-reduced-motion: reduce) { .al-portal, .al-portal * { animation: none !important; } }

@@ -7,6 +7,10 @@
  */
 export const EN: Record<string, string> = {
   // Alma (2026-12-11; stats desde v3)
+  "ALMA · LAYER 00": "ALMA · LAYER 00", "Mantén apretado para sintonizar": "Press and hold to tune in", "Te encontré.": "Found you.",
+  "Esta máscara es tu alma. Tiene 5 señales: tócalas.": "This mask is your soul. It has 5 signals: tap them.",
+  "Si las cuidas, viajas más hondo. Si no, bajan solas.": "Take care of them and you travel deeper. If not, they drop on their own.",
+  "Saltar": "Skip", "Despertarla": "Wake it up",
   "Alma": "Alma", "Alma · Señal perdida": "Alma · Lost signal", "Tu alma": "Your soul", 
   "…¿hay alguien ahí?": "…is anyone there?",
   "Te escucho. Hace mucho que nadie llegaba hasta acá.": "I can hear you. Nobody has come this far in a long time.",
