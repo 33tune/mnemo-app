@@ -8,16 +8,25 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useUiFlags } from "@/lib/chatRooms";
-import type { Mood, SendaId } from "@/lib/almaGame";
+import type { Mood, StatId } from "@/lib/almaGame";
+
+export type AlmaStats = Record<StatId, number>;
 
 export interface AlmaMe {
   started: true;
-  senda: SendaId;
+  /** Tu stat más alta (decide qué títulos llegan). */
+  top: StatId;
+  stats: AlmaStats;
+  /** La stat más baja (Eco te avisa). */
+  low: StatId;
+  /** Cuántas stats están en `careMin` o más; con `careNeed` el día queda cuidado (`cared`) = 1 fragmento. */
+  care: number;
+  careNeed: number;
+  careMin: number;
+  cared: boolean;
   layer: number;
   frags: number;
   fragNeed: number | null;
-  bat: number;
-  batNeed: number;
   title: string | null;
   chosen: string | null;
   titles: string[];
@@ -36,11 +45,12 @@ export interface AlmaMe {
   unseen: string[];
   day: string;
 }
-export interface AlmaNew { started: false; recommend: SendaId }
+export interface AlmaNew { started: false }
 export type AlmaState = AlmaMe | AlmaNew;
 
 export interface AlmaPublic {
-  senda: SendaId;
+  top: StatId;
+  stats: AlmaStats | null;
   layer: number;
   title: string | null;
   equipped: string[];
@@ -99,7 +109,7 @@ async function act(fn: string, args?: Record<string, unknown>): Promise<AlmaStat
 /** Tras cambiar mi título o poderes, el chip se vuelve a pedir (se borran los guardados: es barato). */
 const forgetMine = () => { badges.clear(); ver++; badgeSubs.forEach(f => f()); };
 
-export const startAlma = (senda: SendaId) => act("alma_start", { p_senda: senda });
+export const startAlma = () => act("alma_start", { p_senda: null });
 export const chooseAlmaTitle = async (id: string) => { const r = await act("alma_choose", { p_title: id }); forgetMine(); return r; };
 export const pickAlmaCard = (id: string) => act("alma_pick", { p_card: id });
 export const rerollAlma = () => act("alma_reroll");

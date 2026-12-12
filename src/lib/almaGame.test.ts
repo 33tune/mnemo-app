@@ -3,11 +3,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { ALMA_CFG, CARDS, ECO_LINES, MOODS, PLACES, POWERS, SECRETS, SENDAS, TITLES, ecoLine, layerLabel, nextInTree } from "./almaGame";
+import { ALMA_CFG, CARDS, ECO_LINES, MOODS, PLACES, POWERS, SECRETS, STATS, TITLES, ecoLine, layerLabel, nextInTree } from "./almaGame";
 import { EN } from "./i18n/en";
 
 const root = path.resolve(__dirname, "../..");
-const sql = fs.readFileSync(path.join(root, "supabase/migrations/20261211180000_alma_v2.sql"), "utf8");
+const sql = fs.readFileSync(path.join(root, "supabase/migrations/20261211200000_alma_stats.sql"), "utf8");
 
 test("el JSON de _alma_cfg() es igual a ALMA_CFG", () => {
   const m = sql.match(/select '(\{.*\})'::jsonb/);
@@ -15,10 +15,10 @@ test("el JSON de _alma_cfg() es igual a ALMA_CFG", () => {
   assert.deepEqual(JSON.parse(m[1]), JSON.parse(JSON.stringify(ALMA_CFG)));
 });
 
-test("cada senda: 6 títulos con 2 bifurcaciones, 8 poderes que existen", () => {
+test("cada stat: 6 títulos con 2 bifurcaciones, 8 poderes que existen", () => {
   const titles = new Set(TITLES.map(t => t.id));
   const powers = new Set(POWERS.map(p => p.id));
-  for (const s of SENDAS) {
+  for (const s of STATS) {
     const tree = ALMA_CFG.trees[s.id];
     const ids = Object.values(tree).flat();
     assert.equal(ids.length, 8, s.id);
@@ -43,7 +43,7 @@ test("todas las imágenes existen", () => {
 });
 
 test("textos en inglés", () => {
-  for (const s of SENDAS) assert.ok(EN[s.desc], s.desc);
+  for (const s of STATS) { assert.ok(EN[s.desc], s.desc); assert.ok(EN[s.tip], s.tip); }
   for (const p of POWERS) assert.ok(EN[p.desc], p.desc);
   for (const c of CARDS) { assert.ok(EN[c.name], c.name); assert.ok(EN[c.desc], c.desc); }
   for (const p of PLACES) assert.ok(EN[p.name], p.name);

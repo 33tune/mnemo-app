@@ -6,28 +6,28 @@
  * A text that is missing here simply stays in Spanish.
  */
 export const EN: Record<string, string> = {
-  // Alma v2 (2026-12-11)
-  "Alma": "Alma", "Alma · Señal perdida": "Alma · Lost signal", "Tu alma": "Your soul", "Señal llena": "Signal full", "Senda ·": "Path ·",
+  // Alma (2026-12-11; stats desde v3)
+  "Alma": "Alma", "Alma · Señal perdida": "Alma · Lost signal", "Tu alma": "Your soul", 
   "…¿hay alguien ahí?": "…is anyone there?",
   "Te escucho. Hace mucho que nadie llegaba hasta acá.": "I can hear you. Nobody has come this far in a long time.",
   "Soy Eco. Vivo en la estática de la Red. Esta máscara es tu alma.": "I'm Eco. I live in the static of the Net. This mask is your soul.",
-  "Cada vez que le das algo a alguien, tu señal se hace más fuerte. Así se viaja más hondo.": "Every time you give someone something, your signal gets stronger. That's how you travel deeper.",
-  "Pero primero dime cómo te mueves por la Red.": "But first, tell me how you move through the Net.",
-  "¿Cómo te mueves por la Red?": "How do you move through the Net?",
-  "Tu senda define tus títulos y tus poderes. Eco miró lo que haces y te recomienda una.": "Your path sets your titles and your powers. Eco looked at what you do and recommends one.",
-  "Tu señal más fuerte": "Your strongest signal", "Conectando…": "Connecting…", "Seguir la senda:": "Follow the path:",
-  "No se puede cambiar después. Nada de lo que ganes se pierde.": "It can't be changed later. Nothing you earn is ever lost.",
-  "Tu título junto a tu @": "Your title next to your @", "Títulos": "Titles", "Señal del día": "Today's signal",
-  "llena · vuelve mañana": "full · come back tomorrow", "se recarga a las 6:00": "recharges at 6:00",
-  "Eco te dejó un": "Eco left you a", "fragmento": "fragment", ". Mañana a las 6:00 se vacía y puedes llenarla de nuevo.": ". Tomorrow at 6:00 it empties and you can fill it again.",
-  "Se llena": "It fills by", "dando": "giving", ": responde, deja un like, un favorito, escribe en un muro o deja un note it. Llena = un": ": reply, like, favorite, write on a wall or leave a note it. Full = one",
+  
+  
+  
+  
+  "Conectando…": "Connecting…", 
+  
+  "Tu título junto a tu @": "Your title next to your @", "Títulos": "Titles", 
+  
+  
+  
   "Transmisión del día": "Today's transmission", "3 cartas te esperan": "3 cards are waiting", "Elige una. Dura hasta las 6:00.": "Pick one. It lasts until 6:00.",
   "Abrir": "Open", "Bifurcación": "Crossroads", "Dos títulos te esperan. Elige uno: el otro se pierde.": "Two titles are waiting. Pick one: the other is lost.",
   "Próximo lugar": "Next place", "Junta los fragmentos y llegas al": "Collect the fragments to reach", "Llegaste al final": "You reached the end",
   "Recorriste los 13 lugares. Lo que viene, lo vas a descubrir.": "You went through all 13 places. What comes next, you'll find out.",
   "Poderes": "Powers", "· Ver": "· See", "Equipar un poder": "Equip a power", "Eco te contó un secreto": "Eco told you a secret",
   "Tu vitrina": "Your showcase", "lo que se ve en el dorso de tu card ›": "what shows on the back of your card ›",
-  "Tu senda tiene": "Your path has", "6 títulos": "6 titles", ". En los": ". On", "eliges uno de dos: el otro se pierde para siempre.": "you pick one of two: the other is lost forever.",
+  "eliges uno de dos: el otro se pierde para siempre.": "you pick one of two: the other is lost forever.",
   "Se perdió en la bifurcación": "Lost at the crossroads", "Ganado en el": "Earned on", "Llega en el": "Arrives on", "Quitar el título": "Remove the title",
   "Eliges uno": "You pick one", "Secretos": "Secrets", "Nadie sabe cómo se consigue.": "Nobody knows how to get it.", "No mostrar ningún título": "Don't show any title",
   "Usando": "Using", "Equipados": "Equipped", "Se abren más espacios en los": "More slots open on", ". Con Pro, uno más.": ". With Pro, one more.",
@@ -41,11 +41,11 @@ export const EN: Record<string, string> = {
   "Toca uno": "Tap one", "Lugar nuevo ·": "New place ·", "Secreto": "Secret", "Título nuevo": "New title", "Poder nuevo": "New power",
   "Tu alma viajó más hondo en la Red.": "Your soul traveled deeper into the Net.", "Ahora es tuyo. No se pierde.": "It's yours now. It's never lost.",
   "Usar como título": "Use as title", "Más tarde": "Later", "Sintonizando…": "Tuning in…", "Común": "Common", "Rara": "Rare", "Épica": "Epic",
-  "Lazo": "Bond", "Señal": "Signal", "Encanto": "Charm", "Taller": "Workshop",
-  "Miras en silencio. La noche es tuya.": "You watch in silence. The night is yours.",
-  "Respondes, acompañas, estás para otros.": "You reply, you keep people company, you're there for others.",
-  "Lo que escribes se comparte y se comenta.": "What you write gets shared and talked about.",
-  "Tu card atrae visitas y favoritos.": "Your card draws visits and favorites.", "Diseñas, decoras, creas cosas.": "You design, decorate, make things.",
+  
+  
+  
+  
+  
   "Señal perdida": "Lost signal", "El cuarto de los cables": "The cable room", "La azotea": "The rooftop", "La casa vacía": "The empty house", "El último tren": "The last train",
   "La puerta": "The door", "El servidor": "The server", "Los que miran": "Those who watch", "El jardín de estática": "The static garden", "La cabina": "The phone booth",
   "El faro de datos": "The data lighthouse", "El último post": "The last post", "Despertar": "Awakening",
@@ -58,34 +58,60 @@ export const EN: Record<string, string> = {
   "Tu título brilla en el Feed.": "Your title glows in the Feed.", "Tu título lleva un borde rojo.": "Your title gets a red outline.",
   "Tu título parpadea como una señal rota.": "Your title flickers like a broken signal.", "De noche tu título se vuelve violeta.": "At night your title turns violet.",
   "Tu título se vuelve dorado.": "Your title turns gold.", "Tu título brilla celeste.": "Your title glows light blue.", "Tu título pasa como una tele vieja.": "Your title runs like an old TV.",
-  "Cada respuesta que das llena un poco más tu señal.": "Each reply you give fills your signal a bit more.",
-  "Cada favorito que das llena un poco más tu señal.": "Each favorite you give fills your signal a bit more.",
-  "Cada note it que dejas llena un poco más tu señal.": "Each note it you leave fills your signal a bit more.",
-  "Escribir en muros ajenos llena un poco más tu señal.": "Writing on other people's walls fills your signal a bit more.",
-  "Los fines de semana tus likes valen doble.": "On weekends your likes count double.", "Tus propios posts cuentan más para tu señal.": "Your own posts count more for your signal.",
-  "Tu señal se llena con un poco menos.": "Your signal fills with a little less.", "La estática tarda más en llegar a tu alma.": "Static takes longer to reach your soul.",
+  
+  
+  
+  
+  
+  "La estática tarda más en llegar a tu alma.": "Static takes longer to reach your soul.",
   "Tu alma nunca se apaga del todo.": "Your soul never fades out completely.", "Tu vitrina muestra una cosa más.": "Your showcase shows one more thing.",
   "Secreto. Tu título se llena de estática.": "Secret. Your title fills with static.",
   "Hora azul": "Blue hour", "Corazón abierto": "Open heart", "Nota al aire": "Note on air", "Calma": "Calm", "Atajo": "Shortcut", "Señal fuerte": "Strong signal",
   "Pista": "Clue", "Eco": "Eco", "Hallazgo": "Find", "Doble": "Double", 
-  "Cada respuesta que des llena el doble de tu señal.": "Each reply you give fills twice as much signal.", "Tus likes llenan el doble de tu señal.": "Your likes fill twice as much signal.",
-  "Tus note its llenan el doble de tu señal.": "Your note its fill twice as much signal.", "Hoy tu título brilla en el Feed.": "Today your title glows in the Feed.",
-  "Hoy la estática no toca tu alma.": "Today static doesn't touch your soul.", "Hoy tu señal se llena con mucho menos.": "Today your signal fills with much less.",
-  "Tus favoritos llenan el triple de tu señal.": "Your favorites fill three times as much signal.", "Eco te cuenta un secreto.": "Eco tells you a secret.",
-  "Un fragmento, ahora.": "A fragment, right now.", "Un poder nuevo, ahora.": "A new power, right now.", "Hoy tu señal llena da dos fragmentos.": "Today a full signal gives two fragments.",
+  
+  "Hoy tu título brilla en el Feed.": "Today your title glows in the Feed.",
+  "Hoy la estática no toca tu alma.": "Today static doesn't touch your soul.", 
+  "Eco te cuenta un secreto.": "Eco tells you a secret.",
+  "Un fragmento, ahora.": "A fragment, right now.", "Un poder nuevo, ahora.": "A new power, right now.", 
   "Hoy tu título es dorado y brilla.": "Today your title is gold and glows.",
   "La Red está tranquila hoy.": "The Net is quiet today.", "Te escucho.": "I hear you.", "Sigo acá, en la estática.": "I'm still here, in the static.",
-  "Tu señal está llena. Se siente bien.": "Your signal is full. It feels good.", "Hoy brillas en la Red.": "Today you shine in the Net.", "Gracias por hablar con otros.": "Thanks for talking to others.",
+  "Hoy brillas en la Red.": "Today you shine in the Net.", "Gracias por hablar con otros.": "Thanks for talking to others.",
   "Hace días que nadie te habla… háblale tú a alguien.": "Nobody has talked to you in days… talk to someone yourself.",
   "La Red está callada contigo. Dale un like a alguien.": "The Net is quiet with you. Give someone a like.",
   "Algo nuevo llegó a tu alma.": "Something new reached your soul.", "Mira lo que encontraste.": "Look what you found.",
   "Hace mucho que no das nada… mi señal se rompe.": "You haven't given anything in a long time… my signal is breaking.",
   "Estoy hecha pedazos de estática. Escríbele a alguien.": "I'm in pieces of static. Write to someone.",
   "No te escuché en un par de días.": "I haven't heard you in a couple of days.", "Tu señal se está enfriando. Responde algo.": "Your signal is cooling down. Reply to something.",
-  "Ya casi llenas la señal de hoy.": "You've almost filled today's signal.", "Sigue, falta poco.": "Keep going, almost there.",
+  "Sigue, falta poco.": "Keep going, almost there.",
   "Casi no te veo… pero no perdiste nada. Vuelve cuando quieras.": "I can barely see you… but you lost nothing. Come back whenever you want.",
   "Me estoy apagando. Un saludo me prende de nuevo.": "I'm fading. One hello turns me back on.",
   "Son las 3. La Red dice cosas raras a esta hora.": "It's 3 a.m. The Net says strange things at this hour.", "Shh… a esta hora se escuchan secretos.": "Shh… at this hour you can hear secrets.",
+  "Tu alma tiene 5 stats: HYPE, CHARM, BOND, CRAFT y VOID. Suben con lo que haces en myLand.": "Your soul has 5 stats: HYPE, CHARM, BOND, CRAFT and VOID. They go up with what you do on myLand.",
+  "Si las descuidas, bajan… y yo me apago. Cuídalas y viajamos más hondo.": "If you neglect them, they drop… and I fade. Take care of them and we'll travel deeper.",
+  "Tu stat más alta ·": "Your highest stat ·", "Tus stats": "Your stats", "alma cuidada hoy": "soul cared for today", "en": "at", "o más": "or more",
+  "Hoy cuidaste tu alma: Eco te dejó un": "You took care of your soul today: Eco left you a", "fragmento": "fragment",
+  ". Mañana a las 6:00 empieza otro día.": ". Tomorrow at 6:00 a new day starts.", "Si": "If",
+  "de tus 5 stats llegan a la rayita, tu alma queda cuidada por hoy = un": "of your 5 stats reach the line, your soul is cared for today = one",
+  ". Si no las cuidas, bajan solas.": ". If you don't care for them, they drop on their own.",
+  "Los títulos que llegan dependen de tu stat más alta (ahora": "The titles you get depend on your highest stat (now",
+  "). En los": "). On", "Otros títulos tuyos": "Your other titles",
+  "Sube cuando te dan likes, reposts y te responden.": "Goes up when you get likes, reposts and replies.",
+  "Sube con las visitas y los favoritos a tu card.": "Goes up with visits and favorites to your card.",
+  "Sube cuando respondes, escribes en muros ajenos y dejas note its.": "Goes up when you reply, write on other walls and leave note its.",
+  "Sube cuando posteas, diseñas tus posts y tocas tu card.": "Goes up when you post, design your posts and edit your card.",
+  "Sube cuando das likes en silencio y te conectas de noche.": "Goes up when you quietly like things and log on at night.",
+  "HYPE está bajando… postea algo que valga un like.": "HYPE is dropping… post something worth a like.",
+  "CHARM está bajando… comparte tu card.": "CHARM is dropping… share your card.",
+  "BOND está bajando… respóndele a alguien.": "BOND is dropping… reply to someone.",
+  "CRAFT está bajando… crea algo.": "CRAFT is dropping… make something.",
+  "VOID está bajando… mira la Red y deja unos likes.": "VOID is dropping… look around the Net and leave some likes.",
+  "BOND sube más rápido.": "BOND goes up faster.", "CHARM sube más rápido.": "CHARM goes up faster.", "CRAFT sube más rápido.": "CRAFT goes up faster.",
+  "HYPE sube más rápido.": "HYPE goes up faster.", "Los fines de semana VOID sube el doble.": "On weekends VOID goes up twice as fast.",
+  "Tus stats bajan más lento.": "Your stats drop more slowly.", "Tu día queda cuidado con una stat menos.": "Your day counts as cared for with one stat less.",
+  "Hoy BOND sube el doble.": "Today BOND goes up twice as fast.", "Hoy VOID sube el doble.": "Today VOID goes up twice as fast.",
+  "Hoy CRAFT sube el doble.": "Today CRAFT goes up twice as fast.", "Hoy tu día queda cuidado con dos stats menos.": "Today your day counts as cared for with two stats less.",
+  "Hoy HYPE y CHARM suben el doble.": "Today HYPE and CHARM go up twice as fast.", "Hoy tu día cuidado da dos fragmentos.": "Today a cared-for day gives two fragments.",
+  "Hoy cuidaste tu alma. Se siente bien.": "You took care of your soul today. It feels good.", "Falta poco para cuidar tu alma hoy.": "You're close to caring for your soul today.",
   // Premium + 30 días de Pro gratis (2026-12-10)
   "Pago seguro con Paddle": "Secure payment with Paddle",
   "Se abre una ventana de Paddle: la empresa que cobra por myLand y por miles de apps.": "A Paddle window opens: Paddle is the company that handles payments for myLand and thousands of apps.",

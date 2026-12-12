@@ -1,13 +1,13 @@
 "use client";
 /**
- * Alma v2 — piezas compartidas: la máscara, la señal del día, el chip del título junto al @ (con los poderes
+ * Alma — piezas compartidas: la máscara, las 5 stats, el chip del título junto al @ (con los poderes
  * equipados) y el bloque Alma del dorso de la card (arriba de los fragmentos, en la misma pestaña).
  */
 import React, { useEffect, useState } from "react";
 import {
-  almaPower, almaSenda, almaTitle, layerLabel, maskImg, placeImg, placeName, powerImg, titleImg, type Mood,
+  STATS, almaPower, almaStat, almaTitle, layerLabel, maskImg, placeImg, placeName, powerImg, titleImg, type Mood,
 } from "@/lib/almaGame";
-import { loadAlmaPublic, useAlmaBadge, useAlmaOn, type AlmaPublic } from "@/lib/alma";
+import { loadAlmaPublic, useAlmaBadge, useAlmaOn, type AlmaPublic, type AlmaStats } from "@/lib/alma";
 
 /** La máscara (tu alma) flotando sobre el lugar donde estás. */
 export function AlmaStage({ layer, mood, line, small, children }: { layer: number; mood: Mood; line?: string; small?: boolean; children?: React.ReactNode }) {
@@ -23,11 +23,27 @@ export function AlmaStage({ layer, mood, line, small, children }: { layer: numbe
   );
 }
 
-/** La señal del día: rayitas que se llenan dando. */
-export function SignalBar({ bat, need }: { bat: number; need: number }) {
+/** Las 5 stats de tu alma: barras de 0 a 100. `min` marca la rayita del día cuidado; `low` titila. */
+export function StatBars({ stats, min, low, small, desc }: { stats: AlmaStats | null; min?: number; low?: string | null; small?: boolean; desc?: boolean }) {
   return (
-    <div className="al-bat" role="img" aria-label={bat >= need ? "Señal llena" : "Señal del día"}>
-      {Array.from({ length: need }, (_, i) => <i key={i} data-on={i < bat ? "" : undefined} />)}
+    <div className="al-stats" data-small={small ? "" : undefined}>
+      {STATS.map(x => {
+        const v = Math.max(0, Math.min(100, stats?.[x.id] ?? 0));
+        const ok = min == null || v >= min;
+        return (
+          <div key={x.id} className="al-stat" style={{ "--c": x.color } as React.CSSProperties} data-low={x.id === low && !ok ? "" : undefined} data-ok={min != null && ok ? "" : undefined}>
+            <div className="al-stat__row">
+              <b data-no-i18n="">{x.name}</b>
+              <span className="al-stat__bar" role="img" aria-label={`${x.name} ${v}`}>
+                <i style={{ width: `${v}%` }} />
+                {min != null && <em style={{ left: `${min}%` }} />}
+              </span>
+              <span className="al-stat__n" data-no-i18n="">{v}</span>
+            </div>
+            {desc && <small>{x.desc}</small>}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -67,7 +83,7 @@ export function AlmaBack({ userId }: { userId: string }) {
   }, [userId]);
   if (!a) return null;
   const t = almaTitle(a.title);
-  const s = almaSenda(a.senda);
+  const s = almaStat(a.top);
   const vit = (a.vitrina.length ? a.vitrina : [a.title, ...a.equipped].filter(Boolean) as string[]).slice(0, 7);
   const tipName = tip ? (almaTitle(tip)?.name ?? almaPower(tip)?.name) : null;
   const tipDesc = tip ? almaPower(tip)?.desc : null;
@@ -75,11 +91,12 @@ export function AlmaBack({ userId }: { userId: string }) {
     <div className="al-back">
       <AlmaStage layer={a.layer} mood="calm" small>
         <div className="al-back__who">
-          {s && <div className="al-k" style={{ color: s.color }}>Senda · {s.name}</div>}
+          {s && <div className="al-k" style={{ color: s.color }} data-no-i18n="">{s.name}</div>}
           <div className="al-back__title" data-no-i18n="" data-fx={a.fx.join(" ") || undefined}>{t ? t.name : "· · ·"}</div>
         </div>
         {a.equipped.length > 0 && <div className="al-back__pw">{a.equipped.map(p => <PowerIcon key={p} id={p} size={30} />)}</div>}
       </AlmaStage>
+      {a.stats && <div className="al-back__stats"><StatBars stats={a.stats} small /></div>}
       {vit.length > 0 && (
         <div className="al-back__vit">
           <div className="al-back__h">Vitrina</div>

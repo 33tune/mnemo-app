@@ -37,13 +37,14 @@ $$;
 grant execute on function public.ui_flags() to anon, authenticated;
 ```
 
-Alma no toca ninguna tabla existente (solo lee likes, comentarios, favoritos, note its): borrar esto no afecta nada más.
+Alma no toca ninguna tabla existente (solo lee likes, comentarios, favoritos, note its, reposts, visitas y la fecha de tu card): borrar esto no afecta nada más.
 
 ## 4. Si ya estaba mergeado: archivos
 Borrar:
 - `src/components/alma/`, `src/lib/alma.ts`, `src/lib/almaGame.ts`, `src/lib/almaGame.test.ts`, `src/styles/alma.css`
 - `public/alma/`, `src/app/dev/alma/`, `docs/alma/`
-- `supabase/migrations/20261211120000_alma.sql`, `supabase/migrations/20261211180000_alma_v2.sql`
+- `supabase/migrations/20261211120000_alma.sql`, `supabase/migrations/20261211180000_alma_v2.sql`,
+  `supabase/migrations/20261211200000_alma_stats.sql`
 
 Deshacer los enganches chicos (buscar `alma` / `Alma` con grep):
 - `src/app/layout.tsx` (import de `alma.css`)

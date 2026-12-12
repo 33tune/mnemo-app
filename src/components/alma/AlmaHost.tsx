@@ -1,43 +1,42 @@
 "use client";
 /**
  * Alma v2 (2026-12-11) — el juego. Ventana en la compu, hoja en el celular; la primera vez, la intro a pantalla
- * completa (Eco habla y eliges tu senda). Encima: las cartas del día, la bifurcación de títulos y la ceremonia
+ * completa (Eco te presenta tus 5 stats). Encima: las cartas del día, la bifurcación de títulos y la ceremonia
  * de lo nuevo (lugar, título, poder). Ver src/lib/almaGame.ts (las reglas) y docs/alma/screens/v2.
  */
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { MlSheet, MlWindow } from "@/ui/os";
 import {
-  ALMA_CFG, ALMA_LAYERS, CARDS, CARD_BACK, POWERS, RARITY, SECRETS, SENDAS, almaCard, almaPower, almaSecret, almaSenda,
-  almaTitle, cardFront, ecoLine, layerLabel, maskImg, placeImg, placeName, powerImg, titleImg, type Mood, type SendaId,
+  ALMA_CFG, ALMA_LAYERS, CARDS, CARD_BACK, POWERS, RARITY, SECRETS, almaCard, almaPower, almaSecret, almaStat,
+  almaTitle, cardFront, ecoLine, layerLabel, maskImg, placeImg, placeName, powerImg, titleImg, type Mood,
 } from "@/lib/almaGame";
 import {
   almaBlip, chooseAlmaTitle, equipAlma, loadAlmaMe, markAlmaSeen, pickAlmaCard, rerollAlma, setAlmaTitle, setAlmaVitrina, startAlma,
   useAlmaMe, type AlmaMe, type AlmaState,
-  type AlmaNew,
 } from "@/lib/alma";
-import { AlmaStage, PowerIcon, SignalBar } from "./AlmaParts";
+import { AlmaStage, PowerIcon, StatBars } from "./AlmaParts";
 
 type View = "home" | "titles" | "powers" | "vitrina";
 const seedOf = (s: string) => [...s].reduce((a, c) => a + c.charCodeAt(0), 0);
 
-// ── Intro: Eco habla y eliges tu senda (una sola vez) ─────────────────────────────────────────────────────────
+// ── Intro: Eco habla y te presenta tus stats (una sola vez) ─────────────────────────────────────────────────
 const INTRO: [Mood, string][] = [
   ["fading", "…¿hay alguien ahí?"],
   ["surprised", "Te escucho. Hace mucho que nadie llegaba hasta acá."],
   ["calm", "Soy Eco. Vivo en la estática de la Red. Esta máscara es tu alma."],
-  ["determined", "Cada vez que le das algo a alguien, tu señal se hace más fuerte. Así se viaja más hondo."],
-  ["secret", "Pero primero dime cómo te mueves por la Red."],
+  ["determined", "Tu alma tiene 5 stats: HYPE, CHARM, BOND, CRAFT y VOID. Suben con lo que haces en myLand."],
+  ["worried", "Si las descuidas, bajan… y yo me apago. Cuídalas y viajamos más hondo."],
 ];
 
-function AlmaIntro({ rec, onDone, onClose }: { rec: SendaId; onDone: () => void; onClose: () => void }) {
+function AlmaIntro({ onDone, onClose }: { onDone: () => void; onClose: () => void }) {
   const [step, setStep] = useState(0);
-  const [pick, setPick] = useState<SendaId>(rec);
   const [busy, setBusy] = useState(false);
-  const choosing = step >= INTRO.length;
-  const s = almaSenda(pick)!;
-  const go = async () => {
+  const next = async () => {
+    almaBlip();
+    if (step < INTRO.length - 1) { setStep(n => n + 1); return; }
+    if (busy) return;
     setBusy(true);
-    const r = await startAlma(pick);
+    const r = await startAlma();
     setBusy(false);
     if (r) { almaBlip("reveal"); onDone(); }
   };
@@ -45,41 +44,20 @@ function AlmaIntro({ rec, onDone, onClose }: { rec: SendaId; onDone: () => void;
     <div className="al-vn" role="dialog" aria-modal="true" aria-label="Alma" data-mnemo-ui="" data-export-skip="">
       <span className="al-vn__bg" style={{ backgroundImage: `url(${placeImg(1)})` }} />
       <div className="al-vn__top"><span className="al-k">Alma · Señal perdida</span><button type="button" className="al-vn__x" onClick={onClose}>Cerrar</button></div>
-      {!choosing ? (
-        <button type="button" className="al-vn__tap" onClick={() => { almaBlip(); setStep(n => n + 1); }} aria-label="Seguir">
-          <span className="al-vn__mask" style={{ backgroundImage: `url(${maskImg(INTRO[step][0])})` }} />
-          <span className="al-vn__box"><b data-no-i18n="">ECO</b><span key={step} className="al-type">{INTRO[step][1]}</span><i className="al-vn__more">▼</i></span>
-        </button>
-      ) : (
-        <div className="al-vn__pick">
-          <h2>¿Cómo te mueves por la Red?</h2>
-          <p>Tu senda define tus títulos y tus poderes. Eco miró lo que haces y te recomienda una.</p>
-          <div className="al-sendas">
-            {SENDAS.map(x => (
-              <button key={x.id} type="button" className="al-senda" aria-pressed={pick === x.id} style={{ "--c": x.color } as React.CSSProperties} onClick={() => setPick(x.id)}>
-                <span className="al-senda__im" style={{ backgroundImage: `url(${titleImg(x.img)})` }} />
-                <span className="al-senda__tx"><b>{x.name} <em data-no-i18n="">{x.stat}</em></b><small>{x.desc}</small></span>
-                {x.id === rec && <span className="al-senda__rec">Tu señal más fuerte</span>}
-              </button>
-            ))}
-          </div>
-          <button type="button" className="ml-btn ml-btn--primary ml-btn--lg" disabled={busy} onClick={() => void go()}>
-            {busy ? "Conectando…" : <>Seguir la senda: {s.name}</>}
-          </button>
-          <p className="al-vn__fine">No se puede cambiar después. Nada de lo que ganes se pierde.</p>
-        </div>
-      )}
+      <button type="button" className="al-vn__tap" onClick={() => void next()} aria-label="Seguir" disabled={busy}>
+        <span className="al-vn__mask" style={{ backgroundImage: `url(${maskImg(INTRO[step][0])})` }} />
+        <span className="al-vn__box"><b data-no-i18n="">ECO</b><span key={step} className="al-type">{busy ? "Conectando…" : INTRO[step][1]}</span><i className="al-vn__more">▼</i></span>
+      </button>
     </div>
   );
 }
 
 // ── Inicio ────────────────────────────────────────────────────────────────────────────────────────────────────
 function Home({ me, wide, go, onCards, onFork }: { me: AlmaMe; wide: boolean; go: (v: View) => void; onCards: () => void; onFork: () => void }) {
-  const senda = almaSenda(me.senda)!;
+  const top = almaStat(me.top)!;
   const title = almaTitle(me.title);
   const card = almaCard(me.pick);
   const hint = almaSecret(me.hint);
-  const full = me.bat >= me.batNeed;
   const nextLayer = Math.min(ALMA_LAYERS, me.layer + 1);
   const totalSlots = Math.max(me.slots, ALMA_CFG.slots.base + ALMA_CFG.slots.at.length + (me.pro ? ALMA_CFG.slots.pro : 0));
   const lockLabel = (i: number) => {
@@ -87,11 +65,11 @@ function Home({ me, wide, go, onCards, onFork }: { me: AlmaMe; wide: boolean; go
     const k = i - me.slots;
     return k < at.length ? `Layer ${layerLabel(at[k])}` : "Pro";
   };
-  const stage = <AlmaStage layer={me.layer} mood={me.mood} line={ecoLine(me.mood, seedOf(me.day) + me.layer)} />;
+  const stage = <AlmaStage layer={me.layer} mood={me.mood} line={ecoLine(me.mood, seedOf(me.day) + me.layer, me.low)} />;
   const who = (
     <div className="al-who">
       <div style={{ minWidth: 0 }}>
-        <div className="al-k" style={{ color: senda.color }}>Senda · {senda.name}</div>
+        <div className="al-k" style={{ color: top.color }}>Tu stat más alta · <span data-no-i18n="">{top.name}</span></div>
         <h3 data-no-i18n="">{title ? title.name : "Sin título"}</h3>
         <small>Tu título junto a tu @</small>
       </div>
@@ -100,11 +78,11 @@ function Home({ me, wide, go, onCards, onFork }: { me: AlmaMe; wide: boolean; go
   );
   const signal = (
     <div className="al-card">
-      <div className="al-h">Señal del día <span>{full ? "llena · vuelve mañana" : "se recarga a las 6:00"}</span></div>
-      <SignalBar bat={me.bat} need={me.batNeed} />
-      <p className="al-p">{full
-        ? <>Eco te dejó un <b>fragmento</b>. Mañana a las 6:00 se vacía y puedes llenarla de nuevo.</>
-        : <>Se llena <b>dando</b>: responde, deja un like, un favorito, escribe en un muro o deja un note it. Llena = un <b>fragmento</b>.</>}</p>
+      <div className="al-h">Tus stats <span>{me.cared ? "alma cuidada hoy" : <><span data-no-i18n="">{me.care} / {me.careNeed}</span> en <span data-no-i18n="">{me.careMin}</span> o más</>}</span></div>
+      <StatBars stats={me.stats} min={me.careMin} low={me.low} desc={!me.cared} />
+      <p className="al-p">{me.cared
+        ? <>Hoy cuidaste tu alma: Eco te dejó un <b>fragmento</b>. Mañana a las 6:00 empieza otro día.</>
+        : <>Si <b data-no-i18n="">{me.careNeed}</b> de tus 5 stats llegan a la rayita, tu alma queda cuidada por hoy = un <b>fragmento</b>. Si no las cuidas, bajan solas.</>}</p>
     </div>
   );
   const cards = (
@@ -163,9 +141,11 @@ function Home({ me, wide, go, onCards, onFork }: { me: AlmaMe; wide: boolean; go
     : <div className="al">{stage}{who}{signal}{cards}{travel}{powers}{extra}</div>;
 }
 
-// ── Títulos: tu senda (con sus bifurcaciones) y los secretos ──────────────────────────────────────────────────
+// ── Títulos: tu stat más alta (con sus bifurcaciones) y los secretos ──────────────────────────────────────────────────
 function Titles({ me }: { me: AlmaMe }) {
-  const tree = ALMA_CFG.trees[me.senda];
+  const tree = ALMA_CFG.trees[me.top];
+  const inTree = new Set(Object.values(tree).flat());
+  const others = me.titles.filter(x => !inTree.has(x) && !SECRETS.some(z => z.id === x));
   const layers = Object.keys(tree).map(Number).sort((a, b) => a - b);
   const using = me.title;
   const node = (id: string, layer: number, lost?: boolean) => {
@@ -184,7 +164,7 @@ function Titles({ me }: { me: AlmaMe }) {
   };
   return (
     <div className="al">
-      <p className="al-p" style={{ margin: 0 }}>Tu senda tiene <b>6 títulos</b>. En los <span data-no-i18n="">Layers 06 y 11</span> eliges uno de dos: el otro se pierde para siempre.</p>
+      <p className="al-p" style={{ margin: 0 }}>Los títulos que llegan dependen de tu stat más alta (ahora <b data-no-i18n="">{almaStat(me.top)?.name}</b>). En los <span data-no-i18n="">Layers 06 y 11</span> eliges uno de dos: el otro se pierde para siempre.</p>
       <div className="al-path">
         {layers.map((l, i) => {
           const ids = tree[l];
@@ -200,6 +180,20 @@ function Titles({ me }: { me: AlmaMe }) {
           );
         })}
       </div>
+      {others.length > 0 && (
+        <div className="al-card">
+          <div className="al-h">Otros títulos tuyos</div>
+          <div className="al-secrets">{others.map(id => (
+            <div key={id} className="al-node" data-use={using === id ? "" : undefined}>
+              <span className="al-node__im" style={{ backgroundImage: `url(${titleImg(id)})` }} />
+              <div><b data-no-i18n="">{almaTitle(id)?.name}</b></div>
+              {using === id
+                ? <button type="button" className="al-btn" onClick={() => void setAlmaTitle("-")}>Usando</button>
+                : <button type="button" className="al-btn" data-sec="" onClick={() => void setAlmaTitle(id)}>Usar</button>}
+            </div>
+          ))}</div>
+        </div>
+      )}
       <div className="al-card">
         <div className="al-h">Secretos <span data-no-i18n="">{SECRETS.filter(s => me.titles.includes(s.id)).length} / {SECRETS.length}</span></div>
         <div className="al-secrets">
@@ -455,7 +449,7 @@ export function AlmaHost({ open, onClose, phone }: { open: boolean; onClose: () 
     setQueue(q => q.slice(1));
   };
   if (!open) return null;
-  if (st && !st.started) return <AlmaIntro rec={(st as AlmaNew).recommend} onDone={() => void loadAlmaMe(true)} onClose={onClose} />;
+  if (st && !st.started) return <AlmaIntro onDone={() => void loadAlmaMe(true)} onClose={onClose} />;
   const titles: Record<View, string> = { home: "Alma", titles: "Títulos", powers: "Poderes", vitrina: "Vitrina" };
   const body = !me
     ? <div className="al"><div className="al-empty">Sintonizando…</div></div>
@@ -486,13 +480,13 @@ export function almaTodo(s: AlmaState | null): number {
   return s.unseen.filter(x => x !== "L1").length + (s.pick ? 0 : 1) + (s.pending ? 1 : 0);
 }
 
-/** Celular: el orbe flotante sobre tu sala (el Dock no cambia): tu máscara y el anillo de la señal del día. */
+/** Celular: el orbe flotante sobre tu sala (el Dock no cambia): tu máscara y el anillo de cuánto cuidaste tu alma hoy. */
 export function AlmaOrb({ top, onOpen }: { top: string; onOpen: () => void }) {
   const st = useAlmaMe(true);
   const n = almaTodo(st);
   const me = started(st) ? st : null;
   useAlmaBlip(n);
-  const pct = me ? Math.round((me.bat / me.batNeed) * 100) : 0;
+  const pct = me ? (me.cared ? 100 : Math.round((Math.min(me.care, me.careNeed) / me.careNeed) * 100)) : 0;
   return (
     <button type="button" className="al-orb" data-mnemo-ui="" data-export-skip="" style={{ top }} onClick={onOpen} data-pulse={n ? "" : undefined}
       aria-label={n ? `Alma, ${n} nuevos` : "Alma"}>
