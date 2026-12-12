@@ -237,7 +237,7 @@ export default function WallPanel(p: WallPanelProps) {
               {tab === "resources" && (
                 <ResourcesTab ownerId={p.ownerUserId} ownerHandle={p.ownerHandle} owner={{ id: p.ownerUserId, name: p.ownerHandle, ...owner }} resources={p.resources ?? []}
                   ink={ink} accent={look.accent} own={own} newTab={p.newTab} onDeleteResource={p.onDeleteResource}
-                  top={almaOn ? <AlmaBack userId={p.ownerUserId} /> : undefined} />
+                  top={almaOn ? <AlmaBack userId={p.ownerUserId} own={own} /> : undefined} />
               )}
               {tab === "news" && own && <NewsTab ink={ink} accent={look.accent} newTab={p.newTab} onResources={() => setTab("resources")} />}
             </div>

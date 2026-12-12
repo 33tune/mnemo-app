@@ -73,7 +73,8 @@ import { NoteIt } from "@/components/rooms/NoteIt";
 import { ChatRoomHost } from "@/components/rooms/ChatRoom";
 import { ProfileRoom } from "@/components/rooms/RoomLists";
 import { useUiFlags } from "@/lib/chatRooms";
-import { AlmaHost, AlmaOrb, useAlmaDock } from "@/components/alma/AlmaHost";
+import { AlmaHost, useAlmaDock } from "@/components/alma/AlmaHost";
+import { ALMA_OPEN_EVENT } from "@/lib/alma";
 import WidgetsPanel, { WidgetsButton } from "@/components/pro/WidgetsPanel";
 import { useProOf } from "@/components/pro/ProBits";
 import RetroPlayer, { PAUSE_ROOM_MUSIC } from "@/components/pro/RetroPlayer";
@@ -1506,10 +1507,18 @@ export default function CanvasBoard({
   // Widgets (2026-12-01): music player + room pets, out of Estudio Pro (only admins see it for now: ui_flags).
   const [widgetsOpen, setWidgetsOpen] = useState(false);
   const uiFlags = useUiFlags();
-  // Alma (2026-12-11): ventana (compu) u hoja (celular); solo con ui_flags.alma (admins hasta prenderlo).
+  // Alma (v4, 2026-12-12): ventana (compu) u hoja (celular); solo con ui_flags.alma (admins hasta prenderlo).
+  // Se abre desde tu dorso («Tus títulos y pines», evento ALMA_OPEN_EVENT) o desde el Dock de la compu.
   const almaOn = !!canEdit && !!uiFlags?.alma;
   const [almaOpen, setAlmaOpen] = useState(false);
+  const [almaTab, setAlmaTab] = useState<"stats" | "titles">("stats");
   const almaDock = useAlmaDock(almaOn && !phoneEdit);
+  useEffect(() => {
+    if (!almaOn) return;
+    const on = (e: Event) => { setAlmaTab((e as CustomEvent).detail === "stats" ? "stats" : "titles"); setAlmaOpen(true); };
+    window.addEventListener(ALMA_OPEN_EVENT, on);
+    return () => window.removeEventListener(ALMA_OPEN_EVENT, on);
+  }, [almaOn]);
   // "Abrir Estudio" from the post writer's design menu.
   useEffect(() => {
     const open = () => {
@@ -4991,10 +5000,7 @@ export default function CanvasBoard({
           <WidgetsButton compact open={widgetsOpen} onToggle={() => setWidgetsOpen(true)} />
         </div>
       )}
-      {phoneEdit && almaOn && phoneTab === "inicio" && !shareOpen && !wallOpen && !isLoading && !widgetsOpen && (
-        <AlmaOrb top="calc(env(safe-area-inset-top, 0px) + 96px)" onOpen={() => setAlmaOpen(true)} />
-      )}
-      {almaOn && almaOpen && <AlmaHost open phone={!!phoneEdit} onClose={() => setAlmaOpen(false)} />}
+      {almaOn && almaOpen && <AlmaHost open phone={!!phoneEdit} startTab={almaTab} onClose={() => { setAlmaOpen(false); setAlmaTab("stats"); }} />}
       {phoneEdit && widgetsOpen && phoneTab === "inicio" && (
         <WidgetsPanel mode="screen" bottom={PHONE_DOCK_H} onClose={() => setWidgetsOpen(false)} player={visProfiles[0]?.proPlayer}
           onPlayer={next => { if (visProfiles[0]) updateProfile(visProfiles[0].id, { proPlayer: next }); }} onUploadSong={uploadSong} />

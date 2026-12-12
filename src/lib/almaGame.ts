@@ -1,199 +1,143 @@
 /**
- * Alma v2 (2026-12-11) — el catálogo del juego. Lo mismo vive en la base como `_alma_cfg()` (migración
- * 20261211180000_alma_v2.sql): `almaGame.test.ts` verifica que `ALMA_CFG` y el JSON de la migración sean iguales.
+ * Alma v4 (2026-12-12) — tu huella en myLand. PURO (sin React ni base).
  *
- * Cómo se juega (sin historia escrita: la historia la vive cada persona):
- *  - Tu alma tiene 5 STATS (0–100): HYPE, CHARM, BOND, CRAFT, VOID. Suben con lo que haces en myLand y bajan
- *    solas si no las cuidas (cuentan los últimos 7 días, lo de hoy pesa más). Migración 20261211200000_alma_stats.sql.
- *  - Día cuidado (de 6:00 a 6:00): `care.need` de tus 5 stats en `care.min` o más = 1 fragmento.
- *    Los fragmentos abren el próximo LUGAR (Layer 01–13).
- *  - Tu stat más alta decide qué títulos te llegan; en el Layer 6 y el 11 eliges uno de dos (el otro se pierde).
- *  - Cada día 3 cartas boca abajo: eliges una; su efecto dura hasta las 6:00 (Pro: volver a tirar 1 vez).
- *  - PODERES: se ganan al subir y con cartas; se equipan (2 espacios, 3 en el Layer 5, 4 en el 10, Pro +1).
- *    Se ven junto a tu título en el Feed y algunos ayudan a tus stats.
- *  - Tu alma es una máscara: cambia de cara según tus stats (nunca se pierde nada).
+ * 7 stats de 0 a 100 con lo que hiciste en los últimos 30 días: 4 de «Expression» (lo que haces) y 3 de «Influence»
+ * (lo que generas en otros). No hay buenas ni malas, no bajan como castigo: describen cómo usas myLand.
+ * Los títulos son logros: cada uno tiene su condición; una vez ganado, queda para siempre.
+ * La base (`alma_me` / `alma_public`) hace las cuentas; acá están los nombres, las reglas en texto y el dibujo.
  */
 
-export type StatId = "hype" | "charm" | "bond" | "craft" | "void";
-export type Mood = "calm" | "happy" | "sad" | "surprised" | "glitch" | "worried" | "determined" | "fading" | "secret";
+export type StatId = "blogger" | "replier" | "friendly" | "explorer" | "reach" | "resonance" | "buzz";
+export type StatGroup = "expression" | "influence";
 
-export interface AlmaStat { id: StatId; name: string; color: string; desc: string; tip: string }
-export interface AlmaTitle { id: string; name: string }
-export interface AlmaPower { id: string; name: string; desc: string; fx?: string; img: string }
-export interface AlmaCard { id: string; name: string; rarity: "common" | "rare" | "epic"; desc: string; now?: boolean }
-export interface AlmaSecret { id: string; name: string; hint: string }
+export interface AlmaStat { id: StatId; name: string; group: StatGroup; color: string; desc: string }
 
-/** Las 5 stats de tu alma (en este orden en todas partes). */
 export const STATS: AlmaStat[] = [
-  { id: "hype", name: "HYPE", color: "#FF5C9A", desc: "Sube cuando te dan likes, reposts y te responden.", tip: "HYPE está bajando… postea algo que valga un like." },
-  { id: "charm", name: "CHARM", color: "#FFB43B", desc: "Sube con las visitas y los favoritos a tu card.", tip: "CHARM está bajando… comparte tu card." },
-  { id: "bond", name: "BOND", color: "#8DD66F", desc: "Sube cuando respondes, escribes en muros ajenos y dejas note its.", tip: "BOND está bajando… respóndele a alguien." },
-  { id: "craft", name: "CRAFT", color: "#C9A6FF", desc: "Sube cuando posteas, diseñas tus posts y tocas tu card.", tip: "CRAFT está bajando… crea algo." },
-  { id: "void", name: "VOID", color: "#9ED8FF", desc: "Sube cuando das likes en silencio y te conectas de noche.", tip: "VOID está bajando… mira la Red y deja unos likes." },
+  { id: "blogger", name: "Blogger", group: "expression", color: "#FFB43B", desc: "Los posts que escribes." },
+  { id: "replier", name: "Replier", group: "expression", color: "#8DD66F", desc: "Tus respuestas y lo que escribes en muros ajenos." },
+  { id: "friendly", name: "Friendly", group: "expression", color: "#FF5C9A", desc: "Los likes y favoritos que das." },
+  { id: "explorer", name: "Explorer", group: "expression", color: "#5CE1E6", desc: "Con cuántas personas distintas interactúas." },
+  { id: "reach", name: "Reach", group: "influence", color: "#9ED8FF", desc: "Las visitas que recibe tu card." },
+  { id: "resonance", name: "Resonance", group: "influence", color: "#C9A6FF", desc: "Los likes y reposts que recibes." },
+  { id: "buzz", name: "Buzz", group: "influence", color: "#FF8A65", desc: "Las respuestas y mensajes que te dejan." },
+];
+export const GROUPS: { id: StatGroup; name: string; desc: string }[] = [
+  { id: "expression", name: "Expression", desc: "Cómo participas" },
+  { id: "influence", name: "Influence", desc: "Lo que generas en otros" },
 ];
 
-/** Los 13 lugares (uno por Layer). */
-export const PLACES: { id: string; name: string }[] = [
-  { id: "lost-signal", name: "Señal perdida" },
-  { id: "cable-room", name: "El cuarto de los cables" },
-  { id: "rooftop", name: "La azotea" },
-  { id: "empty-house", name: "La casa vacía" },
-  { id: "last-train", name: "El último tren" },
-  { id: "the-door", name: "La puerta" },
-  { id: "the-server", name: "El servidor" },
-  { id: "those-who-watch", name: "Los que miran" },
-  { id: "static-garden", name: "El jardín de estática" },
-  { id: "phone-booth", name: "La cabina" },
-  { id: "data-lighthouse", name: "El faro de datos" },
-  { id: "last-post", name: "El último post" },
-  { id: "awakening", name: "Despertar" },
-];
+export type AlmaStats = Record<StatId, number>;
+export const almaStat = (id: string | null | undefined) => (id ? STATS.find(s => s.id === id) ?? null : null);
+
+// ── Títulos = logros ──────────────────────────────────────────────────────────────────────────────────────────
+/** `need`: el número de la condición (la barra de progreso). `rare`: los de horario y los difíciles (dorados). */
+export interface AlmaTitle { id: string; name: string; how: string; need?: number; rare?: boolean }
 
 export const TITLES: AlmaTitle[] = [
-  // Vacío
-  { id: "lurker", name: "Lurker" }, { id: "night-owl", name: "Night Owl" }, { id: "wifi-phantom", name: "Wifi Phantom" },
-  { id: "static-saint", name: "Static Saint" }, { id: "ghost-powerlines", name: "3AM Ghost" }, { id: "nobody-knows", name: "Nobody Knows" },
-  { id: "airplane-mode-heart", name: "Airplane Mode Heart" }, { id: "last-online", name: "Last Online" },
-  // Lazo
-  { id: "mochi-heart", name: "Mochi Heart" }, { id: "bunny-byte", name: "Bunny Byte" }, { id: "heaven-sent", name: "Heaven Sent" },
-  { id: "strawberry-milk", name: "Strawberry Milk" }, { id: "cable-angel", name: "Cable Angel" }, { id: "digital-saint", name: "Digital Saint" },
-  { id: "feather-light", name: "Feather Light" }, { id: "halo-chair", name: "Seraph.exe" },
-  // Señal
-  { id: "party-starter", name: "Party Starter" }, { id: "hot-take", name: "Hot Take" }, { id: "fan-favorite", name: "Fan Favorite" },
-  { id: "chaos-gremlin", name: "Chaos Gremlin" }, { id: "hype-machine", name: "Hype Machine" }, { id: "agent-of-chaos", name: "Agent of Chaos" },
-  { id: "center-stage", name: "Center Stage" }, { id: "it-girl", name: "It Girl" },
-  // Encanto
-  { id: "soft-glow", name: "Soft Glow" }, { id: "bear-monitor", name: "Teddy.exe" }, { id: "pastel-menace", name: "Pastel Menace" },
-  { id: "black-lace", name: "Black Lace" }, { id: "moon-poles", name: "Moon Wire" }, { id: "glitter-gremlin", name: "Glitter Gremlin" },
-  { id: "velvet-ruin", name: "Velvet Ruin" }, { id: "fallen-halo", name: "Fallen Halo" },
-  // Taller
-  { id: "sketchbook-ghost", name: "Sketchbook Ghost" }, { id: "doodle-demon", name: "Doodle Demon" }, { id: "loose-line", name: "Loose Line" },
-  { id: "color-thief", name: "Color Thief" }, { id: "ink-witch", name: "Ink Witch" }, { id: "hand-screen", name: "Hand on Glass" },
-  { id: "diary-leaker", name: "Diary Leaker" }, { id: "museum-ghost", name: "Museum Ghost" },
-  // Secretos
-  { id: "unknown-signal", name: "Unknown Signal" }, { id: "error-404", name: "Error 404" }, { id: "last-train", name: "Last Train" },
-  { id: "insomnia", name: "Insomnia" }, { id: "glitch-angel", name: "Glitch Angel" }, { id: "afterglow", name: "Afterglow" },
+  // Empezar
+  { id: "feather-light", name: "Feather Light", how: "Publica tu primer post.", need: 1 },
+  { id: "bunny-byte", name: "Bunny Byte", how: "Responde a 10 personas distintas.", need: 10 },
+  { id: "mochi-heart", name: "Mochi Heart", how: "Da 30 favoritos.", need: 30 },
+  { id: "soft-glow", name: "Soft Glow", how: "Recibe 50 likes.", need: 50 },
+  { id: "halo-chair", name: "Seraph.exe", how: "Deja 10 note its.", need: 10 },
+  { id: "heaven-sent", name: "Heaven Sent", how: "Escribe en 10 muros ajenos.", need: 10 },
+  // Blogger
+  { id: "ink-witch", name: "Ink Witch", how: "Publica 30 posts en 30 días.", need: 30 },
+  { id: "diary-leaker", name: "Diary Leaker", how: "Publica 10 posts largos (más de 400 letras).", need: 10 },
+  { id: "hand-screen", name: "Hand on Glass", how: "Publica 7 días seguidos.", need: 7 },
+  { id: "sketchbook-ghost", name: "Sketchbook Ghost", how: "Publica 10 posts con imagen.", need: 10 },
+  { id: "pastel-menace", name: "Pastel Menace", how: "Publica 25 posts con diseño.", need: 25 },
+  { id: "chaos-gremlin", name: "Chaos Gremlin", how: "Publica 10 posts en un solo día.", need: 10 },
+  { id: "nobody-knows", name: "Nobody Knows", how: "Publica 20 posts en un mes con menos de 10 visitas.", need: 20 },
+  // Replier
+  { id: "cable-angel", name: "Cable Angel", how: "Responde 100 veces en 30 días.", need: 100 },
+  { id: "doodle-demon", name: "Doodle Demon", how: "Deja 30 note its.", need: 30 },
+  { id: "loose-line", name: "Loose Line", how: "Responde 20 veces en un solo día.", need: 20 },
+  // Friendly
+  { id: "static-saint", name: "Static Saint", how: "Da 500 likes en 30 días.", need: 500 },
+  { id: "lurker", name: "Lurker", how: "Da 100 likes en un mes publicando menos de 3 posts.", need: 100 },
+  { id: "airplane-mode-heart", name: "Airplane Mode Heart", how: "Da 50 likes en un mes sin escribir nada.", need: 50 },
+  { id: "color-thief", name: "Color Thief", how: "Repostea 20 posts.", need: 20 },
+  { id: "agent-of-chaos", name: "Agent of Chaos", how: "Repostea 10 posts en un día.", need: 10 },
+  // Explorer
+  { id: "strawberry-milk", name: "Strawberry Milk", how: "Da likes a 30 personas distintas.", need: 30 },
+  { id: "museum-ghost", name: "Museum Ghost", how: "Visita 100 cards distintas.", need: 100 },
+  { id: "digital-saint", name: "Digital Saint", how: "Interactúa con 50 personas distintas en 30 días.", need: 50 },
+  { id: "last-online", name: "Last Online", how: "Usa myLand 25 de los últimos 30 días.", need: 25 },
+  // Reach
+  { id: "center-stage", name: "Center Stage", how: "Recibe 500 visitas en 30 días.", need: 500 },
+  { id: "it-girl", name: "It Girl", how: "Recibe 1000 visitas y 30 favoritos en 30 días.", need: 1000, rare: true },
+  { id: "fan-favorite", name: "Fan Favorite", how: "Recibe 50 favoritos.", need: 50 },
+  { id: "bear-monitor", name: "Teddy.exe", how: "Recibe 10 note its en tu sala.", need: 10 },
+  // Resonance
+  { id: "hype-machine", name: "Hype Machine", how: "Recibe 300 likes en 30 días.", need: 300 },
+  { id: "hot-take", name: "Hot Take", how: "Un post tuyo con 10 reposts.", need: 10 },
+  { id: "glitch-angel", name: "Glitch Angel", how: "Un post tuyo con 30 likes.", need: 30, rare: true },
+  { id: "fallen-halo", name: "Fallen Halo", how: "Recibe likes de 50 personas distintas.", need: 50 },
+  // Buzz
+  { id: "party-starter", name: "Party Starter", how: "Un post tuyo con 20 respuestas.", need: 20 },
+  { id: "black-lace", name: "Black Lace", how: "Recibe 30 mensajes en tu muro.", need: 30 },
+  { id: "velvet-ruin", name: "Velvet Ruin", how: "Recibe 100 respuestas en 30 días.", need: 100 },
+  { id: "glitter-gremlin", name: "Glitter Gremlin", how: "Te responden 20 personas distintas.", need: 20 },
+  // Noche y horarios
+  { id: "night-owl", name: "Night Owl", how: "Usa myLand de madrugada (0 a 5 h) en 10 días distintos.", need: 10 },
+  { id: "ghost-powerlines", name: "3AM Ghost", how: "Publica entre las 3 y las 4 de la mañana." },
+  { id: "insomnia", name: "Insomnia", how: "Publica a las 3 en 3 noches distintas.", need: 3, rare: true },
+  { id: "unknown-signal", name: "Unknown Signal", how: "Publica a las 3:33.", rare: true },
+  { id: "error-404", name: "Error 404", how: "Publica a las 4:04.", rare: true },
+  { id: "last-train", name: "Last Train", how: "Publica a las 23:59.", rare: true },
+  { id: "moon-poles", name: "Moon Wire", how: "Publica una noche de luna llena.", rare: true },
+  { id: "wifi-phantom", name: "Wifi Phantom", how: "Vuelve a publicar después de 30 días sin hacerlo.", rare: true },
+  { id: "afterglow", name: "Afterglow", how: "Consigue 30 títulos.", need: 30, rare: true },
 ];
-
-export const SECRETS: AlmaSecret[] = [
-  { id: "unknown-signal", name: "Unknown Signal", hint: "Algo se escucha a las 3:33." },
-  { id: "error-404", name: "Error 404", hint: "A las 4:04 Alma no encuentra algo." },
-  { id: "last-train", name: "Last Train", hint: "El último tren pasa a las 23:59." },
-  { id: "insomnia", name: "Insomnia", hint: "Tres noches despierta a las 3." },
-  { id: "glitch-angel", name: "Glitch Angel", hint: "Un post que muchos quieran." },
-  { id: "afterglow", name: "Afterglow", hint: "Lo que queda al llegar al final." },
-];
-
-export const POWERS: AlmaPower[] = [
-  { id: "static-lantern", name: "Linterna", desc: "Tu título brilla en el Feed.", fx: "glow", img: "sigils/static-lantern" },
-  { id: "red-string-cursor", name: "Hilo rojo", desc: "Tu título lleva un borde rojo.", fx: "red", img: "sigils/red-string-cursor" },
-  { id: "glitch-mask", name: "Modo fantasma", desc: "Tu título parpadea como una señal rota.", fx: "ghost", img: "sigils/glitch-mask" },
-  { id: "cracked-mirror", name: "Espejo roto", desc: "De noche tu título se vuelve violeta.", fx: "night", img: "sigils/cracked-mirror" },
-  { id: "talisman-crt", name: "Talismán", desc: "Tu título se vuelve dorado.", fx: "gold", img: "sigils/talisman-crt" },
-  { id: "crt-lantern", name: "Farol CRT", desc: "Tu título brilla celeste.", fx: "cyan", img: "powers/crt-lantern" },
-  { id: "static-tape", name: "Cinta de estática", desc: "Tu título pasa como una tele vieja.", fx: "scan", img: "powers/static-tape" },
-  { id: "usb-ribbon", name: "Moño USB", desc: "BOND sube más rápido.", img: "powers/usb-ribbon" },
-  { id: "heart-glasses", name: "Lentes rotos", desc: "CHARM sube más rápido.", img: "powers/heart-glasses" },
-  { id: "dish-flower", name: "Antena flor", desc: "CRAFT sube más rápido.", img: "powers/dish-flower" },
-  { id: "cable-gate", name: "Portal", desc: "HYPE sube más rápido.", img: "sigils/cable-gate" },
-  { id: "flip-phone", name: "Celular viejo", desc: "Los fines de semana VOID sube el doble.", img: "powers/flip-phone" },
-  { id: "hair-plug", name: "Enchufe", desc: "Tus stats bajan más lento.", img: "sigils/hair-plug" },
-  { id: "static-hourglass", name: "Reloj de estática", desc: "Tu día queda cuidado con una stat menos.", img: "powers/static-hourglass" },
-  { id: "circuit-omamori", name: "Omamori", desc: "La estática tarda más en llegar a tu alma.", img: "powers/circuit-omamori" },
-  { id: "shrine-rope-pole", name: "Cuerda sagrada", desc: "Tu alma nunca se apaga del todo.", img: "sigils/shrine-rope-pole" },
-  { id: "tied-floppy", name: "Disquete atado", desc: "Tu vitrina muestra una cosa más.", img: "powers/tied-floppy" },
-  { id: "cursed-tape", name: "Cinta maldita", desc: "Secreto. Tu título se llena de estática.", fx: "static", img: "sigils/cursed-tape" },
-];
-
-export const CARDS: AlmaCard[] = [
-  { id: "hora-azul", name: "Hora azul", rarity: "common", desc: "Hoy BOND sube el doble." },
-  { id: "corazon", name: "Corazón abierto", rarity: "common", desc: "Hoy VOID sube el doble." },
-  { id: "nota", name: "Nota al aire", rarity: "common", desc: "Hoy CRAFT sube el doble." },
-  { id: "brillo", name: "Brillo", rarity: "common", desc: "Hoy tu título brilla en el Feed." },
-  { id: "calma", name: "Calma", rarity: "common", desc: "Hoy la estática no toca tu alma." },
-  { id: "atajo", name: "Atajo", rarity: "rare", desc: "Hoy tu día queda cuidado con dos stats menos." },
-  { id: "senal-fuerte", name: "Señal fuerte", rarity: "rare", desc: "Hoy HYPE y CHARM suben el doble." },
-  { id: "pista", name: "Pista", rarity: "rare", desc: "Eco te cuenta un secreto.", now: true },
-  { id: "eco", name: "Eco", rarity: "rare", desc: "Un fragmento, ahora.", now: true },
-  { id: "hallazgo", name: "Hallazgo", rarity: "epic", desc: "Un poder nuevo, ahora.", now: true },
-  { id: "doble", name: "Doble", rarity: "epic", desc: "Hoy tu día cuidado da dos fragmentos." },
-  { id: "aurora", name: "Aurora", rarity: "epic", desc: "Hoy tu título es dorado y brilla." },
-];
-
-/** Lo que la base usa (mismo JSON que `_alma_cfg()`). */
-export const ALMA_CFG = {
-  /** Fragmentos para pasar del Layer n al n+1 (índice 0 = del 1 al 2). */
-  need: [2, 3, 3, 4, 4, 5, 5, 5, 6, 6, 6, 7],
-  /** Día cuidado: al menos `need` stats con `min` o más. */
-  care: { min: 20, need: 4 },
-  /** Títulos por stat (la más alta al subir): Layer → 1 título o 2 para elegir. */
-  trees: {
-    void: { 1: ["lurker"], 3: ["night-owl"], 6: ["wifi-phantom", "static-saint"], 9: ["ghost-powerlines"], 11: ["nobody-knows", "airplane-mode-heart"], 13: ["last-online"] },
-    bond: { 1: ["mochi-heart"], 3: ["bunny-byte"], 6: ["heaven-sent", "strawberry-milk"], 9: ["cable-angel"], 11: ["digital-saint", "feather-light"], 13: ["halo-chair"] },
-    hype: { 1: ["party-starter"], 3: ["hot-take"], 6: ["fan-favorite", "chaos-gremlin"], 9: ["hype-machine"], 11: ["agent-of-chaos", "center-stage"], 13: ["it-girl"] },
-    charm: { 1: ["soft-glow"], 3: ["bear-monitor"], 6: ["pastel-menace", "black-lace"], 9: ["moon-poles"], 11: ["glitter-gremlin", "velvet-ruin"], 13: ["fallen-halo"] },
-    craft: { 1: ["sketchbook-ghost"], 3: ["doodle-demon"], 6: ["loose-line", "color-thief"], 9: ["ink-witch"], 11: ["hand-screen", "diary-leaker"], 13: ["museum-ghost"] },
-  } as Record<StatId, Record<number, string[]>>,
-  /** Poderes que da cada stat (la más alta) al llegar a estos Layers (en orden). */
-  powerAt: [1, 2, 4, 5, 7, 8, 10, 12],
-  powers: {
-    void: ["glitch-mask", "circuit-omamori", "cracked-mirror", "static-hourglass", "crt-lantern", "shrine-rope-pole", "static-tape", "tied-floppy"],
-    bond: ["red-string-cursor", "usb-ribbon", "heart-glasses", "static-hourglass", "dish-flower", "circuit-omamori", "static-lantern", "shrine-rope-pole"],
-    hype: ["static-lantern", "flip-phone", "cable-gate", "static-hourglass", "talisman-crt", "glitch-mask", "crt-lantern", "tied-floppy"],
-    charm: ["crt-lantern", "heart-glasses", "red-string-cursor", "static-hourglass", "talisman-crt", "dish-flower", "cracked-mirror", "tied-floppy"],
-    craft: ["static-tape", "hair-plug", "dish-flower", "static-hourglass", "talisman-crt", "cable-gate", "static-lantern", "tied-floppy"],
-  } as Record<StatId, string[]>,
-  /** Espacios para equipar: base, +1 en estos Layers; Pro +1. */
-  slots: { base: 2, at: [5, 10], pro: 1 },
-  /** Cartas: peso para el sorteo. */
-  cards: { "hora-azul": 10, corazon: 10, nota: 10, brillo: 10, calma: 10, atajo: 7, "senal-fuerte": 7, pista: 7, eco: 7, hallazgo: 4, doble: 4, aurora: 4 } as Record<string, number>,
-  /** Todos los poderes que existen (Hallazgo da uno de estos; la cinta maldita solo sale con secretos). */
-  allPowers: ["static-lantern", "red-string-cursor", "glitch-mask", "cracked-mirror", "talisman-crt", "crt-lantern", "static-tape", "usb-ribbon", "heart-glasses",
-    "dish-flower", "cable-gate", "flip-phone", "hair-plug", "static-hourglass", "circuit-omamori", "shrine-rope-pole", "tied-floppy"],
-  secrets: ["unknown-signal", "error-404", "last-train", "insomnia", "glitch-angel", "afterglow"],
-};
-
-export const ALMA_LAYERS = 13;
-export const MOODS: Mood[] = ["calm", "happy", "sad", "surprised", "glitch", "worried", "determined", "fading", "secret"];
-
-/** Lo que dice Eco según cómo está tu alma (frases cortas, sin historia). */
-export const ECO_LINES: Record<Mood, string[]> = {
-  calm: ["La Red está tranquila hoy.", "Te escucho.", "Sigo acá, en la estática."],
-  happy: ["Hoy cuidaste tu alma. Se siente bien.", "Hoy brillas en la Red.", "Gracias por hablar con otros."],
-  sad: ["Hace días que nadie te habla… háblale tú a alguien.", "La Red está callada contigo. Dale un like a alguien."],
-  surprised: ["Algo nuevo llegó a tu alma.", "Mira lo que encontraste."],
-  glitch: ["Hace mucho que no das nada… mi señal se rompe.", "Estoy hecha pedazos de estática. Escríbele a alguien."],
-  worried: ["No te escuché en un par de días.", "Tu señal se está enfriando. Responde algo."],
-  determined: ["Falta poco para cuidar tu alma hoy.", "Sigue, falta poco."],
-  fading: ["Casi no te veo… pero no perdiste nada. Vuelve cuando quieras.", "Me estoy apagando. Un saludo me prende de nuevo."],
-  secret: ["Son las 3. La Red dice cosas raras a esta hora.", "Shh… a esta hora se escuchan secretos."],
-};
 
 export const almaTitle = (id: string | null | undefined) => (id ? TITLES.find(t => t.id === id) ?? null : null);
-export const almaPower = (id: string | null | undefined) => (id ? POWERS.find(p => p.id === id) ?? null : null);
-export const almaCard = (id: string | null | undefined) => (id ? CARDS.find(c => c.id === id) ?? null : null);
-export const almaStat = (id: string | null | undefined) => (id ? STATS.find(s => s.id === id) ?? null : null);
-export const almaSecret = (id: string | null | undefined) => (id ? SECRETS.find(s => s.id === id) ?? null : null);
 export const titleImg = (id: string) => `/alma/roles/${id}.webp`;
-export const powerImg = (id: string) => `/alma/${almaPower(id)?.img ?? "sigils/" + id}.webp`;
-export const maskImg = (m: Mood) => `/alma/mask/${m}.webp`;
-export const placeImg = (layer: number) => `/alma/places/${PLACES[Math.max(0, Math.min(ALMA_LAYERS, layer) - 1)].id}.webp`;
-export const placeName = (layer: number) => PLACES[Math.max(0, Math.min(ALMA_LAYERS, layer) - 1)].name;
-export const layerLabel = (n: number) => String(Math.max(1, Math.min(ALMA_LAYERS, n | 0))).padStart(2, "0");
-export const CARD_BACK = "/alma/cards/card-common.webp";
-export const cardFront = (c: AlmaCard) => `/alma/cards/card-${c.rarity === "epic" ? "epic" : c.rarity === "rare" ? "legendary" : "rare"}.webp`;
-export const RARITY: Record<AlmaCard["rarity"], string> = { common: "Común", rare: "Rara", epic: "Épica" };
+/** Pines: cuántos títulos puedes exponer en el dorso de tu card. */
+export const PIN_MAX = 3;
+export const PIN_MAX_PRO = 6;
 
-/** El título siguiente en el árbol de esa stat (o las dos opciones), para mostrar qué viene. */
-export function nextInTree(senda: StatId, layer: number): { layer: number; ids: string[] } | null {
-  const t = ALMA_CFG.trees[senda];
-  const ks = Object.keys(t).map(Number).sort((a, b) => a - b).filter(k => k > layer);
-  return ks.length ? { layer: ks[0], ids: t[ks[0]] } : null;
+// ── La huella: 7 puntas (Expression arriba, Influence abajo) ─────────────────────────────────────────────────
+const STEP = 360 / 7;
+/** Ángulo (grados, 0 = derecha, sentido horario) de cada stat: las 4 de Expression en la mitad de arriba. */
+export const soulAngle = (i: number) => -90 - 1.5 * STEP + i * STEP;
+export const soulPoint = (i: number, r: number, cx = 0, cy = 0) => {
+  const t = (soulAngle(i) * Math.PI) / 180;
+  return [cx + r * Math.cos(t), cy + r * Math.sin(t)] as const;
+};
+
+/** Contorno suave de la huella. Con 0 en todo queda un círculo chico (nadie tiene una huella vacía). */
+export function soulPath(stats: Partial<AlmaStats> | null, r: number, cx = 0, cy = 0): string {
+  const P = STATS.map((s, i) => soulPoint(i, r * (0.12 + 0.88 * Math.max(0, Math.min(100, stats?.[s.id] ?? 0)) / 100), cx, cy));
+  const n = P.length;
+  const f = (x: number) => Math.round(x * 10) / 10;
+  const k = 1 / 5;
+  let d = `M${f(P[0][0])},${f(P[0][1])}`;
+  for (let i = 0; i < n; i++) {
+    const p0 = P[(i - 1 + n) % n], p1 = P[i], p2 = P[(i + 1) % n], p3 = P[(i + 2) % n];
+    d += `C${f(p1[0] + (p2[0] - p0[0]) * k)},${f(p1[1] + (p2[1] - p0[1]) * k)} ${f(p2[0] - (p3[0] - p1[0]) * k)},${f(p2[1] - (p3[1] - p1[1]) * k)} ${f(p2[0])},${f(p2[1])}`;
+  }
+  return d + "Z";
 }
 
-/** Una frase de Eco para este estado (estable durante el día). Si una stat se está cayendo, Eco te dice cuál. */
-export function ecoLine(m: Mood, seed: number, low?: StatId | null): string {
-  if (low && (m === "worried" || m === "sad" || m === "glitch")) return almaStat(low)!.tip;
-  const l = ECO_LINES[m];
-  return l[Math.abs(seed) % l.length];
+/** Las stats ordenadas de mayor a menor (para los colores y la descripción). */
+export const topStats = (stats: Partial<AlmaStats> | null) =>
+  STATS.map(s => ({ s, v: stats?.[s.id] ?? 0 })).sort((a, b) => b.v - a.v);
+
+const DOES: Partial<Record<StatId, string>> = {
+  blogger: "Escribe mucho", replier: "Responde a todo el mundo", friendly: "Reparte likes y favoritos", explorer: "Siempre conoce gente nueva",
+};
+const GETS: Partial<Record<StatId, string>> = {
+  reach: "mucha gente pasa por su card", resonance: "lo que publica resuena", buzz: "le escriben un montón",
+};
+
+/** Una frase corta y neutra: qué hace más y qué genera más. Sin juicios. */
+export function describeAlma(stats: Partial<AlmaStats> | null): { lead: string; text: string } {
+  const top = topStats(stats);
+  const ex = top.filter(x => x.s.group === "expression")[0];
+  const inf = top.filter(x => x.s.group === "influence")[0];
+  const lead = top.filter(x => x.v >= 15).slice(0, 2).map(x => x.s.name).join(" · ") || "Alma tranquila";
+  const a = ex.v >= 20 ? DOES[ex.s.id]! : "Mira más de lo que escribe";
+  const b = inf.v >= 20 ? GETS[inf.s.id]! : "su alma todavía es un secreto";
+  return { lead, text: `${a} y ${b}.` };
 }
