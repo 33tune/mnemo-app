@@ -239,15 +239,20 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 ## Alma (v4 2026-12-12, rama `claude/upbeat-euler-gervfz`, en prueba; NO a main sin OK)
 Tu huella en myLand (no es un juego: sin intro, personaje, lore, niveles, poderes, cartas ni sonidos; pedido del usuario).
 Para quitarlo todo: `docs/alma/QUITAR.md`.
-- **7 stats de 0 a 100** con los últimos 30 días (escala logarítmica, topes en `_alma4_caps()`): Blogger (posts), Replier
+- **7 stats de 0 a 100** con los últimos 30 días, **pesados por antigüedad** (exp(-días/10): si dejas de usar myLand,
+  bajan; Explorer = personas distintas en 14 días). Escala por percentiles reales (`_alma4_scale()`: p50→30, p75→50,
+  p90→70, p99→90, 3×p99→100; migración `20261212040000_alma_v4_scale.sql`, aplicada). Flechitas de sube/baja contra hace
+  ~1 semana (`days`, 8 fotos diarias → `week` en `alma_me`). Blogger (posts), Replier
   (respuestas y muros ajenos), Friendly (likes y favoritos que das), Explorer (personas distintas), Reach (visitas), Resonance
   (likes y reposts recibidos), Buzz (mensajes en tu muro). No hay buenas ni malas; en la UI no se nombran los grupos
   (Expression/Influence) ni se explican (en tu Alma, tocar una barra muestra qué mide y tu número).
-- **Huella** = figura de 7 puntas (`soulPath` en `src/lib/almaGame.ts`), frase neutra (`describeAlma`). Historial por mes.
+- **Huella** = estrella de 7 puntas (`soulPath` en `src/lib/almaGame.ts`, con valles entre puntas: con todo alto sigue siendo estrella), frase neutra (`describeAlma`). Historial por mes.
 - **Títulos = logros** (46, nombres en inglés, imágenes `public/alma/roles/`): reglas en `_alma4_tick` y texto en `TITLES`;
   una vez ganado, queda. Uno al lado del @ (`alma_set_title`), **Pines** en el dorso: 3 (6 Pro) (`alma_set_pins`).
 - Dónde: dorso de la card (cualquiera ve huella, stats y pines; tu dorso suma «Tus títulos y pines») y el Dock de la compu.
   Sin orbe en el celular. Código: `src/lib/alma.ts`, `src/components/alma/`, `src/styles/alma.css`; vista `/dev/alma`.
 - Base: `20261212030000_alma_v4.sql` (aplicada; borró las funciones del juego, columnas viejas quedan sin uso). Sin cron ni
-  triggers: `alma_me` / `alma_public` recalculan como mucho 1 vez por hora por cuenta (~0,9 s la cuenta más activa).
+  triggers: `alma_me` recalcula stats y títulos como mucho 1 vez por hora (~0,5 s la cuenta más activa). El dorso
+  (`alma_public`) devuelve lo guardado al instante (~3 ms) con `stale`; si es viejo, la app llama `alma_refresh` detrás
+  (solo stats). Caché de 5 min en memoria y se pide al dar vuelta la card. Pines del dorso: solo imagen y nombre.
   Visible solo para admins; para todos: `update public.app_flags set enabled = true where key = 'alma_visible_all';`

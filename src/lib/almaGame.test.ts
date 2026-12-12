@@ -21,7 +21,7 @@ test("textos en inglés", () => {
 });
 
 test("la huella y la descripción", () => {
-  assert.match(soulPath(null, 50, 60, 60), /^M[\d.,-]+(C[\d. ,-]+)+Z$/);
+  assert.match(soulPath(null, 50, 60, 60), /^M[\d.,-]+(L[\d.,-]+){13}Z$/);
   const d = describeAlma({ blogger: 80, replier: 10, friendly: 30, explorer: 5, reach: 10, resonance: 60, buzz: 20 });
   assert.equal(d.lead, "Blogger · Resonance");
   assert.equal(d.text, "Escribe mucho y lo que publica resuena.");

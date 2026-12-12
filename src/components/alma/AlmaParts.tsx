@@ -4,8 +4,8 @@
  * al @ y el bloque Alma del dorso de la card (cualquiera lo ve; en tu dorso, además, el botón a tu Alma).
  */
 import React, { useEffect, useId, useState } from "react";
-import { GROUPS, STATS, almaTitle, describeAlma, soulPath, soulPoint, titleImg, topStats, type AlmaStats } from "@/lib/almaGame";
-import { loadAlmaPublic, openAlma, useAlmaBadge, useAlmaOn, type AlmaPublic } from "@/lib/alma";
+import { GROUPS, STATS, almaTitle, describeAlma, soulPath, soulPoint, soulRadius, titleImg, topStats, type AlmaStats } from "@/lib/almaGame";
+import { almaPublicCached, loadAlmaPublic, openAlma, useAlmaBadge, useAlmaOn, type AlmaPublic } from "@/lib/alma";
 
 /** La huella: Expression arriba, Influence abajo. `labels` = los nombres alrededor (versión grande). */
 export function SoulShape({ stats, size, labels, ghost }: { stats: AlmaStats | null; size: number; labels?: boolean; ghost?: boolean }) {
@@ -28,10 +28,9 @@ export function SoulShape({ stats, size, labels, ghost }: { stats: AlmaStats | n
       {STATS.map((s, i) => { const [x, y] = soulPoint(i, r, c, c); return <line key={s.id} x1={c} y1={c} x2={x} y2={y} stroke="currentColor" strokeOpacity=".08" />; })}
       <path d={soulPath(stats, r, c, c)} fill={`url(#${id}g)`} filter={`url(#${id}b)`} opacity=".35" />
       <path d={soulPath(stats, r, c, c)} fill={`url(#${id}g)`} opacity=".85" />
-      <path d={soulPath(stats, r, c, c)} fill="none" stroke="#fff" strokeOpacity=".55" strokeWidth={size > 150 ? 1.2 : 0.8} />
+      <path d={soulPath(stats, r, c, c)} fill="none" stroke="#fff" strokeOpacity=".6" strokeLinejoin="round" strokeWidth={size > 150 ? 1.2 : 0.8} />
       {STATS.map((s, i) => {
-        const v = Math.max(0, Math.min(100, stats?.[s.id] ?? 0)) / 100;
-        const [x, y] = soulPoint(i, r * (0.12 + 0.88 * v), c, c);
+        const [x, y] = soulPoint(i, r * soulRadius(stats?.[s.id]), c, c);
         return <circle key={s.id} cx={x} cy={y} r={size > 150 ? 3 : 2} fill={s.color} stroke="#fff" strokeWidth={size > 150 ? 1 : 0.6} />;
       })}
       {labels && STATS.map((s, i) => {
@@ -44,7 +43,7 @@ export function SoulShape({ stats, size, labels, ghost }: { stats: AlmaStats | n
 
 /** Las 7 barras (las 4 de lo que haces y, separadas, las 3 de lo que generas). Con `counts` (tu Alma), tocar una
  *  muestra qué mide y tu número de los últimos 30 días. */
-export function StatRows({ stats, counts }: { stats: AlmaStats | null; counts?: Partial<Record<keyof AlmaStats, number>> }) {
+export function StatRows({ stats, counts, week }: { stats: AlmaStats | null; counts?: Partial<Record<keyof AlmaStats, number>>; week?: AlmaStats | null }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <div className="al-rows">
@@ -52,11 +51,13 @@ export function StatRows({ stats, counts }: { stats: AlmaStats | null; counts?: 
         <div key={g.id} className="al-rows__g">
           {STATS.filter(s => s.group === g.id).map(s => {
             const v = Math.round(Math.max(0, Math.min(100, stats?.[s.id] ?? 0)));
+            const dv = week && week[s.id] != null ? v - Math.round(week[s.id]) : 0;
+            const tr = dv >= 3 ? "up" : dv <= -3 ? "down" : null;
             const row = (
               <>
                 <b data-no-i18n="">{s.name}</b>
                 <span className="al-row__bar" role="img" aria-label={`${s.name} ${v}`}><i style={{ width: `${v}%` }} /></span>
-                <span className="al-row__n" data-no-i18n="">{v}</span>
+                <span className="al-row__n" data-no-i18n="">{tr && <i className="al-tr" data-tr={tr} title={tr === "up" ? "Subió esta semana" : "Bajó esta semana"} />}{v}</span>
                 {counts && open === s.id && <small>{s.desc}{counts[s.id] != null && <em data-no-i18n=""> · {counts[s.id]}</em>}</small>}
               </>
             );
@@ -97,17 +98,17 @@ export function TitlePin({ id, onClick, on }: { id: string; onClick?: () => void
 
 /** El bloque Alma del dorso (cualquiera lo ve), arriba de los fragmentos. En tu dorso, el botón a tu Alma. */
 export function AlmaBack({ userId, own, data }: { userId: string; own?: boolean; data?: AlmaPublic }) {
-  const [a, setA] = useState<AlmaPublic | null | undefined>(data);
-  const [tip, setTip] = useState<string | null>(null);
+  const [a, setA] = useState<AlmaPublic | null | undefined>(() => data ?? almaPublicCached(userId));
   useEffect(() => {
-    if (data) return;
+    if (data) { setA(data); return; }
     let alive = true;
-    void loadAlmaPublic(userId).then(v => { if (alive) setA(v); });
+    setA(almaPublicCached(userId));
+    void loadAlmaPublic(userId, f => { if (alive) setA(f); }).then(v => { if (alive) setA(v); });
     return () => { alive = false; };
   }, [userId, data]);
-  if (!a) return null;
+  if (a === null) return null;
+  if (!a) return <div className="al-back al-back--wait" aria-busy="true"><div className="al-back__top"><i className="al-sk al-sk--soul" /><div className="al-back__txt"><i className="al-sk" /><i className="al-sk al-sk--short" /></div></div><i className="al-sk al-sk--rows" /></div>;
   const d = describeAlma(a.stats);
-  const tt = almaTitle(tip);
   return (
     <div className="al-back">
       <div className="al-back__top">
@@ -122,8 +123,7 @@ export function AlmaBack({ userId, own, data }: { userId: string; own?: boolean;
       {a.pins.length > 0 && (
         <div>
           <div className="al-back__k">Pines</div>
-          <div className="al-pins">{a.pins.map(id => <TitlePin key={id} id={id} on={tip === id} onClick={() => setTip(tip === id ? null : id)} />)}</div>
-          {tt && <p className="al-back__tip"><b data-no-i18n="">{tt.name}</b> · {tt.how}</p>}
+          <div className="al-pins">{a.pins.map(id => <TitlePin key={id} id={id} />)}</div>
         </div>
       )}
       {own && <button type="button" className="al-back__open" onClick={() => openAlma()}>Tus títulos y pines<span aria-hidden>›</span></button>}

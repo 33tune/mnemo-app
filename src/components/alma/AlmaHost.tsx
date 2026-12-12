@@ -31,7 +31,7 @@ function Head({ me, size }: { me: AlmaMe; size: number }) {
 function Stats({ me }: { me: AlmaMe }) {
   return (
     <>
-      <div className="al-card"><StatRows stats={me.stats} counts={me.counts} /></div>
+      <div className="al-card"><StatRows stats={me.stats} counts={me.counts} week={me.week} /><p className="al-fade">Cuentan los últimos 30 días: si dejas de usar myLand, bajan.</p></div>
       {me.history.length > 0 && (
         <div className="al-card">
           <div className="al-h">Cómo fue cambiando<span>por mes</span></div>

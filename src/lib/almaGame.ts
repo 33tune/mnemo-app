@@ -106,17 +106,22 @@ export const soulPoint = (i: number, r: number, cx = 0, cy = 0) => {
   return [cx + r * Math.cos(t), cy + r * Math.sin(t)] as const;
 };
 
-/** Contorno suave de la huella. Con 0 en todo queda un círculo chico (nadie tiene una huella vacía). */
+/** Radio de cada punta (0–1): con 0 queda una puntita chica (nadie tiene una huella vacía). */
+export const soulRadius = (v: number | undefined) => 0.14 + 0.86 * Math.max(0, Math.min(100, v ?? 0)) / 100;
+
+/** Contorno de la huella: una estrella de 7 puntas. Entre cada par de puntas hay un valle hacia el centro, así
+ *  que con todo alto sigue siendo una estrella (no un círculo) y cada punta se ve por separado. */
 export function soulPath(stats: Partial<AlmaStats> | null, r: number, cx = 0, cy = 0): string {
-  const P = STATS.map((s, i) => soulPoint(i, r * (0.12 + 0.88 * Math.max(0, Math.min(100, stats?.[s.id] ?? 0)) / 100), cx, cy));
-  const n = P.length;
+  const R = STATS.map(s => soulRadius(stats?.[s.id]));
   const f = (x: number) => Math.round(x * 10) / 10;
-  const k = 1 / 5;
-  let d = `M${f(P[0][0])},${f(P[0][1])}`;
-  for (let i = 0; i < n; i++) {
-    const p0 = P[(i - 1 + n) % n], p1 = P[i], p2 = P[(i + 1) % n], p3 = P[(i + 2) % n];
-    d += `C${f(p1[0] + (p2[0] - p0[0]) * k)},${f(p1[1] + (p2[1] - p0[1]) * k)} ${f(p2[0] - (p3[0] - p1[0]) * k)},${f(p2[1] - (p3[1] - p1[1]) * k)} ${f(p2[0])},${f(p2[1])}`;
-  }
+  let d = "";
+  STATS.forEach((_, i) => {
+    const [x, y] = soulPoint(i, r * R[i], cx, cy);
+    d += `${i ? "L" : "M"}${f(x)},${f(y)}`;
+    const vr = r * Math.max(0.1, 0.42 * Math.min(R[i], R[(i + 1) % 7]));
+    const [vx, vy] = soulPoint(i + 0.5, vr, cx, cy);
+    d += `L${f(vx)},${f(vy)}`;
+  });
   return d + "Z";
 }
 

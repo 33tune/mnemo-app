@@ -31,7 +31,7 @@ import { useViewerId } from "@/lib/viewer";
 import { createClient } from "@/lib/supabase/client";
 import { track } from "@/lib/track";
 import { isVerifyError, requestVerify } from "@/lib/verify";
-import { useAlmaOn } from "@/lib/alma";
+import { loadAlmaPublic, useAlmaOn } from "@/lib/alma";
 import { AlmaBack } from "@/components/alma/AlmaParts";
 
 const TURN_MS = 230;
@@ -91,6 +91,8 @@ export default function WallPanel(p: WallPanelProps) {
   const [tab, setTab] = useState<Tab>(p.startTab === "news" || p.startTab === "resources" ? p.startTab : "wall");
   // Alma (2026-12-11): con ui_flags.alma, «Fragmentos» pasa a llamarse «Alma» (Alma arriba, los fragmentos abajo).
   const almaOn = useAlmaOn();
+  // Al dar vuelta la card ya se pide el Alma (lo guardado: es instantáneo), así la pestaña abre lista.
+  useEffect(() => { if (almaOn && p.ownerUserId) void loadAlmaPublic(p.ownerUserId); }, [almaOn, p.ownerUserId]);
   const shell = useRef<HTMLDivElement>(null);
   const face = useRef<HTMLDivElement>(null);
   const cardAnim = useRef<Animation | null>(null);

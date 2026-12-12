@@ -7,6 +7,9 @@
  */
 export const EN: Record<string, string> = {
   // Alma v4 (2026-12-12): huella, stats y títulos
+  "Subió esta semana": "Up this week",
+  "Bajó esta semana": "Down this week",
+  "Cuentan los últimos 30 días: si dejas de usar myLand, bajan.": "They count the last 30 days: if you stop using myLand, they go down.",
   "Elige qué títulos mostrar en el dorso de tu card.": "Choose which titles to show on the back of your card.",
   "Los posts que escribes.": "The posts you write.",
   "Tus respuestas y lo que escribes en muros ajenos.": "Your replies and what you write on other walls.",

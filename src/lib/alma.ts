@@ -30,12 +30,16 @@ export interface AlmaMe {
   pinMax: number;
   /** Títulos nuevos que todavía no viste. */
   unseen: string[];
+  /** Tus stats de hace ~1 semana (para las flechitas de sube/baja), o null si todavía no hay. */
+  week: AlmaStats | null;
 }
 
 export interface AlmaPublic {
   stats: AlmaStats | null;
   title: string | null;
   pins: string[];
+  /** Lo guardado tiene más de 1 hora: se muestra igual y se recalcula en segundo plano. */
+  stale?: boolean;
 }
 
 let sb: ReturnType<typeof createClient> | null = null;
@@ -58,6 +62,7 @@ const norm = (v: Partial<AlmaMe>): AlmaMe => ({
   stats: (v.stats ?? {}) as AlmaStats, counts: v.counts ?? {}, history: Array.isArray(v.history) ? v.history : [],
   titles: v.titles ?? [], progress: v.progress ?? {}, title: v.title ?? null, pins: Array.isArray(v.pins) ? v.pins : [],
   pinMax: v.pinMax ?? 3, unseen: Array.isArray(v.unseen) ? v.unseen : [],
+  week: v.week && typeof v.week === "object" ? v.week : null,
 });
 const setMe = (v: Partial<AlmaMe> | null) => { if (v) { me = norm(v); meAt = Date.now(); emitMe(); } return me; };
 
@@ -100,11 +105,37 @@ export async function markAlmaSeen(ids: string[]): Promise<void> {
   await db().rpc("alma_seen", { p_ids: ids }).then(() => undefined, () => undefined);
 }
 
-export async function loadAlmaPublic(userId: string): Promise<AlmaPublic | null> {
-  const { data, error } = await db().rpc("alma_public", { p_user: userId });
-  if (error || !data) return null;
+// ── El Alma de otra persona (el dorso): al instante desde lo guardado; si es vieja, se recalcula detrás ──────────
+const pub = new Map<string, { v: AlmaPublic | null; at: number }>();
+const pubP = new Map<string, Promise<AlmaPublic | null>>();
+const toPub = (data: unknown): AlmaPublic | null => {
+  if (!data) return null;
   const v = data as Partial<AlmaPublic>;
-  return { stats: v.stats ?? null, title: v.title ?? null, pins: Array.isArray(v.pins) ? v.pins : [] };
+  return { stats: v.stats ?? null, title: v.title ?? null, pins: Array.isArray(v.pins) ? v.pins : [], stale: !!v.stale };
+};
+/** Lo que ya se conoce de esa cuenta (para pintar sin esperar), o undefined. */
+export const almaPublicCached = (userId: string) => pub.get(userId)?.v ?? undefined;
+
+/** Lee el Alma de una cuenta (guardada 5 min en memoria). `onFresh` recibe la versión recalculada si estaba vieja. */
+export function loadAlmaPublic(userId: string, onFresh?: (v: AlmaPublic) => void): Promise<AlmaPublic | null> {
+  const c = pub.get(userId);
+  if (c && Date.now() - c.at < REFRESH_MS) return Promise.resolve(c.v);
+  const running = pubP.get(userId);
+  if (running) return running;
+  const p = Promise.resolve(db().rpc("alma_public", { p_user: userId })).then(({ data, error }) => {
+    pubP.delete(userId);
+    const v = error ? c?.v ?? null : toPub(data);
+    pub.set(userId, { v, at: Date.now() });
+    if (v?.stale) {
+      void Promise.resolve(db().rpc("alma_refresh", { p_user: userId })).then(({ data: d }) => {
+        const f = toPub(d);
+        if (f) { pub.set(userId, { v: f, at: Date.now() }); onFresh?.(f); }
+      }, () => undefined);
+    }
+    return v;
+  }, () => { pubP.delete(userId); return c?.v ?? null; });
+  pubP.set(userId, p);
+  return p;
 }
 
 // ── Título junto al @ (en tandas) ─────────────────────────────────────────────────────────────────────────────
