@@ -236,27 +236,18 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - `space_mobile` / `mobileMerge.ts` sin entrada en la UI (limpieza pendiente).
 - Supabase Pro y Vercel Pro recomendados antes de un pico de tráfico.
 
-## Alma (2026-12-11, rama `claude/upbeat-euler-gervfz`, en prueba; NO a main sin OK)
-Juego sin historia escrita: la vive cada persona. Para quitarlo todo: `docs/alma/QUITAR.md`.
-- Eco = máscara de porcelana (9 caras según tus stats: `_alma_mood`). Intro = **portal** (no novela visual, pedido del
-  usuario): mantener apretado para sintonizar → aparece la máscara → tocar sus 5 señales (stats) → «Despertarla».
-- **5 stats a cuidar (0–100)**: HYPE (likes, reposts y comentarios que recibes), CHARM (favoritos y visitas que recibes),
-  BOND (respuestas, muros ajenos, note its que das), CRAFT (posts propios, con diseño/imagen, tocar tu card), VOID (likes
-  que das, conectarte de noche). Puntos del día (tope 40) de los últimos 7 días × 0,75^días: si no las cuidas, bajan
-  solas (`_alma_stats`). Día (6:00 a 6:00 Buenos Aires) **cuidado** = 4 stats en 20 o más (`care` en `ALMA_CFG`) = 1
-  fragmento. Eco avisa cuál baja (`low`). Nada retroactivo: desde `started_at` (máx. 3 días atrás). Ya no hay «senda»
-  ni «señal del día» (pedido del usuario: confundían).
-- 13 **Layers** = 13 lugares (fondos pixel). Títulos del árbol de tu **stat más alta** (columna `senda`) en L1, 3, 6, 9,
-  11, 13; en L6 y L11 **bifurcación**: elige uno, el otro se pierde, y no se sube hasta elegir. **Poderes** (18) en
-  L1,2,4,5,7,8,10,12; espacios 2 (+1 L5, +1 L10, +1 Pro); algunos cambian el título (fx) o ayudan a una stat.
-  **3 cartas por día** (dura hasta 6:00; Pro vuelve a tirar 1 vez). 6 **secretos** (3:33, 4:04, 23:59, 3 noches a las 3,
-  post con 30 likes, L13; 3 secretos = Cinta maldita).
-- Dorso de la card: la pestaña Fragmentos se llama «Alma» y muestra arriba el alma, las 5 stats y la vitrina (hasta 3,
-  Pro 6). Celular: orbe (máscara) en Inicio; compu: ítem Alma en el Dock (⌥A). Título al lado del @.
-- Código: `src/lib/almaGame.ts` (catálogo = `_alma_cfg()`; `almaGame.test.ts` verifica que coincidan, imágenes e inglés),
-  `src/lib/alma.ts`, `src/components/alma/`, `src/styles/alma.css`, `public/alma/` (mask, places, powers, sigils, cards,
-  roles). Imágenes extra (eventos, lugares de más) en `docs/alma/assets/public/alma/`. Vista previa `/dev/alma`.
-- Base: `20261211180000_alma_v2.sql` + `20261211200000_alma_stats.sql` (aplicadas; tabla `alma_state`, sin triggers ni
-  cron, todo se calcula en `alma_me()`). Visible solo para admins; para todos:
-  `update public.app_flags set enabled = true where key = 'alma_visible_all';`
-- Falta: eventos (luna llena, apagón…), multiplicador del Feed, regalar.
+## Alma (v4 2026-12-12, rama `claude/upbeat-euler-gervfz`, en prueba; NO a main sin OK)
+Tu huella en myLand (no es un juego: sin intro, personaje, lore, niveles, poderes, cartas ni sonidos; pedido del usuario).
+Para quitarlo todo: `docs/alma/QUITAR.md`.
+- **7 stats de 0 a 100** con los últimos 30 días (escala logarítmica, topes en `_alma4_caps()`): Blogger (posts), Replier
+  (respuestas y muros ajenos), Friendly (likes y favoritos que das), Explorer (personas distintas), Reach (visitas), Resonance
+  (likes y reposts recibidos), Buzz (mensajes en tu muro). No hay buenas ni malas; en la UI no se nombran los grupos
+  (Expression/Influence) ni se explican (en tu Alma, tocar una barra muestra qué mide y tu número).
+- **Huella** = figura de 7 puntas (`soulPath` en `src/lib/almaGame.ts`), frase neutra (`describeAlma`). Historial por mes.
+- **Títulos = logros** (46, nombres en inglés, imágenes `public/alma/roles/`): reglas en `_alma4_tick` y texto en `TITLES`;
+  una vez ganado, queda. Uno al lado del @ (`alma_set_title`), **Pines** en el dorso: 3 (6 Pro) (`alma_set_pins`).
+- Dónde: dorso de la card (cualquiera ve huella, stats y pines; tu dorso suma «Tus títulos y pines») y el Dock de la compu.
+  Sin orbe en el celular. Código: `src/lib/alma.ts`, `src/components/alma/`, `src/styles/alma.css`; vista `/dev/alma`.
+- Base: `20261212030000_alma_v4.sql` (aplicada; borró las funciones del juego, columnas viejas quedan sin uso). Sin cron ni
+  triggers: `alma_me` / `alma_public` recalculan como mucho 1 vez por hora por cuenta (~0,9 s la cuenta más activa).
+  Visible solo para admins; para todos: `update public.app_flags set enabled = true where key = 'alma_visible_all';`

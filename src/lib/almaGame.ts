@@ -36,17 +36,17 @@ export interface AlmaTitle { id: string; name: string; how: string; need?: numbe
 export const TITLES: AlmaTitle[] = [
   // Empezar
   { id: "feather-light", name: "Feather Light", how: "Publica tu primer post.", need: 1 },
-  { id: "bunny-byte", name: "Bunny Byte", how: "Responde a 10 personas distintas.", need: 10 },
+  { id: "bunny-byte", name: "Bunny Byte", how: "Responde a 10 personas distintas en 30 días.", need: 10 },
   { id: "mochi-heart", name: "Mochi Heart", how: "Da 30 favoritos.", need: 30 },
-  { id: "soft-glow", name: "Soft Glow", how: "Recibe 50 likes.", need: 50 },
+  { id: "soft-glow", name: "Soft Glow", how: "Recibe 50 likes en 30 días.", need: 50 },
   { id: "halo-chair", name: "Seraph.exe", how: "Deja 10 note its.", need: 10 },
-  { id: "heaven-sent", name: "Heaven Sent", how: "Escribe en 10 muros ajenos.", need: 10 },
+  { id: "heaven-sent", name: "Heaven Sent", how: "Escribe en 10 muros ajenos en 30 días.", need: 10 },
   // Blogger
   { id: "ink-witch", name: "Ink Witch", how: "Publica 30 posts en 30 días.", need: 30 },
-  { id: "diary-leaker", name: "Diary Leaker", how: "Publica 10 posts largos (más de 400 letras).", need: 10 },
+  { id: "diary-leaker", name: "Diary Leaker", how: "Publica 10 posts largos (más de 400 letras) en 30 días.", need: 10 },
   { id: "hand-screen", name: "Hand on Glass", how: "Publica 7 días seguidos.", need: 7 },
-  { id: "sketchbook-ghost", name: "Sketchbook Ghost", how: "Publica 10 posts con imagen.", need: 10 },
-  { id: "pastel-menace", name: "Pastel Menace", how: "Publica 25 posts con diseño.", need: 25 },
+  { id: "sketchbook-ghost", name: "Sketchbook Ghost", how: "Publica 10 posts con imagen en 30 días.", need: 10 },
+  { id: "pastel-menace", name: "Pastel Menace", how: "Publica 25 posts con diseño en 30 días.", need: 25 },
   { id: "chaos-gremlin", name: "Chaos Gremlin", how: "Publica 10 posts en un solo día.", need: 10 },
   { id: "nobody-knows", name: "Nobody Knows", how: "Publica 20 posts en un mes con menos de 10 visitas.", need: 20 },
   // Replier
@@ -57,11 +57,11 @@ export const TITLES: AlmaTitle[] = [
   { id: "static-saint", name: "Static Saint", how: "Da 500 likes en 30 días.", need: 500 },
   { id: "lurker", name: "Lurker", how: "Da 100 likes en un mes publicando menos de 3 posts.", need: 100 },
   { id: "airplane-mode-heart", name: "Airplane Mode Heart", how: "Da 50 likes en un mes sin escribir nada.", need: 50 },
-  { id: "color-thief", name: "Color Thief", how: "Repostea 20 posts.", need: 20 },
+  { id: "color-thief", name: "Color Thief", how: "Repostea 20 posts en 30 días.", need: 20 },
   { id: "agent-of-chaos", name: "Agent of Chaos", how: "Repostea 10 posts en un día.", need: 10 },
   // Explorer
-  { id: "strawberry-milk", name: "Strawberry Milk", how: "Da likes a 30 personas distintas.", need: 30 },
-  { id: "museum-ghost", name: "Museum Ghost", how: "Visita 100 cards distintas.", need: 100 },
+  { id: "strawberry-milk", name: "Strawberry Milk", how: "Da likes a 30 personas distintas en 30 días.", need: 30 },
+  { id: "museum-ghost", name: "Museum Ghost", how: "Visita 100 cards distintas en 30 días.", need: 100 },
   { id: "digital-saint", name: "Digital Saint", how: "Interactúa con 50 personas distintas en 30 días.", need: 50 },
   { id: "last-online", name: "Last Online", how: "Usa myLand 25 de los últimos 30 días.", need: 25 },
   // Reach
@@ -73,14 +73,14 @@ export const TITLES: AlmaTitle[] = [
   { id: "hype-machine", name: "Hype Machine", how: "Recibe 300 likes en 30 días.", need: 300 },
   { id: "hot-take", name: "Hot Take", how: "Un post tuyo con 10 reposts.", need: 10 },
   { id: "glitch-angel", name: "Glitch Angel", how: "Un post tuyo con 30 likes.", need: 30, rare: true },
-  { id: "fallen-halo", name: "Fallen Halo", how: "Recibe likes de 50 personas distintas.", need: 50 },
+  { id: "fallen-halo", name: "Fallen Halo", how: "Recibe likes de 50 personas distintas en 30 días.", need: 50 },
   // Buzz
   { id: "party-starter", name: "Party Starter", how: "Un post tuyo con 20 respuestas.", need: 20 },
-  { id: "black-lace", name: "Black Lace", how: "Recibe 30 mensajes en tu muro.", need: 30 },
+  { id: "black-lace", name: "Black Lace", how: "Recibe 30 mensajes en tu muro en 30 días.", need: 30 },
   { id: "velvet-ruin", name: "Velvet Ruin", how: "Recibe 100 respuestas en 30 días.", need: 100 },
-  { id: "glitter-gremlin", name: "Glitter Gremlin", how: "Te responden 20 personas distintas.", need: 20 },
+  { id: "glitter-gremlin", name: "Glitter Gremlin", how: "Te escriben 20 personas distintas en 30 días.", need: 20 },
   // Noche y horarios
-  { id: "night-owl", name: "Night Owl", how: "Usa myLand de madrugada (0 a 5 h) en 10 días distintos.", need: 10 },
+  { id: "night-owl", name: "Night Owl", how: "Usa myLand de madrugada (0 a 5 h) en 10 días del último mes.", need: 10 },
   { id: "ghost-powerlines", name: "3AM Ghost", how: "Publica entre las 3 y las 4 de la mañana." },
   { id: "insomnia", name: "Insomnia", how: "Publica a las 3 en 3 noches distintas.", need: 3, rare: true },
   { id: "unknown-signal", name: "Unknown Signal", how: "Publica a las 3:33.", rare: true },

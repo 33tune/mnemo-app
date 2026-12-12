@@ -42,23 +42,28 @@ export function SoulShape({ stats, size, labels, ghost }: { stats: AlmaStats | n
   );
 }
 
-/** Las 7 barras, en sus dos grupos. `counts` = los números de verdad debajo (tu Alma). */
-export function StatRows({ stats, counts, desc }: { stats: AlmaStats | null; counts?: Partial<Record<keyof AlmaStats, number>>; desc?: boolean }) {
+/** Las 7 barras (las 4 de lo que haces y, separadas, las 3 de lo que generas). Con `counts` (tu Alma), tocar una
+ *  muestra qué mide y tu número de los últimos 30 días. */
+export function StatRows({ stats, counts }: { stats: AlmaStats | null; counts?: Partial<Record<keyof AlmaStats, number>> }) {
+  const [open, setOpen] = useState<string | null>(null);
   return (
     <div className="al-rows">
       {GROUPS.map(g => (
         <div key={g.id} className="al-rows__g">
-          <div className="al-rows__h"><b data-no-i18n="">{g.name}</b><span>{g.desc}</span></div>
           {STATS.filter(s => s.group === g.id).map(s => {
             const v = Math.round(Math.max(0, Math.min(100, stats?.[s.id] ?? 0)));
-            return (
-              <div key={s.id} className="al-row" style={{ "--c": s.color } as React.CSSProperties}>
+            const row = (
+              <>
                 <b data-no-i18n="">{s.name}</b>
                 <span className="al-row__bar" role="img" aria-label={`${s.name} ${v}`}><i style={{ width: `${v}%` }} /></span>
                 <span className="al-row__n" data-no-i18n="">{v}</span>
-                {(desc || counts) && <small>{s.desc}{counts?.[s.id] != null && <em data-no-i18n=""> · {counts[s.id]}</em>}</small>}
-              </div>
+                {counts && open === s.id && <small>{s.desc}{counts[s.id] != null && <em data-no-i18n=""> · {counts[s.id]}</em>}</small>}
+              </>
             );
+            return counts
+              ? <button key={s.id} type="button" className="al-row" style={{ "--c": s.color } as React.CSSProperties} aria-expanded={open === s.id}
+                  onClick={() => setOpen(open === s.id ? null : s.id)}>{row}</button>
+              : <div key={s.id} className="al-row" style={{ "--c": s.color } as React.CSSProperties}>{row}</div>;
           })}
         </div>
       ))}

@@ -32,7 +32,6 @@ function Stats({ me }: { me: AlmaMe }) {
   return (
     <>
       <div className="al-card"><StatRows stats={me.stats} counts={me.counts} /></div>
-      <p className="al-note">Se calculan con tus últimos 30 días. No hay stats buenas ni malas: muestran cómo usas myLand.</p>
       {me.history.length > 0 && (
         <div className="al-card">
           <div className="al-h">Cómo fue cambiando<span>por mes</span></div>

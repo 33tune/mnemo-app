@@ -16,10 +16,10 @@ Si nunca se mergea a `main`, el código no llega a producción. Nada más que ha
 Pegar en el SQL Editor de Supabase:
 
 ```sql
--- funciones de Alma (todas empiezan con alma_ o _alma_)
+-- funciones de Alma (todas empiezan con alma_, _alma_ o _alma4_)
 do $$ declare r record; begin
   for r in select p.oid::regprocedure as f from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-           where n.nspname = 'public' and (p.proname like 'alma\_%' or p.proname like '\_alma\_%')
+           where n.nspname = 'public' and (p.proname like 'alma\_%' or p.proname like '\_alma%')
   loop execute 'drop function if exists ' || r.f || ' cascade'; end loop;
 end $$;
 drop table if exists public.alma_state cascade;
