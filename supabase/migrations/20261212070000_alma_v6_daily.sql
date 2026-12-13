@@ -31,6 +31,11 @@ create table if not exists public.alma_pairs (
 alter table public.alma_pairs enable row level security;
 revoke all on public.alma_day, public.alma_pairs from anon, authenticated;
 
+-- Último día con post de cada persona (para Wifi Phantom, sin buscar en comments).
+create table if not exists public.alma_last (user_id uuid primary key, last_post date not null);
+alter table public.alma_last enable row level security;
+revoke all on public.alma_last from anon, authenticated;
+
 -- +n en las columnas de `j` (jsonb col → n) de la fila de hoy.
 create or replace function public._alma6_bump(u uuid, d date, j jsonb) returns void
 language plpgsql security definer set search_path = public as $$
@@ -97,7 +102,7 @@ end $$;
 create or replace function public._alma6_on_comment() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare a uuid := new.author_user_id; lt timestamp := public._alma_local(new.created_at); d date := lt::date;
-  h int := extract(hour from lt); hm text := to_char(lt, 'HH24:MI'); tgt uuid; prev timestamptz;
+  h int := extract(hour from lt); hm text := to_char(lt, 'HH24:MI'); tgt uuid; lp date;
 begin
   begin
     if new.parent_id is null and new.profile_user_id = a then
@@ -110,10 +115,11 @@ begin
       if (h >= 20 or h < 6) and mod((extract(epoch from new.created_at) - 947182440)::numeric / 86400, 29.530588853) between 13.8 and 15.8 then
         perform public._alma6_grant(a, 'moon-poles');
       end if;
-      select created_at into prev from public.comments
-        where author_user_id = a and parent_id is null and profile_user_id = a and id <> new.id and created_at < new.created_at
-        order by created_at desc limit 1;
-      if prev is not null and new.created_at - prev >= interval '30 days' then perform public._alma6_grant(a, 'wifi-phantom'); end if;
+      -- Último día con post: 1 fila por persona (sin buscar en comments).
+      select last_post into lp from public.alma_last where user_id = a;
+      if lp is not null and d - lp >= 30 then perform public._alma6_grant(a, 'wifi-phantom'); end if;
+      insert into public.alma_last (user_id, last_post) values (a, d)
+        on conflict (user_id) do update set last_post = excluded.last_post where public.alma_last.last_post < excluded.last_post;
     else
       if new.parent_id is not null then select author_user_id into tgt from public.comments where id = new.parent_id;
       else tgt := new.profile_user_id; end if;
