@@ -15,7 +15,8 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Textos de la app en español con **"tú"** (no "vos"); sin emojis en la UI (íconos SVG propios). Inglés por diccionario
   (`src/lib/i18n/en.ts`, texto exacto → inglés): un texto nuevo que no esté ahí queda en español.
 - No reintroducir sin pedido explícito: crews, notas, Gallery, Guestbook como módulo, Analytics viejo, chats,
-  seguidores, Music como widget, Sello, Relieve, Fantasma, Lenticular, presets visuales de perfil.
+  seguidores, Music como widget, Sello, Relieve, Fantasma, Lenticular, presets visuales de perfil, Alma (stats y títulos:
+  se probó y se eliminó el 2026-12-13, migración `20261213040000_alma_remove.sql`).
 - `browserslist` en `package.json` (Safari/iOS 14) es a propósito: no borrarlo.
 - Proyecto Supabase `xfefrruwyrhkiijrhxtp` en **us-east-2 (Ohio)**. Hosting en Vercel (minimizar su uso: archivos y
   miniaturas salen de Supabase; perfil público con ISR de 60 s).
@@ -239,6 +240,20 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Backfill de copias faltantes (~18.800 originales): edge function TEMPORAL `thumbs-put` (clave de un solo uso en
   `_thumbs_put_token`, lista en `_thumbs_todo`); al terminar se reemplaza por un stub 410 y se borran esas dos tablas.
 - Visto de paso: ~100–200 timeouts de la base (544) cada 15 min, de antes de estos cambios. Sin investigar.
+
+## Incidente de Disk IO (2026-12-12/13) y arreglos aplicados
+- La base se ahogó (Disk IO agotado, caídas 01:03 y 01:43 UTC del 13/12, 521 de Cloudflare). Causa principal:
+  `moderation_take` recorría toda `storage.objects` (231 mil archivos, ~240 MB) en cada corrida; además
+  `feed_post_stats_refresh` (~70 s) y `admin-cache` (70–106 s).
+- `20261213010000_feed_stats_incremental.sql`: `feed-post-stats` cada 10 min; `admin-cache-*` **pausados** (para
+  volver: `cron.alter_job(jobid, active := true)`); vistas por post en `feed_post_imp` (las suma `feed_mark_views`).
+- `20261213020000_db_relief.sql`: `moderate-images` cada 2 min, `author-reach` cada 30 min, `explore_list()` guardado
+  10 min en `explore_list_cache` (falla conocida: si el recálculo se pasa de tiempo devuelve error, no la copia vieja).
+- `20261213030000_moderation_queue.sql`: trigger `moderation_enqueue` en `storage.objects` encola cada imagen original
+  al subirla (no miniaturas ni explore-thumb); `moderation_take` lee solo la cola (índice `image_moderation_queue`):
+  de ~4 s y 232 MB a ~30 ms y ~150 kB por corrida. Si Supabase quitara ese trigger, las imágenes nuevas dejarían de
+  moderarse: revisar que exista. 10.483 imágenes 'pending' con 4 intentos agotados quedaron sin revisar (sin tocar).
+- Las imágenes son públicas apenas se suben; la moderación las oculta después (hasta 2 min).
 
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).
