@@ -2,7 +2,7 @@
  * Alma v5 (2026-12-12) — la vibración de tu alma en myLand. PURO (sin React ni base).
  *
  * Las stats NO son contadores: se miden unas contra otras (la base hace las cuentas, `_alma4_refresh`):
- *  - Vibe: cuánta vida tiene tu Alma estos días (si dejas de usar myLand, baja).
+ *  - Vibe se calcula en la base pero NO se muestra (pedido del usuario): solo decide «Alma en silencio» y Digital Saint.
  *  - Blogger / Replier / Friendly: qué parte de lo que haces es cada cosa (si una sube, otra baja).
  *  - Explorer: si repartes tu actividad entre mucha gente o la guardas para pocas personas.
  *  - Resonance / Buzz: lo que recibe cada post (publicar más sin que te respondan más las baja).
@@ -25,8 +25,6 @@ export const STATS: AlmaStat[] = [
   { id: "resonance", name: "Resonance", group: "influence", color: "#C9A6FF", desc: "Los likes y reposts que recibe cada post." },
   { id: "buzz", name: "Buzz", group: "influence", color: "#FF8A65", desc: "Los mensajes que te dejan por cada post." },
 ];
-/** Vibe: la vida de tu Alma (va arriba de las barras, aparte). */
-export const VIBE = { id: "vibe" as const, name: "Vibe", color: "#D9FF4A", desc: "Qué tan viva está tu Alma estos días." };
 export const GROUPS: { id: StatGroup; name: string; desc: string }[] = [
   { id: "expression", name: "Expression", desc: "Cómo participas" },
   { id: "influence", name: "Influence", desc: "Lo que generas en otros" },
@@ -93,7 +91,7 @@ export const TITLES: AlmaTitle[] = [
   { id: "nobody-knows", name: "Nobody Knows", how: "Publica 30 posts en 30 días con menos de 15 visitas.", need: 30, tier: 3 },
   // Legendaria
   { id: "it-girl", name: "It Girl", how: "Recibe 3000 visitas en 30 días con Reach 90 o más.", need: 3000, tier: 4 },
-  { id: "digital-saint", name: "Digital Saint", how: "Llega a Vibe 95, Explorer 90 y Reach 50 a la vez.", need: 100, tier: 4 },
+  { id: "digital-saint", name: "Digital Saint", how: "Llega a Explorer 90 y Reach 50 a la vez, siendo de lo más activo de myLand.", need: 100, tier: 4 },
   { id: "afterglow", name: "Afterglow", how: "Consigue 30 títulos.", need: 30, tier: 4 },
 ];
 

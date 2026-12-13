@@ -128,15 +128,7 @@ button.al-row { cursor: pointer; padding: 3px 0; }
 .al-chip > span { overflow: hidden; text-overflow: ellipsis; }
 .al-chip[data-rare] > span { background: var(--ml-gold); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
-/* Alma v5: Vibe (la barra grande), dificultad de los títulos. */
-.al-vibe { display: grid; grid-template-columns: 76px 1fr 38px; align-items: center; column-gap: 8px; margin: 2px 0 12px; }
-.al-vibe > b { font: 900 15px var(--ml-font); letter-spacing: .02em; color: #D9FF4A; }
-.al-vibe__bar { position: relative; height: 12px; border-radius: 6px; overflow: hidden; background: rgba(255,255,255,.1); }
-.al-vibe__bar i { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: linear-gradient(90deg, #8DD66F, #D9FF4A 55%, #FFF6A8);
-  box-shadow: 0 0 12px rgba(217,255,74,.55); animation: al-vibe 2.4s ease-in-out infinite alternate; }
-@keyframes al-vibe { from { filter: brightness(.9); } to { filter: brightness(1.18); } }
-@media (prefers-reduced-motion: reduce) { .al-vibe__bar i { animation: none; } }
-.al-vibe__n { display: flex; align-items: center; justify-content: flex-end; gap: 4px; font: 800 15px var(--ml-mono); }
+/* Alma v5: dificultad de los títulos. */
 .al-back .al-vibe { grid-template-columns: 70px 1fr 30px; margin-bottom: 9px; }
 .al-back .al-vibe > b, .al-back .al-vibe__n { font-size: 13px; }
 .al-back__stats { padding: 12px 12px 6px; border-radius: 14px; background: rgba(20,19,24,.38); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }

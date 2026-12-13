@@ -1,10 +1,10 @@
 "use client";
 /**
- * Alma v5 — piezas compartidas: las barras (Vibe arriba, después las 7 stats), el chip del título junto al @ y el
+ * Alma v5 — piezas compartidas: las 7 barras, el chip del título junto al @ y el
  * bloque Alma del dorso de la card (cualquiera lo ve; en tu dorso, además, el botón a tu Alma).
  */
 import React, { useEffect, useState } from "react";
-import { GROUPS, STATS, VIBE, almaTitle, describeAlma, titleImg, type AlmaStats, type StatId } from "@/lib/almaGame";
+import { GROUPS, STATS, almaTitle, describeAlma, titleImg, type AlmaStats, type StatId } from "@/lib/almaGame";
 import { almaPublicCached, loadAlmaPublic, openAlma, useAlmaBadge, useAlmaOn, type AlmaPublic } from "@/lib/alma";
 
 const clamp = (v: number | undefined) => Math.round(Math.max(0, Math.min(100, v ?? 0)));
@@ -22,19 +22,6 @@ function countText(id: StatId, c: Record<string, number>): string | null {
     case "resonance": return `${per(n("resonance"))} por post`;
     case "buzz": return `${per(n("buzz"))} por post`;
   }
-}
-
-/** Vibe: la barra grande de arriba. */
-export function VibeMeter({ v, prev }: { v: number | undefined; prev?: number }) {
-  const x = clamp(v);
-  const d = prev != null ? x - Math.round(prev) : 0;
-  return (
-    <div className="al-vibe" role="img" aria-label={`Vibe ${x}`}>
-      <b data-no-i18n="">{VIBE.name}</b>
-      <span className="al-vibe__bar"><i style={{ width: `${x}%` }} /></span>
-      <span className="al-vibe__n" data-no-i18n="">{d >= 3 ? <i className="al-tr" data-tr="up" /> : d <= -3 ? <i className="al-tr" data-tr="down" /> : null}{x}</span>
-    </div>
-  );
 }
 
 /** Las 7 barras (las 4 de lo que haces y, separadas, las 3 de lo que generas). Con `counts` (tu Alma), tocar una
@@ -114,7 +101,6 @@ export function AlmaBack({ userId, own, data }: { userId: string; own?: boolean;
         <p>{d.text}</p>
       </div>
       <div className="al-back__stats">
-        <VibeMeter v={a.stats?.vibe} />
         <StatRows stats={a.stats} />
       </div>
       {a.pins.length > 0 && (

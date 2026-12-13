@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { GROUPS, STATS, TIERS, TITLES, VIBE, describeAlma } from "./almaGame";
+import { GROUPS, STATS, TIERS, TITLES, describeAlma } from "./almaGame";
 import { EN } from "./i18n/en";
 
 const root = path.resolve(__dirname, "../..");
@@ -19,7 +19,6 @@ test("textos en inglés", () => {
   for (const g of GROUPS) assert.ok(EN[g.desc], g.desc);
   for (const t of TITLES) assert.ok(EN[t.how], t.how);
   for (const t of Object.values(TIERS)) assert.ok(EN[t], t);
-  assert.ok(EN[VIBE.desc]);
 });
 
 test("la descripción", () => {

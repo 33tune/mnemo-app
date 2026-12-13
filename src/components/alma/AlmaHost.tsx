@@ -8,7 +8,7 @@ import React, { useEffect, useState } from "react";
 import { MlSheet, MlWindow } from "@/ui/os";
 import { TIERS, TITLES, almaTitle, describeAlma, titleImg, type AlmaTitle } from "@/lib/almaGame";
 import { loadAlmaMe, markAlmaSeen, setAlmaPins, setAlmaTitle, useAlmaMe, type AlmaMe } from "@/lib/alma";
-import { StatRows, TitlePin, VibeMeter } from "./AlmaParts";
+import { StatRows, TitlePin } from "./AlmaParts";
 
 type Tab = "stats" | "titles";
 type Filter = "all" | "have" | "missing";
@@ -28,7 +28,6 @@ function Head({ me }: { me: AlmaMe }) {
 function Stats({ me }: { me: AlmaMe }) {
   return (
     <div className="al-card">
-      <VibeMeter v={me.stats.vibe} prev={me.week?.vibe} />
       <StatRows stats={me.stats} counts={me.counts} week={me.week} />
       <p className="al-fade">Cuentan los últimos 30 días: si dejas de usar myLand, bajan.</p>
     </div>

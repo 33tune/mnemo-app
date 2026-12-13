@@ -56,7 +56,7 @@ export const EN: Record<string, string> = {
   "Visita 200 cards distintas en 30 días escribiendo 5 veces o menos.": "Visit 200 different cards in 30 days writing 5 times or fewer.",
   "Publica 30 posts en 30 días con menos de 15 visitas.": "Publish 30 posts in 30 days with fewer than 15 visits.",
   "Recibe 3000 visitas en 30 días con Reach 90 o más.": "Get 3000 visits in 30 days with Reach 90 or more.",
-  "Llega a Vibe 95, Explorer 90 y Reach 50 a la vez.": "Reach Vibe 95, Explorer 90 and Reach 50 at the same time.",
+  "Llega a Explorer 90 y Reach 50 a la vez, siendo de lo más activo de myLand.": "Reach Explorer 90 and Reach 50 at the same time, while being among the most active on myLand.",
   "Alma en silencio": "Silent soul",
   "Casi no se mueve por myLand estos días.": "Barely moving around myLand these days.",
   "Se mueve entre mucha gente": "Moves among lots of people",

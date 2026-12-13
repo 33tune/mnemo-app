@@ -247,7 +247,7 @@ sin figura/estrella: solo barras, pedido del usuario). Para quitarlo todo: `docs
   distintas / √interacciones en 14 días (ref 3,2) · **Resonance** = likes+reposts por post (ref 3,1, suavizado) ·
   **Buzz** = mensajes de otros en tu muro por post (ref 0,6) · **Reach** = gente que viene a ti / gente a la que vas
   (14 días, ref 1). Con pocos datos, todo se multiplica por una confianza (sin extremos por casualidad).
-- UI: Vibe (barra grande arriba) + 7 barras; flechitas sube/baja contra hace ~1 semana (`days` → `week` en `alma_me`).
+- UI: 7 barras (Vibe se calcula pero NO se muestra desde el 2026-12-13, pedido del usuario; solo decide «Alma en silencio» y Digital Saint); flechitas sube/baja contra hace ~1 semana (`days` → `week` en `alma_me`).
   En tu Alma, tocar una barra muestra qué mide y tu número (`counts`: posts, respuestas, `in`/`out`…). Frase neutra
   (`describeAlma`; «Alma en silencio» con Vibe < 8).
 - **Títulos = logros** (46, nombres en inglés, imágenes `public/alma/roles/`) con **4 dificultades** (`tier`: Fácil,
