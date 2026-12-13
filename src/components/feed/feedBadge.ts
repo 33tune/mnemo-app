@@ -38,7 +38,7 @@ export function useFeedBadge(enabled: boolean): number {
     const read = () => createClient().rpc("feed_count_since", { p_since: since() }).then(({ data }) => set(Number(data ?? 0)), () => {});
     read();
     const onVis = () => { if (document.visibilityState === "visible") read(); };
-    const iv = window.setInterval(onVis, 180_000);
+    const iv = window.setInterval(onVis, 300_000); // 2026-12-11 (Supabase logs): was 3 min
     document.addEventListener("visibilitychange", onVis);
     return () => { window.clearInterval(iv); document.removeEventListener("visibilitychange", onVis); };
   }, [enabled]);

@@ -17,7 +17,7 @@ export function useLastSeen(userId: string | undefined | null): number | null {
       if (alive) setT(typeof data === "string" ? Date.parse(data) : null);
     }, () => {});
     read();
-    const iv = window.setInterval(() => { if (document.visibilityState === "visible") read(); }, 120_000);
+    const iv = window.setInterval(() => { if (document.visibilityState === "visible") read(); }, 240_000);
     return () => { alive = false; window.clearInterval(iv); };
   }, [userId]);
   return t;

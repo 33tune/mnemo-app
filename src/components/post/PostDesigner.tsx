@@ -29,6 +29,7 @@ import { PostText, FX_LABEL, useCss as usePostCss } from "@/components/wall/Post
 import { priceLabel } from "@/lib/paddle";
 import { Icon } from "@/ui/icons";
 import { useEscLayer } from "@/ui/os/osLayers";
+import { originalSrc } from "@/lib/thumbImages";
 
 /** Con qué arranca la pantalla. `presetId` = el diseño Pro guardado que se está mirando (si no se cambia, sigue puesto). */
 export type DesignerSeed = { look: PostLook; style: PostStyle; presetId?: string };
@@ -284,7 +285,7 @@ export default function PostDesigner({ seed, text, onText, onClose }: {
     <div className="ml-pd__stage" aria-label="Así va a salir tu post">
       <LookFrame look={look} handle={handle} live>
         <div style={{ display: "flex", gap: 9, alignItems: "flex-start" }}>
-          <span aria-hidden style={{ width: 32, height: 32, borderRadius: "50%", flex: "none", overflow: "hidden", background: me?.photo ? `center/cover url("${me.photo}")` : "linear-gradient(135deg,#ff5fd2,#8a7bff)" }} />
+          <span aria-hidden style={{ width: 32, height: 32, borderRadius: "50%", flex: "none", overflow: "hidden", background: me?.photo ? `center/cover url("${originalSrc(me.photo)}")` : "linear-gradient(135deg,#ff5fd2,#8a7bff)" }} />
           <div style={{ minWidth: 0, flex: 1 }}>
             <div className="ml-pd__handle" style={{ color: lookInk(look) ?? undefined }}>@{handle}</div>
             {deco.place === "above" && look.deco && <DecoRow deco={look.deco} live />}

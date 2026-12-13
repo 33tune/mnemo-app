@@ -326,7 +326,7 @@ export function useMe(): PostAuthor | null | undefined {
   return viewer === null ? null : me;
 }
 
-/** Notices since I last opened Avisos (wall posts, replies, likes) — on load, on focus and every 2 min.
+/** Notices since I last opened Avisos (wall posts, replies, likes) — on load, on focus and every 5 min (2026-12-11).
  * 2026-12-01 (load: my_unread_activity was the database's heaviest call): ONE shared poller for the whole page, however
  * many screens show the dot, and never twice within 30 s. */
 let unreadIv: number | null = null;
@@ -334,7 +334,7 @@ let unreadAt = 0;
 let unreadUser: string | null = null;
 const unreadRefresh = (force?: boolean) => {
   if (!unreadUser || document.visibilityState !== "visible") return;
-  if (!force && Date.now() - unreadAt < 30_000) return;
+  if (!force && Date.now() - unreadAt < 60_000) return;
   unreadAt = Date.now();
   createClient().rpc("my_unread_activity").then(({ data }) => setUnread(Number(data ?? 0)), () => {});
 };
@@ -349,7 +349,7 @@ export function useUnreadActivity(enabled: boolean): number {
     if (unreadUser !== viewer) { unreadUser = viewer; unreadAt = 0; }
     unreadRefresh();
     if (unreadIv === null) {
-      unreadIv = window.setInterval(() => unreadRefresh(true), 120_000);
+      unreadIv = window.setInterval(() => unreadRefresh(true), 300_000); // 2026-12-11 (Supabase logs): was 2 min
       document.addEventListener("visibilitychange", unreadOnVis);
     }
     return () => {

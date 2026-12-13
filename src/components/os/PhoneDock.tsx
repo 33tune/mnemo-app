@@ -7,6 +7,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { PHONE_DOCK, LONG_PRESS_MS, LONG_PRESS_SLOP, SHELL_ICON, badgeText, type PhoneDockId } from "./shellLogic";
 import { useEscLayer, useFocusReturn } from "@/ui/os/osLayers";
+import { originalSrc } from "@/lib/thumbImages";
 
 export const PHONE_DOCK_H = 96;
 
@@ -67,7 +68,7 @@ export function PhoneDock({ active, onGo, unread = 0, avatarUrl, quick }: {
                 }}>
                 <span className="ml-pdock__tile" data-size={item.id === "editar" ? "lg" : undefined}
                   data-photo={item.id === "vos" && avatarUrl ? "" : undefined}
-                  style={item.id === "vos" && avatarUrl ? { backgroundImage: `url("${avatarUrl}")` } : undefined}>
+                  style={item.id === "vos" && avatarUrl ? { backgroundImage: `url("${originalSrc(avatarUrl)}")` } : undefined}>
                   {!(item.id === "vos" && avatarUrl) && (
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                       <path d={SHELL_ICON[item.icon]} />

@@ -13,12 +13,15 @@ export default function ModerationShield() {
   useEffect(() => {
     let on = true;
     // 2026-11-30 (Vercel's bill): straight from Supabase, never through a Vercel route; every 3 minutes.
-    const load = () => createClient().rpc("moderation_hidden").then(({ data }) => {
+    // 2026-12-11 (Supabase logs: ~93k calls a day, most on every tab switch): every 10 minutes, and on coming back to
+    // the tab only when 5 minutes went by.
+    let at = 0;
+    const load = () => { at = Date.now(); return createClient().rpc("moderation_hidden").then(({ data }) => {
       if (on && Array.isArray(data)) setCss(moderationCss(data as HiddenFile[]));
-    }, () => {});
+    }, () => {}); };
     load();
-    const iv = window.setInterval(() => { if (document.visibilityState === "visible") load(); }, 180_000);
-    const vis = () => { if (document.visibilityState === "visible") load(); };
+    const iv = window.setInterval(() => { if (document.visibilityState === "visible") load(); }, 600_000);
+    const vis = () => { if (document.visibilityState === "visible" && Date.now() - at > 300_000) load(); };
     document.addEventListener("visibilitychange", vis);
     return () => { on = false; window.clearInterval(iv); document.removeEventListener("visibilitychange", vis); };
   }, []);

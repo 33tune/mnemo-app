@@ -109,7 +109,7 @@ export function useUiFlags(): UiFlags | null {
 
 export const endRoom = (id: string) => db().rpc("chat_end", { p_room: id }).then(({ error }) => !error, () => false);
 
-/** Live rooms, re-read every 30 s while the tab is visible. */
+/** Live rooms, re-read every 90 s while the tab is visible. */
 export function useLiveRooms(opts: { owner?: string | null; feed?: boolean; enabled?: boolean } = {}): LiveRoom[] | null {
   const { owner, feed, enabled = true } = opts;
   const [rooms, setRooms] = useState<LiveRoom[] | null>(null);
@@ -118,7 +118,7 @@ export function useLiveRooms(opts: { owner?: string | null; feed?: boolean; enab
     let alive = true;
     const read = () => liveRooms({ owner: owner ?? undefined, feed }).then(r => { if (alive && r) setRooms(r); });
     read();
-    const iv = window.setInterval(() => { if (document.visibilityState === "visible") read(); }, 30_000);
+    const iv = window.setInterval(() => { if (document.visibilityState === "visible") read(); }, 90_000); // 2026-12-11 (Supabase logs): was 30 s
     const again = () => read();
     window.addEventListener(ROOMS_CHANGED, again);
     return () => { alive = false; window.clearInterval(iv); window.removeEventListener(ROOMS_CHANGED, again); };

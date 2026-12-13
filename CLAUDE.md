@@ -228,6 +228,18 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - `track()` en la base solo acepta una lista fija de nombres: un evento nuevo hay que agregarlo a `public.track` o se
   descarta sin aviso (arreglado el 2026-12-10 para pagos y salas: migración `20261210040000_track_paywall_events.sql`).
 
+## Consumo de Supabase (2026-12-11, rama `claude/adoring-mccarthy-cui9oo`)
+- Plan Pro: 250 GB de egress con caché (US$0,03/GB de más) y 20 GB de logs (US$0,50/GB de más). El usuario apagó el
+  Spend cap (con el tope prendido Supabase restringe el proyecto). Medido el 11/12: ~93 GB/día de Storage (60 GB fotos
+  originales, sobre todo la fotito de autor del Feed/muros; 29 GB la landing: `tutorial.mp4` 18 GB) y ~4 M pedidos/día.
+- Arreglos: `avatarSrc()` (`thumbImages.ts`, copia s240 para fotitos; CSS de fondo sigue con la original),
+  `wallAuthors` con caché de 3 min en el navegador, `tutorial.mp4` con `preload="none"`, sondeos más espaciados
+  (Avisos 5 min, moderación 10 min, salas en vivo 90 s, Note it 3 min, presencia 4 min), `track()` en lote
+  (`track_batch`, migración `20261211120000_track_batch.sql`, aplicada).
+- Backfill de copias faltantes (~18.800 originales): edge function TEMPORAL `thumbs-put` (clave de un solo uso en
+  `_thumbs_put_token`, lista en `_thumbs_todo`); al terminar se reemplaza por un stub 410 y se borran esas dos tablas.
+- Visto de paso: ~100–200 timeouts de la base (544) cada 15 min, de antes de estos cambios. Sin investigar.
+
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).
 - Fuentes de Google que no cargan (`@import` perdido en `globals.css`): arreglarlo cambia el aspecto de muchas cards.
