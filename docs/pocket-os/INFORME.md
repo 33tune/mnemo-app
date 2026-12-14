@@ -161,3 +161,108 @@ Nada obligatorio. Opcional: que `wallAuthors` acepte ids sin verificar (ya lo ha
 - Accesos viejos a Avisos (links con `?tab=news`, notificaciones) se redirigen a Social › Avisos.
 - El reproductor grande en la sala desaparece para quien lo tenía grande: se ofrece la versión compacta en la sala y
   el grande en el dorso (avisarlo en el anuncio de novedades).
+
+---
+
+# Ronda 2 (2026-12-14): ajustes pedidos
+
+Prototipo actualizado en el mismo link. Arriba se agregó «Migración». `/dev/pocket` acepta `?theme=<id>`,
+`?legacy=1`, `?migra=1`, `&hide=mp3` y `&tab=temas|fondo|mosaicos|iconos|interfaz|visitas`.
+
+## 1. Toda la personalización en Personalizar
+- **Se elimina el menú «Muro» del inspector** (`ProfileWallMenu.tsx`, grupos `wallMain/wallBg/wallFx/wallText/wallButton`
+  de `ProfileConfigMenu.tsx`). Sus partes pasan a la app:
+  | Hoy (inspector › Muro) | Pocket OS › Personalizar |
+  |---|---|
+  | Muro: mostrar, quién escribe, recursos, descargas | **Muro y visitas** (mismos campos y RPC) |
+  | Fondo (como la card / propio) + Redondez | **Fondo** (wallpaper del celular) + Interfaz › Esquinas |
+  | Efectos (card / ninguno / propios) | **Fondo › Efectos del fondo** |
+  | Textos: fuente, texto, acento | **Interfaz** › Letra, Color del texto, Mi color |
+  | Botón de la card (ícono, imagen, forma, tamaño, color) | **Se queda en Tarjeta**: es un bloque del frente de la card que se arrastra, no está dentro del celular |
+- Sin duplicar: «Propio» del Fondo usa el mismo `ProfileBackgroundMenu`. «Propios» de Efectos usa el mismo
+  `CardEffectsSection`. La Letra usa el mismo `FontField` con `CANVAS_FONTS`; los 4 chips del prototipo son solo de muestra.
+- Pestañas: **Temas · Fondo · Mosaicos · Íconos · Interfaz · Muro y visitas**, con una vista previa en vivo arriba.
+  - Fondo: 11 fondos de la casa + Color + Tu imagen; Oscurecer (0–60 %); Efectos.
+  - Mosaicos: Sólido, Vidrio, Contorno o Biselado; colores Uno por app, Pastel, Mi color o Grafito; mosaicos vivos.
+  - Íconos: Gel, Plano, Clásico, Línea o Pixel, con color aparte del de los mosaicos.
+  - Interfaz: Claro u Oscuro, Mi color, Color del texto, Letra, Esquinas y Barra de abajo (Perla, Teclas o Mínima).
+- Coherencia: todo sale de variables CSS en la raíz del celular. Cada app las toma, pero respeta lo suyo:
+  - Los aparatos del MP3 conservan sus materiales.
+  - Los globos de cada post conservan el estilo de su autor.
+  - Las fotos de Mejores amigos toman la forma de los íconos.
+- En la compu, el grupo «Muro» del inspector se cambia por un botón **«Personalizar celular»**. Da vuelta la card y
+  abre la misma app. No hay un segundo menú.
+
+## 2. Dueña y visita
+- **Recomendación: se queda como app, solo para la dueña** (coincide con tu idea), en el último lugar de la grilla.
+  - Es lo más fácil de encontrar y respeta la metáfora del celular.
+  - Las alternativas (mantener apretado el fondo, un engranaje en la barra de estado) quedan escondidas para alguien nuevo.
+  - Única entrada extra: el botón «Personalizar celular» del editor.
+- La visita ve el celular con toda la personalización. Sin Personalizar, sin «Editar» en Amigos, sin selector de
+  estilo en MP3. La grilla se reacomoda a las apps que quedan (4 o menos, repartidas a lo ancho).
+- Nuevo: **«Apps que ven las visitas»** (Amigos, MP3, Fragmentos; el Muro no se puede ocultar).
+  - La dueña ve las ocultas con una marca.
+  - Si una app de mosaico se oculta, el mosaico desaparece y el otro ocupa toda la fila.
+- Protección real, no solo visual:
+  1. **Código**: Personalizar y los controles de edición se cargan con `next/dynamic` solo si `viewer.id === card.user_id`.
+     El JS de la visita ni los incluye. Un link a Personalizar en manos de una visita abre el Inicio.
+  2. **Datos de la card**: se guardan en `canvases`; RLS «Usuario gestiona sus canvases» = `auth.uid() = user_id`
+     (verificado en producción). El perfil público solo lee `data.published`.
+  3. **Quién escribe**: `profiles.comments_off`; RLS `profiles_update_own` = `auth.uid() = user_id` (verificado).
+     El muro ya rechaza en la base a quien no puede escribir.
+  4. **Recursos y descargas**: RPC `set_resource_settings` (toma `auth.uid()`).
+  - Ojo, para ser claros: ocultar una app es **de presentación**. Su contenido (canciones, lista de amigos) va en la
+    card publicada, como hoy las canciones del reproductor. Si se quisiera privado de verdad, habría que sacarlo de lo
+    publicado y servirlo con permisos. Hoy no lo recomiendo: es más complejo y nadie lo pidió.
+
+## 3. Temas
+- 9 temas completos:
+  - **myLand** (el de hoy).
+  - **Mosaico** (inspirado en Windows Phone: negro, mosaicos planos de colores, esquinas rectas).
+  - **Clásico** (inspirado en BlackBerry: acero, teclas oscuras con el ícono de color, mosaicos biselados, perla).
+  - **Cyber Y2K** (cromo, vidrio, holo, letra redonda).
+  - **Pastel** (puntitos, colores pastel, brillitos, barra mínima).
+  - **Mínimo retro** (papel cuadriculado, contorno, íconos de línea, letra Terminal).
+  - **Aero**, **Pixel** (VHS y líneas) y **Noche** (estrellas y lila).
+- Cada tema toca juntos el fondo, los efectos, los mosaicos, los íconos, el modo, la letra, las esquinas y la barra.
+  Después se puede cambiar cualquier detalle: queda «Tema + N cambios tuyos», con «Volver al tema» y «Deshacer».
+- **Guardado compacto**: los temas viven en el código (`src/lib/pocketThemes.ts`), no en la base. La card guarda
+  `pocket.t` (el id) y solo lo que la dueña cambió encima.
+  - Un tema sin cambios: `{"pocket":{"t":"bb"}}` = 21 bytes.
+  - Con varios cambios: ~100–200 bytes.
+  - El prototipo muestra debajo del celular exactamente lo que se guardaría.
+- Regla para el futuro: **un tema publicado no se edita**. Si se quiere otro, se crea uno nuevo; si no, a todas las
+  cards con ese tema les cambiaría el aspecto sin que lo pidan.
+- Un tema nuevo = unas líneas de código, sin migración ni tabla.
+
+## 4. No perder lo que ya existe
+Datos reales de producción (solo lectura, 2026-12-14). Las 18.411 cards se cuentan en lo publicado; si no hay
+publicado, en el borrador:
+| Campo | Cards |
+|---|---|
+| con `commentsBox` | 5.788 |
+| fondo propio (`bgMode own` / `bg` / `bgImage`) | 3.329 |
+| `wallEffects` | 4.854 |
+| efectos propios o ninguno | 2.850 |
+| fuente | 2.843 |
+| color de texto | 1.692 |
+| acento | 1.636 |
+| redondez | 3.255 |
+| botón personalizado | 3.259 |
+| muro oculto | 51 |
+| opacidad (vidrio) | 1 |
+
+- **Estrategia: no se migra ni se reescribe nada.**
+  - Los campos que ya existen siguen donde están (`commentsBox`, `wallEffects`, `profiles.comments_off`, recursos).
+  - Solo lo nuevo va en `card.pocket`.
+  - Una sola función, `resolvePocketLook(card)` = base ⊕ tema ⊕ campos de hoy ⊕ `pocket`. La lee todo el celular.
+- **El tema por defecto (myLand) reproduce el dorso de hoy**: el fondo como la card, los efectos como la card, la
+  letra, el color y la redondez de siempre. Al prender Pocket OS, nadie ve su muro cambiado.
+- La vista «Migración» del prototipo lo muestra con una card de ejemplo: el muro de hoy al lado del mismo estilo en
+  Pocket OS, campo por campo.
+- Riesgo real: si alguien con el muro personalizado elige un tema, sus valores viejos se reemplazan. Hay dos redes:
+  - **Deshacer** en el momento.
+  - La primera vez que se elige un tema, se guarda **una sola copia** de los 6 campos viejos en `pocket.prev`
+    (~100 bytes). Así queda «Volver a mi estilo de antes» en Temas para siempre.
+- **Vuelta atrás**: como los campos de hoy no cambian de lugar, el dorso viejo (`WallPanel`) los sigue leyendo igual.
+  Se puede apagar Pocket OS sin tocar datos.
