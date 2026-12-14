@@ -8,8 +8,18 @@
  */
 import { STORAGE_MARKER } from "@/lib/storage/extractAssetPaths";
 import { DIRECT_THUMBS, animSize, bucketName, variantName, variantOriginal, variantUrl } from "@/lib/thumbVariants";
+import { isMissing } from "@/lib/thumbMissing";
 
 const SB = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+
+/** The stored copy's URL, or the original when this browser already saw that copy missing (2026-12-14: skips the
+ * failed request; ThumbFallback would have shown the original anyway). null = not one of our pictures. */
+function storedCopy(u: string, w: number, anim: boolean): string | null {
+  const v = variantUrl(u, w, anim, SB);
+  if (!v) return null;
+  const name = bucketName(v, SB);
+  return name && isMissing(name) ? u : v;
+}
 
 export const THUMB_PATH = "/api/thumb";
 
@@ -25,7 +35,7 @@ export function isOwnStorageUrl(u: string, supabaseUrl: string): boolean {
 export function thumbUrl(u: string, w: number): string {
   // 2026-11-29: the stored still copy (ThumbFallback shows the original when it is not there).
   if (DIRECT_THUMBS) {
-    const v = variantUrl(u, 240, false, SB);
+    const v = storedCopy(u, 240, false);
     if (v) return v;
   }
   return `${THUMB_PATH}?w=${w}&u=${encodeURIComponent(u)}`;
@@ -84,7 +94,7 @@ export function animThumbUrl(u: string, px: number, ready?: Set<string>): string
     const w = animSize(px);
     const v = variantUrl(u, w, true, SB);
     if (v) {
-      if (!ready) return v;
+      if (!ready) return storedCopy(u, w, true) ?? v;
       const name = bucketName(u, SB) ?? "";
       return ready.has(variantName(name, w, true)) ? v : u;
     }
@@ -147,5 +157,5 @@ export function phonePictures<T extends Pics>(state: T, supabaseUrl: string, rea
  * the animation). If the copy is missing, ThumbFallback shows the original. */
 export function avatarSrc<T extends string | null | undefined>(u: T): T {
   if (!u || !DIRECT_THUMBS) return u;
-  return (variantUrl(u, 240, false, SB) ?? u) as T;
+  return (storedCopy(u, 240, false) ?? u) as T;
 }

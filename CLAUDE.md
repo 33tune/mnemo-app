@@ -262,6 +262,12 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - `20261214030000_feed_post_stats_temp_ids.sql` (aplicada): ids en tabla temporal + `ANALYZE` → 190 ms.
 - Ojo con CTEs filtrados por funciones (`is_banned`, `is_verified`…) que se cruzan varias veces: la estimación se hunde
   y Postgres elige Nested Loop. Si son miles de filas, tabla temporal + `analyze`.
+- Mismo día (`docs/optimizacion-2026-12-14/`): `20261214040000_feed_discover_views_prefetch.sql` (aplicada; vistas de
+  la persona leídas una vez: v6 393→~120 ms, reposts 237→~135 ms), índice `reposts_created_at_idx`, ANALYZE + VACUUM.
+  Copias s240 faltantes (~143 mil 400 por día): `/api/media/thumbs` hace s240 primero y sigue si una copia falla;
+  `thumbMissing.ts` recuerda 1 día en el navegador las copias que no están y el dueño las vuelve a pedir.
+- Sin tocar (necesitan OK): 1.833 `explore_cards.thumb` apuntan a un `explore-thumb.jpg` que ya no existe (~17 mil 400
+  por día); sacar tablas de la publicación de Realtime; limpieza de índices (esperar stats de varios días).
 
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).

@@ -21,3 +21,11 @@ test("variant names and URLs", () => {
   assert.equal(variantOriginal(v, SB), ORIG);
   assert.equal(variantOriginal(ORIG, SB), ORIG);
 });
+
+test("missing-copy memory: expired entries go, newest kept", async () => {
+  const { pruneMissing, isMissing } = await import("./thumbMissing");
+  const s = { a: 50, b: 200, c: 300, d: 400 };
+  assert.deepEqual(pruneMissing(s, 100), { d: 400, c: 300, b: 200 });
+  assert.deepEqual(Object.keys(pruneMissing(s, 100, 2)), ["d", "c"]);
+  assert.equal(isMissing("u1/x.png.v1s240.webp"), false); // never on the server
+});

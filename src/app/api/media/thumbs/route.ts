@@ -21,21 +21,32 @@ export async function POST(req: Request) {
   if (!path || !m || m[1] !== user.id) return NextResponse.json({ error: "Bad path" }, { status: 400 });
 
   try {
+    // 2026-12-14: the still copy (small avatars, the most asked for) first; one failed copy no longer stops the rest
+    // (before, an error on a400 left s240 unmade: ~143k failed avatar requests a day); copies already there are not
+    // made again (the owner's browser asks once more when one is missing, ThumbFallback).
+    const folder = path.slice(0, path.indexOf("/"));
+    const base = path.slice(path.indexOf("/") + 1);
+    const { data: listed } = await supabase.storage.from(BUCKET).list(folder, { search: base, limit: 20 });
+    const have = new Set((listed ?? []).map(o => `${folder}/${o.name}`));
+    const todo = [...variantsToMake(path)].sort((a, b) => Number(a.anim) - Number(b.anim)).filter(v => !have.has(v.name));
+    if (!todo.length) return NextResponse.json({ made: 0 });
     const { data: blob, error } = await supabase.storage.from(BUCKET).download(path);
     if (error || !blob) return NextResponse.json({ made: 0 });
     const input = Buffer.from(await blob.arrayBuffer());
     if (input.length > 25 * 1024 * 1024) return NextResponse.json({ made: 0 });
     let made = 0;
-    for (const v of variantsToMake(path)) {
+    let lastErr: string | undefined;
+    for (const v of todo) {
       const out = await renderThumb(input, v.w, v.anim);
       // Only copies lighter than the original are kept (otherwise the app uses the original).
       if (out.length >= input.length) continue;
       const { error: upErr } = await supabase.storage.from(BUCKET).upload(v.name, out, {
         upsert: false, contentType: "image/webp", cacheControl: "31536000",
       });
-      if (upErr && !/exists|duplicate/i.test(upErr.message)) return NextResponse.json({ made, error: upErr.message });
+      if (upErr && !/exists|duplicate/i.test(upErr.message)) { lastErr = upErr.message; continue; }
       made++;
     }
+    if (lastErr) return NextResponse.json({ made, error: lastErr });
     return NextResponse.json({ made });
   } catch (e) {
     console.error("[media-thumbs]", e);
