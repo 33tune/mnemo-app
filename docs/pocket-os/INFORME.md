@@ -266,3 +266,47 @@ publicado, en el borrador:
     (~100 bytes). Así queda «Volver a mi estilo de antes» en Temas para siempre.
 - **Vuelta atrás**: como los campos de hoy no cambian de lugar, el dorso viejo (`WallPanel`) los sigue leyendo igual.
   Se puede apagar Pocket OS sin tocar datos.
+
+---
+
+## Ronda 3 · MP3 (2026-12-14)
+
+Solo cambió la app MP3 del prototipo (`src/app/dev/pocket/Mp3Proto.tsx` + `mp3.css`). El resto queda como se aprobó.
+
+### Qué se ve
+- **Pantalla completa**: al abrir MP3 todo el reverso es el aparato (sin la barra de estado ni la de navegación de
+  Pocket OS). Cada uno tiene su salida a Inicio: «‹ Inicio» arriba en los cuatro, y además MENU en la raíz del iPod, la
+  X de la ventana del WMP, la tecla de colgar del BlackBerry.
+- **4 estilos** que reemplazan a los anteriores: iPod Classic (rueda con MENU / ⏮ / ⏭ / ⏯ y botón central, pantalla
+  con listas), Windows Media Player (ventana XP, pestañas, visualizador), BlackBerry (pantalla, LED, teclas
+  verde/menú/trackball/atrás/rojo, teclado QWERTY) y Minimalista oscuro (portada grande, controles limpios, hoja inferior).
+- **Menú propio de cada aparato** (solo la dueña ve las opciones; la visita solo navega y escucha):
+  - iPod: MENU › Estilo del reproductor · Carcasa (blanca/negra/plateada) · Pantalla (clásica/color) · Repetir ·
+    Aleatorio · En mi sala · Canciones.
+  - WMP: pestaña Apariencia (estilo, color azul/plata/oliva, visualización barras/ondas/ambiente, reproducción) y
+    Biblioteca (tabla con renombrar y sacar).
+  - BlackBerry: tecla de menú → menú emergente; Opciones (Repetir, Aleatorio, Color del LED, Vista portada/lista, En
+    mi sala, En el celular), Estilo, Canciones.
+  - Minimalista: botón «···» → hoja con Canciones · Estilo (acento, fondo) · Reproducción.
+
+### Carga y límites: los de hoy, sin cambios
+Copiados de `PlayerSection` (`ProPanel.tsx`), `uploadSong` (`CanvasBoard`), `uploadToStorage` / `uploadRules.ts` y
+`proCore.ts › LIMITS`, en el mismo orden:
+- Pro y Fundador: **3 canciones**, **8 MB** cada una («Cada canción puede pesar hasta 8 MB.»). Gratis y Premium:
+  sin reproductor (candado + Hazte Pro).
+- Solo **MP3** (`accept="audio/mpeg,.mp3"`; otro tipo → el mensaje actual de `uploadRules`), título = nombre del
+  archivo sin `.mp3`, hasta 60 caracteres; renombrar (60) y sacar.
+- El botón «Agregar canción (MP3, hasta 8 MB)» solo aparece con menos de 3; con 3: «Saca una para agregar otra».
+- En la implementación, **se llama a las mismas funciones** (`uploadToStorage`, cupo de espacio de la cuenta incluido),
+  no a una copia. Sin bucket, tabla ni regla de almacenamiento nuevas.
+
+### Arquitectura para la implementación
+- **Un motor**: un solo `<audio>` (el de `RetroPlayer` hoy, como hook `useRetroAudio`) para la app MP3, el mosaico del
+  Inicio y el reproductor minimizado de la sala. Cambiar de estilo o salir de MP3 solo cambia el dibujo; la canción,
+  el tiempo y el play siguen. `PAUSE_ROOM_MUSIC` se mantiene.
+- **Biblioteca** = `card.proPlayer.tracks`, que ya viene con la card: cero consultas nuevas, nada se recarga.
+- **Datos** (dentro de `proPlayer`, sin migración de base): `skin` pasa a `ipod | wmp | bb | min`; nuevos opcionales
+  `look: { [skin]: { c, v } }`, `loop`, `shuffle`. Ausentes = como hoy.
+- **Cards con `cassette`** (6 en producción, 3 con canciones): se muestran como Minimalista sin reescribir el dato;
+  la primera vez que la dueña guarde el reproductor queda el estilo nuevo. `ipod` y `wmp` siguen siendo los mismos ids.
+- El reproductor minimizado de la sala necesita las variantes compactas de `bb` y `min` (ipod y wmp ya existen).

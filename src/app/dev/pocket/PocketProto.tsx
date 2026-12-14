@@ -13,11 +13,11 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import "./pocket.css";
 import { WALL_W, WALL_H } from "@/lib/wall";
 import { SHELL_ICON } from "@/components/os/shellLogic";
-import { OWNER, FRIENDS, POSTS, TRACKS, NOTICES, FRAGMENTS, SEARCH_RESULTS, type Person, type Post } from "./data";
+import { OWNER, FRIENDS, POSTS, NOTICES, FRAGMENTS, SEARCH_RESULTS, type Person, type Post } from "./data";
+import Mp3App, { useMusic, storedPlayer, RoomMini, type Music, type Plan, type Mp3Skin, type Mp3View } from "./Mp3Proto";
 
 type Screen = "home" | "wall" | "friends" | "mp3" | "frags" | "settings";
 type AppId = "wall" | "friends" | "mp3" | "frags" | "settings";
-type Skin = "ipod" | "stick" | "cassette" | "disc";
 type TileStyle = "solid" | "glass" | "outline" | "bevel";
 type Pal = "multi" | "pastel" | "accent" | "mono";
 type IconStyle = "gel" | "flat" | "bb" | "line" | "pixel";
@@ -34,7 +34,7 @@ export interface Look {
   theme: "dark" | "light"; accent: string; ink?: string; font: Font; radius: number; nav: Nav;
 }
 /** Not style: the theme never touches these (they are other columns / other apps in the real thing). */
-interface Prefs { skin: Skin; wallOn: boolean; whoWrites: "all" | "me"; resources: boolean; downloads: boolean; hidden: AppId[] }
+interface Prefs { wallOn: boolean; whoWrites: "all" | "me"; resources: boolean; downloads: boolean; hidden: AppId[] }
 interface Cfg { theme: string; over: Partial<Look> }
 
 const WALLPAPERS: Record<string, { label: string; css: string; light?: boolean }> = {
@@ -62,7 +62,7 @@ export const DEFAULT_LOOK: Look = {
   theme: "dark", accent: "#FF5C9A", font: "sans", radius: 14, nav: "pearl",
 };
 const STYLE_KEYS = Object.keys({ ...DEFAULT_LOOK, ink: "", wpImage: "" }) as (keyof Look)[];
-const DEFAULT_PREFS: Prefs = { skin: "ipod", wallOn: true, whoWrites: "all", resources: true, downloads: true, hidden: [] };
+const DEFAULT_PREFS: Prefs = { wallOn: true, whoWrites: "all", resources: true, downloads: true, hidden: [] };
 
 /** Themes = a few values in code. A card stores only the theme's id and what the owner changed on top. */
 const THEMES: { id: string; label: string; look: Partial<Look> }[] = [
@@ -135,19 +135,7 @@ const palColor = (look: Look, pal: Pal, app: AppId) =>
 /** --pk-c (the color) and --pk-on (readable text on it) for a tile or an icon. */
 const cVars = (c: string): React.CSSProperties => ({ ["--pk-c" as string]: c, ["--pk-on" as string]: onColor(c) });
 
-// ── Player state (one per phone: the tile and the app share it, like the real RetroPlayer's single <audio>) ─────────
-function usePlayer() {
-  const [i, setI] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  const [t, setT] = useState(38);
-  useEffect(() => {
-    if (!playing) return;
-    const iv = window.setInterval(() => setT(v => (v + 1) % TRACKS[i].dur), 1000);
-    return () => window.clearInterval(iv);
-  }, [playing, i]);
-  return { i, playing, t, track: TRACKS[i], toggle: () => setPlaying(v => !v), go: (d: number) => { setI(v => (v + d + TRACKS.length) % TRACKS.length); setT(0); } };
-}
-type Player = ReturnType<typeof usePlayer>;
+type Player = Music;
 
 /** What the card would store for this look (the readout under the phone). Today's fields keep their place. */
 function stored(cfg: Cfg, prefs: Prefs) {
@@ -191,7 +179,10 @@ export default function PocketProto() {
   const [friendsMode, setFriendsMode] = useState<"view" | "edit" | "add">("view");
   const [setTab, setSetTab] = useState<SetTab>("temas");
   const [scale, setScale] = useState(1);
-  const player = usePlayer();
+  const [plan, setPlan] = useState<Plan>("pro");
+  const player = useMusic(plan);
+  const [mp3View, setMp3View] = useState<Mp3View | undefined>();
+  const setMusic = player.setCfg;
   const look = useMemo(() => resolve(cfg), [cfg]);
 
   const set = useCallback((patch: Partial<Look>) => setCfg(c => ({ ...c, over: { ...c.over, ...patch } })), []);
@@ -203,7 +194,10 @@ export default function PocketProto() {
   useEffect(() => {
     const q = new URLSearchParams(location.search);
     const s = q.get("s");
-    const skin = q.get("skin"); if (skin && ["ipod", "stick", "cassette", "disc"].includes(skin)) setPrefs({ skin: skin as Skin });
+    const skin = q.get("skin"); if (skin && ["ipod", "wmp", "bb", "min"].includes(skin)) setMusic({ skin: skin as Mp3Skin });
+    const mv = q.get("mp3"); if (mv) setMp3View(mv as Mp3View);
+    if (q.get("plan") === "free") setPlan("free");
+    if (q.get("play") === "1") player.toggle();
     const theme = q.get("theme"); if (theme) setCfg({ theme, over: {} });
     if (q.get("legacy") === "1") setCfg({ theme: "myland", over: fromLegacy(LEGACY_BOX, LEGACY_WALLFX) });
     const isVisit = q.get("visit") === "1"; if (isVisit) setOwner(false);
@@ -218,7 +212,8 @@ export default function PocketProto() {
       else if (s === "settings" && isVisit) setStack(["home"]); // a visit never gets Personalizar, not even by link
       else if (s !== "home") setStack(["home", s as Screen]);
     }
-  }, [setPrefs]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al montar (parámetros de la URL)
+  }, [setPrefs, setMusic]);
 
   useEffect(() => {
     const fit = () => setScale(Math.min(1, (window.innerWidth - 24) / WALL_W, (window.innerHeight - 190) / WALL_H));
@@ -239,8 +234,9 @@ export default function PocketProto() {
   const asVisit = () => { setOwner(false); setFriendsMode("view"); setStack(st => st.filter(x => x !== "settings")); };
 
   const phone: PhoneProps = { look, cfg, set, applyTheme, resetOver, undo, onUndo: () => { if (undo) { setCfg(undo); setUndo(null); } },
-    prefs, setPrefs, owner, screen: stack.at(-1) ?? "home", open, back, home, flip, player, friendsMode, setFriendsMode, setTab, onSetTab: setSetTab };
-  const json = JSON.stringify(stored(cfg, prefs));
+    prefs, setPrefs, owner, screen: stack.at(-1) ?? "home", open, back, home: () => { setMp3View(undefined); home(); }, flip, player, friendsMode, setFriendsMode, setTab, onSetTab: setSetTab, mp3View };
+  const onMp3 = stack.at(-1) === "mp3";
+  const json = onMp3 ? JSON.stringify({ proPlayer: storedPlayer(player) }) : JSON.stringify(stored(cfg, prefs));
 
   return (
     <div className="pk-stage">
@@ -254,6 +250,10 @@ export default function PocketProto() {
           <button type="button" role="tab" aria-selected={view === "perfil"} onClick={() => setView("perfil")}>Perfil</button>
           <button type="button" role="tab" aria-selected={view === "social"} onClick={() => setView("social")}>Social › Avisos</button>
           <button type="button" role="tab" aria-selected={view === "migra"} onClick={() => setView("migra")}>Migración</button>
+        </div>
+        <div className="pk-seg" role="tablist" aria-label="Plan">
+          <button type="button" role="tab" aria-selected={plan === "pro"} onClick={() => setPlan("pro")}>Pro</button>
+          <button type="button" role="tab" aria-selected={plan === "free"} onClick={() => setPlan("free")}>Gratis</button>
         </div>
         <button type="button" className="pk-proto-btn" onClick={() => { setCfg({ theme: "myland", over: {} }); setPrefsState(DEFAULT_PREFS); home(); setSide("front"); setView("perfil"); setOwner(true); setUndo(null); }}>Reiniciar</button>
       </header>
@@ -270,10 +270,11 @@ export default function PocketProto() {
               </div>
             )}
           </div>
+          <RoomMini music={player} />
           {side === "front" && <p className="pk-hint">{owner || prefs.wallOn ? "Toca «Muro» en la card para darla vuelta" : "La dueña ocultó su celular: la visita no ve el botón"}</p>}
           {side === "back" && (
             <p className="pk-saved" data-no-i18n="">
-              <b>{owner ? "Se guarda en la card" : "La visita solo lee lo publicado"}</b> · {json.length} bytes · <code>{json === "{}" ? "{} (nada: igual que hoy)" : json}</code>
+              <b>{owner ? (onMp3 ? "Se guarda en card.proPlayer" : "Se guarda en la card") : "La visita solo lee lo publicado"}</b> · {json.length} bytes · <code>{json === "{}" ? "{} (nada: igual que hoy)" : json}</code>
             </p>
           )}
         </div>
@@ -302,7 +303,7 @@ interface PhoneProps {
   undo: Cfg | null; onUndo: () => void; prefs: Prefs; setPrefs: (p: Partial<Prefs>) => void;
   owner: boolean; screen: Screen; open: (s: Screen) => void; back: () => void; home: () => void; flip: () => void; player: Player;
   friendsMode: "view" | "edit" | "add"; setFriendsMode: (m: "view" | "edit" | "add") => void; setTab: SetTab; onSetTab: (t: SetTab) => void;
-  preview?: boolean;
+  preview?: boolean; mp3View?: Mp3View;
 }
 function wallCss(look: Look): string {
   if (look.wallpaper === "color") return look.wpColor;
@@ -322,21 +323,23 @@ function lookVars(look: Look): React.CSSProperties {
 
 function Phone(p: PhoneProps) {
   const { look, screen } = p;
+  // MP3 takes the whole back: no status bar or nav of Pocket OS, the device has its own way home.
+  const full = screen === "mp3" && !p.preview;
   const cls = `pk-phone pk-t-${look.theme} pk-ts-${look.tileStyle} pk-ic-${look.iconStyle} pk-nav-${look.nav} pk-fx-${look.fx} pk-f-${look.font}${look.live ? " pk-live" : ""}`;
   return (
     <div className={cls} style={lookVars(look)}
       role={p.preview ? undefined : "dialog"} aria-label={p.preview ? undefined : "Celular de @lunita.exe"} aria-hidden={p.preview || undefined}>
       <div className="pk-wallpaper" aria-hidden="true" />
-      <StatusBar />
-      <div className="pk-screen" key={screen}>
+      {!full && <StatusBar />}
+      <div className={`pk-screen${full ? " pk-screen--full" : ""}`} key={screen}>
         {screen === "home" && <Home {...p} />}
         {screen === "wall" && <WallApp {...p} />}
         {screen === "friends" && <FriendsApp {...p} />}
-        {screen === "mp3" && <Mp3App {...p} />}
+        {screen === "mp3" && <Mp3App music={p.player} owner={p.owner} onHome={p.home} initial={p.mp3View} />}
         {screen === "frags" && <FragsApp {...p} />}
         {screen === "settings" && p.owner && <SettingsApp {...p} />}
       </div>
-      <NavBar {...p} />
+      {!full && <NavBar {...p} />}
     </div>
   );
 }
@@ -376,8 +379,10 @@ const appsFor = (owner: boolean, hidden: AppId[]) => APPS.filter(a => (owner ? t
 
 function Home(p: PhoneProps) {
   const { look, open, owner, prefs } = p;
-  const apps = appsFor(owner, prefs.hidden);
-  const showMp3 = owner || !prefs.hidden.includes("mp3");
+  // A visit gets no MP3 when there is nothing to play (no songs: free account, or none uploaded).
+  const hiddenNow: AppId[] = !owner && !p.player.songs.length ? [...prefs.hidden, "mp3"] : prefs.hidden;
+  const apps = appsFor(owner, hiddenNow);
+  const showMp3 = owner || !hiddenNow.includes("mp3");
   const showFriends = owner || !prefs.hidden.includes("friends");
   return (
     <div className="pk-home">
@@ -447,11 +452,13 @@ function Mp3Tile({ look, open, player, preview }: PhoneProps) {
     <Tile app="mp3" look={look} className="pk-tile--mp3" onOpen={() => open("mp3")} label="MP3" preview={preview}>
       <div className="pk-tile__label"><Icon n="mp3" s={14} w={2} />MP3</div>
       <div className={`pk-eq${player.playing ? " pk-eq--on" : ""}`} aria-hidden="true">{[0, 1, 2, 3, 4].map(k => <i key={k} style={{ animationDelay: `${k * 0.13}s` }} />)}</div>
-      <div className="pk-tile__title">{player.track.title}</div>
-      <div className="pk-tile__sub">{player.playing ? "Sonando" : "En pausa"} · {player.i + 1} de {TRACKS.length}</div>
-      <button type="button" className="pk-tile__play" onClick={e => { e.stopPropagation(); player.toggle(); }} disabled={preview} aria-label={player.playing ? "Pausar" : "Reproducir"}>
-        <Icon n={player.playing ? "pause" : "play"} s={14} fill />
-      </button>
+      <div className="pk-tile__title">{player.track?.title ?? "Sin canciones"}</div>
+      <div className="pk-tile__sub">{player.track ? `${player.playing ? "Sonando" : "En pausa"} · ${player.i + 1} de ${player.songs.length}` : "Toca para abrir"}</div>
+      {player.track && (
+        <button type="button" className="pk-tile__play" onClick={e => { e.stopPropagation(); player.toggle(); }} disabled={preview} aria-label={player.playing ? "Pausar" : "Reproducir"}>
+          <Icon n={player.playing ? "pause" : "play"} s={14} fill />
+        </button>
+      )}
     </Tile>
   );
 }
@@ -552,93 +559,6 @@ function FriendsAdd({ look, count, onAdd }: { look: Look; count: number; onAdd: 
             <button type="button" className="pk-chipbtn pk-chipbtn--pri" onClick={() => onAdd(f)} disabled={count >= 9}>Agregar</button>
           </div>
         ))}
-      </div>
-    </div>
-  );
-}
-
-const SKINS: { id: Skin; label: string }[] = [{ id: "ipod", label: "iPod" }, { id: "stick", label: "MP3 stick" }, { id: "cassette", label: "Walkman" }, { id: "disc", label: "Discman" }];
-function Mp3App({ look, prefs, setPrefs, owner, player }: PhoneProps) {
-  return (
-    <div className="pk-appview">
-      <AppBar title="MP3" icon="mp3" app="mp3" look={look} />
-      {owner && (
-        <div className="pk-skins" role="radiogroup" aria-label="Estilo del reproductor">
-          {SKINS.map(s => <button key={s.id} type="button" role="radio" aria-checked={prefs.skin === s.id} onClick={() => setPrefs({ skin: s.id })}>{s.label}</button>)}
-        </div>
-      )}
-      <div className="pk-device-wrap"><Device skin={prefs.skin} player={player} /></div>
-      <ol className="pk-tracks">
-        {TRACKS.map((tr, k) => (
-          <li key={tr.title} aria-current={k === player.i || undefined}><span>{k + 1}</span>{tr.title}<em>{fmt(tr.dur)}</em></li>
-        ))}
-      </ol>
-    </div>
-  );
-}
-
-function Device({ skin, player }: { skin: Skin; player: Player }) {
-  const { track, playing, t, toggle, go, i } = player;
-  const pct = `${(t / track.dur) * 100}%`;
-  if (skin === "ipod") return (
-    <div className="pk-ipod">
-      <div className="pk-ipod__screen">
-        <div className="pk-ipod__bar"><span>{playing ? "Sonando" : "Pausa"}</span><span>{i + 1} de {TRACKS.length}</span></div>
-        <div className="pk-ipod__art" />
-        <div className="pk-ipod__info"><b>{track.title}</b><span>@{track.artist}</span></div>
-        <div className="pk-prog"><i style={{ width: pct }} /></div>
-        <div className="pk-ipod__times"><span>{fmt(t)}</span><span>-{fmt(track.dur - t)}</span></div>
-      </div>
-      <div className="pk-wheel">
-        <button type="button" className="pk-wheel__menu" aria-label="Menú">MENU</button>
-        <button type="button" className="pk-wheel__prev" onClick={() => go(-1)} aria-label="Anterior"><Icon n="prev" s={13} fill /></button>
-        <button type="button" className="pk-wheel__next" onClick={() => go(1)} aria-label="Siguiente"><Icon n="next" s={13} fill /></button>
-        <button type="button" className="pk-wheel__pp" onClick={toggle} aria-label="Play / pausa"><Icon n="play" s={11} fill /><Icon n="pause" s={11} fill /></button>
-        <button type="button" className="pk-wheel__center" onClick={toggle} aria-label="Play / pausa" />
-      </div>
-    </div>
-  );
-  if (skin === "stick") return (
-    <div className="pk-stick">
-      <div className="pk-stick__brand">MYLAND MP3 · 512 MB</div>
-      <div className="pk-stick__lcd">
-        <div className="pk-stick__row"><span>{String(i + 1).padStart(2, "0")}</span><span>{playing ? "PLAY" : "STOP"}</span><span>BAT ▮▮▮</span></div>
-        <div className="pk-stick__title"><span className={playing ? "pk-marquee" : undefined}>{track.title.toUpperCase()} — @{track.artist.toUpperCase()}</span></div>
-        <div className="pk-stick__row"><span>{fmt(t)}</span><span className="pk-stick__seg" aria-hidden="true">{[...Array(12)].map((_, k) => <i key={k} className={k < (t / track.dur) * 12 ? "on" : ""} />)}</span><span>{fmt(track.dur)}</span></div>
-      </div>
-      <div className="pk-stick__keys">
-        <button type="button" onClick={() => go(-1)} aria-label="Anterior"><Icon n="prev" s={14} fill /></button>
-        <button type="button" className="pk-stick__play" onClick={toggle} aria-label="Play / pausa"><Icon n={playing ? "pause" : "play"} s={16} fill /></button>
-        <button type="button" onClick={() => go(1)} aria-label="Siguiente"><Icon n="next" s={14} fill /></button>
-      </div>
-      <div className="pk-stick__strap" aria-hidden="true" />
-    </div>
-  );
-  if (skin === "cassette") return (
-    <div className="pk-walkman">
-      <div className="pk-walkman__window">
-        <div className="pk-tape">
-          <div className="pk-tape__label"><b>SIDE A</b><span>mix de @lunita.exe</span><em>{track.title}</em></div>
-          <div className="pk-tape__reels"><i className={playing ? "spin" : ""} /><span /><i className={playing ? "spin" : ""} /></div>
-        </div>
-      </div>
-      <div className="pk-walkman__keys">
-        <button type="button" onClick={() => go(-1)} aria-label="Rebobinar"><Icon n="prev" s={14} fill /></button>
-        <button type="button" onClick={toggle} aria-label="Play / pausa" className={playing ? "down" : ""}><Icon n="play" s={14} fill /></button>
-        <button type="button" onClick={toggle} aria-label="Stop"><Icon n="pause" s={14} fill /></button>
-        <button type="button" onClick={() => go(1)} aria-label="Adelantar"><Icon n="next" s={14} fill /></button>
-      </div>
-      <div className="pk-walkman__brand">myLand <span>STEREO</span></div>
-    </div>
-  );
-  return (
-    <div className="pk-disc">
-      <div className={`pk-disc__cd${playing ? " spin" : ""}`}><span /></div>
-      <div className="pk-disc__lcd"><span>{String(i + 1).padStart(2, "0")}</span><span>{fmt(t)}</span><span className="pk-disc__esp">ESP</span></div>
-      <div className="pk-disc__keys">
-        <button type="button" onClick={() => go(-1)} aria-label="Anterior"><Icon n="prev" s={13} fill /></button>
-        <button type="button" onClick={toggle} aria-label="Play / pausa"><Icon n={playing ? "pause" : "play"} s={14} fill /></button>
-        <button type="button" onClick={() => go(1)} aria-label="Siguiente"><Icon n="next" s={13} fill /></button>
       </div>
     </div>
   );
@@ -813,9 +733,10 @@ function Swatches({ value, onChange }: { value: string; onChange: (v: string) =>
 // ── Migración: a wall customized today, and the same card in Pocket OS ────────────────────────────────────────────
 function Migration() {
   const noop = () => {};
+  const music = useMusic("pro");
   const look = resolve({ theme: "myland", over: fromLegacy(LEGACY_BOX, LEGACY_WALLFX) });
   const base: Omit<PhoneProps, "screen"> = { look, cfg: { theme: "myland", over: {} }, set: noop, applyTheme: noop, resetOver: noop, undo: null, onUndo: noop,
-    prefs: DEFAULT_PREFS, setPrefs: noop, owner: false, open: noop, back: noop, home: noop, flip: noop, player: { i: 0, playing: false, t: 38, track: TRACKS[0], toggle: noop, go: noop },
+    prefs: DEFAULT_PREFS, setPrefs: noop, owner: false, open: noop, back: noop, home: noop, flip: noop, player: music,
     friendsMode: "view", setFriendsMode: noop, setTab: "temas", onSetTab: noop };
   const rows: [string, string, string][] = [
     ["commentsBox.bgMode + wallEffects.bg", "own · #10261d", "Fondo › Color (el mismo)"],
