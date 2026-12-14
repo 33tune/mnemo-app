@@ -255,6 +255,14 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   moderarse: revisar que exista. 10.483 imágenes 'pending' con 4 intentos agotados quedaron sin revisar (sin tocar).
 - Las imágenes son públicas apenas se suben; la moderación las oculta después (hasta 2 min).
 
+## Caída de la base (2026-12-14, 02:01–03:09 UTC)
+- Postgres se colgó en el pico (522 de Cloudflare en el login, Auth 100% 5xx); volvió con Restart. No fue ataque ni
+  pico de tráfico (ayer hubo más). Causa: `feed_post_stats_refresh` con plan cuadrático (estimaba ~13 posts de 72 h en
+  vez de ~3.800): 70 s vacía, 100–200 s en el pico, creciendo cada día.
+- `20261214030000_feed_post_stats_temp_ids.sql` (aplicada): ids en tabla temporal + `ANALYZE` → 190 ms.
+- Ojo con CTEs filtrados por funciones (`is_banned`, `is_verified`…) que se cruzan varias veces: la estimación se hunde
+  y Postgres elige Nested Loop. Si son miles de filas, tabla temporal + `analyze`.
+
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).
 - Fuentes de Google que no cargan (`@import` perdido en `globals.css`): arreglarlo cambia el aspecto de muchas cards.
