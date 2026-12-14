@@ -1,7 +1,7 @@
 "use client";
 /**
  * MyLand OS — Etapa 3a: «Mi card», el explorador. Cada parte de la card es un archivo con su miniatura, en carpetas
- * (Tarjeta, Perfil, Contenido, Muro), con buscador. Tocar una fila abre esa parte aunque esté tapada u oculta.
+ * (Tarjeta, Perfil, Contenido), con buscador. Tocar una fila abre esa parte aunque esté tapada u oculta.
  * El ojo (ocultar) aparece solo donde la card ya tiene ese campo: Visitas (`showViews`), el Muro
  * (`commentsBox.hidden`) y cada sticker (`hidden`). Ocultar cualquier otra parte necesitaría un campo nuevo.
  */
@@ -14,7 +14,8 @@ import { partIcon } from "@/components/canvas/ObjectList";
 /** Las partes que ya se pueden ocultar, y cómo. */
 export function hidePartPatch(id: ObjectId, card: ProfileCardData): { hidden: boolean; patch: Partial<ProfileCardData> } | null {
   if (id === "views") return { hidden: !card.showViews, patch: { showViews: !card.showViews } };
-  if (id === "wallMain") {
+  // The wall's button row hides the whole wall (commentsBox.hidden), as the Muro row did (2026-12-14).
+  if (id === "wallButton") {
     const hidden = !!card.commentsBox?.hidden;
     return { hidden, patch: { commentsBox: { ...(card.commentsBox ?? {}), hidden: !hidden } as ProfileCardData["commentsBox"] } };
   }

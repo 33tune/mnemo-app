@@ -40,16 +40,16 @@ test("Liquid glass header: the part's glyph, its name, the route in mono; the pa
 });
 
 test("part picker: groups (Tarjeta / Perfil / Contenido), every part of the group visible with its name", () => {
+  // 2026-12-14: the Muro group left the editor (Pocket OS › Personalizar); its button is a part of Tarjeta.
   assert.ok(LIST.includes('role="tablist"') && LIST.includes('aria-orientation="horizontal"'));
   assert.ok(LIST.includes("sheet={mode === \"sheet\"}") || INSPECTOR.includes('sheet={mode === "sheet"}'));
   assert.ok(LIST.includes('<Tabs label="Grupo de partes" active={group.id} onChange={selectGroup}'), "a segmented control picks the group");
   assert.ok(LIST.includes("{group.parts.map(p => {"), "only the active group's parts; never a scrolling row");
   assert.ok(LIST.includes("onSelect(lastInGroup.current[g.id] ?? g.parts[0]);"), "a group opens its last used part");
   assert.deepEqual(PART_GROUPS.map(g => [g.label, g.parts]), [
-    ["Tarjeta", ["cardBg", "cardFx", "allText", "stickers"]],
+    ["Tarjeta", ["cardBg", "cardFx", "allText", "stickers", "wallButton"]],
     ["Perfil", ["photo", "name", "handle", "descriptor", "location", "bio", "about"]],
     ["Contenido", ["links", "buttons", "logo", "views"]],
-    ["Muro", ["wallMain", "wallBg", "wallFx", "wallText", "wallButton"]],
   ]);
   assert.equal(new Set(PART_ORDER).size, INSPECTOR_OBJECTS.length, "every part is in exactly one group");
   assert.ok(PART_GROUPS.every(g => g.parts.length <= 7), "a group fits the 7-column row");

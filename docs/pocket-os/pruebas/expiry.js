@@ -1,0 +1,50 @@
+const { chromium } = require('playwright');
+const BASE = 'http://localhost:3123/dev/pocket/live';
+const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'} ${n}${x ? ' — ' + x : ''}`);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+(async () => {
+  const b = await chromium.launch(); const errs = [];
+  const p = await b.newPage({ viewport: { width: 1100, height: 760 }, locale: 'es-AR' });
+  p.on('pageerror', e => errs.push(String(e)));
+  await p.goto(`${BASE}?plan=pro&app=settings`); await p.waitForSelector('[data-testid=phone] .pk-phone', { timeout: 30000 }); await wait(400);
+  const phone = p.locator('[data-testid=phone]');
+  const saved = async () => JSON.parse(await p.locator('[data-testid=saved]').innerText());
+  const pub = async () => p.locator('[data-testid=published]').innerText();
+  ok('3a plan mostrado = Premium + Pro temporal', /tier=pro · premium=true/.test(await p.locator('[data-testid=plan]').innerText()), await p.locator('[data-testid=plan]').innerText());
+  await phone.getByRole('radio', { name: /Mosaico/ }).click(); await wait(250);
+  await phone.getByRole('tab', { name: /conos/ }).click();
+  await phone.getByRole('radio', { name: /Pixel/ }).click(); await wait(250);
+  await phone.getByRole('button', { name: 'Inicio' }).click(); await wait(300);
+  await phone.getByRole('button', { name: 'Abrir MP3' }).click(); await wait(400);
+  await p.getByRole('button', { name: 'Menú (volver)' }).click(); await wait(100);
+  await p.locator('.pk-lcd__list li', { hasText: 'Estilo del reproductor' }).click(); await wait(100);
+  await p.locator('.pk-lcd__list li', { hasText: 'Windows Media Player' }).click(); await wait(250);
+  let s = await saved();
+  ok('3b con Pro temporal: el reproductor se configura y se guarda', s.proPlayer.on && s.proPlayer.skin === 'wmp' && s.proPlayer.tracks.length === 2, JSON.stringify(s.proPlayer));
+  ok('3c publicado con el reproductor prendido', /"proPlayerOn":true/.test(await pub()));
+  ok('3d la sala muestra el reproductor', !(await p.locator('[data-testid=room]').innerText()).includes('sin reproductor'));
+  // Termina la prueba de Pro → queda Premium
+  await p.evaluate(() => window.__pocketDev.setPlan('premium')); await wait(400);
+  s = await saved();
+  ok('4a vencido: la configuración guardada sigue entera (estilo, canciones, on)', s.proPlayer.on && s.proPlayer.skin === 'wmp' && s.proPlayer.tracks.length === 2, JSON.stringify(s.proPlayer));
+  const pb = await pub();
+  ok('4b vencido: publicado con el reproductor apagado', /"proPlayerOn":false/.test(pb), pb);
+  ok('4c vencido: tema e íconos Premium siguen publicados', /"t":"lumia"/.test(pb) && /"ic":"pixel"/.test(pb));
+  ok('4d vencido: la sala ya no muestra el reproductor', (await p.locator('[data-testid=room]').innerText()).includes('sin reproductor'));
+  // Intentar cambiar el estilo sin Pro → no se guarda
+  await p.goto(`${BASE}?plan=premium&app=mp3&songs=1`); await p.waitForSelector('[data-testid=phone] .pk-phone'); await wait(400);
+  await p.getByRole('button', { name: 'Menú (volver)' }).click(); await wait(100);
+  await p.locator('.pk-lcd__list li', { hasText: 'Canciones' }).click(); await wait(150);
+  ok('4e vencido: subir canciones con candado', await p.locator('.pk-lcd__lock').isVisible());
+  await p.goto(`${BASE}?plan=premium&visit=1&songs=1`); await p.waitForSelector('[data-testid=phone] .pk-phone'); await wait(400);
+  const icons = await p.locator('[data-testid=phone] .pk-app__label, [data-testid=phone] .pk-tile__label').allInnerTexts().catch(() => []);
+  ok('4f vencido: la visita no ve MP3', !(await p.locator('.pk-tile--mp3').count()) && !icons.join(',').includes('MP3'), icons.join(','));
+  // Vuelve el acceso (renueva / paga Pro)
+  await p.goto(`${BASE}?plan=pro&app=mp3`); await p.waitForSelector('[data-testid=phone] .pk-phone'); await wait(400);
+  await p.evaluate(() => window.__pocketDev.setPlan('premium')); await wait(200);
+  await p.evaluate(() => window.__pocketDev.setPlan('pro')); await wait(300);
+  ok('4g vuelve el Pro: publicado con el reproductor otra vez', /"proPlayerOn":true/.test(await pub()));
+  ok('4h vuelve el Pro: la sala lo muestra', !(await p.locator('[data-testid=room]').innerText()).includes('sin reproductor'));
+  console.log(R.join('\n')); console.log('pageerrors:', errs.length, errs.slice(0, 3).join('\n'));
+  await b.close();
+})();

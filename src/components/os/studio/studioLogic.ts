@@ -40,7 +40,9 @@ export interface StudioTab { id: string; label: string; object?: ObjectId; tool?
 
 export type StudioAppId =
   | "files" | "texts" | "photo" | "links" | "stickers" | "design" | "fx"
-  | "wallMain" | "wallBg" | "wallFx" | "wallText" | "wallButton"
+  | "wallButton"
+  /** Muro (2026-12-14): the back is Pocket OS; this opens its Personalizar (the card turns around). */
+  | "pocket"
   | "roomBg" | "roomMusic" | "roomPets" | "roomVersions"
   /** Ventana suelta de una parte sin app propia (se abre tocándola o desde Mi card). */
   | "part";
@@ -55,6 +57,8 @@ export interface StudioApp {
   sala?: SalaTarget;
   /** Solo cuando hay Widgets (Mis salas vive ahí). */
   needsWidgets?: boolean;
+  /** Muro: abre Pocket OS › Personalizar (no una parte del inspector). */
+  pocket?: boolean;
 }
 
 const TEXT_TABS: readonly StudioTab[] = [
@@ -77,6 +81,8 @@ export const STUDIO_APPS: Record<StudioScope, readonly StudioApp[]> = {
       { id: "links", label: "Redes", object: "links", tool: "links" },
       { id: "buttons", label: "Botones", object: "buttons", tool: "buttons" },
       { id: "logo", label: "Logo", object: "logo" },
+      // The wall's button is a block of the front (2026-12-14: it left the Muro group, which is now Personalizar).
+      { id: "wallButton", label: "Botón del muro", object: "wallButton" },
     ] },
     { id: "stickers", label: "Stickers", icon: "sticker", title: "Stickers", tabs: [{ id: "stickers", label: "Stickers", object: "stickers", tool: "stickers" }] },
     { id: "design", label: "Diseño", icon: "design", title: "Diseño de la card", tabs: [
@@ -91,11 +97,8 @@ export const STUDIO_APPS: Record<StudioScope, readonly StudioApp[]> = {
     ] },
   ],
   muro: [
-    { id: "wallMain", label: "General", icon: "wall", title: "Muro", tabs: [{ id: "wallMain", label: "General", object: "wallMain" }] },
-    { id: "wallBg", label: "Fondo", icon: "design", title: "Fondo del muro", tabs: [{ id: "wallBg", label: "Fondo", object: "wallBg" }] },
-    { id: "wallFx", label: "Efectos", icon: "fx", title: "Efectos del muro", tabs: [{ id: "wallFx", label: "Efectos", object: "wallFx" }] },
-    { id: "wallText", label: "Texto", icon: "text", title: "Textos del muro", tabs: [{ id: "wallText", label: "Texto", object: "wallText" }] },
-    { id: "wallButton", label: "Botón", icon: "btn", title: "Botón del muro", tabs: [{ id: "wallButton", label: "Botón", object: "wallButton" }] },
+    // Pocket OS (2026-12-14): the old Muro menu (General, Fondo, Efectos, Texto) lives in the phone's Personalizar.
+    { id: "pocket", label: "Personalizar", icon: "wall", title: "Personalizar celular", tabs: [], pocket: true },
   ],
   sala: [
     { id: "roomBg", label: "Fondo", icon: "room", title: "Fondo de la sala", tabs: [], sala: "room" },

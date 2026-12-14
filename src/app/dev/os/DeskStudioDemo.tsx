@@ -66,14 +66,14 @@ function Desk({ onExit }: { onExit: () => void }) {
   const apps = deskDockApps(scope, true);
   // Como CanvasBoard: el editor de la compu marca <html data-desk-studio> (estilos del inspector como ventana).
   React.useEffect(() => { document.documentElement.setAttribute("data-desk-studio", ""); return () => document.documentElement.removeAttribute("data-desk-studio"); }, []);
-  const parts: ObjectId[] = scope === "muro" ? ["wallMain", "wallText"] : ["photo", "name", "handle", "views", "links"];
+  const parts: ObjectId[] = scope === "muro" ? ["wallButton"] : ["photo", "name", "handle", "views", "links"];
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 700, background: "radial-gradient(circle at 50% 30%, #3a2f55, #121015)" }}>
       <MenuBar menus={menus} label="Barra de menú del editor"
-        right={<DeskEditorTools scope={scope} onScope={s => { setScope(s); setObject(s === "muro" ? "wallMain" : s === "sala" ? null : "photo"); }}
+        right={<DeskEditorTools scope={scope} onScope={s => { setScope(s); setObject(s === "sala" ? null : "photo"); }}
           canUndo canRedo={false} onUndo={() => {}} onRedo={() => {}} undoKeys="⌘Z" redoKeys="⇧⌘Z"
           publishState={pub} onPublish={() => { setPub("publishing"); window.setTimeout(() => setPub("success"), 600); }} previewHref="/nico" onShare={() => {}} hideScope />} />
-      <DeskScopeSwitch scope={scope} onScope={s => { setScope(s); setObject(s === "muro" ? "wallMain" : s === "sala" ? null : "photo"); }} left={vw / 2} top={MENU_BAR_H + 12} />
+      <DeskScopeSwitch scope={scope} onScope={s => { setScope(s); setObject(s === "sala" ? null : "photo"); }} left={vw / 2} top={MENU_BAR_H + 12} />
       {(pinned || filesOpen) && (
         <DeskFiles scope={scope} card={card} ctx={{ card, effective: getProfileCardEffects(card), baseColor: cardBaseColor(card), viewCount: 12 }}
           active={object} onOpen={open} onSticker={() => open("stickers")} onChange={change}

@@ -29,7 +29,7 @@ const font = "var(--gf-font)";
 
 const FRAME_COLORS = ["#ff5fd2", "#c6f432", "#5fe1ff", "#ffffff", "#ffd24a", "#ff453a", "#8a7bff", "#000000"];
 const RINGS: { id: AvatarRing["style"]; label: string }[] = [{ id: "gradient", label: "Degradé" }, { id: "glow", label: "Brillo" }, { id: "neon", label: "Neón" }, { id: "gold", label: "Oro" }];
-const SKINS: { id: ProPlayer["skin"]; label: string }[] = [{ id: "wmp", label: "WMP 2003" }, { id: "ipod", label: "iPod" }, { id: "cassette", label: "Cassette" }];
+const SKINS: { id: ProPlayer["skin"]; label: string }[] = [{ id: "wmp", label: "WMP 2003" }, { id: "ipod", label: "iPod" }, { id: "cassette", label: "Cassette" }, { id: "bb", label: "BlackBerry" }, { id: "min", label: "Minimalista" }];
 const PLAYER_COLORS = ["#8da6cf", "#c9a6e8", "#8fd6a2", "#f3a3c7", "#2b2d33", "#f2f3f5", "#e0418c", "#f6c94b"];
 
 export interface ProPanelProps {

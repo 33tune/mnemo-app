@@ -4,12 +4,13 @@
  * CSS (recolorable, sharp at any size). The audio downloads only when someone presses play; playing pauses the room's
  * own music. Expand / compact button; on computers the owner drags it in the editor (onMove).
  */
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import type { ProPlayer } from "@/types";
+import { roomAudio, useRoomAudio, PAUSE_ROOM_MUSIC } from "@/lib/roomAudio";
 
-export const PAUSE_ROOM_MUSIC = "mnemo:pause-room-music";
+export { PAUSE_ROOM_MUSIC };
 const fmt = (s: number) => (isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` : "0:00");
-const DEFAULT_COLOR: Record<ProPlayer["skin"], string> = { wmp: "#8da6cf", ipod: "#f2f3f5", cassette: "#e0418c" };
+const DEFAULT_COLOR: Record<ProPlayer["skin"], string> = { wmp: "#8da6cf", ipod: "#f2f3f5", cassette: "#e0418c", bb: "#3a4350", min: "#2a2a2e" };
 
 function shade(hex: string, k: number): string {
   const n = parseInt(hex.slice(1), 16);
@@ -17,6 +18,16 @@ function shade(hex: string, k: number): string {
   return `rgb(${f(n >> 16)}, ${f((n >> 8) & 255)}, ${f(n & 255)})`;
 }
 const light = (hex: string) => { const n = parseInt(hex.slice(1), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 150; };
+
+/** The room's songs into the one engine (Pocket OS's MP3 app reads the same). */
+export function useRoomTracks(player: ProPlayer | null | undefined) {
+  const tracks = player?.tracks;
+  const key = (tracks ?? []).map(t => `${t.src}\u0000${t.title}`).join("\u0001");
+  useEffect(() => { roomAudio.setTracks(tracks ?? [], { loop: player?.loop ?? "list", shuffle: !!player?.shuffle }); },
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- key stands for the list
+  [key, player?.loop, player?.shuffle]);
+  useEffect(() => roomAudio.retain(), []);
+}
 
 export default function RetroPlayer({ player, owner, onCompact, dragHandle, fixedCompact }: {
   player: ProPlayer;
@@ -28,55 +39,24 @@ export default function RetroPlayer({ player, owner, onCompact, dragHandle, fixe
   /** Phones: always the compact bar (tap expands an overlay). */
   fixedCompact?: boolean;
 }) {
-  const audio = useRef<HTMLAudioElement | null>(null);
-  const [i, setI] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  const [t, setT] = useState(0);
-  const [dur, setDur] = useState(0);
+  useRoomTracks(player);
+  const st = useRoomAudio();
   const [big, setBig] = useState(false);
-  const tracks = player.tracks.filter(x => x.src);
-  const track = tracks[Math.min(i, Math.max(0, tracks.length - 1))];
-  const color = player.color ?? DEFAULT_COLOR[player.skin];
-  const compact = fixedCompact ? !big : !!player.compact;
-
-  useEffect(() => () => { audio.current?.pause(); audio.current = null; }, []);
-  // Another player / the room music stopping us is fine; we stop the room music when we play.
-  const ensure = () => {
-    if (!audio.current) {
-      const a = new Audio();
-      a.preload = "none";
-      a.addEventListener("timeupdate", () => setT(a.currentTime));
-      a.addEventListener("loadedmetadata", () => setDur(a.duration));
-      a.addEventListener("pause", () => setPlaying(false));
-      a.addEventListener("play", () => setPlaying(true));
-      a.addEventListener("ended", () => { setI(k => { const n = k + 1; if (n < tracks.length) { window.setTimeout(() => playAt(n), 0); return n; } return 0; }); });
-      audio.current = a;
-    }
-    return audio.current;
-  };
-  const playAt = (k: number) => {
-    const tr = tracks[k];
-    if (!tr) return;
-    const a = ensure();
-    if (a.src !== tr.src) { a.src = tr.src; setT(0); setDur(0); }
-    window.dispatchEvent(new Event(PAUSE_ROOM_MUSIC));
-    a.play().catch(() => {});
-  };
-  const toggle = () => {
-    if (!track) return;
-    const a = ensure();
-    if (playing) a.pause(); else { setI(i); playAt(i); }
-  };
-  const go = (d: number) => {
-    if (!tracks.length) return;
-    const n = (i + d + tracks.length) % tracks.length;
-    setI(n);
-    if (playing) playAt(n); else if (audio.current) { audio.current.src = tracks[n].src; setT(0); setDur(0); }
-  };
-  const seek = (f: number) => { const a = audio.current; if (a && isFinite(a.duration)) a.currentTime = f * a.duration; };
+  const tracks = st.tracks;
+  const i = Math.min(st.i, Math.max(0, tracks.length - 1));
+  const track = tracks[i];
+  const playing = st.playing, t = st.t, dur = st.dur;
+  const color = player.color ?? DEFAULT_COLOR[player.skin] ?? DEFAULT_COLOR.wmp;
+  // BlackBerry and Minimalista (Pocket OS) have no room-sized body: the room shows them as the compact bar.
+  const compact = player.skin === "bb" || player.skin === "min" ? true : fixedCompact ? !big : !!player.compact;
+  const toggle = () => roomAudio.toggle();
+  const go = (d: number) => roomAudio.go(d);
+  const playAt = (k: number) => roomAudio.playAt(k);
+  const seek = (f: number) => { if (dur) roomAudio.seek(f * dur); };
   const pct = dur ? Math.min(1, t / dur) : 0;
   const title = track?.title || "Sin canciones";
   const toggleSize = () => { if (fixedCompact) setBig(b => !b); else onCompact?.(!compact); };
+  const fixed = player.skin === "bb" || player.skin === "min";
   const sizeBtn = (
     <button type="button" onPointerDown={e => e.stopPropagation()} onClick={toggleSize} aria-label={compact ? "Agrandar reproductor" : "Achicar reproductor"} title={compact ? "Agrandar" : "Achicar"}
       style={{ width: 22, height: 22, borderRadius: 6, border: "none", display: "grid", placeItems: "center", cursor: "pointer", background: "rgba(255,255,255,.55)", color: "#1c2433", padding: 0, flex: "none" }}>
@@ -98,7 +78,7 @@ export default function RetroPlayer({ player, owner, onCompact, dragHandle, fixe
           <div style={{ font: "9px Tahoma, sans-serif", color: "#6fb6d6" }}>{tracks.length ? `${i + 1} de ${tracks.length} · ${fmt(t)}` : "—"}</div>
         </div>
         <Orb onClick={() => go(1)} onPointerDown={stop} label="Siguiente">⏭</Orb>
-        {sizeBtn}
+        {!fixed && sizeBtn}
       </div>
     );
   }
@@ -177,7 +157,7 @@ export default function RetroPlayer({ player, owner, onCompact, dragHandle, fixe
       </div>
       <div onPointerDown={stop} style={{ margin: "10px 4px 0", font: "11px Tahoma, sans-serif", color: shade(color, -0.65), display: "grid", gap: 3 }}>
         {tracks.map((tr, k) => (
-          <button key={tr.src} type="button" onClick={() => { setI(k); playAt(k); }} style={{ textAlign: "left", border: "none", cursor: "pointer", padding: "3px 7px", borderRadius: 5, font: "inherit",
+          <button key={tr.src} type="button" onClick={() => playAt(k)} style={{ textAlign: "left", border: "none", cursor: "pointer", padding: "3px 7px", borderRadius: 5, font: "inherit",
             background: k === i ? "linear-gradient(#3d8cff,#1765d8)" : "transparent", color: k === i ? "#fff" : "inherit" }}>{k + 1} · {tr.title}</button>
         ))}
       </div>

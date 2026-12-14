@@ -32,7 +32,7 @@ test("compu: una sola ventana Social en lugar de los tres paneles sueltos", () =
 test("compu: el Dock y los menús siguen llevando a cada vista", () => {
   for (const id of ["feed", "explorar", "salas", "favoritos"]) assert.match(board, new RegExp(`case "${id}": [^\\n]*toggleDeskPanel\\(`));
   assert.match(board, /case "social": [^\n]*closeDeskPanels\(\)[^\n]*toggleDeskPanel\(/);
-  assert.match(board, /onView=\{v => \{ setSocialView\(v\); toggleDeskPanel\(v, true\); \}\}/);
+  assert.match(board, /onView=\{v => \{ setNoticesOn\(false\); setSocialView\(v\); toggleDeskPanel\(v, true\); \}\}/);
   // Visitors on a computer keep their own Explorar / Feed panels (Etapa 4b-5 changes the other profile).
   assert.match(board, /!canEdit && exploreOpen && \(mobileFit\s/);
   assert.match(board, /!canEdit && feedOpen && \(mobileFit\s/);

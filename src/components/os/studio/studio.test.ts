@@ -41,13 +41,15 @@ test("cada parte de la card (y del muro) se abre desde el Estudio", () => {
     assert.equal(place.win.object ?? tab!.object, id, `${id}: la ventana edita otra parte`);
     assert.ok(studioPill(id).length >= 1, `${id}: pastilla vacía`);
   }
-  assert.equal(studioPlaceOf("wallBg").scope, "muro");
+  // El botón del muro está en el frente (Links › Botón del muro); el resto del muro es Pocket OS › Personalizar.
+  assert.equal(studioPlaceOf("wallButton").scope, "card");
   assert.equal(studioPlaceOf("name").scope, "card");
 });
 
-test("Dock: siete apps de la Card, cinco del Muro; Versiones solo con Widgets", () => {
+test("Dock: siete apps de la Card, una del Muro (Personalizar celular); Versiones solo con Widgets", () => {
   assert.deepEqual(STUDIO_APPS.card.map(a => a.label), ["Mi card", "Textos", "Foto", "Links", "Stickers", "Diseño", "Efectos"]);
-  assert.deepEqual(STUDIO_APPS.muro.map(a => a.label), ["General", "Fondo", "Efectos", "Texto", "Botón"]);
+  assert.deepEqual(STUDIO_APPS.muro.map(a => a.label), ["Personalizar"]);
+  assert.ok(STUDIO_APPS.muro[0].pocket);
   assert.deepEqual(studioApps("sala", false).map(a => a.label), ["Fondo", "Música", "Mascotas"]);
   assert.deepEqual(studioApps("sala", true).map(a => a.label), ["Fondo", "Música", "Mascotas", "Versiones"]);
 });

@@ -75,7 +75,7 @@ const PERKS_DESK = [
 ];
 const PERKS_PHONE = ["Insignia verificada al lado de tu @", "Efectos de card y animaciones", "3 stickers y 3 imágenes", "Posts con tu estilo"];
 
-export type PremiumReason = "premium" | "effects" | "cardFx" | "stickers" | "images" | "postDesign" | "badge" | "publish";
+export type PremiumReason = "premium" | "effects" | "cardFx" | "stickers" | "images" | "postDesign" | "badge" | "publish" | "pocket";
 
 function BuyStatus({ r }: { r: BuyResult | "waiting" | null }) {
   if (!r || r === "waiting") return r === "waiting" ? <p className="ml-prem__status" role="status"><span className="ml-prem__spin" aria-hidden />¡Gracias! Activando tu Premium…</p> : null;

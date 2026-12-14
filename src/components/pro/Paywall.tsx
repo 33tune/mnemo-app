@@ -21,22 +21,37 @@ import { track } from "@/lib/track";
 /** Pro reasons (images, stickers, music, notes, pets: more than Premium gives) and, since 2026-12-10, Premium ones
  * (premium, cardFx, postDesign, badge, publish, effects — text effects are Premium now) plus "gift". */
 export type PaywallReason = "images" | "stickers" | "music" | "effects" | "notes" | "pets"
-  | "premium" | "cardFx" | "postDesign" | "badge" | "publish" | "gift";
-const PREMIUM_REASONS = new Set<PaywallReason>(["premium", "cardFx", "postDesign", "badge", "publish", "effects"]);
+  | "premium" | "cardFx" | "postDesign" | "badge" | "publish" | "gift" | "pocket";
+const PREMIUM_REASONS = new Set<PaywallReason>(["premium", "cardFx", "postDesign", "badge", "publish", "effects", "pocket"]);
 export type ProSegment = "poster" | "decorator" | "general";
 const EVT = "mnemo:paywall";
 export const openPaywall = (reason: PaywallReason) => { if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EVT, { detail: reason })); };
+const EVT_CLOSED = "mnemo:paywall-closed";
+let hosts = 0;
+/** Pocket OS (2026-12-14): open the paywall and know when it closes (bought or not: the caller checks the plan again,
+ * from the database-backed store, and applies or reverts what was being tried). Resolves at once without a host. */
+export function askPaywall(reason: PaywallReason): Promise<void> {
+  if (typeof window === "undefined") return Promise.resolve();
+  return new Promise(resolve => {
+    const done = () => { window.removeEventListener(EVT_CLOSED, done); window.clearTimeout(t); resolve(); };
+    // No host mounted (a page without the editor): don't leave the caller hanging.
+    const t = window.setTimeout(() => { if (!hosts) done(); }, 0);
+    window.addEventListener(EVT_CLOSED, done);
+    openPaywall(reason);
+  });
+}
 
 export function PaywallHost() {
   const [reason, setReason] = useState<PaywallReason | null>(null);
   useEffect(() => {
     const on = (e: Event) => setReason((e as CustomEvent<PaywallReason>).detail);
     window.addEventListener(EVT, on);
-    return () => window.removeEventListener(EVT, on);
+    hosts++;
+    return () => { hosts--; window.removeEventListener(EVT, on); };
   }, []);
   useEffect(() => { if (reason && !PREMIUM_REASONS.has(reason) && reason !== "gift" && !((reason === "stickers" || reason === "images") && premiumLockedForMe())) track("paywall_open", { plan: "pro", from: reason }); }, [reason]);
   if (!reason) return null;
-  const close = () => setReason(null);
+  const close = () => { setReason(null); window.setTimeout(() => window.dispatchEvent(new Event(EVT_CLOSED)), 0); };
   if (reason === "gift") return <GiftDialog onClose={close} />;
   // Text effects: Premium unlocks them; who already is Premium (and still sees this) is past what Premium gives.
   // Stickers / images at the limit: a new account without Premium gets the Premium paywall; everyone else, Pro.
