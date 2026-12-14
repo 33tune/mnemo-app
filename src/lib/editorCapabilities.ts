@@ -104,7 +104,10 @@ const STICKERS = obj("Stickers");
 /** Muro: the back of the card — its own menu (the gear on the wall). */
 /** Muro: a card part (Tarjeta › Muro); kept as an export for the tests' skip list. */
 export const COMENTARIOS_UI = "Muro (dorso de la card)";
-const COMS = obj("Muro");
+/** Pocket OS › Personalizar (the back of the card is the owner's phone, 2026-12-14). */
+const PERSONALIZAR = `${COMENTARIOS_UI} › Pocket OS › Personalizar`;
+const pkSet = (ui: string, ...texts: string[]): Capability =>
+  ({ kind: "route", ui, evidence: texts.map(t => ["src/components/pocket/PocketSettings.tsx", t] as const) });
 const BOTONES = obj("Botones");
 const EFECTOS = obj("Efectos de la card");
 const TODOS = obj("Todos los textos");
@@ -204,17 +207,18 @@ export const PROFILE_CARD_CAPS: Record<ProfileFieldPath, Capability> = {
   "proPlayer.look.min.c": system("Pocket OS › MP3 › Estilo"), "proPlayer.look.min.v": system("Pocket OS › MP3 › Estilo"),
   pocket: system("Pocket OS › Personalizar (src/components/pocket/PocketSettings.tsx)"),
   bestFriends: system("Pocket OS › Amigos › Editar (src/components/pocket/PocketApps.tsx)"),
-  "commentsBox.hidden": comM(`${COMS} › Mostrar el muro`, "setStyle({ hidden: v ? undefined : true })"),
-  "commentsBox.bgMode": comM(`${obj("Fondo del muro")} › Como la card / Propio`, "setStyle({ bgMode: id as"),
-  "commentsBox.fxMode": comM(`${obj("Efectos del muro")} › Como la card / Ninguno / Propios`, "setStyle({ fxMode: id as"),
+  // Pocket OS (2026-12-14): the old editor «Muro» menu moved to the phone's Personalizar (same fields, same writes).
+  "commentsBox.hidden": pkSet(`${PERSONALIZAR} › Muro y visitas › Mostrar mi celular`, "setBox({ hidden: e.target.checked ? undefined : true })"),
+  "commentsBox.bgMode": pkSet(`${PERSONALIZAR} › Fondo › Como la card / Tu fondo`, "commentsBox: setBox({ bgMode: id })"),
+  "commentsBox.fxMode": pkSet(`${PERSONALIZAR} › Fondo › Efectos del fondo (Como la card / Ninguno / Propios)`, "setBox({ fxMode: v, fx: undefined })"),
   "commentsBox.bg": retired("Muro 2026-11-25: replaced by wallEffects.bg (still read as the own background)"),
   "commentsBox.bgImage": retired("Muro 2026-11-25: replaced by wallEffects.bg.image (still read)"),
   "commentsBox.opacity": retired("Muro 2026-11-25: replaced by wallEffects.bg.opacity (still read)"),
   "commentsBox.fx": retired("Muro v2: replaced by commentsBox.fxMode (false still reads as none)"),
-  "commentsBox.radius": comM(`${obj("Fondo del muro")} › Redondez`, "setStyle({ radius: v })"),
-  "commentsBox.font": comM(`${obj("Textos del muro")} › Fuente del muro`, "setStyle({ font: v })"),
-  "commentsBox.color": comM(`${obj("Textos del muro")} › Texto`, "setStyle({ color: v })"),
-  "commentsBox.accent": comM(`${obj("Textos del muro")} › Acento`, "setStyle({ accent: v })"),
+  "commentsBox.radius": pkSet(`${PERSONALIZAR} › Interfaz › Esquinas`, "setBox({ radius: Number(e.target.value) })"),
+  "commentsBox.font": pkSet(`${PERSONALIZAR} › Interfaz › Letra (todas las fuentes)`, "commentsBox: setBox({ font: v })"),
+  "commentsBox.color": pkSet(`${PERSONALIZAR} › Interfaz › Color del texto`, "setBox({ color: e.target.value })"),
+  "commentsBox.accent": pkSet(`${PERSONALIZAR} › Interfaz › Mi color`, "setBox({ accent: e.target.value })"),
   "commentsBox.button.icon": comM(`${obj("Botón del muro")} › Ícono`, "setButton({ icon: id ==="),
   "commentsBox.button.image": comM(`${obj("Botón del muro")} › Tu imagen`, "setButton({ image: publicUrl })"),
   "commentsBox.button.shape": comM(`${obj("Botón del muro")} › Forma`, "setButton({ shape: id ==="),
@@ -222,7 +226,7 @@ export const PROFILE_CARD_CAPS: Record<ProfileFieldPath, Capability> = {
   "commentsBox.button.color": comM(`${obj("Botón del muro")} › Color`, "setButton({ color: v })"),
   wallAnchorX: route(`${COMENTARIOS_UI} › botón sobre la card (arrastrarlo)`, ev("ProfileCard.tsx", 'startPartDrag(e, "wall")')),
   wallAnchorY: route(`${COMENTARIOS_UI} › botón sobre la card (arrastrarlo)`, ev("ProfileCard.tsx", 'startPartDrag(e, "wall", true)')),
-  wallEffects: comM(`${obj("Efectos del muro")} › Propios (galería de efectos) · ${obj("Fondo del muro")} › Propio`, "setWallEffects({ ...patch, bg: own.bg"),
+  wallEffects: pkSet(`${PERSONALIZAR} › Fondo › Ajustar tu fondo · Efectos propios`, "onChange={setOwnBg}", "onChange={setOwnFx}"),
   "noteBox.showViews": retired("Notas removed 2026-11-25 (replaced by the Muro)"),
   "logo.url": logo(`${LOGO} › Subir`, "logoCtl.setImage(publicUrl)"),
   "logo.anchorX": card(`${LIENZO} › logo`, "anchorX: latest.x"),

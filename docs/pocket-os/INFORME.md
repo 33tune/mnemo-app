@@ -377,3 +377,53 @@ Modificados: `CanvasBoard.tsx`, `WallPanel.tsx`, `RetroPlayer.tsx` (usa `roomAud
 - `npm test`: 910/910. `tsc`: limpio. `next build`: OK.
 - Playwright sobre el banco (`?plan=free|premium|pro&visit=1`): 37/37 chequeos de los 7 casos, 0 errores de página.
   Capturas en `capturas-impl/`.
+
+# Cierre (2026-12-14): matriz final, Avisos, Muro y revisión de la migración
+
+## Matriz final (sin tocar suscripciones)
+| | Gratis | Premium | Pro / Fundador (o Premium con su Pro de prueba vigente) |
+|---|---|---|---|
+| Fondo de pantalla | sí | sí | sí |
+| Temas, íconos y personalización avanzada | prueba → paywall Premium | sí | sí |
+| Reproductor MP3 (activar, estilo, canciones) | prueba → paywall Pro | prueba → paywall Pro | sí; máx. 3 canciones, solo MP3, 8 MB c/u |
+
+- **Pro temporal**: no hay lógica nueva. El checkout de Premium agrega la suscripción Pro con 30 días de prueba; el webhook
+  escribe `pro_members` con `until`. Todo lo que decide el reproductor ya mira ese `until`: `pro_tier()` en la base,
+  `loadMyPro`/`myProNow` (dueña), `useProOf` y `pro_list()` (visitas), `author_rooms.pro`. Cuando vence, el mismo
+  `until` hace que el reproductor se bloquee; la configuración queda guardada.
+- Sin cambios en duración, precios, renovación, Paddle ni permisos de los planes.
+
+## Avisos dentro de Social
+- La campanita de la barra de Social abre Avisos en el lugar (celular y compu). Mismo `useActivity` (marca vistos), mismo
+  sondeo de 5 min (`useUnreadActivity`), mismos links (`?muro=1&tab=news` ahora abre Social › Avisos). Filtros y
+  «Marcar como vistos». Ya no hay pestaña de avisos en el dorso. Solo consulta mientras está abierto.
+
+## Muro → Pocket OS › Personalizar
+- Todo lo del menú Muro viejo (fondo propio con colores/degradado/imagen, efectos propios, letra completa, color de
+  texto, acento, esquinas 0–32, ocultar el muro) está en Personalizar y escribe los mismos campos
+  (`commentsBox`, `wallEffects`). Se quitaron wallMain/wallBg/wallFx/wallText del inspector; «Botón del muro» quedó en
+  Tarjeta (es parte del frente). En el Estudio, «Muro» abre Personalizar. Las cards guardadas no cambian.
+- `pocketMove.test.ts` verifica control por control que cada opción vieja existe con la misma escritura.
+
+## Migración `20261214150000_pocket_guard.sql` (NO aplicada)
+- Solo toca `data.published` de filas `space` y, dentro de cada card, **solo** `pocket.t`, `pocket.ic`, `pocket.ip` (sin
+  Premium) y `proPlayer.on → false` (sin Pro). Todo lo demás del JSON queda igual (probado con claves ajenas).
+- El borrador (`data.profiles`) nunca se toca: un vencimiento no borra nada. Al volver el acceso, el próximo guardado
+  publica desde el borrador y vuelve todo (probado: vence → revoca → renueva).
+- Corre también contra pedidos directos a Supabase (trigger `BEFORE INSERT OR UPDATE OF data`, security definer, sin
+  permiso de ejecución para anon/authenticated).
+- Riesgo conocido: tras renovar, lo publicado queda sin tema/reproductor hasta que la dueña guarde de nuevo. Las visitas
+  igual ven lo correcto porque el render también filtra por el plan real de la dueña.
+- Rollback (sin pérdida de datos):
+  ```sql
+  drop trigger canvases_pocket_guard on public.canvases;
+  drop function public._canvas_pocket_guard(),
+    public._pocket_clean_published(jsonb, boolean, boolean),
+    public._pocket_clean_card(jsonb, boolean, boolean);
+  ```
+
+## Verificación
+- `npm test` 915/915, `tsc` limpio, `next build` OK.
+- Playwright sobre `/dev/pocket/live` (`docs/pocket-os/pruebas/`): `cases.js` 37/37, `expiry.js` 12/12 (Premium + Pro
+  temporal usa el reproductor; al vencer conserva todo, publicado apagado, visita sin MP3; al volver, vuelve).
+- Postgres 16 local con la migración (`guardia-vencimiento.sql`): vencimiento, revocación, recuperación, permisos y rollback OK.

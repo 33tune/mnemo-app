@@ -36,7 +36,7 @@ import { Icon, cVars, palColor, lookVars, phoneClass, type IconName } from "./po
 
 const PocketSettings = dynamic(() => import("./PocketSettings"), { ssr: false });
 
-type Screen = "home" | PocketApp | "notices";
+type Screen = "home" | PocketApp;
 export type PocketPatch = Partial<Pick<ProfileCardData, "pocket" | "commentsBox" | "wallEffects" | "proPlayer" | "bestFriends">>;
 
 export interface PocketOSProps {
@@ -63,9 +63,8 @@ export interface PocketOSProps {
   /** Back to the front. */
   onFlip: () => void;
   startApp?: PocketApp;
-  /** Avisos (owner): the bell, the menus and Alt+2 still open them on the back, as a screen of the phone. */
-  notices?: React.ReactNode;
-  startNotices?: boolean;
+  /** A new value = go to startApp again (the editor's «Muro» while the phone is open). */
+  startKey?: number;
   /** The look actually shown (with the owner's try): WallPanel draws the back's layers from it. */
   onLook?: (look: PocketLook, trying: boolean) => void;
 }
@@ -75,7 +74,7 @@ type Trial = { kind: "premium"; patch: Pick<ProfileCardData, "pocket" | "comment
 
 export default function PocketOS(p: PocketOSProps) {
   const editable = p.own && !!p.onPatch;
-  const [stack, setStack] = useState<Screen[]>(() => (p.startNotices && p.notices ? ["home", "notices"] : p.startApp ? ["home", p.startApp] : ["home"]));
+  const [stack, setStack] = useState<Screen[]>(() => (p.startApp ? ["home", p.startApp] : ["home"]));
   const screen = stack[stack.length - 1];
   const [trial, setTrial] = useState<Trial>(null);
   const shown: ProfileCardData = trial ? { ...p.card, ...trial.patch } : p.card;
@@ -99,11 +98,14 @@ export default function PocketOS(p: PocketOSProps) {
     .filter(a => a !== "settings" || editable);
   const friends = useFriends(cleanBestFriends(shown.bestFriends, p.ownerUserId));
 
-  const open = (s: Screen) => { if (s === "notices" ? !p.notices : s !== "home" && !apps.includes(s)) return; setStack(st => [...st, s]); };
-  // The bell / Alt+2 while the phone is already open: go to Avisos.
-  useEffect(() => { if (p.startNotices && p.notices) setStack(st => (st[st.length - 1] === "notices" ? st : ["home", "notices"])); },
+  const open = (s: Screen) => { if (s !== "home" && !apps.includes(s)) return; setStack(st => [...st, s]); };
+  const firstKey = useRef(p.startKey);
+  useEffect(() => {
+    if (p.startKey === firstKey.current) return;
+    firstKey.current = p.startKey;
+    setStack(p.startApp && apps.includes(p.startApp) ? ["home", p.startApp] : ["home"]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [p.startNotices]);
+  }, [p.startKey]);
   const back = () => setStack(st => (st.length > 1 ? st.slice(0, -1) : st));
   const home = () => setStack(["home"]);
 
@@ -162,12 +164,6 @@ export default function PocketOS(p: PocketOSProps) {
               <ResourcesTab ownerId={p.ownerUserId} ownerHandle={p.ownerHandle} resources={p.resources} ink={look.ink ?? p.wallInk} accent={look.accent}
                 own={p.own} newTab={p.newTab} onDeleteResource={p.onDeleteResource} />
             </div>
-          </div>
-        )}
-        {screen === "notices" && p.notices && (
-          <div className="pk-appview">
-            <div className="pk-appbar" style={cVars(look.accent)}><span className="pk-appbar__icon"><Icon n="bell" s={16} w={2} /></span><h2 className="pk-appbar__title">Avisos</h2></div>
-            <div className="pk-wallbody">{p.notices}</div>
           </div>
         )}
         {screen === "mp3" && <Mp3App music={mp3.music} owner={editable} onHome={home} />}

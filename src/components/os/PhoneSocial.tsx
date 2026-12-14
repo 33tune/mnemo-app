@@ -1,7 +1,8 @@
 "use client";
 /**
  * MyLand OS — Social en el celular (Etapa 2): una pantalla con tres vistas — Feed (predeterminada) · Explorar · Salas —
- * elegidas con un segmentado del mismo ancho, y la campana de Avisos a la derecha. Las tres quedan montadas una vez
+ * elegidas con un segmentado del mismo ancho, y la campana de Avisos a la derecha (Pocket OS, 2026-12-14: la campana
+ * abre Avisos ahí mismo, sin vista elegida en el segmentado; tocar una vista los cierra). Las tres quedan montadas una vez
  * abiertas (conservan scroll y filtros). Sin deslizar de costado entre vistas.
  * Feed: la tira Descubrir arriba, que se va con el scroll (Etapa 4a).
  * Puentes (Etapa 4b): si un puente cambia de vista (Descubrir › Ver todo), sale «‹ Feed» en la barra para volver.
@@ -14,6 +15,7 @@ import FeedPanel from "@/components/feed/FeedPanel";
 import type { ExploreTab } from "@/lib/explore";
 import { bridgeBack } from "@/lib/profilePeek";
 import { SHELL_ICON, badgeText } from "./shellLogic";
+import { SocialNotices } from "./SocialNotices";
 
 export type SocialView = "feed" | "explorar" | "salas";
 export const SOCIAL_BAR_H = 60;
@@ -40,7 +42,7 @@ export function useBridge(view: SocialView, onView: (v: SocialView) => void) {
   };
 }
 
-export function PhoneSocial({ view, onView, unread, onNotices, salas, bottom, exploreTab }: {
+export function PhoneSocial({ view, onView, unread, onNotices, salas, bottom, exploreTab, notices = false, onNoticeResources, noticesDemo }: {
   view: SocialView;
   onView: (v: SocialView) => void;
   unread: number;
@@ -51,6 +53,12 @@ export function PhoneSocial({ view, onView, unread, onNotices, salas, bottom, ex
   bottom: number;
   /** /social/explorar?tab=… : the order Explorar opens with. */
   exploreTab?: ExploreTab;
+  /** Avisos open (the bell). */
+  notices?: boolean;
+  /** An aviso about a fragment. */
+  onNoticeResources?: () => void;
+  /** /dev/os only. */
+  noticesDemo?: import("@/lib/wall").ActivityItem[];
 }) {
   // Montar cada vista la primera vez que se abre y no desmontarla después.
   const [seen, setSeen] = useState<Record<SocialView, boolean>>({ feed: view === "feed", explorar: view === "explorar", salas: view === "salas" });
@@ -65,27 +73,28 @@ export function PhoneSocial({ view, onView, unread, onNotices, salas, bottom, ex
     <>
       <div data-mnemo-ui="" data-export-skip="" className="ml ml-socialbar">
         {nav.back && <BridgeBack to={nav.back} onBack={nav.goBack} />}
-        <MlSegmented<SocialView> aria-label="Social" value={view} onChange={nav.pick} options={options} panelId={panelId} className="ml-socialbar__seg" />
-        <button type="button" className="ml-socialbar__bell" onClick={onNotices} aria-label={unread ? `Avisos (${unread} nuevos)` : "Avisos"}>
+        <MlSegmented<SocialView> aria-label="Social" value={notices ? ("" as SocialView) : view} onChange={nav.pick} options={options} panelId={panelId} className="ml-socialbar__seg" />
+        <button type="button" className="ml-socialbar__bell" onClick={onNotices} aria-pressed={notices} aria-label={unread ? `Avisos (${unread} nuevos)` : "Avisos"}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden><path d={SHELL_ICON.bell} /></svg>
           {unread > 0 && <span className="ml-badge ml-socialbar__badge" aria-hidden>{badgeText(unread)}</span>}
         </button>
       </div>
       {seen.feed && (
-        <div id={panelId("feed")} role="tabpanel" aria-label="Feed" hidden={view !== "feed"} style={{ display: view === "feed" ? undefined : "none" }}>
+        <div id={panelId("feed")} role="tabpanel" aria-label="Feed" hidden={notices || view !== "feed"} style={{ display: !notices && view === "feed" ? undefined : "none" }}>
           <FeedPanel mode="screen" embedded discover onDiscoverMore={() => nav.bridge("explorar")} screenTop={top} bottom={bottom} />
         </div>
       )}
       {seen.explorar && (
-        <div id={panelId("explorar")} role="tabpanel" aria-label="Explorar" hidden={view !== "explorar"} style={{ display: view === "explorar" ? undefined : "none" }}>
+        <div id={panelId("explorar")} role="tabpanel" aria-label="Explorar" hidden={notices || view !== "explorar"} style={{ display: !notices && view === "explorar" ? undefined : "none" }}>
           <ExplorePanel mode="screen" embedded hideSalas startTab={exploreTab} screenTop={top} bottom={bottom} />
         </div>
       )}
       {salas && seen.salas && (
-        <div id={panelId("salas")} role="tabpanel" aria-label="Salas" hidden={view !== "salas"} style={{ display: view === "salas" ? undefined : "none" }}>
+        <div id={panelId("salas")} role="tabpanel" aria-label="Salas" hidden={notices || view !== "salas"} style={{ display: !notices && view === "salas" ? undefined : "none" }}>
           <ExplorePanel mode="screen" embedded only="salas" screenTop={top} bottom={bottom} />
         </div>
       )}
+      {notices && <SocialNotices unread={unread} onResources={() => onNoticeResources?.()} demo={noticesDemo} screen={{ top, bottom }} />}
     </>
   );
 }

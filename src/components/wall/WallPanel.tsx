@@ -7,32 +7,24 @@
  * same for every card). The owner can give it its own background, font and
  * colors, or turn the card's effects off for the back (card.commentsBox).
  *
- * Tabs: the wall and the card's Recursos (what everyone sees) and — only on
- * your own card — Avisos. (The Feed moved to Explorar, 2026-11-28.)
+ * Pocket OS (2026-12-14): the back is the owner's phone (PocketOS): Muro, Amigos, MP3, Fragmentos, Personalizar.
+ * Avisos moved to Social (SocialNotices). (The Feed moved to Explorar, 2026-11-28.)
  */
-import { SkelPosts } from "@/components/ui/Skeleton";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ProfileCardData } from "@/types";
 import CardLayers from "@/components/canvas/CardLayers";
-import { HeartIcon, CommentIcon } from "@/components/canvas/StatsRow";
 import { useCardInteractions } from "@/hooks/useCardInteractions";
-import { useWall, useActivity } from "@/hooks/useWall";
+import { useWall } from "@/hooks/useWall";
 import { useCommentCount } from "@/hooks/useComments";
 import { getProfileCardEffects } from "@/lib/profileCardEffects";
 import { cardIsLight } from "@/lib/cardColors";
 import { fxCardColors } from "@/lib/cardPalette";
-import { hexAlpha, timeAgo } from "@/lib/comments";
 import { resolveWallLook, readableOn, wallBackEffects, WALL_W, WALL_H } from "@/lib/wall";
-import { Avatar, BellIcon, ReplyArrow, UI_FONT } from "./WallParts";
-import { RepostIcon, thumbOf } from "./Resources";
+import { UI_FONT } from "./WallParts";
 import PocketOS, { type PocketPatch } from "@/components/pocket/PocketOS";
 import { backModesOf, cleanPocket, type PocketLook } from "@/lib/pocket";
 import { useIsPremium, useMyPremium } from "@/lib/pro";
 import type { Resource } from "@/lib/resources";
-import { useViewerId } from "@/lib/viewer";
-import { createClient } from "@/lib/supabase/client";
-import { track } from "@/lib/track";
-import { isVerifyError, requestVerify } from "@/lib/verify";
 
 const TURN_MS = 230;
 const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -57,7 +49,7 @@ export function turn(el: HTMLElement, from: number, to: number, ms: number, easi
 /** The back's effects (wall.ts › wallBackEffects). */
 export const backEffects = wallBackEffects;
 
-type Tab = "wall" | "resources" | "news";
+type Tab = "wall" | "resources" | "settings";
 
 export interface WallPanelProps {
   card: ProfileCardData;
@@ -74,8 +66,10 @@ export interface WallPanelProps {
   bottom?: number;
   /** Px kept free at the top (the phone editor's bar). */
   top?: number;
-  /** Open on this tab (Avisos from the dot). */
+  /** Open on this app (Fragmentos from an aviso or ?muro=recursos). Avisos moved to Social (2026-12-14). */
   startTab?: Tab | "feed";
+  /** Changes on every request to open the back (so an open phone goes to startTab again). */
+  startKey?: number;
   /** Recursos: the card's stickers + the room's public images. */
   resources?: Resource[];
   /** Editor: take a resource out of the card / room (Borrar). */
@@ -219,65 +213,10 @@ export default function WallPanel(p: WallPanelProps) {
               resources={p.resources ?? []} onDeleteResource={p.onDeleteResource}
               onPatch={own ? p.onPatch : undefined} onUploadSong={own ? p.onUploadSong : undefined}
               onFlip={close} onLook={onLook}
-              startApp={p.startTab === "resources" ? "frags" : p.startTab === "wall" ? undefined : undefined}
-              startNotices={p.startTab === "news" && own}
-              notices={own ? <NewsTab ink={pk?.look.ink ?? ink} accent={pk?.look.accent ?? look.accent} newTab={p.newTab} onResources={() => {}} /> : undefined} />
+              startApp={p.startTab === "resources" ? "frags" : p.startTab === "settings" && own ? "settings" : undefined} startKey={p.startKey} />
           </div>
         </CardLayers>
       </div>
-    </div>
-  );
-}
-
-function Empty({ icon, ink }: { icon: React.ReactNode; ink: string }) {
-  return <div style={{ display: "grid", placeItems: "center", padding: "64px 16px", color: hexAlpha(ink, 0.4) }}>{icon}</div>;
-}
-
-/** Avisos: posts on my wall, replies to me, likes on my posts. */
-function FavBack({ userId, accent, mutual }: { userId: string; accent: string; mutual?: boolean }) {
-  const viewer = useViewerId();
-  const [done, setDone] = useState(!!mutual);
-  if (!viewer || !userId) return null;
-  return (
-    <button type="button" disabled={done} aria-pressed={done}
-      onClick={e => {
-        e.preventDefault(); e.stopPropagation(); setDone(true); track("favorite_add", { from: "notice" });
-        createClient().from("favorites").insert({ user_id: viewer, target_user_id: userId }).then(({ error }) => { if (error && error.code !== "23505") { setDone(false); if (isVerifyError(error)) requestVerify(); } });
-      }}
-      className={done ? "gf-btn" : "gf-btn gf-btn--lima"} style={{ flex: "none", borderRadius: 999, height: 28, padding: "0 12px", fontSize: 12.5, cursor: done ? "default" : "pointer" }}>
-      {done ? "Agregado" : "Agregar"}
-    </button>
-  );
-}
-
-function NewsTab({ ink, accent, newTab, onResources }: { ink: string; accent: string; newTab?: boolean; onResources: () => void }) {
-  const a = useActivity(true);
-  const kindIcon = (k: string) => (k === "like" || k === "favorite" || k === "rlike" ? <HeartIcon size={11} filled /> : k === "reply" ? <ReplyArrow size={11} /> : k === "repost" ? <RepostIcon size={11} /> : <CommentIcon size={11} />);
-  const hot = (k: string) => k === "like" || k === "favorite" || k === "rlike" || k === "repost";
-  return (
-    <div style={{ flex: 1, overflowY: "auto", padding: "4px 8px 10px", overscrollBehavior: "contain" }}>
-      {!a.loaded && <SkelPosts n={4} tint={ink} />}
-      {a.loaded && a.items.length === 0 && <Empty ink={ink} icon={<BellIcon size={30} />} />}
-      {a.items.map((it, i) => (
-        <a key={`${it.postId}-${it.kind}-${i}`} href={it.kind === "favorite" ? (it.actor.handle ? `/${it.actor.handle}` : undefined) : it.src ? (it.wallHandle ? `/${it.wallHandle}?muro=recursos` : undefined) : it.wallHandle ? `/${it.wallHandle}?muro=1` : undefined} target={newTab && !it.src ? "_blank" : undefined} rel="noreferrer"
-          onClick={it.src ? e => { e.preventDefault(); onResources(); } : undefined}
-          aria-label={`${it.actor.handle ? "@" + it.actor.handle : "alguien"} · ${it.body}`}
-          style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 8px", borderRadius: 14, color: ink, textDecoration: "none" }}>
-          <span style={{ position: "relative", flex: "none" }}>
-            <Avatar a={it.actor} size={36} />
-            <span aria-hidden style={{ position: "absolute", right: -4, bottom: -4, width: 19, height: 19, borderRadius: 99, display: "grid", placeItems: "center",
-              background: hot(it.kind) ? accent : "#2c2b33", color: "#fff", boxShadow: "0 0 0 2px rgba(0,0,0,.4)" }}>{kindIcon(it.kind)}</span>
-          </span>
-          <span style={{ flex: 1, minWidth: 0 }}>
-            <span style={{ display: "block", fontWeight: 650, fontSize: 13 }}>@{it.actor.handle || "?"}</span>
-            <span style={{ display: "block", color: hexAlpha(ink, 0.65), fontSize: 12.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} data-no-i18n={it.kind === "favorite" || it.kind === "rlike" || (it.kind === "repost" && it.src) ? undefined : ""}>{it.kind === "repost" && !it.src ? `reposteó: ${it.body}` : it.body}</span>
-          </span>
-          {it.src && <img src={thumbOf(it.src, 96)} alt="" width={36} height={36} draggable={false} style={{ flex: "none", width: 36, height: 36, borderRadius: 8, objectFit: "cover" }} />}
-          {it.kind === "favorite"
-            ? <FavBack userId={it.actor.id} accent={accent} mutual={it.mutual} />
-            : <span style={{ color: hexAlpha(ink, 0.5), fontSize: 11.5, flex: "none" }}>{timeAgo(it.at)}</span>}
-        </a>
-      ))}
     </div>
   );
 }

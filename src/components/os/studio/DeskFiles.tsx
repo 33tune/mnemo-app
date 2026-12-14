@@ -39,7 +39,7 @@ export function DeskFiles({ scope, card, ctx, active, onOpen, onSticker, onChang
   onClose?: () => void;
   searchRef?: React.Ref<HTMLInputElement>;
 }) {
-  const title = scope === "sala" ? "Mi sala" : scope === "muro" ? "Mi muro" : "Mi card";
+  const title = scope === "sala" ? "Mi sala" : "Mi card";
   return (
     <aside {...{ [EDITOR_UI_ATTR]: "" }} data-export-skip="" className="ml ml-dfiles" aria-label={title} data-floating={floating || undefined}
       style={{ top, bottom, left: DESK_FILES_GAP, width: DESK_FILES_W }}>
@@ -54,7 +54,7 @@ export function DeskFiles({ scope, card, ctx, active, onOpen, onSticker, onChang
       <div className="ml-dfiles__body">
         {scope !== "sala" && card && ctx ? (
           <StudioFiles card={card} ctx={ctx} onOpen={onOpen} onSticker={onSticker} onChange={onChange} active={active}
-            only={scope === "muro" ? ["wall"] : ["card", "profile", "content"]} searchRef={searchRef} />
+            only={["card", "profile", "content"]} searchRef={searchRef} />
         ) : (
           <div className="ml-sfiles">
             <div className="ml-dfiles__actions">

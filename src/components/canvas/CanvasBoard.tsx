@@ -1065,11 +1065,16 @@ export default function CanvasBoard({
   // card at the bottom-left: Feed, Mi muro, Avisos).
   const [wallOpen, setWallOpen] = useState(false);
   const [wallClosing, setWallClosing] = useState(false);
-  const [wallTab, setWallTab] = useState<"wall" | "resources" | "news">("wall");
+  const [wallTab, setWallTab] = useState<"wall" | "resources" | "settings">("wall");
+  /** Each openWall: a new number, so an open phone goes to the asked app again (Personalizar from the editor). */
+  const [wallNonce, setWallNonce] = useState(0);
+  /** Pocket OS (2026-12-14): Avisos live in Social (phone: Social's screen; computer: Social's window). */
+  const [noticesOn, setNoticesOn] = useState(false);
+  const noticesRef = useRef<(() => void) | null>(null);
   const wallOwnerId = canEdit ? currentUserId : ownerUserId;
   const wallCount = useCommentCount(wallOwnerId || undefined);
   const unreadActivity = useUnreadActivity(canEdit && (phoneEdit || !mobileFit));
-  const openWall = useCallback((tab: "wall" | "resources" | "news" = "wall") => { setWallTab(tab); setWallClosing(false); setWallOpen(true); }, []);
+  const openWall = useCallback((tab: "wall" | "resources" | "settings" = "wall") => { setWallTab(tab); setWallNonce(n => n + 1); setWallClosing(false); setWallOpen(true); }, []);
   const toggleWall = useCallback(() => { if (wallOpen) setWallClosing(true); else openWall(); }, [wallOpen, openWall]);
   useEffect(() => { if (wallOpen) { crumb("wall"); track("wall_flip", { own: !!canEdit, tab: wallTab }); } }, [wallOpen]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (shareOpen) crumb("share"); }, [shareOpen]);
@@ -1082,7 +1087,6 @@ export default function CanvasBoard({
   /** Muro v2: the editor's Tarjeta › Muro part is open — the card shows its back while you edit it. */
   const editingObject = canEdit && !phonePreview && editorSel.target?.kind === "profile" ? editorSel.target.objectId : null;
   /** Muro v3: a part of the Muro tab is open (Botón lives on the front; the rest show the back). */
-  const wallPartOpen = !!editingObject && editingObject.startsWith("wall") && editingObject !== "wallButton";
   const commentsStyleOpen = false;
   const inspectorProfile = inspectorCardId && inspectorEnabled
     ? elements.find(el => el.elementType === "profile" && el.id === inspectorCardId) as ProfileCardData | undefined
@@ -1709,16 +1713,14 @@ export default function CanvasBoard({
     const t = window.setTimeout(() => setDeskTipOpen(true), 1500);
     return () => window.clearTimeout(t);
   }, [phoneEdit, isLoading, phoneTab, readyOpen, newsOpen]);
-  // Muro v3: the button only turns the card (it never opens the menu).
-  // In the editor the Muro tab shows the back by itself (Botón shows the
-  // front); going to another tab shows the front; closing the menu changes nothing.
+  // Muro v3: the button only turns the card (it never opens the menu). Opening a part of the card (the front) while
+  // the back shows turns the card back; the back's look is edited in Pocket OS › Personalizar (2026-12-14).
   const lastEditingObject = useRef<string | null>(null);
   useEffect(() => {
     const prev = lastEditingObject.current;
     lastEditingObject.current = editingObject;
     if (!editingObject || editingObject === prev) return;
-    if (wallPartOpen) { if (!wallOpen) openWall("wall"); }
-    else if (wallOpen) setWallClosing(true);
+    if (wallOpen) setWallClosing(true);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editingObject]);
   const wallCard = visProfiles[0] as ProfileCardData | undefined;
@@ -1735,8 +1737,9 @@ export default function CanvasBoard({
     if (muroQ !== "1" && muroQ !== "recursos") { muroParamDone.current = true; return; }
     muroParamDone.current = true;
     const tabQ = new URLSearchParams(location.search).get("tab");
-    // ?muro=recursos (2026-11-28) opens the Recursos tab; the Feed moved to Explorar.
-    const t = window.setTimeout(() => openWall(muroQ === "recursos" ? "resources" : tabQ === "news" ? "news" : "wall"), 900);
+    // ?muro=recursos (2026-11-28) opens the Recursos tab; the Feed moved to Explorar. ?tab=news (old links, the
+    // avatar's dot): Avisos, now in Social.
+    const t = window.setTimeout(() => { if (tabQ === "news" && canEdit) noticesRef.current?.(); else openWall(muroQ === "recursos" ? "resources" : "wall"); }, 900);
     return () => window.clearTimeout(t);
   }, [isLoading, wallOn, wallCard, openWall]);
   // Recursos (2026-11-28): what the back's Recursos tab shows — the card's
@@ -1935,7 +1938,7 @@ export default function CanvasBoard({
   const [shellLang, setShellLang] = useLang();
   const deskPanelTop = deskHome || railShown ? MENU_BAR_H + 12 : sheetMode ? UIT.ui.size.editorTopbarH + UIT.ui.size.dockMargin : UIT.ui.size.dockMargin;
   const deskPanelBottom = deskHome ? DESK_DOCK_H + 18 : UIT.ui.size.dockMargin;
-  const closeDeskPanels = () => { setExploreOpen(false); setFeedOpen(false); setProOpen(false); setWidgetsOpen(false); setSalasOpen(false); setVosOpen(false); };
+  const closeDeskPanels = () => { setExploreOpen(false); setFeedOpen(false); setProOpen(false); setWidgetsOpen(false); setSalasOpen(false); setVosOpen(false); setNoticesOn(false); };
   type DeskPanel = "feed" | "explorar" | "salas" | "pro" | "widgets" | "vos";
   const deskPanelOpen: Record<DeskPanel, boolean> = { feed: feedOpen, explorar: exploreOpen, salas: salasOpen, pro: proOpen, widgets: widgetsOpen, vos: !!vosOpen };
   const toggleDeskPanel = (k: DeskPanel, force?: boolean) => {
@@ -1949,11 +1952,27 @@ export default function CanvasBoard({
   /** Compu: back to Inicio (the room as visitors see it); nothing stays selected. */
   const goDeskHome = () => { setSelectedIds(new Set()); closeInspector(); setMenuOpen(false); setAddingText(false); setDeskHome(true); };
   const openDeskEditor = () => { closeDeskPanels(); if (wallOpen) setWallClosing(true); setDeskHome(false); };
-  /** Avisos live on the back of your card (the wall's "news" tab): on a phone they open from Inicio. */
+  /** Avisos (Pocket OS, 2026-12-14): inside Social — the bell, the Dock, the menus, ⌥2 and Vos › Avisos open (or close)
+   * them there. They left the back of the card. */
   const openNotices = () => {
-    if (phoneEdit && phoneTabRef.current !== "inicio") goPhoneTab("inicio");
-    if (wallOpen && wallTab === "news") { setWallClosing(true); return; }
-    openWall("news");
+    if (phoneEdit) {
+      if (phoneTabRef.current === "social" && noticesOn) { setNoticesOn(false); return; }
+      if (wallOpen) setWallOpen(false);
+      setNoticesOn(true); goPhoneTab("social"); return;
+    }
+    const socialOpen = feedOpen || exploreOpen || salasOpen;
+    if (noticesOn && socialOpen) { setNoticesOn(false); return; }
+    if (wallOpen) setWallClosing(true);
+    if (!deskHome && !railShown) goDeskHome();
+    if (!socialOpen) toggleDeskPanel(socialView === "explorar" ? "explorar" : socialView === "salas" && uiFlags?.salas ? "salas" : "feed", true);
+    setNoticesOn(true); // after toggleDeskPanel (it closes the panels, Avisos included)
+  };
+  noticesRef.current = openNotices;
+  /** An aviso about a fragment: your wall's Fragmentos (phone: from Inicio, where the wall opens). */
+  const noticeResources = () => {
+    setNoticesOn(false);
+    if (phoneEdit) goPhoneTab("inicio"); else closeDeskPanels();
+    openWall("resources");
   };
   const openPro = () => {
     if (myPro === null && !uiFlags?.widgets) { window.location.href = "/pro"; return; }
@@ -1988,7 +2007,7 @@ export default function CanvasBoard({
       case "explorar": setSocialView("explorar"); toggleDeskPanel("explorar"); break;
       case "favoritos": toggleDeskPanel("explorar", true); break;
       case "salas": setSocialView("salas"); toggleDeskPanel("salas"); break;
-      case "muro": if (wallOpen && wallTab !== "news") setWallClosing(true); else openWall("wall"); break;
+      case "muro": if (wallOpen) setWallClosing(true); else openWall("wall"); break;
       case "avisos": openNotices(); break;
       case "widgets": toggleDeskPanel("widgets"); break;
     }
@@ -4308,6 +4327,7 @@ export default function CanvasBoard({
     if (a.sala === "room") { setStudioWin(null); setStudioSel(null); setPhoneSheetOpen(true); openRoom(); return; }
     if (a.sala === "pets" && uiFlags?.widgets) { goPhoneTab("inicio"); setWidgetsOpen(true); return; }
     if (a.sala === "pets" || a.sala === "versions") { setProTab(a.sala === "pets" ? "mascota" : "salas"); openPro(); return; }
+    if (a.pocket) { openPocketSettings(); return; }
     openStudioWin({ app: a.id, tab: a.tabs[0]?.id ?? a.id });
   }
   // ── Etapa 3b: the computer's editor ──
@@ -4318,12 +4338,17 @@ export default function CanvasBoard({
     setMenuOpen(false);
     selectStudioObject(id);
   }
+  /** Muro (2026-12-14): the card turns around and the phone opens Personalizar (the old Muro menu lives there). */
+  function openPocketSettings() {
+    setStudioWin(null); setStudioSel(null); setPhoneSheetOpen(false); setMenuOpen(false); closeInspector();
+    openWall("settings");
+  }
   function deskStudioScope(next: StudioScope) {
     setStudioScope(next); setMenuOpen(false); setDeskCtx(null);
     if (next === "sala") { setSelectedIds(new Set()); openRoom(); return; }
-    if (next === "muro") { selectStudioObject("wallMain"); return; }
+    if (next === "muro") { openPocketSettings(); return; }
     const t = editorSel.target;
-    selectStudioObject(t?.kind === "profile" && !String(t.objectId).startsWith("wall") ? t.objectId : "photo");
+    selectStudioObject(t?.kind === "profile" ? t.objectId : "photo");
   }
   function deskStudioApp(a: StudioApp) {
     setMenuOpen(false);
@@ -4335,6 +4360,7 @@ export default function CanvasBoard({
     if (a.sala === "room") { if (roomOpen) closeInspector(); else { setSelectedIds(new Set()); openRoom(); } return; }
     if (a.sala === "pets" && uiFlags?.widgets) { toggleDeskPanel("widgets", true); return; }
     if (a.sala) { setProTab(a.sala === "pets" ? "mascota" : "salas"); openPro(); return; }
+    if (a.pocket) { openPocketSettings(); return; }
     const o = deskAppObject(a);
     if (o) deskOpenPart(o);
   }
@@ -4513,7 +4539,7 @@ export default function CanvasBoard({
     if (!deskStudio) return;
     const t = editorSel.target;
     if (!t) return;
-    const next: StudioScope | null = t.kind === "profile" ? (String(t.objectId).startsWith("wall") ? "muro" : "card")
+    const next: StudioScope | null = t.kind === "profile" ? "card"
       : t.kind === "room" || t.kind === "layers" || t.kind === "text" || t.kind === "image" || t.kind === "music" ? "sala" : null;
     if (next) setStudioScope(next);
   }, [deskStudio, editorSel.target]);
@@ -4532,9 +4558,9 @@ export default function CanvasBoard({
 
   function changeStudioScope(next: StudioScope) {
     setStudioScope(next); setStudioWin(null); setStudioSel(null); setPhoneSheetOpen(false); setPhoneZoom(null);
-    // Muro: the card turns around (its General part); Card / Sala: the front again.
-    if (next === "muro") selectStudioObject("wallMain");
-    else if (editorSel.target?.kind !== "profile" || String(editorSel.target.objectId).startsWith("wall")) selectStudioObject("photo");
+    // Muro: the card turns around on Pocket OS › Personalizar; Card / Sala: the front again.
+    if (next === "muro") openPocketSettings();
+    else { if (wallOpen) setWallClosing(true); if (editorSel.target?.kind !== "profile") selectStudioObject("photo"); }
   }
 
   /** The card's click: click 2 on a part (card already the whole selection,
@@ -4985,7 +5011,8 @@ export default function CanvasBoard({
         <VerifyPill compact style={{ top: "calc(env(safe-area-inset-top, 0px) + 56px)", left: 14, zIndex: 2147481100 }} />
       )}
       {phoneEdit && phoneTab === "social" && (
-        <PhoneSocial view={socialView} onView={setSocialView} exploreTab={socialTab} unread={unreadActivity} onNotices={openNotices} salas={!!uiFlags?.salas} bottom={PHONE_DOCK_H} />
+        <PhoneSocial view={socialView} onView={v => { setNoticesOn(false); setSocialView(v); }} exploreTab={socialTab} unread={unreadActivity} onNotices={openNotices} salas={!!uiFlags?.salas} bottom={PHONE_DOCK_H}
+          notices={noticesOn} onNoticeResources={noticeResources} />
       )}
       {phoneEdit && phoneTab === "vos" && (
         <VosPanel mode="screen" bottom={PHONE_DOCK_H} {...vosProps} />
@@ -5005,13 +5032,13 @@ export default function CanvasBoard({
       )}
       {phoneEdit && phoneTab !== "editar" && !shareOpen && !isLoading && !wallOpen && (
         <PhoneDock active={phoneTab === "pro" ? "vos" : phoneTab} unread={unreadActivity} avatarUrl={visProfiles[0]?.photo || null}
-          onGo={t => { setPhoneZoom(null); setProTab(undefined); if (t !== "editar") setWallOpen(false); goPhoneTab(t); }}
+          onGo={t => { setPhoneZoom(null); setProTab(undefined); if (t !== "editar") setWallOpen(false); if (t !== "social") setNoticesOn(false); goPhoneTab(t); }}
           quick={{
             social: [
-              { label: "Feed", run: () => { setSocialView("feed"); goPhoneTab("social"); } },
-              { label: "Explorar", run: () => { setSocialView("explorar"); goPhoneTab("social"); } },
-              ...(uiFlags?.salas ? [{ label: "Salas", run: () => { setSocialView("salas"); goPhoneTab("social"); } }] : []),
-              { label: "Avisos", badge: unreadActivity, run: openNotices },
+              { label: "Feed", run: () => { setNoticesOn(false); setSocialView("feed"); goPhoneTab("social"); } },
+              { label: "Explorar", run: () => { setNoticesOn(false); setSocialView("explorar"); goPhoneTab("social"); } },
+              ...(uiFlags?.salas ? [{ label: "Salas", run: () => { setNoticesOn(false); setSocialView("salas"); goPhoneTab("social"); } }] : []),
+              { label: "Avisos", badge: unreadActivity, run: () => { setNoticesOn(true); if (wallOpen) setWallOpen(false); goPhoneTab("social"); } },
             ],
             vos: [
               { label: "Escribir en mi muro", run: () => setComposeOpen(true) },
@@ -5864,7 +5891,7 @@ export default function CanvasBoard({
             avatarUrl={visProfiles[0]?.photo || null} avatarOpen={!!vosOpen} onAvatar={() => toggleDeskPanel("vos")} />
           <DeskDock unread={unreadActivity} salas={!!uiFlags?.salas} widgets={!!uiFlags?.widgets} mac={isMacUi} onRun={runDeskDock}
             open={{ inicio: !feedOpen && !exploreOpen && !salasOpen && !proOpen && !widgetsOpen && !vosOpen && !wallOpen, social: feedOpen || exploreOpen || salasOpen,
-              feed: feedOpen, explorar: exploreOpen, salas: salasOpen, muro: wallOpen && wallTab !== "news", avisos: wallOpen && wallTab === "news", widgets: widgetsOpen }} />
+              feed: feedOpen, explorar: exploreOpen, salas: salasOpen, muro: wallOpen, avisos: noticesOn && (feedOpen || exploreOpen || salasOpen), widgets: widgetsOpen }} />
           {!wallOpen && <VerifyPill style={{ top: MENU_BAR_H + 12, left: 14, zIndex: 2147481100 }} />}
         </>
       )}
@@ -5872,9 +5899,10 @@ export default function CanvasBoard({
           ⌥1 lead there); the view follows which of the three is open. */}
       {deskShell && (railShown || deskHome || salasOpen) && !tourOn && (feedOpen || exploreOpen || salasOpen) && (
         <DeskSocial view={exploreOpen ? "explorar" : salasOpen && uiFlags?.salas ? "salas" : "feed"} salas={!!uiFlags?.salas}
-          onView={v => { setSocialView(v); toggleDeskPanel(v, true); }} unread={unreadActivity} onNotices={openNotices}
+          onView={v => { setNoticesOn(false); setSocialView(v); toggleDeskPanel(v, true); }} unread={unreadActivity} onNotices={openNotices}
+          notices={noticesOn} onNoticeResources={noticeResources}
           top={deskPanelTop} bottom={deskPanelBottom} viewportW={viewportW} exploreTab={socialTab}
-          onClose={() => { setFeedOpen(false); setExploreOpen(false); setSalasOpen(false); }} />
+          onClose={() => { setFeedOpen(false); setExploreOpen(false); setSalasOpen(false); setNoticesOn(false); }} />
       )}
       {deskShell && vosOpen && !tourOn && (
         <VosPanel key={typeof vosOpen === "string" ? vosOpen : "root"} mode="dock" top={deskPanelTop} bottom={deskPanelBottom}
@@ -5909,8 +5937,8 @@ export default function CanvasBoard({
           ownerHandle={(userHandle || visProfiles[0].handle || "").replace(/^@/, "")}
           getCard={() => document.querySelector<HTMLElement>(`[data-profile-card][data-card-id="${visProfiles[0].id}"]`)}
           closing={wallClosing}
-          editing={wallPartOpen}
           startTab={wallTab}
+          startKey={wallNonce}
           resources={wallResources}
           onDeleteResource={canEdit ? deleteResource : undefined}
           ownerPlayer={!!roomPro}

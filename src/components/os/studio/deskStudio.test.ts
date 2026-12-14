@@ -47,10 +47,11 @@ test("cada parte de la card se abre en la pestaña de su app (o sola, si su app 
   }
   // Textos: las seis partes de texto + Visitas + Todos, en ese orden.
   assert.deepEqual(deskTabsOf("bio").tabs.map(t => t.object), ["name", "handle", "descriptor", "location", "bio", "about", "views", "allText"]);
-  // Las apps de Card y Muro abren una parte; las de Sala no.
+  // Las apps de la Card abren una parte; las de Sala no; la del Muro abre Pocket OS › Personalizar.
   for (const s of STUDIO_SCOPES) for (const a of deskDockApps(s.id, true)) {
     if (a.id === "files") continue;
     if (s.id === "sala") assert.equal(deskAppObject(a), null, a.id);
+    else if (a.pocket) assert.equal(deskAppObject(a), null, a.id);
     else assert.ok(deskAppObject(a), `${a.id}: no abre nada`);
   }
 });

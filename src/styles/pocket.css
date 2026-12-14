@@ -302,3 +302,10 @@
 .pk-trybar__no { color: #F5F5F7; background: rgba(255,255,255,.1); }
 .pk-trybar__go { color: #121015; background: linear-gradient(180deg, #e9ff9b, #c6ff3a); }
 .pk-trybar button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* Ajustes finos dentro de Personalizar (2026-12-14): los mismos controles del editor (fondo propio, efectos propios, letra). */
+.pk-fine { margin: 8px 0 4px; border-radius: 14px; background: var(--pk-panel); box-shadow: inset 0 0 0 1px var(--pk-line); }
+.pk-fine > summary { list-style: none; cursor: pointer; padding: 12px 14px; font-weight: 650; font-size: 13.5px; display: flex; flex-direction: column; gap: 2px; }
+.pk-fine > summary::-webkit-details-marker { display: none; }
+.pk-fine > summary em { font-style: normal; font-weight: 500; font-size: 12px; opacity: .65; }
+.pk-fine__body { position: relative; isolation: isolate; padding: 4px 10px 12px; border-radius: 12px; background: var(--ml-panel, #1A191E); color: var(--ml-ink, #F5F5F7); font-family: var(--font-sans), sans-serif; }
+.pk-fine__body--flat { padding: 10px; margin: 0 0 4px; }

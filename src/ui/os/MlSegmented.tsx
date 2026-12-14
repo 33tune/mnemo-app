@@ -25,7 +25,9 @@ export function MlSegmented<V extends string>({ options, value, onChange, panelI
   const base = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const n = options.length;
-  const current = Math.max(0, options.findIndex(o => o.value === value));
+  // A value outside the options (Social › Avisos, opened from the bell) = no tab selected.
+  const picked = options.findIndex(o => o.value === value);
+  const current = Math.max(0, picked);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     const to = segmentedKeyTarget(current, n, e.key);
@@ -40,12 +42,13 @@ export function MlSegmented<V extends string>({ options, value, onChange, panelI
       role="tablist"
       aria-label={aria["aria-label"]}
       className={["ml-seg", className].filter(Boolean).join(" ")}
+      data-none={picked < 0 ? "" : undefined}
       style={{ "--ml-seg-i": current, "--ml-seg-n": n } as React.CSSProperties}
       onKeyDown={onKeyDown}
     >
       <span className="ml-seg__pill" aria-hidden="true" />
       {options.map((o, i) => {
-        const on = i === current;
+        const on = i === picked;
         return (
           <button
             key={o.value}
@@ -56,7 +59,7 @@ export function MlSegmented<V extends string>({ options, value, onChange, panelI
             aria-selected={on}
             aria-label={o["aria-label"]}
             aria-controls={panelId?.(o.value)}
-            tabIndex={on ? 0 : -1}
+            tabIndex={i === current ? 0 : -1}
             className="ml-seg__tab"
             onClick={() => { if (!on) onChange(o.value); }}
           >

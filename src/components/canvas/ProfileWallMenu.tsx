@@ -1,13 +1,9 @@
 "use client";
 /**
- * Muro v3 (2026-11-26): the Muro tab of the card inspector — five parts like
- * the other groups. Muro (show it, who can write) · Fondo (the card's or its
- * own: the same background menu as the card) · Efectos (the card's, none, or
- * its own: the same effects gallery) · Textos · Botón (icon or your image,
- * shape, size, color; dragged on the card like the other blocks).
- *
- * Every part but Botón shows the back of the card while you edit it
- * (CanvasBoard); Botón shows the front, where the button lives.
+ * The wall's button (2026-11-26; alone since 2026-12-14): icon or your image, shape, size, color; dragged on the card
+ * like the other blocks. It is a part of the card (Tarjeta › Botón del muro), on the front.
+ * The rest of the old «Muro» menu (show it, who writes, Fragmentos, background, effects, texts) moved to Pocket OS ›
+ * Personalizar (src/components/pocket/PocketSettings.tsx), with the same controls and the same fields.
  */
 import { useResourceSettings } from "@/hooks/useResources";
 import React from "react";
@@ -38,99 +34,6 @@ function useWallStyle({ card, onChange }: SectionProps) {
 }
 
 const stack: React.CSSProperties = { display: "flex", flexDirection: "column", gap: 10 };
-
-// ── Muro: show it · who can write ────────────────────────────────────────────
-export function WallMainSection(p: SectionProps) {
-  const { raw, setStyle } = useWallStyle(p);
-  const w = useWallSettings();
-  const r = useResourceSettings();
-  return (
-    <div style={stack}>
-      <SwitchRow label="Mostrar el muro" icon="eye" value={!raw?.hidden} onChange={v => setStyle({ hidden: v ? undefined : true })} />
-      {!raw?.hidden && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <GroupLabel>Quién puede escribir</GroupLabel>
-          <Tabs label="Quién puede escribir" variant="pill" active={w.off ? "me" : "all"} onChange={id => w.setOff(id === "me")}
-            tabs={[{ id: "all", label: "Todos" }, { id: "me", label: "Solo yo" }]} />
-        </div>
-      )}
-      {/* Recursos (2026-11-28): the switches for all of them at once (each one also has its own, in the viewer). */}
-      <SwitchRow label="Mostrar mis recursos" icon="eye" value={!r.hidden} onChange={v => r.set({ hidden: !v })} />
-      {!r.hidden && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <GroupLabel>Permitir descargas</GroupLabel>
-          <Tabs label="Permitir descargas" variant="pill" active={r.locked ? "none" : "all"} onChange={id => r.set({ locked: id === "none" })}
-            tabs={[{ id: "all", label: "Todas" }, { id: "none", label: "Ninguna" }]} />
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ── Fondo: the card's or its own ─────────────────────────────────────────────
-export function WallBgSection(p: SectionProps) {
-  const { raw, setStyle, setWallEffects } = useWallStyle(p);
-  const { bgMode } = wallModes(p.card);
-  const look = resolveWallLook(p.card);
-  const own = { ...p.card.wallEffects, ...wallOwnBg(p.card) } as CardEffects;
-  return (
-    <div style={stack}>
-      <Tabs label="Fondo del muro" variant="pill" active={bgMode} onChange={id => {
-        if (id === "own" && !p.card.wallEffects?.bg && !raw?.bg) {
-          // Starts from what the back shows now, so nothing jumps.
-          setWallEffects({ ...p.card.wallEffects, bg: { color: look.bg } });
-        }
-        setStyle({ bgMode: id as "card" | "own" });
-      }} tabs={[{ id: "card", label: "Como la card" }, { id: "own", label: "Propio" }]} />
-      {bgMode === "own" && (
-        <ProfileBackgroundMenu effective={own} raw={own} onChange={patch => {
-          const next = { ...p.card.wallEffects, bg: patch.bg, gradient: patch.gradient };
-          if (!next.bg) delete next.bg;
-          if (!next.gradient) delete next.gradient;
-          setWallEffects(next);
-          if (raw?.bg || raw?.bgImage || raw?.opacity !== undefined) setStyle({ bg: undefined, bgImage: undefined, opacity: undefined });
-        }} />
-      )}
-      <SliderRow label="Redondez" icon="corner" min={COMMENTS_RADIUS.min} max={COMMENTS_RADIUS.max} step={1} value={look.radius}
-        fmt={v => `${Math.round(v)} px`} onChange={v => setStyle({ radius: v })} />
-    </div>
-  );
-}
-
-// ── Efectos: the card's, none, or its own ────────────────────────────────────
-export function WallFxSection(p: SectionProps) {
-  const { setStyle, setWallEffects } = useWallStyle(p);
-  const { fxMode } = wallModes(p.card);
-  const own = p.card.wallEffects ?? {};
-  return (
-    <div style={stack}>
-      <Tabs label="Efectos del muro" variant="pill" active={fxMode} onChange={id => setStyle({ fxMode: id as "card" | "none" | "own", fx: undefined })}
-        tabs={[{ id: "card", label: "Como la card" }, { id: "none", label: "Ninguno" }, { id: "own", label: "Propios" }]} />
-      {fxMode === "own" && (
-        <CardEffectsSection effective={own} raw={own} onChange={patch => {
-          // The effects menu writes the whole effects object; the wall's own background stays.
-          setWallEffects({ ...patch, bg: own.bg, gradient: own.gradient });
-        }} />
-      )}
-    </div>
-  );
-}
-
-// ── Textos ───────────────────────────────────────────────────────────────────
-export function WallTextSection(p: SectionProps) {
-  const { raw, setStyle } = useWallStyle(p);
-  const look = resolveWallLook(p.card);
-  return (
-    <div style={stack}>
-      <FontField label="Fuente del muro" value={look.font} fonts={CANVAS_FONTS} sample={`@${p.card.handle || "tu"}`}
-        modified={!!raw?.font} onReset={() => setStyle({ font: undefined })} onChange={v => setStyle({ font: v })} />
-      <ColorRow label="Texto" value={look.color} onChange={v => setStyle({ color: v })}
-        state={raw?.color ? "modified" : undefined} onReset={() => setStyle({ color: undefined })} />
-      <ColorRow label="Acento" value={look.accent} onChange={v => setStyle({ accent: v })}
-        state={raw?.accent ? "modified" : undefined} onReset={() => setStyle({ accent: undefined })} />
-    </div>
-  );
-}
 
 // ── Botón ────────────────────────────────────────────────────────────────────
 const ICON_DRAW: Record<WallButtonIcon, React.ReactNode> = {

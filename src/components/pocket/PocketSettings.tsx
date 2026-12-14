@@ -6,14 +6,23 @@
  *    (only free keys are written; the editor and the database check it again).
  * Today's wall fields keep their place: own background = card.wallEffects + commentsBox.bgMode, font / colors / corners
  * = commentsBox, hidden = commentsBox.hidden, who writes = profiles.comments_off, Fragmentos = resource settings.
+ * Every control of the editor's old «Muro» menu (ProfileWallMenu, removed 2026-12-14) lives here now, with the same
+ * components and the same writes: «Tu fondo» = ProfileBackgroundMenu, «Propios» = CardEffectsSection, Letra =
+ * FontField with every CANVAS_FONTS font. Only the wall's button stays in the editor (Card › Botón): it is on the front.
  */
 import React, { useState } from "react";
-import type { CommentsBoxStyle, ProfileCardData } from "@/types";
+import type { CardEffects, CommentsBoxStyle, ProfileCardData } from "@/types";
 import { POCKET_APPS, POCKET_THEMES, WALLPAPERS, applyThemePatch, cleanPocket, resolvePocketLook, restorePrevPatch, themeOf,
   type IconStyle, type Pal, type PocketLook, type PocketPrefs, type TileStyle } from "@/lib/pocket";
 import { uploadToStorage } from "@/lib/storage";
 import { useWallSettings } from "@/hooks/useWall";
 import { useResourceSettings } from "@/hooks/useResources";
+import { FontField } from "@/ui";
+import { CANVAS_FONTS } from "@/lib/fontList";
+import { COMMENTS_RADIUS } from "@/lib/comments";
+import { resolveWallLook, wallOwnBg } from "@/lib/wall";
+import ProfileBackgroundMenu from "@/components/canvas/ProfileBackgroundMenu";
+import { CardEffectsSection } from "@/components/canvas/ProfileEffectsMenu";
 import { Choice, Icon, cVars, lookVars, palColor, wallCss } from "./pocketUi";
 import type { PocketPatch } from "./PocketOS";
 
@@ -24,7 +33,6 @@ const SET_TABS: { id: SetTab; label: string; premium?: boolean }[] = [
 ];
 const PAL_OPTS: [string, string][] = [["multi", "Uno por app"], ["pastel", "Pastel"], ["accent", "Mi color"], ["mono", "Grafito"]];
 const ACCENTS = ["#FF5C9A", "#C6FF3A", "#9ED8FF", "#1BA1E2", "#FFB43B", "#B98BFF", "#F5F5F7", "#121015"];
-const FONTS: [string, string][] = [["", "myLand"], ["Quicksand", "Redonda"], ["Space Mono", "Terminal"], ["Playfair Display", "Clásica"]];
 
 export default function PocketSettings({ card, saved, look, premium, trying, onSave, onSaveFree, preview }: {
   /** The card as shown (with the try). */
@@ -61,7 +69,12 @@ export default function PocketSettings({ card, saved, look, premium, trying, onS
   const paid = (patch: Partial<PocketPrefs>) => onSave({ pocket: setPocket(patch) }, true);
 
   const pickWallpaper = (id: string) => {
-    if (id === "card" || id === "own") { onSaveFree({ pocket: setPocket({ wp: undefined }), commentsBox: setBox({ bgMode: id }) }); return; }
+    if (id === "card" || id === "own") {
+      // Own with nothing stored yet starts from what the back shows now (as the old menu did), so nothing jumps.
+      const seed = id === "own" && !card.wallEffects?.bg && !box.bg ? { wallEffects: { ...card.wallEffects, bg: { color: wallLook.bg } } } : {};
+      onSaveFree({ pocket: setPocket({ wp: undefined }), commentsBox: setBox({ bgMode: id }), ...seed });
+      return;
+    }
     onSaveFree({ pocket: setPocket({ wp: id as PocketPrefs["wp"] }) });
   };
   const ownColor = (color: string) => onSaveFree({
@@ -80,6 +93,24 @@ export default function PocketSettings({ card, saved, look, premium, trying, onS
   };
   const ownBg = card.wallEffects?.bg;
   const hasPrev = !!pocket.prev;
+  const wallLook = resolveWallLook(card);
+  // «Tu fondo» (the old Muro › Fondo › Propio): the same background menu as the card, on card.wallEffects.
+  const ownFx = { ...card.wallEffects, ...wallOwnBg(card) } as CardEffects;
+  const setOwnBg = (patch: Partial<CardEffects>) => {
+    const next: CardEffects = { ...card.wallEffects, bg: patch.bg, gradient: patch.gradient };
+    if (!next.bg) delete next.bg;
+    if (!next.gradient) delete next.gradient;
+    onSaveFree({ pocket: setPocket({ wp: undefined }), wallEffects: Object.keys(next).length ? next : undefined,
+      commentsBox: setBox({ bgMode: "own", ...(box.bg || box.bgImage || box.opacity !== undefined ? { bg: undefined, bgImage: undefined, opacity: undefined } : {}) }) });
+  };
+  // «Propios» (the old Muro › Efectos › Propios): the effects gallery on card.wallEffects; the own background stays.
+  const wallFx = card.wallEffects ?? {};
+  const setOwnFx = (patch: CardEffects) => {
+    const next: CardEffects = { ...patch, bg: wallFx.bg, gradient: wallFx.gradient };
+    if (!next.bg) delete next.bg;
+    if (!next.gradient) delete next.gradient;
+    onSaveFree({ wallEffects: Object.keys(next).length ? next : undefined });
+  };
 
   return (
     <div className="pk-appview">
@@ -135,14 +166,22 @@ export default function PocketSettings({ card, saved, look, premium, trying, onS
               </label>
             </div>
             {upErr && <p className="pk-note" role="alert">{upErr}</p>}
+            {look.wallpaper === "own"
+              ? <details className="pk-fine"><summary>Ajustar tu fondo <em>colores, degradado, imagen</em></summary>
+                  <div className="pk-fine__body" data-mnemo-ui=""><ProfileBackgroundMenu effective={ownFx} raw={ownFx} onChange={setOwnBg} /></div></details>
+              : <button type="button" className="pk-linkbtn" onClick={() => pickWallpaper("own")}><Icon n="plus" s={13} w={2} />Usar tu fondo (colores, degradado, imagen)</button>}
             <div className="pk-section">Oscurecer el fondo <em>{look.dim}%</em></div>
             <input className="pk-range" type="range" min={0} max={60} step={5} value={look.dim} onChange={e => free({ dim: Number(e.target.value) || undefined })} aria-label="Oscurecer el fondo" />
             <div className="pk-section">Efectos del fondo</div>
             <Choice value={look.fx} onChange={v => {
-              if (v === "card" || v === "none") onSaveFree({ pocket: setPocket({ fx: undefined }), commentsBox: setBox({ fxMode: v }) });
+              if (v === "card" || v === "none" || v === "own") onSaveFree({ pocket: setPocket({ fx: undefined }), commentsBox: setBox({ fxMode: v, fx: undefined }) });
               else free({ fx: v as PocketPrefs["fx"] });
-            }} options={[["card", "Como la card"], ["none", "Ninguno"], ["glitter", "Brillitos"], ["holo", "Holo"], ["scan", "Líneas"]]} />
-            <p className="pk-note">El fondo es gratis para todos. Los efectos propios del muro (holo, glitter, strass…) siguen en el editor › Muro › Efectos.</p>
+            }} options={[["card", "Como la card"], ["none", "Ninguno"], ["own", "Propios"], ["glitter", "Brillitos"], ["holo", "Holo"], ["scan", "Líneas"]]} />
+            {look.fx === "own" && (
+              <details className="pk-fine" open><summary>Efectos propios <em>holo, glitter, strass, borde…</em></summary>
+                <div className="pk-fine__body" data-mnemo-ui=""><CardEffectsSection effective={wallFx} raw={wallFx} onChange={setOwnFx} /></div></details>
+            )}
+            <p className="pk-note">El fondo es gratis para todos.</p>
           </>
         )}
         {tab === "mosaicos" && (
@@ -177,11 +216,15 @@ export default function PocketSettings({ card, saved, look, premium, trying, onS
             <div className="pk-swatches" role="radiogroup" aria-label="Color del texto">
               <button type="button" role="radio" aria-checked={!box.color} className="pk-sw-auto" onClick={() => onSaveFree({ commentsBox: setBox({ color: undefined }) })}>Auto</button>
               {["#F5F5F7", "#17151c", "#E9FFE0", "#FFE1EE", "#9ED8FF"].map(c => <button key={c} type="button" role="radio" aria-checked={box.color === c} aria-label={c} style={{ background: c }} onClick={() => onSaveFree({ commentsBox: setBox({ color: c }) })} />)}
+              <label className="pk-sw-custom" aria-label="Otro color de texto"><input type="color" value={box.color ?? wallLook.color} onChange={e => onSaveFree({ commentsBox: setBox({ color: e.target.value }) })} /></label>
             </div>
             <div className="pk-section">Letra</div>
-            <Choice value={box.font && FONTS.some(([k]) => k === box.font) ? box.font : ""} onChange={v => onSaveFree({ commentsBox: setBox({ font: v || undefined }) })} options={FONTS} />
+            <div className="pk-fine__body pk-fine__body--flat" data-mnemo-ui="">
+              <FontField label="Letra del celular" value={box.font ?? wallLook.font} fonts={CANVAS_FONTS} sample={`@${card.handle || "tu"}`}
+                modified={!!box.font} onReset={() => onSaveFree({ commentsBox: setBox({ font: undefined }) })} onChange={v => onSaveFree({ commentsBox: setBox({ font: v }) })} />
+            </div>
             <div className="pk-section">Esquinas <em>{look.radius} px</em></div>
-            <input className="pk-range" type="range" min={0} max={40} value={look.radius} onChange={e => onSaveFree({ commentsBox: setBox({ radius: Number(e.target.value) }) })} aria-label="Redondez de las esquinas" />
+            <input className="pk-range" type="range" min={COMMENTS_RADIUS.min} max={COMMENTS_RADIUS.max} step={1} value={Math.min(COMMENTS_RADIUS.max, look.radius)} onChange={e => onSaveFree({ commentsBox: setBox({ radius: Number(e.target.value) }) })} aria-label="Redondez de las esquinas" />
             <div className="pk-section">Barra de abajo</div>
             <Choice value={look.nav} onChange={v => free({ nav: v as PocketPrefs["nav"] })} options={[["pearl", "Perla"], ["keys", "Teclas"], ["bar", "Mínima"]]} />
           </>

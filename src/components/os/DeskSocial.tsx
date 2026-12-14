@@ -6,6 +6,7 @@
  * lado (si la ventana es angosta, la tira arriba de los posts, como en el celular).
  * Se mueve arrastrando la barra; Esc la cierra.
  * Puentes (Etapa 4b): si uno cambia de vista (Descubrir › Ver todo), «‹ Feed» en la barra vuelve.
+ * Avisos (Pocket OS, 2026-12-14): la campana los abre dentro de la ventana; elegir una vista los cierra.
  */
 import React, { useEffect, useState } from "react";
 import { MlSegmented } from "@/ui/os";
@@ -16,6 +17,7 @@ import { useDragWindow } from "@/lib/useDragWindow";
 import { SHELL_ICON, badgeText } from "./shellLogic";
 import type { ExploreTab } from "@/lib/explore";
 import { BridgeBack, useBridge, type SocialView } from "./PhoneSocial";
+import { SocialNotices } from "./SocialNotices";
 
 export const DESK_SOCIAL_ID = "mnemo-social";
 /** The window's width (it never covers more than the screen minus the margins). */
@@ -23,7 +25,7 @@ export const DESK_SOCIAL_W = 1060;
 /** Narrower than this, Descubrir goes back to a strip on top of the Feed. */
 export const DESK_SOCIAL_COLUMN_MIN = 820;
 
-export function DeskSocial({ view, onView, unread, onNotices, salas, top, bottom, right = 14, onClose, viewportW, exploreTab }: {
+export function DeskSocial({ view, onView, unread, onNotices, salas, top, bottom, right = 14, onClose, viewportW, exploreTab, notices = false, onNoticeResources, noticesDemo }: {
   view: SocialView;
   onView: (v: SocialView) => void;
   unread: number;
@@ -37,6 +39,12 @@ export function DeskSocial({ view, onView, unread, onNotices, salas, top, bottom
   viewportW: number;
   /** /social/explorar?tab=… : the order Explorar opens with. */
   exploreTab?: ExploreTab;
+  /** Avisos open (the bell). */
+  notices?: boolean;
+  /** An aviso about a fragment. */
+  onNoticeResources?: () => void;
+  /** /dev/os only. */
+  noticesDemo?: import("@/lib/wall").ActivityItem[];
 }) {
   const [seen, setSeen] = useState<Record<SocialView, boolean>>({ feed: view === "feed", explorar: view === "explorar", salas: view === "salas" });
   if (!seen[view]) setSeen(s => ({ ...s, [view]: true }));
@@ -67,8 +75,8 @@ export function DeskSocial({ view, onView, unread, onNotices, salas, top, bottom
     : [{ value: "feed" as const, label: "Feed" }, { value: "explorar" as const, label: "Explorar" }];
   const panelId = (v: SocialView) => `ml-dsocial-${v}`;
   const pane = (v: SocialView, node: React.ReactNode) => (
-    <div id={panelId(v)} role="tabpanel" aria-label={v === "feed" ? "Feed" : v === "explorar" ? "Explorar" : "Salas"} hidden={view !== v}
-      className="ml-dsocial__pane" style={{ display: view === v ? undefined : "none" }}>
+    <div id={panelId(v)} role="tabpanel" aria-label={v === "feed" ? "Feed" : v === "explorar" ? "Explorar" : "Salas"} hidden={notices || view !== v}
+      className="ml-dsocial__pane" style={{ display: !notices && view === v ? undefined : "none" }}>
       {node}
     </div>
   );
@@ -78,16 +86,16 @@ export function DeskSocial({ view, onView, unread, onNotices, salas, top, bottom
       <div className="ml-dsocial__head" {...drag.headProps}>
         <h2 className="ml-dsocial__title">Social</h2>
         {nav.back && <BridgeBack to={nav.back} onBack={nav.goBack} />}
-        <MlSegmented<SocialView> aria-label="Social" value={view} onChange={nav.pick} options={options} panelId={panelId} className="ml-dsocial__seg" />
+        <MlSegmented<SocialView> aria-label="Social" value={notices ? ("" as SocialView) : view} onChange={nav.pick} options={options} panelId={panelId} className="ml-dsocial__seg" />
         <span style={{ flex: 1 }} />
         {view !== "salas" && (
           <label className="ml-dsocial__search">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m16.5 16.5 4.5 4.5" /></svg>
             <input ref={search} value={q} maxLength={40} placeholder="Buscar @usuario o nombre · ⌘K" aria-label="Buscar cards"
-              onChange={e => { setQ(e.target.value); if (e.target.value.trim() && view !== "explorar") nav.pick("explorar"); }} />
+              onChange={e => { setQ(e.target.value); if (e.target.value.trim() && (view !== "explorar" || notices)) nav.pick("explorar"); }} />
           </label>
         )}
-        <button type="button" className="ml-dsocial__bell" onClick={onNotices} aria-label={unread ? `Avisos (${unread} nuevos)` : "Avisos"} title="Avisos">
+        <button type="button" className="ml-dsocial__bell" onClick={onNotices} aria-pressed={notices} aria-label={unread ? `Avisos (${unread} nuevos)` : "Avisos"} title="Avisos">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden><path d={SHELL_ICON.bell} /></svg>
           {unread > 0 && <span className="ml-badge ml-socialbar__badge" aria-hidden>{badgeText(unread)}</span>}
         </button>
@@ -106,6 +114,7 @@ export function DeskSocial({ view, onView, unread, onNotices, salas, top, bottom
         ))}
         {seen.explorar && pane("explorar", <ExplorePanel mode="pane" embedded hideSalas startTab={exploreTab} search={{ q, setQ }} />)}
         {salas && seen.salas && pane("salas", <ExplorePanel mode="pane" embedded only="salas" />)}
+        {notices && <div className="ml-dsocial__pane"><SocialNotices unread={unread} newTab onResources={() => onNoticeResources?.()} demo={noticesDemo} /></div>}
       </div>
     </section>
   );

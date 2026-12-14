@@ -13,7 +13,7 @@ import ProfileMetadataMenu, { type MetadataPart } from "./ProfileMetadataMenu";
 import ProfileContactLinksMenu from "./ProfileContactLinksMenu";
 import ProfileLinkButtonsMenu from "./ProfileLinkButtonsMenu";
 import ProfileLogoMenu from "./ProfileLogoMenu";
-import { WallMainSection, WallBgSection, WallFxSection, WallTextSection, WallButtonSection } from "./ProfileWallMenu";
+import { WallButtonSection } from "./ProfileWallMenu";
 import ProfileStickersMenu from "./ProfileStickersMenu";
 import { RoleTextSection, GlobalTextSection } from "./ProfileTypographyMenu";
 import ProfileBackgroundMenu from "./ProfileBackgroundMenu";
@@ -151,18 +151,6 @@ export const OBJECT_SECTIONS: Record<ObjectId, readonly Section[]> = {
   ],
   stickers: [
     { key: "stickers", num: N1, render: c => <ProfileStickersMenu card={c.card} onChange={c.onChange} /> },
-  ],
-  wallMain: [
-    { key: "wallMain", render: c => <WallMainSection card={c.card} onChange={c.onChange} /> },
-  ],
-  wallBg: [
-    { key: "wallBg", render: c => <WallBgSection card={c.card} onChange={c.onChange} /> },
-  ],
-  wallFx: [
-    { key: "wallFx", render: c => <WallFxSection card={c.card} onChange={c.onChange} /> },
-  ],
-  wallText: [
-    { key: "wallText", render: c => <WallTextSection card={c.card} onChange={c.onChange} /> },
   ],
   wallButton: [
     { key: "wallButton", render: c => <WallButtonSection card={c.card} onChange={c.onChange} /> },
