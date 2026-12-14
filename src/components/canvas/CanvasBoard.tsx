@@ -3196,7 +3196,16 @@ export default function CanvasBoard({
   publishSpaceRef.current = publishSpace;
 
   // Carga (inicial y al cambiar de modo) con flush no-bloqueante y session guard
+  const loadRetryRef = useRef(0);
   useEffect(() => {
+    // 2026-12-14 (@wacho_fumado y 36 cuentas más): when the base was slow, the read of the room failed, the editor
+    // took it for an EMPTY room and created a blank card on top of the real one ("my edited card behind, a vanilla
+    // card in front"). A failed read is never "no room": the editor keeps loading and tries again.
+    function retryLater(session: number) {
+      const n = loadRetryRef.current++;
+      const wait = [1500, 4000, 8000, 15000][Math.min(n, 3)];
+      window.setTimeout(() => { if (session === sessionIdRef.current) void switchCanvas(); }, wait);
+    }
     async function switchCanvas() {
       const prevMode = canvasModeRef.current;
       const wasLoaded = hasLoadedRef.current;
@@ -3262,7 +3271,7 @@ export default function CanvasBoard({
       if (sessionAtLoad !== sessionIdRef.current) return;
 
       // Fetch snapshot + resolve canvas id atomically
-      const { data: canvasRow } = await supabase
+      const { data: canvasRow, error: canvasErr } = await supabase
         .from("canvases")
         .select("id, data, updated_at")
         .eq("user_id", user.id)
@@ -3270,16 +3279,23 @@ export default function CanvasBoard({
         .maybeSingle();
 
       if (sessionAtLoad !== sessionIdRef.current) return;
+      if (canvasErr) { retryLater(sessionAtLoad); return; }
 
-      // Ensure canvas record exists so canvasIdRef is always non-null after load
+      // Ensure canvas record exists so canvasIdRef is always non-null after load. Only a truly missing row is
+      // created; an existing one is never touched (ignoreDuplicates: before, a missed read could write data: {}).
       let canvasId = canvasRow?.id ?? null;
       if (!canvasId) {
-        const { data: created } = await supabase
+        const { error: createErr } = await supabase
           .from("canvases")
-          .upsert({ user_id: user.id, type: canvasModeRef.current, data: {} }, { onConflict: "user_id,type" })
-          .select("id")
-          .single();
-        canvasId = created?.id ?? null;
+          .upsert({ user_id: user.id, type: canvasModeRef.current, data: {} }, { onConflict: "user_id,type", ignoreDuplicates: true });
+        if (sessionAtLoad !== sessionIdRef.current) return;
+        const { data: row, error: idErr } = await supabase
+          .from("canvases").select("id, data").eq("user_id", user.id).eq("type", canvasModeRef.current).maybeSingle();
+        if (sessionAtLoad !== sessionIdRef.current) return;
+        if (createErr || idErr || !row) { retryLater(sessionAtLoad); return; }
+        // Someone (another tab) made it with content meanwhile: load that instead of an empty room.
+        if (row.data && Object.keys(row.data as object).length) { void switchCanvas(); return; }
+        canvasId = row.id;
       }
       canvasIdRef.current = canvasId;
 
@@ -3327,7 +3343,7 @@ export default function CanvasBoard({
       }
 
       // Load only ops AFTER the snapshot (fast path when compaction ran)
-      const { data: opsRows } = canvasRow?.updated_at
+      const { data: opsRows, error: opsErr } = canvasRow?.updated_at
         ? await supabase
             .from("canvas_ops")
             .select("op")
@@ -3347,6 +3363,8 @@ export default function CanvasBoard({
       if (sessionAtLoad !== sessionIdRef.current) {
         return;
       }
+      if (opsErr) { retryLater(sessionAtLoad); return; }
+      loadRetryRef.current = 0;
 
       if (userInteractedRef.current) {
         hasLoadedRef.current = true;

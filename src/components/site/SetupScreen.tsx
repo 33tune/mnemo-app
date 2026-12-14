@@ -31,7 +31,7 @@ const STATUS_TEXT: Record<Status, string> = {
   invalid: "Usa 3 a 20 letras, números, - o _",
 };
 
-export default function SetupScreen({ userId, suggestedName, phone }: { userId: string; suggestedName: string; phone: boolean }) {
+export default function SetupScreen({ userId, phone }: { userId: string; suggestedName: string; phone: boolean }) {
   const router = useRouter();
   const [handle, setHandle] = useState("");
   const [status, setStatus] = useState<Status>("idle");
@@ -66,7 +66,9 @@ export default function SetupScreen({ userId, suggestedName, phone }: { userId: 
     // .select(): an update that touches no row is not an error for Supabase —
     // without the row, going on would bounce back here (the "reload" bug).
     const { data: rows, error: err } = await createClient().from("profiles")
-      .update({ handle, display_name: suggestedName.trim() || handle, onboarding_completed: true })
+      // display_name = the @ (2026-12-14): it used to be the Google account's real name, which then showed up in
+      // shared links. The name people see is the one on the card.
+      .update({ handle, display_name: handle, onboarding_completed: true })
       .eq("user_id", userId)
       .select("id");
     if (err || !rows?.length) {

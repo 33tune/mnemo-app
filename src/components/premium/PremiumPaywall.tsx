@@ -246,7 +246,7 @@ export function GiftDialog({ onClose, from = "gift", to }: { onClose: () => void
                   <small className="ml-prem__warn">@{who.handle} ya tiene Premium. Puedes regalar un link para otra persona.
                     {" "}<button type="button" className="ml-prem__textbtn" onClick={() => setMode("link")}>Usar link</button></small>
                 )}
-                {target && <small className="ml-prem__okline"><OkIcon size={14} />{target.display_name || `@${target.handle}`}</small>}
+                {target && <small className="ml-prem__okline"><OkIcon size={14} />{`@${target.handle}`}</small>}
               </label>
             )}
             <label className="ml-prem__field">

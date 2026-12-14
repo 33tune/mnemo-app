@@ -44,7 +44,7 @@ export async function GET() {
     const f = favOf.get(p.user_id as string)!;
     out.push({
       userId: p.user_id as string, handle,
-      name: (og?.name || (p.display_name as string | null) || handle).slice(0, 60),
+      name: (og?.name || handle).slice(0, 60),
       photo, pfpRadius: og?.pfpRadius ?? "50%", bg: og?.bg ?? "#17151c", nameColor: og?.nameColor ?? "#f6f3f8",
       pinned: !!f.pinned, hidden: !!f.hidden, visits: visitsOf.get(p.user_id as string) ?? 0, favoritedAt: f.created_at as string,
       sig: state ? createHash("sha1").update(JSON.stringify(state)).digest("base64url").slice(0, 16) : undefined,

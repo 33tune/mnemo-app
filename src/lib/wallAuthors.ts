@@ -40,7 +40,7 @@ export async function wallAuthors(supabase: SupabaseClient, ids: string[]): Prom
     const a: PostAuthor = {
       id: p.user_id as string,
       handle: handle.startsWith("temp_") ? "" : handle,
-      name: (og?.name || (p.display_name as string | null) || handle).slice(0, 60),
+      name: (og?.name || handle).slice(0, 60),
       photo: avatarSrc(photo), pfpRadius: og?.pfpRadius ?? "50%", bg: og?.bg ?? "#17151c", nameColor: og?.nameColor ?? "#f6f3f8",
       ...pro(p.pro, card),
       ...(p.premium ? { premium: true } : {}),

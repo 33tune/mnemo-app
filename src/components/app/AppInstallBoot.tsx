@@ -30,7 +30,7 @@ export default function AppInstallBoot() {
   }, [show]);
   if (!show) return null;
   return (
-    <div className="ml ml-apppromo" data-mnemo-ui="" data-export-skip="" role="status">
+    <div className={`ml ml-apppromo${phone ? "" : " ml-apppromo--desk"}`} data-mnemo-ui="" data-export-skip="" role="status">
       <a href="/app" className="ml-apppromo__main" onClick={e => {
         setShow(false);
         // Android / compu con el aviso del navegador listo: instala directo, sin pasar por /app.

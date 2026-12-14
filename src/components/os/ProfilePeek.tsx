@@ -38,10 +38,11 @@ async function loadPeek(t: PeekTarget, viewer: string | null): Promise<PeekData>
   let name = t.name ?? t.handle;
   let photo = t.photo ?? null;
   if (!userId || !t.name) {
-    const { data } = await sb.from("profiles").select("user_id, handle, display_name, avatar_url").eq("handle", t.handle.toLowerCase()).maybeSingle();
+    const { data } = await sb.from("profiles").select("user_id, handle, avatar_url").eq("handle", t.handle.toLowerCase()).maybeSingle();
     if (!data) return { userId: null, handle: t.handle, name, thumb: null, photo, favorite: false, tier: null, room: null, missing: true };
     userId = data.user_id as string;
-    name = (data.display_name as string | null) || t.handle;
+    // Never profiles.display_name (a Google sign-up's real name, 2026-12-14): the @ until the card says otherwise.
+    name = t.handle;
     photo = photo ?? (data.avatar_url as string | null);
   }
   const [card, fav, pros, rooms] = await Promise.all([

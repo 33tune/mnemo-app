@@ -9,6 +9,7 @@ import { collectStoragePaths } from "@/lib/storage/extractAssetPaths";
 import type { CanvasState } from "@/types";
 import type { Metadata } from "next";
 import { normalizeHandleParam } from "@/lib/handles";
+import { ogCardOf } from "@/lib/ogCard";
 
 // Built once and kept a minute, then rebuilt on the next visit (ISR): Vercel's network serves it without running code.
 export const revalidate = 60;
@@ -58,11 +59,14 @@ export async function generateMetadata(
   if (RESERVED.has(handle)) return { title: "myLand" };
   // (It used to ask for a "photo" column that doesn't exist: the query failed
   // and every shared link said just "myLand".)
-  const data = (await loadProfile(handle).catch(() => null))?.profile;
+  const loaded = await loadProfile(handle).catch(() => null);
+  const data = loaded?.profile;
   if (!data) return { title: "myLand" };
   // The shared link's preview: the card itself is the image
-  // (opengraph-image.tsx, a Next file convention).
-  const name = (data.display_name as string | null)?.trim();
+  // (opengraph-image.tsx, a Next file convention). The name is the one written on the card, never
+  // profiles.display_name: for Google sign-ups that is the person's real Google name, which they can't see or change
+  // in the app (2026-12-14, @maikygenerico; ~3.700 accounts).
+  const name = (loaded?.data ? ogCardOf(publicStateOf(loaded.data as CanvasState), data.handle)?.name : "")?.trim();
   const title = name && name !== data.handle ? `${name} (@${data.handle}) · myLand` : `@${data.handle} · myLand`;
   const description = `Mira la tarjeta de @${data.handle} en myLand: myland.lol/${data.handle}`;
   return {

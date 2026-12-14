@@ -16,7 +16,8 @@ export async function GET(req: Request) {
   const { data: profiles, error } = await supabase
     .from("profiles")
     .select("user_id, handle, display_name, onboarding_completed")
-    .or(`handle.ilike.${pat},display_name.ilike.${pat}`)
+    // Only the @ (2026-12-14): display_name holds a Google sign-up's real name; searching it found people by it.
+    .ilike("handle", pat)
     .not("handle", "like", "temp\\_%")
     .limit(40);
   if (error) return NextResponse.json({ results: [], error: "search_failed" }, { status: 500 });
@@ -39,7 +40,7 @@ export async function GET(req: Request) {
     const card = ogCardOf(publicStateOf(data as CanvasState), p.handle as string);
     hits.push({
       handle: p.handle as string,
-      name: (card?.name || (p.display_name as string | null) || (p.handle as string)).slice(0, 60),
+      name: (card?.name || (p.handle as string)).slice(0, 60),
       photo: card?.photo ?? null,
       pfpRadius: card?.pfpRadius ?? "50%",
       bg: card?.bg ?? "#17151c",
