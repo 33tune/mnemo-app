@@ -22,14 +22,10 @@ export async function POST(req: Request) {
 
   try {
     // 2026-12-14: the still copy (small avatars, the most asked for) first; one failed copy no longer stops the rest
-    // (before, an error on a400 left s240 unmade: ~143k failed avatar requests a day); copies already there are not
-    // made again (the owner's browser asks once more when one is missing, ThumbFallback).
-    const folder = path.slice(0, path.indexOf("/"));
-    const base = path.slice(path.indexOf("/") + 1);
-    const { data: listed } = await supabase.storage.from(BUCKET).list(folder, { search: base, limit: 20 });
-    const have = new Set((listed ?? []).map(o => `${folder}/${o.name}`));
-    const todo = [...variantsToMake(path)].sort((a, b) => Number(a.anim) - Number(b.anim)).filter(v => !have.has(v.name));
-    if (!todo.length) return NextResponse.json({ made: 0 });
+    // (before, an error on a400 left s240 unmade: ~143k failed avatar requests a day). A copy already there is
+    // refused by the upload ("exists", upsert off) and counts as done. Never storage.list() here: it runs
+    // storage.search (~11 s and ~1M blocks read per call; it put the database at risk on 2026-12-14).
+    const todo = [...variantsToMake(path)].sort((a, b) => Number(a.anim) - Number(b.anim));
     const { data: blob, error } = await supabase.storage.from(BUCKET).download(path);
     if (error || !blob) return NextResponse.json({ made: 0 });
     const input = Buffer.from(await blob.arrayBuffer());
