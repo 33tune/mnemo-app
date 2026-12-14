@@ -23,6 +23,7 @@ import ThumbFallback from "@/components/thumbs/ThumbFallback";
 import ModerationNotice from "@/components/moderation/ModerationNotice";
 import AppInstallBoot from "@/components/app/AppInstallBoot";
 import { PendingGiftBoot } from "@/components/premium/GiftRedeem";
+import CreatorNote from "@/components/creator/CreatorNote";
 
 export const metadata: Metadata = {
   title: "myLand",
@@ -85,6 +86,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <DragScroll />
         <AppInstallBoot />
         <PendingGiftBoot />
+        <CreatorNote />
       </body>
     </html>
   );
