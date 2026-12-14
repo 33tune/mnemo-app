@@ -12,20 +12,22 @@
  */
 import { SkelPosts } from "@/components/ui/Skeleton";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { CardEffects, ProfileCardData } from "@/types";
+import type { ProfileCardData } from "@/types";
 import CardLayers from "@/components/canvas/CardLayers";
 import { HeartIcon, CommentIcon } from "@/components/canvas/StatsRow";
 import { useCardInteractions } from "@/hooks/useCardInteractions";
-import { useWall, useActivity, useUnreadActivity } from "@/hooks/useWall";
+import { useWall, useActivity } from "@/hooks/useWall";
 import { useCommentCount } from "@/hooks/useComments";
 import { getProfileCardEffects } from "@/lib/profileCardEffects";
 import { cardIsLight } from "@/lib/cardColors";
 import { fxCardColors } from "@/lib/cardPalette";
 import { hexAlpha, timeAgo } from "@/lib/comments";
-import { resolveWallLook, readableOn, postFontFamily, wallBackEffects, WALL_W, WALL_H } from "@/lib/wall";
-import { formatViewCount } from "@/lib/profileCardLayout";
-import { WallBody, Avatar, BackIcon, WallIcon, BellIcon, ReplyArrow, roundBtn, UI_FONT } from "./WallParts";
-import { ResourcesTab, ResourcesIcon, RepostIcon, thumbOf } from "./Resources";
+import { resolveWallLook, readableOn, wallBackEffects, WALL_W, WALL_H } from "@/lib/wall";
+import { Avatar, BellIcon, ReplyArrow, UI_FONT } from "./WallParts";
+import { RepostIcon, thumbOf } from "./Resources";
+import PocketOS, { type PocketPatch } from "@/components/pocket/PocketOS";
+import { backModesOf, cleanPocket, type PocketLook } from "@/lib/pocket";
+import { useIsPremium, useMyPremium } from "@/lib/pro";
 import type { Resource } from "@/lib/resources";
 import { useViewerId } from "@/lib/viewer";
 import { createClient } from "@/lib/supabase/client";
@@ -78,6 +80,11 @@ export interface WallPanelProps {
   resources?: Resource[];
   /** Editor: take a resource out of the card / room (Borrar). */
   onDeleteResource?: (key: string) => void;
+  /** Pocket OS (2026-12-14): the owner's plan includes the player (CanvasBoard's roomPro: no second query). */
+  ownerPlayer: boolean;
+  /** Editor only: Personalizar / Amigos / MP3 save on the card through the editor (its plan checks apply). */
+  onPatch?: (patch: PocketPatch) => void;
+  onUploadSong?: (file: File) => Promise<{ src: string; title: string } | null>;
 }
 
 export default function WallPanel(p: WallPanelProps) {
@@ -85,8 +92,14 @@ export default function WallPanel(p: WallPanelProps) {
   const w = useWall(p.ownerUserId, true);
   const count = useCommentCount(p.ownerUserId);
   const own = w.isOwner;
-  const unread = useUnreadActivity(own);
-  const [tab, setTab] = useState<Tab>(p.startTab === "news" || p.startTab === "resources" ? p.startTab : "wall");
+  // Pocket OS: the OWNER's Premium (themes, icons) from the database, never from the card. Mine from my store; a visit's
+  // from premium_list (cached, the same list the badges use).
+  const myPremium = useMyPremium();
+  const theirPremium = useIsPremium(own ? null : p.ownerUserId);
+  const ownerPremium = own ? !!myPremium : !!theirPremium;
+  // The look Pocket OS shows (with the owner's try): the back's layers follow it.
+  const [pk, setPk] = useState<{ look: PocketLook; trying: boolean } | null>(null);
+  const onLook = React.useCallback((l: PocketLook, trying: boolean) => setPk(prev => (prev && prev.look === l && prev.trying === trying ? prev : { look: l, trying })), []);
   const shell = useRef<HTMLDivElement>(null);
   const face = useRef<HTMLDivElement>(null);
   const cardAnim = useRef<Animation | null>(null);
@@ -96,11 +109,19 @@ export default function WallPanel(p: WallPanelProps) {
 
   // Phones get the light back (see wallBackEffects) and no tilt by finger.
   const [lite] = useState(() => typeof window !== "undefined" && (window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 700));
-  const fx = useMemo(() => backEffects(p.card, { lite }), [p.card, lite]);
+  // The back draws the card's or its own background / effects as today; a Pocket OS wallpaper or effect draws over it.
+  const modes = pk ? backModesOf(pk.look) : null;
+  const backCard = useMemo(() => (modes ? { ...p.card, commentsBox: { ...p.card.commentsBox, ...modes } } : p.card),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [p.card, modes?.bgMode, modes?.fxMode]);
+  const fx = useMemo(() => backEffects(backCard, { lite }), [backCard, lite]);
   const light = useMemo(() => cardIsLight({ ...p.card, effects: fx } as ProfileCardData, fx), [p.card, fx]);
   const colors = useMemo(() => fxCardColors(p.card, getProfileCardEffects(p.card)), [p.card]);
   const ix = useCardInteractions(fx, face as React.RefObject<HTMLElement | null>, true);
   const ink = readableOn(look.color, look.bg);
+  // Corners: today's (commentsBox.radius or the card's) unless a Premium theme the owner may use sets its own.
+  const themed = !!cleanPocket(p.card.pocket).t && (ownerPremium || !!pk?.trying);
+  const radius = themed && pk ? pk.look.radius : look.radius;
 
   // Where it sits: centered on the card, the wall's fixed size, scaled down only to fit the screen.
   useLayoutEffect(() => {
@@ -174,13 +195,6 @@ export default function WallPanel(p: WallPanelProps) {
   });
 
   if (!box) return null;
-  const tabs: { id: Tab; label: string; icon: React.ReactNode; dot?: boolean }[] = [
-    { id: "wall", label: "Muro", icon: <WallIcon size={17} /> },
-    { id: "resources", label: "Fragmentos", icon: <ResourcesIcon size={17} /> },
-    ...(own ? [{ id: "news" as const, label: "Avisos", icon: <BellIcon size={17} />, dot: unread > 0 }] : []),
-  ];
-  const owner = { handle: p.ownerHandle, photo: typeof p.card.photo === "string" && /^https?:\/\//.test(p.card.photo) ? p.card.photo : null,
-    pfpRadius: `${Math.max(0, Math.min(100, p.card.pfpRadius ?? 100)) / 2}%`, bg: look.bg, nameColor: ink };
 
   return (
     <div ref={shell} tabIndex={-1} data-mnemo-ui="" data-export-skip="" data-wall-panel="" role="dialog" aria-label={`Muro de @${p.ownerHandle}`}
@@ -191,51 +205,23 @@ export default function WallPanel(p: WallPanelProps) {
       <div ref={face}
         onMouseMove={ix.onMouseMove} onMouseEnter={ix.onMouseEnter} onMouseLeave={ix.onMouseLeave}
         style={{ position: "absolute", left: 0, top: 0, width: WALL_W, height: WALL_H, transform: `scale(${box.scale})`, transformOrigin: "0 0" }}>
-        <CardLayers cardId={`${p.card.id}-wall`} effects={fx} borderRadius={look.radius} lightCard={light} cardW={WALL_W} cardH={WALL_H} cardColors={colors} entering={false}>
-          <div style={{ position: "absolute", inset: 0, borderRadius: look.radius, overflow: "hidden", display: "flex", flexDirection: "column",
+        <CardLayers cardId={`${p.card.id}-wall`} effects={fx} borderRadius={radius} lightCard={light} cardW={WALL_W} cardH={WALL_H} cardColors={colors} entering={false}>
+          <div style={{ position: "absolute", inset: 0, borderRadius: radius, overflow: "hidden", display: "flex", flexDirection: "column",
             color: ink, font: `500 14px ${UI_FONT}` }}>
-            {look.bgImage && (
+            {look.bgImage && (!pk || pk.look.wallpaper === "own") && (
               <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none",
                 background: light ? "linear-gradient(rgba(255,255,255,.35), rgba(255,255,255,.6))" : "linear-gradient(rgba(0,0,0,.35), rgba(0,0,0,.62))" }} />
             )}
-            {/* MyLand OS (Etapa 7): pestañas en píldora a la izquierda (Muro · Fragmentos · Avisos) y volver al frente a la derecha. */}
-            <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 6, padding: "14px 12px 10px 14px" }}>
-              <div role="tablist" aria-label={`Dorso de la card de @${p.ownerHandle}`} style={{ display: "flex", gap: 6, minWidth: 0, flexWrap: "nowrap", overflow: "hidden" }}>
-                {tabs.map(t => {
-                  const on = tab === t.id;
-                  return (
-                    <button key={t.id} type="button" role="tab" aria-selected={on} onClick={() => setTab(t.id)}
-                      style={{ position: "relative", flex: "none", height: 32, padding: "0 14px", borderRadius: 999, border: "none", cursor: "pointer",
-                        font: `650 13px ${UI_FONT}`, color: on ? "#121015" : "#F5F5F7",
-                        background: on ? "linear-gradient(180deg,#FFFFFF,#E9E9EE)" : "rgba(28,26,32,.42)",
-                        boxShadow: on ? "inset 0 1px 0 #fff, 0 2px 8px rgba(0,0,0,.25)" : "inset 0 0 0 1px rgba(255,255,255,.14)",
-                        backdropFilter: on ? undefined : "blur(10px)", WebkitBackdropFilter: on ? undefined : "blur(10px)" }}>
-                      {t.label}
-                      {t.dot && !on && <span aria-hidden style={{ position: "absolute", top: 2, right: 4, width: 8, height: 8, borderRadius: 4, background: "#FF3B30", boxShadow: "0 0 0 2px rgba(0,0,0,.3)" }} />}
-                    </button>
-                  );
-                })}
-              </div>
-              {count > 0 && <span style={{ color: hexAlpha(ink, 0.6), font: `600 12px ${UI_FONT}`, flex: "none" }} aria-label={`${count} posts`}>{formatViewCount(count)}</span>}
-              <span style={{ flex: 1 }} />
-              <button type="button" onClick={close} aria-label="Volver al frente" title="Volver al frente"
-                style={{ flex: "none", width: 34, height: 34, borderRadius: 17, border: "none", cursor: "pointer", display: "grid", placeItems: "center",
-                  color: "#F5F5F7", background: "rgba(28,26,32,.42)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.14)",
-                  backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)" }}>
-                <BackIcon />
-              </button>
-            </div>
-            <div style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
-              {tab === "wall" && (
-                <WallBody w={w} ink={ink} accent={look.accent} wallBg={look.bg} ownerHandle={p.ownerHandle} newTab={p.newTab}
-                  loginHref={`/login?next=${typeof location !== "undefined" ? encodeURIComponent(location.pathname + "?muro=1") : "/"}`} />
-              )}
-              {tab === "resources" && (
-                <ResourcesTab ownerId={p.ownerUserId} ownerHandle={p.ownerHandle} owner={{ id: p.ownerUserId, name: p.ownerHandle, ...owner }} resources={p.resources ?? []}
-                  ink={ink} accent={look.accent} own={own} newTab={p.newTab} onDeleteResource={p.onDeleteResource} />
-              )}
-              {tab === "news" && own && <NewsTab ink={ink} accent={look.accent} newTab={p.newTab} onResources={() => setTab("resources")} />}
-            </div>
+            {/* Pocket OS (2026-12-14): the back is the owner's phone. */}
+            <PocketOS card={p.card} ownerUserId={p.ownerUserId} ownerHandle={p.ownerHandle} own={own}
+              ownerPremium={ownerPremium} ownerPlayer={p.ownerPlayer} w={w} count={count}
+              wallInk={ink} wallBg={look.bg} wallAccent={look.accent} backLight={light} newTab={p.newTab}
+              resources={p.resources ?? []} onDeleteResource={p.onDeleteResource}
+              onPatch={own ? p.onPatch : undefined} onUploadSong={own ? p.onUploadSong : undefined}
+              onFlip={close} onLook={onLook}
+              startApp={p.startTab === "resources" ? "frags" : p.startTab === "wall" ? undefined : undefined}
+              startNotices={p.startTab === "news" && own}
+              notices={own ? <NewsTab ink={pk?.look.ink ?? ink} accent={pk?.look.accent ?? look.accent} newTab={p.newTab} onResources={() => {}} /> : undefined} />
           </div>
         </CardLayers>
       </div>

@@ -358,8 +358,14 @@ export type CardSticker = {
 /** Pro: the retro music player widget (up to 3 songs). x / y / scale = where it sits in the room on computers. */
 export interface ProPlayer {
   on: boolean;
-  skin: "wmp" | "ipod" | "cassette";
+  /** Pocket OS (2026-12-14) adds bb / min; cassette reads as min. */
+  skin: "wmp" | "ipod" | "cassette" | "bb" | "min";
   color?: string;
+  /** Pocket OS: each device's own color (c) and variant (v), kept per device. */
+  look?: Partial<Record<"ipod" | "wmp" | "bb" | "min", { c?: string; v?: string }>>;
+  /** Pocket OS: repeat and shuffle. */
+  loop?: "off" | "list" | "one";
+  shuffle?: boolean;
   x?: number; y?: number;
   scale?: number;          // 0.7–1.4
   compact?: boolean;
@@ -494,6 +500,11 @@ export type ProfileCardData = {
   commentsBox?: CommentsBoxStyle;
   // myLand Pro (2026-11-30): the retro music player (Pro menu › Reproductor). Shown only while the owner is Pro.
   proPlayer?: ProPlayer;
+  /** Pocket OS (2026-12-14): the back as a phone (src/lib/pocket.ts › PocketPrefs). Theme and icons are Premium: the
+   * database strips them from what's published for accounts without Premium (_canvas_pocket_guard). */
+  pocket?: import("@/lib/pocket").PocketPrefs;
+  /** Pocket OS › Amigos: up to 9 user ids the owner picked. */
+  bestFriends?: string[];
   // Identity
   photo:           string;
   name:            string;

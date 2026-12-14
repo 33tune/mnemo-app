@@ -1,0 +1,230 @@
+"use client";
+/**
+ * Pocket OS › Personalizar (owner, editor only; loaded on demand). The approved prototype's tabs on the real fields:
+ *  - Temas, Íconos: Premium. Without Premium, touching them is a TRY (PocketOS shows it, «Aplicar» asks the paywall).
+ *  - Fondo, Mosaicos, Interfaz, Muro y visitas: free, saved at once. The wallpaper never carries a Premium key with it
+ *    (only free keys are written; the editor and the database check it again).
+ * Today's wall fields keep their place: own background = card.wallEffects + commentsBox.bgMode, font / colors / corners
+ * = commentsBox, hidden = commentsBox.hidden, who writes = profiles.comments_off, Fragmentos = resource settings.
+ */
+import React, { useState } from "react";
+import type { CommentsBoxStyle, ProfileCardData } from "@/types";
+import { POCKET_APPS, POCKET_THEMES, WALLPAPERS, applyThemePatch, cleanPocket, resolvePocketLook, restorePrevPatch, themeOf,
+  type IconStyle, type Pal, type PocketLook, type PocketPrefs, type TileStyle } from "@/lib/pocket";
+import { uploadToStorage } from "@/lib/storage";
+import { useWallSettings } from "@/hooks/useWall";
+import { useResourceSettings } from "@/hooks/useResources";
+import { Choice, Icon, cVars, lookVars, palColor, wallCss } from "./pocketUi";
+import type { PocketPatch } from "./PocketOS";
+
+type SetTab = "temas" | "fondo" | "mosaicos" | "iconos" | "interfaz" | "visitas";
+const SET_TABS: { id: SetTab; label: string; premium?: boolean }[] = [
+  { id: "temas", label: "Temas", premium: true }, { id: "fondo", label: "Fondo" }, { id: "mosaicos", label: "Mosaicos" },
+  { id: "iconos", label: "Íconos", premium: true }, { id: "interfaz", label: "Interfaz" }, { id: "visitas", label: "Muro y visitas" },
+];
+const PAL_OPTS: [string, string][] = [["multi", "Uno por app"], ["pastel", "Pastel"], ["accent", "Mi color"], ["mono", "Grafito"]];
+const ACCENTS = ["#FF5C9A", "#C6FF3A", "#9ED8FF", "#1BA1E2", "#FFB43B", "#B98BFF", "#F5F5F7", "#121015"];
+const FONTS: [string, string][] = [["", "myLand"], ["Quicksand", "Redonda"], ["Space Mono", "Terminal"], ["Playfair Display", "Clásica"]];
+
+export default function PocketSettings({ card, saved, look, premium, trying, onSave, onSaveFree, preview }: {
+  /** The card as shown (with the try). */
+  card: ProfileCardData;
+  /** The card as saved. */
+  saved: ProfileCardData;
+  look: PocketLook;
+  /** The owner has Premium (database). */
+  premium: boolean;
+  trying: boolean;
+  onSave: (patch: Pick<ProfileCardData, "pocket" | "commentsBox"> & PocketPatch, premium: boolean) => void;
+  onSaveFree: (patch: PocketPatch) => void;
+  preview: React.ReactNode;
+}) {
+  const [tab, setTab] = useState<SetTab>("temas");
+  const pocket = cleanPocket(card.pocket);
+  const box = card.commentsBox ?? {};
+  const wall = useWallSettings();
+  const res = useResourceSettings();
+  const [upErr, setUpErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const setPocket = (patch: Partial<PocketPrefs>) => {
+    const next: PocketPrefs = { ...pocket, ...patch };
+    for (const k of Object.keys(next) as (keyof PocketPrefs)[]) if (next[k] === undefined) delete next[k];
+    return Object.keys(next).length ? next : undefined;
+  };
+  const setBox = (patch: Partial<CommentsBoxStyle>): CommentsBoxStyle | undefined => {
+    const next: CommentsBoxStyle = { ...box, ...patch };
+    for (const k of Object.keys(next) as (keyof CommentsBoxStyle)[]) if (next[k] === undefined) delete next[k];
+    return Object.keys(next).length ? next : undefined;
+  };
+  const free = (patch: Partial<PocketPrefs>) => onSaveFree({ pocket: setPocket(patch) });
+  const paid = (patch: Partial<PocketPrefs>) => onSave({ pocket: setPocket(patch) }, true);
+
+  const pickWallpaper = (id: string) => {
+    if (id === "card" || id === "own") { onSaveFree({ pocket: setPocket({ wp: undefined }), commentsBox: setBox({ bgMode: id }) }); return; }
+    onSaveFree({ pocket: setPocket({ wp: id as PocketPrefs["wp"] }) });
+  };
+  const ownColor = (color: string) => onSaveFree({
+    pocket: setPocket({ wp: undefined }), commentsBox: setBox({ bgMode: "own" }),
+    wallEffects: { ...card.wallEffects, bg: { ...(card.wallEffects?.bg ?? {}), color, image: undefined } },
+  });
+  const ownImage = async (f: File | undefined) => {
+    if (!f) return;
+    setUpErr(null); setBusy(true);
+    try {
+      const { publicUrl } = await uploadToStorage(f);
+      onSaveFree({ pocket: setPocket({ wp: undefined }), commentsBox: setBox({ bgMode: "own" }),
+        wallEffects: { ...card.wallEffects, bg: { ...(card.wallEffects?.bg ?? {}), image: publicUrl } } });
+    } catch (e) { setUpErr(e instanceof Error ? e.message : "No se pudo subir la imagen."); }
+    setBusy(false);
+  };
+  const ownBg = card.wallEffects?.bg;
+  const hasPrev = !!pocket.prev;
+
+  return (
+    <div className="pk-appview">
+      <div className="pk-appbar" style={cVars(palColor(look, look.iconPal, "settings"))}>
+        <span className="pk-appbar__icon"><Icon n="settings" s={16} w={2} /></span>
+        <h2 className="pk-appbar__title">Personalizar</h2>
+      </div>
+      <div className="pk-preview" aria-label="Vista previa del inicio"><div className="pk-preview__inner">{preview}</div></div>
+      <div className="pk-themeline">
+        <span>Tema <b>{themeOf(pocket.t).label}</b>{!premium && <em className="pk-prem"> · Premium</em>}</span>
+        {hasPrev && !trying && <button type="button" className="pk-linkbtn" onClick={() => { const r = restorePrevPatch(saved); if (r) onSaveFree(r); }}><Icon n="undo" s={13} w={2} />Mi estilo de antes</button>}
+      </div>
+      <div className="pk-skins pk-settabs" role="tablist" aria-label="Qué personalizar">
+        {SET_TABS.map(t => (
+          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
+            ref={el => { if (el && tab === t.id) el.parentElement?.scrollTo({ left: el.offsetLeft - 14 }); }}>
+            {t.label}{t.premium && !premium && <Icon n="lock" s={10} w={2.4} />}
+          </button>
+        ))}
+      </div>
+      <div className="pk-scroll pk-set">
+        {tab === "temas" && (
+          <>
+            <div className="pk-themes" role="radiogroup" aria-label="Temas">
+              {POCKET_THEMES.map(t => (
+                <ThemeCard key={t.id} id={t.id} label={t.label} active={(pocket.t ?? "myland") === t.id}
+                  onPick={() => onSave(applyThemePatch(card, t.id), true)} />
+              ))}
+            </div>
+            <p className="pk-note">{premium
+              ? "Un tema cambia fondo, mosaicos, íconos, letra y colores juntos. Después puedes tocar cualquier detalle."
+              : "Los temas son de Premium. Pruébalos acá: solo tú los ves y nada se guarda hasta que toques «Aplicar»."}</p>
+          </>
+        )}
+        {tab === "fondo" && (
+          <>
+            <div className="pk-section">Fondo de pantalla</div>
+            <div className="pk-wps" role="radiogroup" aria-label="Fondo de pantalla">
+              <button type="button" role="radio" aria-checked={look.wallpaper === "card"} onClick={() => pickWallpaper("card")}><span className="pk-wps__card" />Como la card</button>
+              {Object.entries(WALLPAPERS).map(([id, w]) => (
+                <button key={id} type="button" role="radio" aria-checked={look.wallpaper === id} onClick={() => pickWallpaper(id)}>
+                  <span style={{ background: w.css }} />{w.label}
+                </button>
+              ))}
+              <label className="pk-wps__up" aria-checked={look.wallpaper === "own" && !ownBg?.image} role="radio">
+                <span style={{ background: ownBg?.color ?? "#1d3b30" }}><input type="color" value={ownBg?.color ?? "#1d3b30"} onChange={e => ownColor(e.target.value)} aria-label="Color de fondo" /></span>Color
+              </label>
+              <label className="pk-wps__up" aria-checked={look.wallpaper === "own" && !!ownBg?.image} role="radio">
+                <span style={ownBg?.image ? { background: `center / cover url("${ownBg.image}")` } : undefined}>
+                  {!ownBg?.image && <Icon n="plus" s={18} />}
+                  <input type="file" accept="image/*" disabled={busy} onChange={e => { void ownImage(e.target.files?.[0]); e.target.value = ""; }} aria-label="Subir imagen de fondo" />
+                </span>{busy ? "Subiendo…" : "Tu imagen"}
+              </label>
+            </div>
+            {upErr && <p className="pk-note" role="alert">{upErr}</p>}
+            <div className="pk-section">Oscurecer el fondo <em>{look.dim}%</em></div>
+            <input className="pk-range" type="range" min={0} max={60} step={5} value={look.dim} onChange={e => free({ dim: Number(e.target.value) || undefined })} aria-label="Oscurecer el fondo" />
+            <div className="pk-section">Efectos del fondo</div>
+            <Choice value={look.fx} onChange={v => {
+              if (v === "card" || v === "none") onSaveFree({ pocket: setPocket({ fx: undefined }), commentsBox: setBox({ fxMode: v }) });
+              else free({ fx: v as PocketPrefs["fx"] });
+            }} options={[["card", "Como la card"], ["none", "Ninguno"], ["glitter", "Brillitos"], ["holo", "Holo"], ["scan", "Líneas"]]} />
+            <p className="pk-note">El fondo es gratis para todos. Los efectos propios del muro (holo, glitter, strass…) siguen en el editor › Muro › Efectos.</p>
+          </>
+        )}
+        {tab === "mosaicos" && (
+          <>
+            <div className="pk-section">Estilo</div>
+            <Choice value={look.tileStyle} onChange={v => free({ tile: v as TileStyle })} options={[["solid", "Sólido"], ["glass", "Vidrio"], ["outline", "Contorno"], ["bevel", "Biselado"]]} />
+            <div className="pk-section">Colores</div>
+            <Choice value={look.tilePal} onChange={v => free({ tp: v as Pal })} options={PAL_OPTS} />
+            <label className="pk-switch"><span>Mosaicos vivos<em>se mueven y muestran lo nuevo</em></span>
+              <input type="checkbox" checked={look.live} onChange={e => free({ live: e.target.checked })} /><i aria-hidden="true" /></label>
+          </>
+        )}
+        {tab === "iconos" && (
+          <>
+            <div className="pk-section">Estilo de íconos</div>
+            <Choice value={look.iconStyle} locked={!premium} onChange={v => paid({ ic: v as IconStyle })} options={[["gel", "Gel"], ["flat", "Plano"], ["bb", "Clásico"], ["line", "Línea"], ["pixel", "Pixel"]]} />
+            <div className="pk-section">Color de íconos</div>
+            <Choice value={look.iconPal} locked={!premium} onChange={v => paid({ ip: v as Pal })} options={PAL_OPTS} />
+            <p className="pk-note">{premium ? "Se usan igual en el inicio, en la barra de cada app y en Mejores amigos." : "Los íconos personalizados son de Premium: pruébalos y toca «Aplicar»."}</p>
+          </>
+        )}
+        {tab === "interfaz" && (
+          <>
+            <div className="pk-section">Modo</div>
+            <Choice value={look.theme} onChange={v => free({ th: v as "dark" | "light" })} options={[["dark", "Oscuro"], ["light", "Claro"]]} />
+            <div className="pk-section">Mi color <em>acento y «Mi color»</em></div>
+            <div className="pk-swatches" role="radiogroup" aria-label="Color">
+              {ACCENTS.map(c => <button key={c} type="button" role="radio" aria-checked={look.accent === c} aria-label={c} style={{ background: c }} onClick={() => onSaveFree({ commentsBox: setBox({ accent: c }) })} />)}
+              <label className="pk-sw-custom" aria-label="Otro color"><input type="color" value={look.accent} onChange={e => onSaveFree({ commentsBox: setBox({ accent: e.target.value }) })} /></label>
+            </div>
+            <div className="pk-section">Color del texto</div>
+            <div className="pk-swatches" role="radiogroup" aria-label="Color del texto">
+              <button type="button" role="radio" aria-checked={!box.color} className="pk-sw-auto" onClick={() => onSaveFree({ commentsBox: setBox({ color: undefined }) })}>Auto</button>
+              {["#F5F5F7", "#17151c", "#E9FFE0", "#FFE1EE", "#9ED8FF"].map(c => <button key={c} type="button" role="radio" aria-checked={box.color === c} aria-label={c} style={{ background: c }} onClick={() => onSaveFree({ commentsBox: setBox({ color: c }) })} />)}
+            </div>
+            <div className="pk-section">Letra</div>
+            <Choice value={box.font && FONTS.some(([k]) => k === box.font) ? box.font : ""} onChange={v => onSaveFree({ commentsBox: setBox({ font: v || undefined }) })} options={FONTS} />
+            <div className="pk-section">Esquinas <em>{look.radius} px</em></div>
+            <input className="pk-range" type="range" min={0} max={40} value={look.radius} onChange={e => onSaveFree({ commentsBox: setBox({ radius: Number(e.target.value) }) })} aria-label="Redondez de las esquinas" />
+            <div className="pk-section">Barra de abajo</div>
+            <Choice value={look.nav} onChange={v => free({ nav: v as PocketPrefs["nav"] })} options={[["pearl", "Perla"], ["keys", "Teclas"], ["bar", "Mínima"]]} />
+          </>
+        )}
+        {tab === "visitas" && (
+          <>
+            <label className="pk-switch"><span>Mostrar mi celular<em>apagado: la card no tiene botón para dar vuelta</em></span>
+              <input type="checkbox" checked={!box.hidden} onChange={e => onSaveFree({ commentsBox: setBox({ hidden: e.target.checked ? undefined : true }) })} /><i aria-hidden="true" /></label>
+            <div className="pk-section">Quién puede escribir en el muro</div>
+            <Choice value={wall.off ? "me" : "all"} onChange={v => wall.setOff(v === "me")} options={[["all", "Todos"], ["me", "Solo yo"]]} />
+            <label className="pk-switch"><span>Mostrar mis Fragmentos</span>
+              <input type="checkbox" checked={!res.hidden} disabled={!res.loaded} onChange={e => res.set({ hidden: !e.target.checked })} /><i aria-hidden="true" /></label>
+            {!res.hidden && <><div className="pk-section">Permitir descargas</div>
+              <Choice value={res.locked ? "none" : "all"} onChange={v => res.set({ locked: v === "none" })} options={[["all", "Todas"], ["none", "Ninguna"]]} /></>}
+            <div className="pk-section">Apps que ven las visitas</div>
+            {POCKET_APPS.filter(a => !a.owner && !a.fixed).map(a => (
+              <label key={a.id} className="pk-switch pk-switch--tight"><span>{a.label}</span>
+                <input type="checkbox" checked={!pocket.hide?.includes(a.id)} onChange={e => {
+                  const hide = e.target.checked ? (pocket.hide ?? []).filter(x => x !== a.id) : [...(pocket.hide ?? []), a.id];
+                  free({ hide: hide.length ? hide : undefined });
+                }} /><i aria-hidden="true" /></label>
+            ))}
+            <p className="pk-note"><Icon n="lock" s={12} w={2} /> Personalizar nunca aparece para las visitas. El MP3 solo lo ven si tu plan incluye el reproductor y tiene canciones.</p>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** A theme's mini home, drawn from its own values (no phone mounted for it). */
+function ThemeCard({ id, label, active, onPick }: { id: string; label: string; active: boolean; onPick: () => void }) {
+  const l = resolvePocketLook({ pocket: { t: id } }, true);
+  return (
+    <button type="button" role="radio" aria-checked={active} className="pk-themecard" onClick={onPick}>
+      <span className={`pk-themecard__art pk-ts-${l.tileStyle} pk-ic-${l.iconStyle} pk-t-${l.theme}`}
+        style={{ ...lookVars(l), background: l.wallpaper === "card" ? "linear-gradient(160deg,#ffd6f0,#b98bff 45%,#3b2a6b)" : wallCss(l) }}>
+        <i className="pk-tile" style={{ ...cVars(palColor(l, l.tilePal, "wall")), gridColumn: "1 / -1" }} />
+        <i className="pk-tile" style={cVars(palColor(l, l.tilePal, "mp3"))} />
+        <i className="pk-tile" style={cVars(palColor(l, l.tilePal, "friends"))} />
+        <span className="pk-themecard__icons">{(["wall", "friends", "mp3", "frags"] as const).map(a => <i key={a} className="pk-app__icon" style={cVars(palColor(l, l.iconPal, a))} />)}</span>
+      </span>
+      <span className="pk-themecard__label">{active && <Icon n="check" s={13} w={2.6} />}{label}</span>
+    </button>
+  );
+}

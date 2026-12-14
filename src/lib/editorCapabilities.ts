@@ -51,7 +51,7 @@ export type LeafPaths<T, P extends string = ""> = {
 export type EffectLeaf = LeafPaths<Omit<CardEffects, "paused" | "textRoles">>;
 export type RoleEffectLeaf = LeafPaths<RoleTextEffect>;
 /** effects/blockStyle have their own maps; `music` is one deprecated blob. */
-export type ProfileFieldPath = LeafPaths<Omit<ProfileCardData, "effects" | "blockStyle" | "blockStylePaused" | "music" | "wallEffects">> | "music" | "wallEffects";
+export type ProfileFieldPath = LeafPaths<Omit<ProfileCardData, "effects" | "blockStyle" | "blockStylePaused" | "music" | "wallEffects" | "pocket">> | "music" | "wallEffects" | "pocket";
 export type MusicFieldPath = LeafPaths<Omit<MusicCardData, "effects">>;
 /** Editor v3 Phase G: free texts and images (their inspectors in the dock). */
 export type TextFieldPath = LeafPaths<CanvasText>;
@@ -197,6 +197,13 @@ export const PROFILE_CARD_CAPS: Record<ProfileFieldPath, Capability> = {
   "proPlayer.y": system("dragged on the room (computer)"), "proPlayer.scale": system("Pro menu › Reproductor › Tamaño"),
   "proPlayer.compact": system("the player's own expand / compact button"), "proPlayer.phone": system("Pro menu › Reproductor › En el celular"),
   "proPlayer.tracks": system("Pro menu › Reproductor › Canciones"),
+  "proPlayer.loop": system("Pocket OS › MP3 › repetir"), "proPlayer.shuffle": system("Pocket OS › MP3 › aleatorio"),
+  "proPlayer.look.ipod.c": system("Pocket OS › MP3 › Estilo"), "proPlayer.look.ipod.v": system("Pocket OS › MP3 › Estilo"),
+  "proPlayer.look.wmp.c": system("Pocket OS › MP3 › Estilo"), "proPlayer.look.wmp.v": system("Pocket OS › MP3 › Estilo"),
+  "proPlayer.look.bb.c": system("Pocket OS › MP3 › Estilo"), "proPlayer.look.bb.v": system("Pocket OS › MP3 › Estilo"),
+  "proPlayer.look.min.c": system("Pocket OS › MP3 › Estilo"), "proPlayer.look.min.v": system("Pocket OS › MP3 › Estilo"),
+  pocket: system("Pocket OS › Personalizar (src/components/pocket/PocketSettings.tsx)"),
+  bestFriends: system("Pocket OS › Amigos › Editar (src/components/pocket/PocketApps.tsx)"),
   "commentsBox.hidden": comM(`${COMS} › Mostrar el muro`, "setStyle({ hidden: v ? undefined : true })"),
   "commentsBox.bgMode": comM(`${obj("Fondo del muro")} › Como la card / Propio`, "setStyle({ bgMode: id as"),
   "commentsBox.fxMode": comM(`${obj("Efectos del muro")} › Como la card / Ninguno / Propios`, "setStyle({ fxMode: id as"),

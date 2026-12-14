@@ -64,6 +64,7 @@ import { useIsMobile } from "@/hooks/useIsMobile";
 import { mobileView, cardViewRect, phoneScreenRect, onPhoneScreen, type MobileFit } from "@/lib/mobileFit";
 import { desktopViewFit, dropOutsideRoomElements } from "@/lib/roomBounds";
 import { imageSlots, withinImageLimit } from "@/lib/canvasLimits";
+import { pocketGate } from "@/lib/pocket";
 import { myLimits, myProNow, musicLockedForMe, myNewFreeAccount, loadMyPro, useMyPro, useMyPremium, myPremiumNow, premiumLockedForMe, premiumUse, usesPremium, premiumChips, stripPremiumFx, premiumFxUsed } from "@/lib/pro";
 import { PremiumUseBar } from "@/components/premium/PremiumUseBar";
 import { ProEndedNotice } from "@/components/premium/PremiumPaywall";
@@ -2648,9 +2649,17 @@ export default function CanvasBoard({
     if (Array.isArray(op.patch.stickers) && op.patch.stickers.length > (cur?.stickers?.length ?? 0)) return "stickers";
     return null;
   }
+  // Pocket OS (2026-12-14), every account: a theme or icon change needs Premium, turning the player on needs Pro /
+  // Fundador. Nothing is applied without it (the base also strips it from what's published: _canvas_pocket_guard).
+  function pocketBlock(op: CanvasOp): PaywallReason | null {
+    if (op.type !== "update_profile") return null;
+    const cur = elementsRef.current.find(e => e.elementType === "profile" && e.id === op.id) as unknown as ProfileCardData | undefined;
+    return pocketGate(cur, op.patch, { premium: myPremiumNow(), tier: myProNow()?.tier });
+  }
   function enqueueOp(op: CanvasOp, opts: { record?: boolean } = {}) {
     if (!canEdit) return;
     if (premiumLockedForMe()) { const why = premiumBlock(op); if (why) { openPaywall(why); return; } }
+    { const why = pocketBlock(op); if (why) { openPaywall(why); return; } }
     userInteractedRef.current = true;
     if (opts.record !== false) recordOp(op);
     if (!firstEditRef.current && currentUserId) {
@@ -5904,6 +5913,9 @@ export default function CanvasBoard({
           startTab={wallTab}
           resources={wallResources}
           onDeleteResource={canEdit ? deleteResource : undefined}
+          ownerPlayer={!!roomPro}
+          onPatch={canEdit ? patch => updateProfile(visProfiles[0].id, patch) : undefined}
+          onUploadSong={canEdit ? uploadSong : undefined}
           onClosed={() => { setWallOpen(false); setWallClosing(false); }}
           right={canEdit && inspectorShown && !phoneEdit ? (inspectorCollapsed ? INSPECTOR_COLLAPSED_W : inspLayout.width + UIT.ui.size.dockMargin) : 0}
           newTab={canEdit}

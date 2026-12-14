@@ -310,3 +310,70 @@ Copiados de `PlayerSection` (`ProPanel.tsx`), `uploadSong` (`CanvasBoard`), `upl
 - **Cards con `cassette`** (6 en producción, 3 con canciones): se muestran como Minimalista sin reescribir el dato;
   la primera vez que la dueña guarde el reproductor queda el estilo nuevo. `ipod` y `wmp` siguen siendo los mismos ids.
 - El reproductor minimizado de la sala necesita las variantes compactas de `bb` y `min` (ipod y wmp ya existen).
+
+---
+
+# Implementación + monetización (2026-12-14)
+
+Base: el prototipo aprobado (sin cambios visuales). Rama `claude/pocket-os-prototype`.
+
+## Permisos por plan (matriz existente, sin duplicar)
+
+| Qué | Gratis | Premium (3,99) | Pro / Fundador |
+|---|---|---|---|
+| Fondo (casa, color, imagen, card), oscurecer, efectos, mosaicos, interfaz, ocultar apps, muro y visitas | Sí | Sí | Sí |
+| Temas (`pocket.t`) | Probar, no guardar | Sí | Sí (Pro incluye Premium) |
+| Íconos (`pocket.ic`, `pocket.ip`) | Probar, no guardar | Sí | Sí |
+| Reproductor MP3 (activar, estilo, opciones, canciones) | Explorar, no guardar | Explorar, no guardar | Sí |
+| Subir canciones | No (0) | No (0) | 3, solo MP3, 8 MB c/u (`LIMITS`, sin cambios) |
+
+Chequeos: temas/íconos = `myPremiumNow()` (cliente) / `premium_of()` (base). Reproductor = `myProNow()` /
+`pro_tier()`. Subida = `songLimits(tier)` sobre `LIMITS` de `proCore.ts`. Son chequeos separados.
+
+**Discrepancia documentada**: el pedido llama "premium" al MP3, pero la matriz vigente da el reproductor solo a
+Pro/Fundador (Premium dice "sin música"). Se respetó la matriz: paywall `music`. Si Premium debe incluirlo, se cambia
+`playerAllowed` (cliente) y `pro` → `prem` en `_pocket_clean_card` (base).
+
+## Dónde se valida
+
+1. **UI**: modo "Probar" — lo pago se arma solo en la pantalla (barra Aplicar / Descartar); nunca se guarda.
+2. **Cola de guardado** (`CanvasBoard.enqueueOp` → `pocketGate`): cualquier cambio a `pocket.t/ic/ip` sin Premium o
+   del reproductor sin Pro (salvo apagarlo o quitar canciones) abre el paywall y no entra a la cola.
+3. **Base** (`20261214150000_pocket_guard.sql`, trigger `canvases_pocket_guard`): sobre `data.published`, quita
+   `t/ic/ip` si la dueña no es `premium_of` y fuerza `proPlayer.on = false` si no tiene `pro_tier`. El borrador no se
+   toca (no se pierde nada si después paga). Sale temprano si lo publicado no usa nada pago (no consulta planes).
+   Probado en Postgres 16 local: Pro conserva todo, Premium conserva tema y apaga el reproductor, gratis queda solo
+   con lo gratis, un republish armado a mano por una cuenta gratis queda recortado. **No aplicada en producción.**
+4. **Visita**: el tema/íconos se resuelven con el plan de la dueña (`useIsPremium`), y la app MP3 aparece solo si la
+   dueña tiene Pro, el reproductor prendido y canciones.
+
+## Paywall por caso
+
+- Tema / íconos sin Premium: Aplicar → paywall Premium (`pocket`). Cierra sin comprar → vuelve el anterior. Compra →
+  se aplica lo que estaba probando.
+- Reproductor sin Pro: activar o cambiar estilo/opciones → queda en prueba; Activar/Aplicar → paywall `music`. Cierra
+  → vuelve lo guardado (`on: false`).
+- Subir canción sin Pro → paywall `music`. Con Pro: más de 8 MB o no-MP3 → error; con 3 no hay botón.
+
+## Archivos
+
+Nuevos: `src/lib/pocket.ts` (+ test), `src/lib/roomAudio.ts`, `src/components/pocket/{PocketOS,PocketMp3,PocketSettings,pocketUi}.tsx`,
+`src/styles/pocket.css`, `src/styles/pocket-mp3.css`, `supabase/migrations/20261214150000_pocket_guard.sql`,
+`src/app/dev/pocket/live/` (banco de pruebas, 404 en producción).
+Modificados: `CanvasBoard.tsx`, `WallPanel.tsx`, `RetroPlayer.tsx` (usa `roomAudio`), `ProPanel.tsx`, `Paywall.tsx`
+(`askPaywall`, razón `pocket`), `PremiumPaywall.tsx`, `editorCapabilities.ts`, `pro.ts` (`_devSetMyPlan`, solo banco),
+`types/index.ts`, `package.json` (test nuevo).
+
+## Rendimiento
+
+- Un solo `<audio>` (`roomAudio`) para la sala y el MP3; `preload="none"`.
+- Sin consultas nuevas para el plan: `roomPro` de CanvasBoard, `useMyPremium`, `premium_list` en caché.
+- Amigos: 1 `author_rooms` (caché 3 min) y solo si hay mejores amigos; buscar amigos consulta solo al abrirse.
+- Personalizar se carga con import dinámico (no pesa en la visita).
+- Trigger: sale sin consultar planes cuando lo publicado no tiene nada pago.
+
+## Verificación
+
+- `npm test`: 910/910. `tsc`: limpio. `next build`: OK.
+- Playwright sobre el banco (`?plan=free|premium|pro&visit=1`): 37/37 chequeos de los 7 casos, 0 errores de página.
+  Capturas en `capturas-impl/`.
