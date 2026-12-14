@@ -47,8 +47,8 @@ test("claimed name taken meanwhile → temp_ profile for /setup", async () => {
   assert.equal(p?.handle, "temp_474c37c974f6410");
 });
 
-test("no claimed name (Google) → temp_ profile with the Google name", async () => {
+test("no claimed name (Google) → temp_ profile, never with the Google name (public: 2026-12-14)", async () => {
   const p = await ensureProfile(fakeSupabase([]), user({ full_name: "Mev Jimenez" }));
   assert.equal(p?.onboarding_completed, false);
-  assert.equal(p?.display_name, "Mev Jimenez");
+  assert.equal(p?.display_name, null);
 });

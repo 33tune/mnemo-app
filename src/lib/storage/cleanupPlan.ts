@@ -10,7 +10,11 @@
  * 2026-10-26) and from the queue of files that left a saved room (older,
  * root-level uploads).
  */
+import { VARIANT_RE } from "@/lib/thumbVariants";
+
 export const CLEANUP_BUCKET = "canvas-assets";
+/** The Explorar picture of the card (exploreThumb.ts): referenced from explore_cards, never from the user's data. */
+export const EXPLORE_THUMB = "explore-thumb.jpg";
 export const CLEANUP_GRACE_MS = 24 * 60 * 60 * 1000;
 
 export interface QueuedFile { id: string; path: string; created_at: string }
@@ -57,11 +61,21 @@ export function planCleanup({ userId, queue, files, used, now }: {
     }
     dropQueueIds.push(q.id);
   }
+  // Thumbnails (".v1s240.webp"…) and the Explorar picture never appear in the user's data: they go with their
+  // original, never on their own (until 2026-12-14 this deleted them every day and the profile fell back to the
+  // heavy originals).
+  const variants: string[] = [];
   for (const f of files) {
     // Only this user's folder, never a path that climbs out of it.
     if (!f.path.startsWith(`${userId}/`) || f.path.includes("..")) continue;
+    if (f.path === `${userId}/${EXPLORE_THUMB}`) continue;
+    if (VARIANT_RE.test(f.path)) { variants.push(f.path); continue; }
     if (!old(f.created_at, now)) continue;
     if (!used.has(prefix + f.path)) remove.add(f.path);
+  }
+  for (const v of variants) {
+    const original = v.replace(VARIANT_RE, "");
+    if (remove.has(original)) remove.add(v);
   }
   for (const p of remove) legacy.delete(p);
   return { remove: [...remove], legacy: [...legacy], dropQueueIds };

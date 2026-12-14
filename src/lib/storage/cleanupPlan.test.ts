@@ -49,3 +49,22 @@ test("a queued file in the user's folder is a folder removal, not legacy", () =>
 });
 
 test("the grace period is a day", () => assert.equal(CLEANUP_GRACE_MS, 86_400_000));
+
+test("thumbnails and the Explorar picture are never deleted on their own (2026-12-14)", () => {
+  const plan = planCleanup({
+    userId: U, now, queue: [],
+    used: new Set(["canvas-assets/user-1/kept.png"]),
+    files: [
+      { path: "user-1/kept.png", created_at: ago(100) },
+      { path: "user-1/kept.png.v1s240.webp", created_at: ago(100) },   // its original is used → kept
+      { path: "user-1/kept.png.v1s640.webp", created_at: ago(100) },
+      { path: "user-1/explore-thumb.jpg", created_at: ago(100) },      // Explorar picture → kept
+      { path: "user-1/gone.gif", created_at: ago(100) },               // unused original → deleted…
+      { path: "user-1/gone.gif.v1a400.webp", created_at: ago(100) },   // …with its thumbnails
+      { path: "user-1/gone.gif.v1s240.webp", created_at: ago(1) },
+      { path: "user-1/fresh.png", created_at: ago(1) },                // unused but fresh → kept, and its thumbnail too
+      { path: "user-1/fresh.png.v1s240.webp", created_at: ago(1) },
+    ],
+  });
+  assert.deepEqual(plan.remove.sort(), ["user-1/gone.gif", "user-1/gone.gif.v1a400.webp", "user-1/gone.gif.v1s240.webp"]);
+});

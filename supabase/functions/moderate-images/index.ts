@@ -1,7 +1,7 @@
-// Moderador de imágenes (2026-11-29, migration 20261129000000). pg_cron calls this every 30 s with the secret from
+// Moderador de imágenes (2026-11-29, migration 20261129000000). pg_cron calls this every 2 min with the secret from
 // Vault. It takes the newest unchecked pictures of the bucket, asks OpenAI's free moderation model
-// (omni-moderation-latest) about a small copy of each, and lets the database apply the rules (moderation_record):
-// blur, delete, warn or ban. Files the database says to remove are deleted here through the Storage API.
+// (omni-moderation-latest) about each, and lets the database apply the rules (moderation_record):
+// blur, delete, warn or ban. Files the database says to remove are deleted here (with their stored thumbnails).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { removesFile, verdictOf, type Scores } from "./verdict.ts";
 
@@ -18,7 +18,6 @@ Deno.serve(async (req) => {
   const sb = createClient(base, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const key = Deno.env.get("OPENAI_API_KEY") ?? "";
 
-  // What the admin decided to delete in Reportes.
   const { data: toDel, error: delErr } = await sb.rpc("moderation_to_delete", { p_secret: secret });
   if (delErr) return new Response("forbidden", { status: 403 });
   if (toDel?.length) await sb.storage.from(BUCKET).remove((toDel as string[]).flatMap(n => [n, ...variantsOf(n)]));
@@ -30,18 +29,21 @@ Deno.serve(async (req) => {
   const pub = (n: string) => `${base}/storage/v1/object/public/${BUCKET}/${n.split("/").map(encodeURIComponent).join("/")}`;
 
   let limited = false;
+  // Taken but not checked because OpenAI said 429: their try is given back (migration 20261214100000), so a
+  // rate limit never leaves a picture 'pending' for good.
+  const skipped: string[] = [];
   const out: Record<string, number> = {};
   const one = async (it: { name: string; mimetype: string | null }) => {
-    if (limited) return;
+    if (limited) { skipped.push(it.name); return; }
     const direct = pub(it.name);
     // The file straight from Supabase (no Vercel transfer); only if OpenAI can't read it (an animated GIF / WebP)
-    // a still copy of its first frame from /api/thumb.
+    // a still copy of its first frame: the stored one, else /api/thumb.
     let scores = it.mimetype === "image/gif" ? null : await moderate(key, direct);
-    if (scores === "limited") { limited = true; return; }
+    if (scores === "limited") { limited = true; skipped.push(it.name); return; }
     if (!scores) scores = await moderate(key, pub(`${it.name}.v1s240.webp`));
-    if (scores === "limited") { limited = true; return; }
+    if (scores === "limited") { limited = true; skipped.push(it.name); return; }
     if (!scores) scores = await moderate(key, `${SITE}/api/thumb?w=640&u=${encodeURIComponent(direct)}`);
-    if (scores === "limited") { limited = true; return; }
+    if (scores === "limited") { limited = true; skipped.push(it.name); return; }
     const verdict = scores ? verdictOf(scores) : "error";
     const { data: act } = await sb.rpc("moderation_record", { p_secret: secret, p_name: it.name, p_verdict: verdict, p_scores: scores || null });
     const action = String(act ?? "none");
@@ -49,7 +51,8 @@ Deno.serve(async (req) => {
     out[action] = (out[action] ?? 0) + 1;
   };
   for (let i = 0; i < todo.length; i += 4) await Promise.all(todo.slice(i, i + 4).map(one));
-  return Response.json({ checked: todo.length, limited, ...out });
+  if (skipped.length) await sb.rpc("moderation_release", { p_secret: secret, p_names: skipped });
+  return Response.json({ checked: todo.length - skipped.length, limited, released: skipped.length, ...out });
 });
 
 async function moderate(key: string, url: string): Promise<Scores | null | "limited"> {

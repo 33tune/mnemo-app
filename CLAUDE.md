@@ -252,7 +252,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - `20261213030000_moderation_queue.sql`: trigger `moderation_enqueue` en `storage.objects` encola cada imagen original
   al subirla (no miniaturas ni explore-thumb); `moderation_take` lee solo la cola (índice `image_moderation_queue`):
   de ~4 s y 232 MB a ~30 ms y ~150 kB por corrida. Si Supabase quitara ese trigger, las imágenes nuevas dejarían de
-  moderarse: revisar que exista. 10.483 imágenes 'pending' con 4 intentos agotados quedaron sin revisar (sin tocar).
+  moderarse: revisar que exista. Las 10.483 'pending' con 4 intentos agotados se reencolaron el 2026-12-14.
 - Las imágenes son públicas apenas se suben; la moderación las oculta después (hasta 2 min).
 
 ## Caída de la base (2026-12-14, 02:01–03:09 UTC)
@@ -266,8 +266,19 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   la persona leídas una vez: v6 393→~120 ms, reposts 237→~135 ms), índice `reposts_created_at_idx`, ANALYZE + VACUUM.
   Copias s240 faltantes (~143 mil 400 por día): `/api/media/thumbs` hace s240 primero y sigue si una copia falla;
   `thumbMissing.ts` recuerda 1 día en el navegador las copias que no están y el dueño las vuelve a pedir.
-- Sin tocar (necesitan OK): 1.833 `explore_cards.thumb` apuntan a un `explore-thumb.jpg` que ya no existe (~17 mil 400
-  por día); sacar tablas de la publicación de Realtime; limpieza de índices (esperar stats de varios días).
+- Sin tocar (necesitan OK): sacar tablas de la publicación de Realtime; limpieza de índices (esperar stats de varios días).
+
+## Arreglos del 2026-12-14 (tarde, con OK del usuario)
+- Cards duplicadas (37 salas, `20261214110000_card_dup_repair.sql`): queda una card por sala; respaldo en
+  `_card_dup_backup_20261214` y `_card_dup_ops_backup_20261214` (borrables cuando nadie reclame).
+- Nombres reales: `profiles.display_name` = el @ para todas (3.904 filas; respaldo privado en
+  `_display_name_backup_20261214`, borrable). Nada de la UI lo muestra; las cuentas nuevas no guardan el nombre de Google.
+- Limpieza por persona (`cleanupPlan.ts`): ya no borra miniaturas ni `explore-thumb.jpg` (solo las miniaturas de un
+  original que se borra). `storage_gc_candidates` (cron diario) solo borra miniaturas huérfanas, 8.000 archivos por
+  corrida con cursor (`storage_gc_cursor`).
+- Moderación: un 429 de OpenAI devuelve el intento (`moderation_release`); las 10.483 trabadas volvieron a la cola como
+  backfill (se borran si son prohibidas, sin avisos ni baneos).
+- Explorar: 1.833 `explore_cards.thumb` rotas quedaron en null (vuelven cuando la persona guarda).
 
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).

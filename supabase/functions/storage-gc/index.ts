@@ -1,5 +1,6 @@
 // Daily storage cleanup for every user (2026-10-28). Called by pg_cron
-// (migration 20261028000000) with the secret from Vault; the database decides
+// (migration 20261028000000) with the secret from Vault; the database decides (since 2026-12-14 only thumbnails
+// whose original is gone, a slice of the bucket per run: migration 20261214100000)
 // which files are unused (storage_gc_candidates, which also checks the
 // secret) and this deletes them through the Storage API.
 import { createClient } from "jsr:@supabase/supabase-js@2";

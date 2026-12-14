@@ -30,11 +30,11 @@ export async function ensureProfile(supabase: SupabaseClient, user: User): Promi
 
   // Temp handle: "temp_" + first 15 hex chars of the id = 20 chars; a suffix on collision.
   const tempHandle = `temp_${user.id.replace(/-/g, "").slice(0, 15)}`;
-  const suggestedName = (user.user_metadata?.full_name as string | undefined) ?? null;
   for (let attempt = 0; attempt < 3; attempt++) {
     const handle = `${tempHandle}${attempt === 0 ? "" : attempt}`.slice(0, 20);
     const { data, error } = await supabase.from("profiles")
-      .insert({ user_id: user.id, handle, display_name: suggestedName, onboarding_completed: false })
+      // No display_name: for Google sign-ups that was the person's real name, readable by anyone (2026-12-14).
+      .insert({ user_id: user.id, handle, display_name: null, onboarding_completed: false })
       .select(cols).single();
     if (!error && data) return data as ProfileRow;
     if (error?.code !== "23505") break;
