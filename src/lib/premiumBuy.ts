@@ -9,18 +9,20 @@ import { useEffect, useState } from "react";
 import { PADDLE_TOKEN, PRO_TRIAL_ON, loadPaddle, openCheckout, type GiftOrder } from "@/lib/paddle";
 import { loadMyPro } from "@/lib/pro";
 import { track } from "@/lib/track";
+import { CREEM_ON } from "@/lib/payProvider";
+import { creemCheckout } from "@/lib/creemBuy";
 
 export type BuyResult =
   | { kind: "premium" }
   | { kind: "gift"; code: string; given: boolean }
   | { kind: "slow" } | { kind: "failed" } | { kind: "login" } | { kind: "closed" };
 
-export const premiumOpen = () => !!PADDLE_TOKEN;
+export const premiumOpen = () => CREEM_ON || !!PADDLE_TOKEN;
 
 /** Can this person still get the 30 free days of Pro? Only once: never had a Pro subscription (any status) and
  * isn't Pro right now. Without the trial price in Paddle, nobody can. */
 export async function proTrialFor(uid: string): Promise<boolean> {
-  if (!PRO_TRIAL_ON) return false;
+  if (!PRO_TRIAL_ON || CREEM_ON) return false;   // con Creem la prueba se ofrece en /pro después de pagar Premium
   const sb = createClient();
   const [subs, pro] = await Promise.all([
     sb.from("paddle_subscriptions").select("id", { count: "exact", head: true }).eq("user_id", uid),
@@ -76,6 +78,13 @@ export async function buyPremium(opts: { from: string; lang?: "es" | "en"; gift?
     const next = typeof window !== "undefined" ? window.location.pathname + window.location.search : "/pro";
     window.location.href = `/login?mode=login&next=${encodeURIComponent(next)}`;
     return { kind: "login" };
+  }
+  // 2026-12-15, Creem test: la página de pago es de Creem (redirige); al volver, /pro?creem=premium espera el Premium
+  // y ofrece los 30 días de Pro. Regalos: todavía no (solo Paddle).
+  if (CREEM_ON) {
+    if (opts.gift) return { kind: "failed" };
+    const r = await creemCheckout("premium", opts.from);
+    return r.ok ? { kind: "closed" } : { kind: "failed" };
   }
   const since = new Date(Date.now() - 60_000).toISOString();
   // Premium for me carries the 30 free days of Pro (if I can still have them); a gift never does.

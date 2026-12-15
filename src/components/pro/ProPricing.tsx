@@ -20,9 +20,21 @@ import type { Lang } from "@/lib/i18n/lang";
 import { LangSwitch, LegalLinks } from "@/components/site/LegalPage";
 import { PremiumBadge, GiftIcon, SecurePay } from "@/components/premium/PremiumBits";
 import { GiftDialog } from "@/components/premium/PremiumPaywall";
+import { CREEM_ON } from "@/lib/payProvider";
+import { creemPortal, creemStatus } from "@/lib/creemBuy";
+import { CreemProConfirm } from "@/components/pro/CreemProConfirm";
 
 type Me = { tier: ProTier; serial: number | null; until: string | null; source: string } | null;
 type SubRow = { tier: ProTier; status: string; period_end: string | null; cancel_at: string | null; cancel_url: string | null; update_url: string | null };
+// 2026-12-15, Creem test: own rows of creem_test_subscriptions (RLS), shown like a Paddle subscription.
+type CreemSubRow = { status: string; period_end: string | null; paid_until: string | null };
+const creemRow = (c: CreemSubRow): SubRow => ({
+  tier: "pro",
+  status: c.status === "scheduled_cancel" ? "active" : c.status === "unpaid" || c.status === "expired" ? "past_due" : c.status,
+  period_end: c.paid_until ?? c.period_end,
+  cancel_at: c.status === "scheduled_cancel" ? c.paid_until ?? c.period_end : null,
+  cancel_url: null, update_url: null,
+});
 
 const P = LIMITS.pro, F = LIMITS.founder, M = PREMIUM_PUBLISH;
 
@@ -97,10 +109,12 @@ const TXT = {
     premDone: "¡Listo! Ya eres Premium: tu insignia y tus efectos ya se ven.",
     slow: "El pago salió bien. Tu plan puede tardar unos minutos en activarse: recarga esta página en un rato.",
     failed: "No se pudo abrir el pago. Revisa tu conexión (o el bloqueador de anuncios) y prueba de nuevo.",
-    soon: "Muy pronto", opening: "Abriendo Paddle…", hasPlan: "Ya tienes un plan",
+    soon: "Muy pronto", opening: CREEM_ON ? "Abriendo Creem…" : "Abriendo Paddle…", hasPlan: "Ya tienes un plan",
     buy: (n: string) => `Hacerme ${n}`,
     change: "¿Quieres cambiar de plan? Cancela el que tienes (sigue hasta el final del mes pago) y después elige el otro.",
-    foot: "Pagas con Paddle, nuestro revendedor oficial · + impuestos de tu país · 14 días de garantía · Para tener Pro primero necesitas Premium.",
+    foot: CREEM_ON ? "MODO DE PRUEBA de Creem: no se cobra ninguna tarjeta real · Para tener Pro primero necesitas Premium."
+      : "Pagas con Paddle, nuestro revendedor oficial · + impuestos de tu país · 14 días de garantía · Para tener Pro primero necesitas Premium.",
+    manage: "Administrar",
     refunds: "Reembolsos",
   },
   en: {
@@ -141,10 +155,12 @@ const TXT = {
     premDone: "Done! You're Premium: your badge and effects show now.",
     slow: "Your payment went through. Your plan can take a few minutes to activate: reload this page in a bit.",
     failed: "Couldn't open the checkout. Check your connection (or ad blocker) and try again.",
-    soon: "Coming soon", opening: "Opening Paddle…", hasPlan: "You already have a plan",
+    soon: "Coming soon", opening: CREEM_ON ? "Opening Creem…" : "Opening Paddle…", hasPlan: "You already have a plan",
     buy: (n: string) => `Get ${n}`,
     change: "Want to switch plans? Cancel the one you have (it lasts until the end of the paid month) and then pick the other.",
-    foot: "You pay through Paddle, our official reseller · + your country's taxes · 14-day guarantee · To get Pro you need Premium first.",
+    foot: CREEM_ON ? "Creem TEST MODE: no real card is charged · To get Pro you need Premium first."
+      : "You pay through Paddle, our official reseller · + your country's taxes · 14-day guarantee · To get Pro you need Premium first.",
+    manage: "Manage",
     refunds: "Refunds",
   },
 };
@@ -172,12 +188,16 @@ export function ProPricing() {
   const [msg, setMsg] = useState<"" | "slow" | "failed" | "premDone">("");
   const [gifting, setGifting] = useState(false);
   const [trialOk, setTrialOk] = useState(false);
+  const [confirm, setConfirm] = useState<"pro" | "pro_trial" | null>(null);
   const from = useRef("pro_page");
 
   const refresh = useCallback(async (u: User) => {
     const [m, s, pr] = await Promise.all([
       sb.from("pro_members").select("tier, serial, until, source").eq("user_id", u.id).maybeSingle(),
-      sb.from("paddle_subscriptions").select("tier, status, period_end, cancel_at, cancel_url, update_url").order("updated_at", { ascending: false }),
+      CREEM_ON
+        ? sb.from("creem_test_subscriptions").select("status, period_end, paid_until").order("updated_at", { ascending: false })
+          .then(r => ({ data: ((r.data as CreemSubRow[] | null) ?? []).map(creemRow) }))
+        : sb.from("paddle_subscriptions").select("tier, status, period_end, cancel_at, cancel_url, update_url").order("updated_at", { ascending: false }),
       sb.from("premium_members").select("revoked_at").eq("user_id", u.id).maybeSingle(),
     ]);
     const row = m.data as Me;
@@ -185,7 +205,7 @@ export function ProPricing() {
     setMe(active);
     setPremium(!!pr.data && !(pr.data as { revoked_at: string | null }).revoked_at);
     setSubs((s.data as SubRow[] | null) ?? []);
-    setTrialOk(await proTrialFor(u.id).catch(() => false));
+    setTrialOk(CREEM_ON ? (await creemStatus()).trial_ok : await proTrialFor(u.id).catch(() => false));
     return active;
   }, [sb]);
 
@@ -195,6 +215,34 @@ export function ProPricing() {
     sessionUser(sb).then(u => { if (!alive) return; setUser(u); if (u) void refresh(u); }).catch(() => alive && setUser(null));
     return () => { alive = false; };
   }, [sb, refresh]);
+
+  // 2026-12-15, Creem test: back from Creem's payment page (?creem=premium|pro|pro_trial). Wait for the webhook;
+  // after Premium, offer the 30 free days of Pro (once) with everything said before paying.
+  useEffect(() => {
+    if (!CREEM_ON || !user) return;
+    let back: string | null = null;
+    try { back = new URLSearchParams(window.location.search).get("creem"); } catch { /* sin URL */ }
+    if (!back) return;
+    try { window.history.replaceState(null, "", window.location.pathname); } catch { /* da igual */ }
+    let alive = true;
+    void (async () => {
+      setWaiting(true);
+      for (let i = 0; i < 30 && alive; i++) {
+        await new Promise(r => setTimeout(r, 2000));
+        const st = await creemStatus();
+        if (back === "premium" ? st.premium : st.pro) {
+          await refresh(user).catch(() => null);
+          if (!alive) return;
+          setWaiting(false);
+          if (back === "premium") { setMsg("premDone"); void loadMyPro(true); if (st.trial_ok) setConfirm("pro_trial"); }
+          else track("checkout_done", { plan: back, from: from.current, provider: "creem" });
+          return;
+        }
+      }
+      if (alive) { setWaiting(false); setMsg("slow"); }
+    })();
+    return () => { alive = false; };
+  }, [user, refresh]);
 
   // After paying Pro: Paddle tells the webhook, the webhook writes pro_members; poll until it shows (max ~1 min).
   const waitForPro = useCallback(async (u: User) => {
@@ -211,6 +259,8 @@ export function ProPricing() {
     if (!user) { window.location.href = `/login?mode=login&next=${encodeURIComponent("/pro")}`; return; }
     // Pro and Fundador build on Premium: without it, the button buys Premium (with the free days of Pro).
     if (!premium && !me) { void buyPrem(); return; }
+    // Creem test: Pro only (Fundador stays on Paddle); the dialog says what is charged and when before paying.
+    if (CREEM_ON) { if (tier === "pro") setConfirm(trialOk ? "pro_trial" : "pro"); return; }
     const trial = tier === "pro" && trialOk;
     setMsg(""); setBusy(tier);
     try {
@@ -236,7 +286,7 @@ export function ProPricing() {
 
   const live = subs.find(s => s.status === "active" || s.status === "trialing" || s.status === "past_due");
   const hasSub = !!live;
-  const open = !!PADDLE_TOKEN;
+  const open = CREEM_ON || !!PADDLE_TOKEN;
   const isPrem = premium || !!me;
   // The free days of Pro show only to who can still get them (and to who isn't signed in yet).
   const trialShown = PRO_TRIAL_ON && (user === null || trialOk);
@@ -277,7 +327,12 @@ export function ProPricing() {
               : live?.period_end ? <span>{t.renews(fmtDate(live.period_end, lang))}</span>
               : me.source === "manual" ? <span>{t.manual}</span> : null}
           </div>
-          {live && (
+          {live && CREEM_ON && (
+            <div className="ml-pp__manage">
+              <button type="button" className="ml-pp__link" onClick={() => { void creemPortal().then(ok => { if (!ok) setMsg("failed"); }); }}>{t.manage}</button>
+            </div>
+          )}
+          {live && !CREEM_ON && (
             <div className="ml-pp__manage">
               {live.update_url && <a href={live.update_url} target="_blank" rel="noopener noreferrer">{t.card}</a>}
               {live.cancel_url && !live.cancel_at && <a href={live.cancel_url} target="_blank" rel="noopener noreferrer">{t.cancel}</a>}
@@ -306,10 +361,10 @@ export function ProPricing() {
           <ul>{t.prem.perks.map(x => <li key={x}><Check on />{x}</li>)}</ul>
           <div className="ml-pp__row">
             <button type="button" className="ml-pp__btn ml-pp__btn--lima" disabled={premDisabled} onClick={buyPrem}>{premLabel}</button>
-            <button type="button" className="ml-pp__giftbtn" aria-label={t.gift} title={t.gift} disabled={!open}
+            {!CREEM_ON && <button type="button" className="ml-pp__giftbtn" aria-label={t.gift} title={t.gift} disabled={!open}
               onClick={() => { if (!user) { window.location.href = "/login?mode=login&next=%2Fpro"; return; } track("paywall_open", { plan: "premium", from: "pro_gift" }); setGifting(true); }}>
               <GiftIcon size={20} />
-            </button>
+            </button>}
           </div>
           <SecurePay lang={lang} />
           {trialShown && !isPrem && <p className="ml-pp__fine">{t.trialFine(priceLabel("pro", lang))}</p>}
@@ -324,7 +379,7 @@ export function ProPricing() {
         </article>
       </section>
 
-      <section className="ml-pp__founder" id="fundador">
+      {!CREEM_ON && <section className="ml-pp__founder" id="fundador">
         <img src={FOUNDER_BADGE} alt="" width={46} height={46} />
         <div>
           <b>{t.founder(priceLabel("founder", lang))}</b>
@@ -333,7 +388,7 @@ export function ProPricing() {
         <button type="button" className="ml-pp__btn ml-pp__btn--gold" disabled={proDisabled} onClick={() => buy("founder")}>
           {me?.tier === "founder" ? t.current : open && !(user && (hasSub || me)) && busy !== "founder" ? t.seeFounder : proLabel("founder")}
         </button>
-      </section>
+      </section>}
 
       <SecurePay full lang={lang} />
 
@@ -372,7 +427,7 @@ export function ProPricing() {
                 <td><a className="ml-pp__mini ml-pp__mini--ghost" href={user ? "/dashboard" : "/login?mode=register"}>{t.start}</a></td>
                 <td className="ml-pp__hl"><button type="button" className="ml-pp__mini ml-pp__mini--lima" disabled={premDisabled} onClick={buyPrem}>{isPrem ? "✓" : t.buyShort}</button></td>
                 <td><button type="button" className="ml-pp__mini ml-pp__mini--white" disabled={proDisabled} onClick={() => buy("pro")}>{me?.tier === "pro" ? "✓" : trialShown && isPrem ? t.tryFree : t.buy("Pro")}</button></td>
-                <td><button type="button" className="ml-pp__mini ml-pp__mini--gold" disabled={proDisabled} onClick={() => buy("founder")}>{me?.tier === "founder" ? "✓" : t.name.founder}</button></td>
+                <td>{!CREEM_ON && <button type="button" className="ml-pp__mini ml-pp__mini--gold" disabled={proDisabled} onClick={() => buy("founder")}>{me?.tier === "founder" ? "✓" : t.name.founder}</button>}</td>
               </tr>
             </tfoot>
           </table>
@@ -382,6 +437,7 @@ export function ProPricing() {
       <p className="ml-pp__foot">{t.foot} <a href="/reembolsos">{t.refunds}</a></p>
       <LegalLinks lang={lang} />
       {gifting && <GiftDialog from="pro_page" onClose={() => setGifting(false)} />}
+      {confirm && <CreemProConfirm plan={confirm} lang={lang} from={from.current} onClose={() => setConfirm(null)} />}
     </main>
   );
 }
@@ -440,7 +496,8 @@ const CSS = `
 .ml-pp__status--warn{box-shadow:inset 0 0 0 1px rgba(255,170,40,.55)}
 .ml-pp__status--ok{box-shadow:inset 0 0 0 1px rgba(198,244,50,.55)}
 .ml-pp__manage{margin-left:auto;display:flex;gap:12px}
-.ml-pp__manage a,.ml-pp__foot a{color:#C6F432;font-weight:650}
+.ml-pp__manage a,.ml-pp__foot a,.ml-pp__link{color:#C6F432;font-weight:650}
+.ml-pp__link{border:0;background:none;padding:0;cursor:pointer;font:inherit;font-weight:650}
 .ml-pp__spin{width:18px;height:18px;border-radius:50%;border:2px solid rgba(198,244,50,.3);border-top-color:#C6F432;animation:mlppspin .8s linear infinite}
 @keyframes mlppspin{to{transform:rotate(360deg)}}
 .ml-pp__note{max-width:1180px;margin:14px auto 0;font-size:13px;color:rgba(245,245,247,.55);text-align:center}

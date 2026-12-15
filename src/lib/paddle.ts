@@ -8,6 +8,7 @@
  * The price ids of both environments are below (and in the webhook, which knows both).
  */
 import type { ProTier } from "./proCore";
+import { PREMIUM_USD_SHOWN } from "./payProvider";
 
 export const PADDLE_TOKEN = process.env.NEXT_PUBLIC_PADDLE_CLIENT_TOKEN ?? "";
 export const PADDLE_ENV: "sandbox" | "production" = process.env.NEXT_PUBLIC_PADDLE_ENV === "production" ? "production" : "sandbox";
@@ -36,7 +37,7 @@ export const PRO_TRIAL_ON = !!PRO_TRIAL_PRICE_ID;
 export const PRO_TRIAL_DAYS = 30;
 
 /** Shown prices in USD (Paddle adds tax on top: the products are "Excludes tax"). Keep in sync with Paddle. */
-export const PRICE_USD: Record<Plan, number> = { pro: 3.49, founder: 7.49, premium: 3.99 };
+export const PRICE_USD: Record<Plan, number> = { pro: 3.49, founder: 7.49, premium: PREMIUM_USD_SHOWN }; // 4,99 con Creem test
 export const priceLabel = (plan: Plan, lang: "es" | "en") => (lang === "es" ? PRICE_USD[plan].toFixed(2).replace(".", ",") : PRICE_USD[plan].toFixed(2));
 
 type PaddleEvent = { name?: string; data?: unknown };

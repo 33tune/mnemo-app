@@ -4,6 +4,7 @@
  * Premium screens share. Own SVG, no emojis.
  */
 import React, { useId } from "react";
+import { CREEM_ON } from "@/lib/payProvider";
 
 /** The Premium verified badge, next to the @ of Premium / Pro / Fundador accounts. */
 export function PremiumBadge({ size = 15, title = "Cuenta verificada", style }: { size?: number; title?: string | null; style?: React.CSSProperties }) {
@@ -76,9 +77,14 @@ export function LockIcon({ size = 16 }: { size?: number }) {
 /** 2026-12-10, pedido del usuario: que se sepa que el pago es seguro. Paddle's window (an iframe of paddle.com over
  * myLand) is where people type their card: say so before they open it. `full` = the longer version (/pro). */
 export function SecurePay({ full = false, lang = "es" }: { full?: boolean; lang?: "es" | "en" }) {
-  const t = lang === "en"
-    ? { h: "Secure payment with Paddle", l: "A Paddle window opens: Paddle is the company that handles payments for myLand and thousands of apps." }
-    : { h: "Pago seguro con Paddle", l: "Se abre una ventana de Paddle: la empresa que cobra por myLand y por miles de apps." };
+  // 2026-12-15: with the Creem test flag the payment page is Creem's (test mode, no real charge).
+  const t = CREEM_ON
+    ? lang === "en"
+      ? { h: "Test payment with Creem", l: "Creem's payment page opens in test mode: no real card is charged." }
+      : { h: "Pago de prueba con Creem", l: "Se abre la página de pago de Creem en modo de prueba: no se cobra ninguna tarjeta real." }
+    : lang === "en"
+      ? { h: "Secure payment with Paddle", l: "A Paddle window opens: Paddle is the company that handles payments for myLand and thousands of apps." }
+      : { h: "Pago seguro con Paddle", l: "Se abre una ventana de Paddle: la empresa que cobra por myLand y por miles de apps." };
   return (
     <div className={`ml-secure${full ? " ml-secure--full" : ""}`} data-no-i18n={lang === "en" ? "" : undefined}>
       <div className="ml-secure__row"><LockIcon /><b>{t.h}</b></div>

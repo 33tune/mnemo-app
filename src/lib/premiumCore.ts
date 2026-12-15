@@ -8,6 +8,8 @@
  * Everyone can try everything in their own editor: only the published copy is trimmed.
  */
 
+import { PREMIUM_USD_SHOWN } from "./payProvider";
+
 /** Same moment as public._premium_from() in the database. */
 export const PREMIUM_FROM = Date.parse("2026-12-09T22:40:00Z");
 export const isPremiumEraAccount = (createdAt: string | null | undefined) => !!createdAt && Date.parse(createdAt) >= PREMIUM_FROM;
@@ -89,6 +91,7 @@ export const postStyleLocked = (eraAccount: boolean, premium: boolean) => eraAcc
  * filter for likes, favorites and walls, but doesn't show. */
 export const showsBadge = (premium: boolean, proTier: string | null | undefined) => premium || !!proTier;
 
-/** Price shown (Paddle adds tax). Keep in step with Paddle and src/lib/paddle.ts. */
-export const PREMIUM_USD = 3.99;
-export const premiumPriceLabel = (lang: "es" | "en" = "es") => (lang === "es" ? "3,99" : "3.99");
+/** Price shown (Paddle adds tax). Keep in step with Paddle and src/lib/paddle.ts. 2026-12-15: 4,99 with the Creem
+ * test flag (payProvider.ts). */
+export const PREMIUM_USD = PREMIUM_USD_SHOWN;
+export const premiumPriceLabel = (lang: "es" | "en" = "es") => (lang === "es" ? PREMIUM_USD.toFixed(2).replace(".", ",") : PREMIUM_USD.toFixed(2));
