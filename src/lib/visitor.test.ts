@@ -23,7 +23,7 @@ test("perfil ajeno: tu Dock — Feed / Explorar acá; lo demás te lleva a tu sa
   assert.deepEqual(visitorDockAction("editar"), { href: "/dashboard?editar=1" });
   assert.deepEqual(visitorDockAction("muro"), { href: "/dashboard?muro=1" });
   assert.deepEqual(visitorDockAction("avisos"), { href: "/dashboard?muro=1&tab=news" });
-  assert.deepEqual(visitorDockAction("salas"), { href: "/social/salas" });
+  assert.deepEqual(visitorDockAction("salas"), { href: "/dashboard" });
 });
 
 test("perfil ajeno sin cuenta: Crear el mío y Entrar (vuelve a este perfil)", () => {

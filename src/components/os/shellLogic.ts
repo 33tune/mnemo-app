@@ -53,9 +53,9 @@ export const LONG_PRESS_MS = 450;
 export const LONG_PRESS_SLOP = 10;
 
 /** Dock de la compu: 3 principales | accesos directos. */
-export type DeskDockId = "inicio" | "social" | "editar" | "post" | "feed" | "explorar" | "salas" | "muro" | "favoritos" | "avisos" | "widgets";
+export type DeskDockId = "inicio" | "social" | "editar" | "post" | "feed" | "explorar" | "muro" | "favoritos" | "avisos" | "widgets";
 export type DeskDockItem = { id: DeskDockId; label: string; icon: ShellIcon; tip: string; main: boolean };
-export function deskDockItems(opts: { salas: boolean; widgets: boolean; mac: boolean }): DeskDockItem[] {
+export function deskDockItems(opts: { widgets: boolean; mac: boolean }): DeskDockItem[] {
   const k = (mac: string, pc: string) => (opts.mac ? mac : pc);
   const all: (DeskDockItem & { when?: boolean })[] = [
     { id: "inicio", label: "Inicio", icon: "home", tip: "Inicio · tu sala", main: true },
@@ -64,7 +64,6 @@ export function deskDockItems(opts: { salas: boolean; widgets: boolean; mac: boo
     { id: "post", label: "Post", icon: "post", tip: `Escribe y diseña un post · ${k("⌥N", "Alt+N")}`, main: false },
     { id: "feed", label: "Feed", icon: "feed", tip: "Feed", main: false },
     { id: "explorar", label: "Explorar", icon: "explore", tip: "Explorar", main: false },
-    { id: "salas", label: "Salas", icon: "rooms", tip: "Salas de chat", main: false, when: opts.salas },
     { id: "muro", label: "Mi muro", icon: "wall", tip: `Da vuelta tu card · ${k("⌥N", "Alt+N")} para escribir`, main: false },
     { id: "favoritos", label: "Favoritos", icon: "fav", tip: "Tus favoritos", main: false },
     { id: "avisos", label: "Avisos", icon: "bell", tip: `Avisos · ${k("⌥2", "Alt+2")}`, main: false },

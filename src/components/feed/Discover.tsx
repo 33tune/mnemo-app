@@ -1,15 +1,13 @@
 "use client";
 /**
  * MyLand OS (Etapa 4a) — Descubrir: community cards at the top of the Feed. On a phone, a big strip that scrolls away
- * with the posts (not sticky); on a computer, a column beside the Feed with the cards and «Salas ahora».
+ * with the posts (not sticky); on a computer, a column beside the Feed with the cards.
  * Same cards as Explorar › Para ti; kept 10 min in this tab (lib/discover.ts) so Vercel is asked once.
  */
 import { SkelCard } from "@/components/ui/Skeleton";
 import React, { useCallback, useEffect, useState } from "react";
 import ExploreThumb, { type ExploreItem } from "@/components/explore/ExploreThumb";
 import HRow from "@/components/explore/HRow";
-import { SalaCard } from "@/components/rooms/RoomBits";
-import { useLiveRooms, useUiFlags } from "@/lib/chatRooms";
 import { proList } from "@/lib/pro";
 import { createClient } from "@/lib/supabase/client";
 import { isVerifyError, requestVerify } from "@/lib/verify";
@@ -47,7 +45,6 @@ export function Discover({ layout, onMore }: {
 }) {
   const viewer = useViewerId();
   const { items, setItems } = useDiscover();
-  const flags = useUiFlags();
   useEffect(() => {
     const on = (e: Event) => {
       const d = (e as CustomEvent<{ userId: string; favorite: boolean }>).detail;
@@ -56,7 +53,6 @@ export function Discover({ layout, onMore }: {
     window.addEventListener(PEEK_FAV, on);
     return () => window.removeEventListener(PEEK_FAV, on);
   }, [setItems]);
-  const rooms = useLiveRooms({ enabled: layout === "column" && !!flags?.salas });
   const favorite = useCallback(async (it: ExploreItem) => {
     if (!viewer) return;
     const next = !it.favorite;
@@ -102,7 +98,6 @@ export function Discover({ layout, onMore }: {
       </section>
     );
   }
-  const live = (rooms ?? []).filter(r => !r.private).sort((a, b) => b.seated - a.seated).slice(0, 2);
   return (
     <aside className="ml-discover ml-discover--column" aria-label="Descubrir">
       {head}
@@ -112,12 +107,6 @@ export function Discover({ layout, onMore }: {
           : items.length === 0 ? <p className="ml-discover__empty">No se pudieron cargar las cards.</p>
           : items.slice(0, 8).map(thumb)}
       </div>
-      {live.length > 0 && (
-        <>
-          <div className="ml-discover__head"><span>SALAS AHORA</span></div>
-          <div style={{ display: "grid", gap: 10 }}>{live.map(r => <SalaCard key={r.id} room={r} compact />)}</div>
-        </>
-      )}
     </aside>
   );
 }

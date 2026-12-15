@@ -18,12 +18,12 @@ test("Dock del celular: Inicio · Social · Editar · Vos, y solo Social y Vos t
   assert.deepEqual(PHONE_DOCK.filter(d => d.quick).map(d => d.id), ["social", "vos"]);
 });
 
-test("Dock de la compu: 3 principales y los accesos directos; Salas y Widgets solo con su flag", () => {
-  const all = deskDockItems({ salas: true, widgets: true, mac: true });
+test("Dock de la compu: 3 principales y los accesos directos; Widgets solo con su flag", () => {
+  const all = deskDockItems({ widgets: true, mac: true });
   assert.deepEqual(all.filter(i => i.main).map(i => i.label), ["Inicio", "Social", "Editar"]);
-  assert.deepEqual(all.filter(i => !i.main).map(i => i.label), ["Post", "Feed", "Explorar", "Salas", "Mi muro", "Favoritos", "Avisos", "Widgets"]);
-  const none = deskDockItems({ salas: false, widgets: false, mac: false });
-  assert.ok(!none.some(i => i.id === "salas" || i.id === "widgets"));
+  assert.deepEqual(all.filter(i => !i.main).map(i => i.label), ["Post", "Feed", "Explorar", "Mi muro", "Favoritos", "Avisos", "Widgets"]);
+  const none = deskDockItems({ widgets: false, mac: false });
+  assert.ok(!none.some(i => i.id === "widgets"));
   assert.match(none.find(i => i.id === "editar")!.tip, /Ctrl\+E/);
   assert.match(all.find(i => i.id === "editar")!.tip, /⌘E/);
   for (const i of all) assert.ok(SHELL_ICON[i.icon], i.id);
@@ -83,8 +83,8 @@ test("reubicación: lo que salió del «Más» del celular, de las píldoras y d
   }
   // Inicio: copiar link, compartir como historia, ver perfil, nota.
   for (const t of ["Copiar link", "Compartir como historia", "Ver mi perfil público", "Nota"]) assert.ok(home.includes(t), `Inicio: falta ${t}`);
-  // Social: Feed, Explorar (sin repetir Salas) y Salas solas, con la campana.
-  for (const t of ["FeedPanel", "hideSalas", 'only="salas"', "onNotices"]) assert.ok(social.includes(t), `Social: falta ${t}`);
+  // Social: Feed y Explorar, con la campana (las salas de chat se borraron el 2026-12-15).
+  for (const t of ["FeedPanel", "ExplorePanel", "onNotices"]) assert.ok(social.includes(t), `Social: falta ${t}`);
   // Compu: barra de menú y Dock; los paneles de Feed / Explorar / Pro / Widgets siguen montándose; tema e idioma en Ver.
   for (const t of ["<MenuBar", "<DeskDock", "<ProPanel mode=\"dock\"", "<WidgetsPanel mode=\"dock\"", "<FeedPanel mode=\"dock\"",
     "<ExplorePanel mode=\"dock\"", "Modo oscuro", "English", "<BugReport", "<ComposeSheet", "onHome: goDeskHome", "<BetaBanner top={MENU_BAR_H + 10}"]) {

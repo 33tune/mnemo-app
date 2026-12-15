@@ -957,9 +957,6 @@ html[data-editor-theme="light"], html[data-editor-theme="limeLight"], html[data-
 .ml-peek__who b { font: 650 17px var(--gf-font); }
 .ml-peek__who span { font: 500 13.5px var(--gf-font); color: var(--gf-ink2, var(--ml-ink-2)); }
 .ml-peek__tier { padding: 1px 8px; border-radius: 99px; background: var(--ml-gold); color: var(--ml-gold-ink) !important; font-weight: 700 !important; font-size: 11.5px !important; }
-.ml-peek__room { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: rgba(198, 244, 50, .12);
-  font: 500 13.5px var(--gf-font); }
-.ml-peek__room span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ml-peek__acts { display: grid; gap: 8px; }
 .ml-peek__acts .gf-btn { display: flex; align-items: center; justify-content: center; gap: 7px; height: 42px; text-decoration: none; }
 .ml-peek__fav[aria-pressed="true"] { color: #FF3D8B; }

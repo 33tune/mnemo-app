@@ -36,11 +36,11 @@ export function SocialDemo() {
       <div className="gf-win" data-testid="discover-strip" style={{ width: 390, maxWidth: "100%", padding: 12, borderRadius: 16 }}><Discover layout="strip" onMore={() => {}} /></div>
       <ProfilePeekHost phone={vw < 700} />
       {open === "desk" && (
-        <DeskSocial view={view} onView={pick} unread={3} onNotices={() => setNotices(n => !n)} notices={notices} noticesDemo={AVISOS} salas top={40} bottom={20} viewportW={vw} onClose={() => setOpen(null)} />
+        <DeskSocial view={view} onView={pick} unread={3} onNotices={() => setNotices(n => !n)} notices={notices} noticesDemo={AVISOS} top={40} bottom={20} viewportW={vw} onClose={() => setOpen(null)} />
       )}
       {open === "phone" && (
         <>
-          <PhoneSocial view={view} onView={pick} unread={3} onNotices={() => setNotices(n => !n)} notices={notices} noticesDemo={AVISOS} salas bottom={0} />
+          <PhoneSocial view={view} onView={pick} unread={3} onNotices={() => setNotices(n => !n)} notices={notices} noticesDemo={AVISOS} bottom={0} />
           <button type="button" onClick={() => setOpen(null)} style={{ position: "fixed", zIndex: 2147481070, left: 10, bottom: 10 }}>Cerrar demo</button>
         </>
       )}

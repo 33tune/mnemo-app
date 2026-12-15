@@ -36,7 +36,7 @@ const noop = (what: string) => () => shellToast(`(prueba) ${what}`);
 const vosDemo = {
   handle: "nico", name: "LuxetVeritas", avatarUrl: "/logo.webp", unread: 3, proLabel: "Gratis",
   onNotices: noop("Avisos"), onCompose: noop("Escribir en mi muro"), onPro: noop("myLand Pro"), onGuide: noop("Guía"),
-  onNews: (w: "salas" | "discord") => shellToast(`(prueba) Novedades: ${w}`), onBug: noop("Reportar un error"),
+  onNews: (w: "discord") => shellToast(`(prueba) Novedades: ${w}`), onBug: noop("Reportar un error"),
   onLogout: noop("Salir"), onCopyLink: noop("Copiar link"), onShare: noop("Compartir como historia"),
 };
 
@@ -92,7 +92,7 @@ function DeskShell({ onExit }: { onExit: () => void }) {
   return (
     <Backdrop onExit={onExit}>
       <MenuBar menus={menus} unread={3} onBell={noop("Avisos")} status={{ label: "En vivo", tone: "live" }} avatarUrl="/logo.webp" avatarOpen={vos} onAvatar={() => setVos(v => !v)} />
-      <DeskDock mac={mac} salas widgets unread={3} open={open} onRun={id => { shellToast(`(prueba) ${id}`); setOpen(o => (id === "inicio" ? { inicio: true } : { ...o, inicio: false, [id]: !o[id] })); }} />
+      <DeskDock mac={mac} widgets unread={3} open={open} onRun={id => { shellToast(`(prueba) ${id}`); setOpen(o => (id === "inicio" ? { inicio: true } : { ...o, inicio: false, [id]: !o[id] })); }} />
       {vos && <VosPanel mode="dock" top={MENU_BAR_H + 12} bottom={DESK_DOCK_H + 18} onClose={() => setVos(false)} {...vosDemo} />}
       <ShellToasts bottom={DESK_DOCK_H + 18} />
     </Backdrop>

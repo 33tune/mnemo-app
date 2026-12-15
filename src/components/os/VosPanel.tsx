@@ -30,7 +30,7 @@ export type VosPanelProps = {
   onCompose: () => void;
   onPro: () => void;
   onGuide: () => void;
-  onNews: (which: "salas" | "discord") => void;
+  onNews: (which: "discord") => void;
   onBug: () => void;
   onLogout: () => void;
   onCopyLink: () => void;
@@ -177,7 +177,6 @@ export function VosPanel(p: VosPanelProps) {
     </>
   ) : page === "news" ? (
     <Group title="ANUNCIOS">
-      <Row icon="rooms" label="Salas de chat" run={() => p.onNews("salas")} />
       <Row icon="social" label="Comunidad en Discord" run={() => p.onNews("discord")} />
     </Group>
   ) : (

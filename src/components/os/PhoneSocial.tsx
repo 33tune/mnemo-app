@@ -17,9 +17,9 @@ import { bridgeBack } from "@/lib/profilePeek";
 import { SHELL_ICON, badgeText } from "./shellLogic";
 import { SocialNotices } from "./SocialNotices";
 
-export type SocialView = "feed" | "explorar" | "salas";
+export type SocialView = "feed" | "explorar";
 export const SOCIAL_BAR_H = 60;
-export const SOCIAL_VIEW_LABEL: Record<SocialView, string> = { feed: "Feed", explorar: "Explorar", salas: "Salas" };
+export const SOCIAL_VIEW_LABEL: Record<SocialView, string> = { feed: "Feed", explorar: "Explorar" };
 
 /** «‹ Feed»: back to the view a bridge came from. */
 export function BridgeBack({ to, onBack }: { to: SocialView; onBack: () => void }) {
@@ -42,13 +42,11 @@ export function useBridge(view: SocialView, onView: (v: SocialView) => void) {
   };
 }
 
-export function PhoneSocial({ view, onView, unread, onNotices, salas, bottom, exploreTab, notices = false, onNoticeResources, noticesDemo }: {
+export function PhoneSocial({ view, onView, unread, onNotices, bottom, exploreTab, notices = false, onNoticeResources, noticesDemo }: {
   view: SocialView;
   onView: (v: SocialView) => void;
   unread: number;
   onNotices: () => void;
-  /** Salas de chat activas (flag `salas`). */
-  salas: boolean;
   /** Lo que ocupa el Dock. */
   bottom: number;
   /** /social/explorar?tab=… : the order Explorar opens with. */
@@ -61,13 +59,11 @@ export function PhoneSocial({ view, onView, unread, onNotices, salas, bottom, ex
   noticesDemo?: import("@/lib/wall").ActivityItem[];
 }) {
   // Montar cada vista la primera vez que se abre y no desmontarla después.
-  const [seen, setSeen] = useState<Record<SocialView, boolean>>({ feed: view === "feed", explorar: view === "explorar", salas: view === "salas" });
+  const [seen, setSeen] = useState<Record<SocialView, boolean>>({ feed: view === "feed", explorar: view === "explorar" });
   if (!seen[view]) setSeen(s => ({ ...s, [view]: true }));
   const nav = useBridge(view, onView);
   const top = `calc(env(safe-area-inset-top, 0px) + ${SOCIAL_BAR_H}px)`;
-  const options = salas
-    ? [{ value: "feed" as const, label: "Feed" }, { value: "explorar" as const, label: "Explorar" }, { value: "salas" as const, label: "Salas" }]
-    : [{ value: "feed" as const, label: "Feed" }, { value: "explorar" as const, label: "Explorar" }];
+  const options = [{ value: "feed" as const, label: "Feed" }, { value: "explorar" as const, label: "Explorar" }];
   const panelId = (v: SocialView) => `ml-social-${v}`;
   return (
     <>
@@ -86,12 +82,7 @@ export function PhoneSocial({ view, onView, unread, onNotices, salas, bottom, ex
       )}
       {seen.explorar && (
         <div id={panelId("explorar")} role="tabpanel" aria-label="Explorar" hidden={notices || view !== "explorar"} style={{ display: !notices && view === "explorar" ? undefined : "none" }}>
-          <ExplorePanel mode="screen" embedded hideSalas startTab={exploreTab} screenTop={top} bottom={bottom} />
-        </div>
-      )}
-      {salas && seen.salas && (
-        <div id={panelId("salas")} role="tabpanel" aria-label="Salas" hidden={notices || view !== "salas"} style={{ display: !notices && view === "salas" ? undefined : "none" }}>
-          <ExplorePanel mode="screen" embedded only="salas" screenTop={top} bottom={bottom} />
+          <ExplorePanel mode="screen" embedded startTab={exploreTab} screenTop={top} bottom={bottom} />
         </div>
       )}
       {notices && <SocialNotices unread={unread} onResources={() => onNoticeResources?.()} demo={noticesDemo} screen={{ top, bottom }} />}

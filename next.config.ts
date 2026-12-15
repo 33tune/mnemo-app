@@ -21,8 +21,8 @@ const nextConfig: NextConfig = {
     return [
       { source: "/social", destination: "/dashboard?social=feed", permanent: false },
       { source: "/social/explorar", destination: "/dashboard?social=explorar", permanent: false },
-      { source: "/social/salas", destination: "/dashboard?social=salas", permanent: false },
-      { source: "/social/salas/:id", destination: "/dashboard?social=salas&sala=:id", permanent: false },
+      { source: "/social/salas", destination: "/dashboard?social=feed", permanent: false },
+      { source: "/social/salas/:id", destination: "/dashboard?social=feed", permanent: false },
     ];
   },
   async headers() {

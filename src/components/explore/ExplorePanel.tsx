@@ -13,8 +13,6 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import ExploreThumb, { type ExploreItem } from "./ExploreThumb";
 import HRow from "./HRow";
 import StickerWall from "./StickerWall";
-import { SalasTab } from "@/components/rooms/RoomLists";
-import { useUiFlags } from "@/lib/chatRooms";
 import { VerifyExploreNotice } from "@/components/verify/Verify";
 import { isVerifyError, requestVerify } from "@/lib/verify";
 import { EXPLORE_TABS, type ExploreTab } from "@/lib/explore";
@@ -61,17 +59,13 @@ function FavAvatar({ s, changed, onOpen }: { s: Shortcut; changed: boolean; onOp
   );
 }
 
-export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, right = 14, screenTop = 0, embedded, only, hideSalas, startTab, search }: {
+export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, right = 14, screenTop = 0, embedded, startTab, search }: {
   /** pane (MyLand OS, Etapa 4a): fills the computer's Social window. */
   mode: "dock" | "screen" | "pane"; onClose?: () => void; top?: number; bottom?: number; right?: number;
   /** MyLand OS (Etapa 2): full-screen panel starting below a bar (Social's). */
   screenTop?: number | string;
   /** MyLand OS: inside Social — no own title / close (Social's bar has them). */
   embedded?: boolean;
-  /** MyLand OS: Social › Salas shows only the rooms (no search, no Cards / Stickers). */
-  only?: "salas";
-  /** MyLand OS: Social › Explorar — Salas has its own view in Social, so not repeated here. */
-  hideSalas?: boolean;
   /** MyLand OS (Etapa 4b): /social/explorar?tab=… opens on that order (over what Explorar remembered). */
   startTab?: ExploreTab;
   /** MyLand OS (2026-12-09): the search lives in Social's title bar (as in the prototype); Explorar shows the results. */
@@ -88,12 +82,8 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
   // (The Feed has its own panel since 2026-11-28; Explorar = the cards.)
   const section = "cards" as const;
   // Explorar › Stickers (2026-11-28): Cards | Stickers.
-  // Salas de chat (2026-12-01): Cards | Salas | Stickers.
-  const [part, setPart] = useState<"cards" | "salas" | "stickers">(() => { if (startTab) return "cards"; try { const v = sessionStorage.getItem("ml_explore_part"); return v === "stickers" || v === "salas" ? v : "cards"; } catch { return "cards"; } });
+  const [part, setPart] = useState<"cards" | "stickers">(() => { if (startTab) return "cards"; try { return sessionStorage.getItem("ml_explore_part") === "stickers" ? "stickers" : "cards"; } catch { return "cards"; } });
   useEffect(() => { try { sessionStorage.setItem("ml_explore_part", part); } catch { /* private mode */ } }, [part]);
-  const ui = useUiFlags();
-  const showSalas = !!ui?.salas;
-  const salasTab = showSalas && !hideSalas;
   const [items, setItems] = useState<ExploreItem[] | null>(mem?.items ?? null);
   const [more, setMore] = useState(mem?.more ?? false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -247,23 +237,6 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
   // MyLand OS (Etapa 4a): the grid leads — 2 columns on a phone, as many as fit on a computer (5 in Social's window).
   const gridCols = !dock ? "1fr 1fr" : pane ? "repeat(auto-fill, minmax(148px, 1fr))" : "repeat(3, 1fr)";
 
-  if (only === "salas") {
-    return (
-      <section ref={drag.ref as React.RefObject<HTMLElement>} data-mnemo-ui="" data-export-skip="" aria-label="Salas" className="gf-win"
-        style={{ ...shell, ...drag.style, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-        {!embedded && (
-          <div className={dock ? "gf-head" : "gf-head gf-head--phone"} {...drag.headProps}>
-            <h2 className="gf-title">Salas</h2>
-            {onClose && <button type="button" className="gf-btn gf-btn--round" onClick={onClose} aria-label="Cerrar Salas" title="Cerrar"><CloseGlyph /></button>}
-          </div>
-        )}
-        <div style={{ flex: 1, overflowY: "auto", overflowX: "hidden", touchAction: "pan-x pan-y", padding: `0 ${pad}px 24px`, WebkitOverflowScrolling: "touch" }}>
-          {showSalas ? <SalasTab /> : <p style={{ color: "var(--gf-ink2)", margin: "24px 4px" }}>Las salas no están disponibles ahora.</p>}
-        </div>
-      </section>
-    );
-  }
-
   return (
     <section ref={drag.ref as React.RefObject<HTMLElement>} id={EXPLORE_PANEL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Explorar" className="gf-win"
       style={{ ...shell, ...drag.style, display: "flex", flexDirection: "column", overflow: "hidden" }}>
@@ -300,11 +273,11 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
         ) : (
           <>
             <div role="tablist" aria-label="Qué explorar" className="gf-seg" style={{ margin: "12px 0 4px" }}>
-              {(salasTab ? [["cards", "Cards"], ["salas", "Salas"], ["stickers", "Stickers"]] as const : [["cards", "Cards"], ["stickers", "Stickers"]] as const).map(([k, l]) => (
-                <button key={k} type="button" role="tab" aria-selected={part === k} onClick={() => { setPart(k); if (k === "salas") track("explore_salas"); }} style={{ flex: 1, height: 32, font: `600 14px ${font}` }}>{l}</button>
+              {([["cards", "Cards"], ["stickers", "Stickers"]] as const).map(([k, l]) => (
+                <button key={k} type="button" role="tab" aria-selected={part === k} onClick={() => setPart(k)} style={{ flex: 1, height: 32, font: `600 14px ${font}` }}>{l}</button>
               ))}
             </div>
-            {part === "salas" && salasTab ? <SalasTab /> : part === "stickers" ? <div style={{ marginTop: 12 }}><StickerWall dock={dock} /></div> : <>
+            {part === "stickers" ? <div style={{ marginTop: 12 }}><StickerWall dock={dock} /></div> : <>
             {viewer && sc.list && (
               <>
                 {/* MyLand OS (Etapa 4a): a compact row above the grid — the grid leads. */}

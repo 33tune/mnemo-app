@@ -45,25 +45,24 @@ test("«‹ Feed»: queda hasta volver a esa vista", () => {
   assert.equal(bridgeBack(null, "explorar"), null);
 });
 
-test("rutas de Social: /social, /social/explorar?tab=…, /social/salas/:id", () => {
+test("rutas de Social: /social, /social/explorar?tab=…; /social/salas (borradas) abre el Feed", () => {
   assert.deepEqual(socialFromQuery("?social=feed"), { view: "feed" });
   assert.deepEqual(socialFromQuery("?social=explorar&tab=holo"), { view: "explorar", tab: "holo" });
   assert.deepEqual(socialFromQuery("?social=explorar&tab=nada"), { view: "explorar" });
-  assert.deepEqual(socialFromQuery("?social=salas&sala=abc"), { view: "salas" });
+  assert.deepEqual(socialFromQuery("?social=salas&sala=abc"), { view: "feed" });
   assert.equal(socialFromQuery("?muro=1&tab=news"), null);
   assert.equal(socialFromQuery("?social=admin"), null);
-  // ?sala and ?k stay for the chat room; ?social and ?tab go.
-  assert.equal(stripSocialQuery("?social=salas&sala=abc&k=xyz"), "?sala=abc&k=xyz");
+  // ?social, ?tab and the old chat-room ?sala / ?k go.
+  assert.equal(stripSocialQuery("?social=salas&sala=abc&k=xyz"), "");
   assert.equal(stripSocialQuery("?social=explorar&tab=holo"), "");
   assert.equal(stripSocialQuery("?muro=1"), "?muro=1");
   assert.equal(socialPath({ view: "explorar", tab: "vivo" }), "/social/explorar?tab=vivo");
-  assert.equal(socialPath({ view: "salas", room: "abc" }), "/social/salas/abc");
   assert.equal(socialPath({ view: "feed" }), "/social");
 });
 
 test("rutas de Social: next.config las lleva a tu sala y nadie puede llamarse «social»", () => {
   const cfg = readFileSync(join(process.cwd(), "next.config.ts"), "utf8");
-  for (const [from, to] of [["/social", "/dashboard?social=feed"], ["/social/explorar", "/dashboard?social=explorar"], ["/social/salas", "/dashboard?social=salas"], ["/social/salas/:id", "/dashboard?social=salas&sala=:id"]])
+  for (const [from, to] of [["/social", "/dashboard?social=feed"], ["/social/explorar", "/dashboard?social=explorar"], ["/social/salas", "/dashboard?social=feed"], ["/social/salas/:id", "/dashboard?social=feed"]])
     assert.ok(cfg.includes(`{ source: "${from}", destination: "${to}", permanent: false }`), from);
   assert.ok(RESERVED_HANDLES.has("social"));
 });

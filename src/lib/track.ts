@@ -18,7 +18,6 @@ export type TrackEvent =
   | "arrive" | "explore_open" | "explore_tab" | "explore_card" | "wall_flip" | "wall_post" | "wall_like"
   | "repost" | "resource_open" | "resource_download" | "resource_like" | "resource_comment" | "feed_open"
   | "feed_post" | "feed_refresh" | "feed_reply" | "live_open" | "sticker_tab" | "sticker_repost"
-  | "explore_salas" | "chatroom_open" | "chatroom_join" | "chatroom_share" | "chatroom_paywall"
   | "paywall_open" | "checkout_open" | "checkout_done" | "gift_redeem" | "premium_strip";
 
 // 2026-12-11 (Supabase: ~225k "track" calls a day, each one a billed log line): events wait up to 4 s and go together

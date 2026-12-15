@@ -24,7 +24,6 @@ export function visitorDockAction(id: string): VisitorDockAction {
   switch (id) {
     case "social": case "feed": return { panel: "feed" };
     case "explorar": case "favoritos": return { panel: "explorar" };
-    case "salas": return { href: "/social/salas" };
     case "muro": return { href: "/dashboard?muro=1" };
     case "avisos": return { href: "/dashboard?muro=1&tab=news" };
     case "editar": return { href: "/dashboard?editar=1" };

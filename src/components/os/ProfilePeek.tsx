@@ -14,7 +14,6 @@ import { useViewerId } from "@/lib/viewer";
 import { isVerifyError, requestVerify } from "@/lib/verify";
 import { track } from "@/lib/track";
 import { proList } from "@/lib/pro";
-import { liveRooms, openChatRoom, type LiveRoom } from "@/lib/chatRooms";
 import { HeartIcon } from "@/components/canvas/StatsRow";
 import { CloseGlyph } from "@/components/gf/GfThemeButton";
 import { OPEN_PEEK, announceFavorite, peekRoomHref, peekWallHref, registerPeekHost, type PeekTarget } from "@/lib/profilePeek";
@@ -28,7 +27,6 @@ interface PeekData {
   photo: string | null;
   favorite: boolean;
   tier: "pro" | "founder" | null;
-  room: LiveRoom | null;
   missing?: boolean;
 }
 
@@ -39,26 +37,23 @@ async function loadPeek(t: PeekTarget, viewer: string | null): Promise<PeekData>
   let photo = t.photo ?? null;
   if (!userId || !t.name) {
     const { data } = await sb.from("profiles").select("user_id, handle, avatar_url").eq("handle", t.handle.toLowerCase()).maybeSingle();
-    if (!data) return { userId: null, handle: t.handle, name, thumb: null, photo, favorite: false, tier: null, room: null, missing: true };
+    if (!data) return { userId: null, handle: t.handle, name, thumb: null, photo, favorite: false, tier: null, missing: true };
     userId = data.user_id as string;
     // Never profiles.display_name (a Google sign-up's real name, 2026-12-14): the @ until the card says otherwise.
     name = t.handle;
     photo = photo ?? (data.avatar_url as string | null);
   }
-  const [card, fav, pros, rooms] = await Promise.all([
+  const [card, fav, pros] = await Promise.all([
     t.thumb ? Promise.resolve({ data: { thumb: t.thumb } }) : sb.from("explore_cards").select("thumb").eq("user_id", userId).maybeSingle(),
     t.favorite !== undefined || !viewer || viewer === userId ? Promise.resolve({ data: t.favorite ? [{ id: 1 }] : [] })
       : sb.from("favorites").select("id").eq("user_id", viewer).eq("target_user_id", userId).limit(1),
     proList().catch(() => new Map()),
-    liveRooms({ owner: userId }).catch(() => null),
   ]);
   const thumb = (card.data as { thumb?: string | null } | null)?.thumb || null;
-  const room = (rooms ?? []).find(r => r.owner === userId) ?? null;
   return {
     userId, handle: t.handle, name, thumb, photo,
     favorite: Array.isArray(fav.data) && fav.data.length > 0,
     tier: (pros.get(userId)?.tier as "pro" | "founder" | undefined) ?? null,
-    room,
   };
 }
 
@@ -82,7 +77,7 @@ function ProfilePeek({ target, phone, newTab, onClose }: { target: PeekTarget; p
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     let alive = true;
-    loadPeek(target, viewer ?? null).then(x => { if (alive) setD(x); }, () => { if (alive) setD({ userId: null, handle: target.handle, name: target.name ?? target.handle, thumb: target.thumb ?? null, photo: target.photo ?? null, favorite: !!target.favorite, tier: null, room: null }); });
+    loadPeek(target, viewer ?? null).then(x => { if (alive) setD(x); }, () => { if (alive) setD({ userId: null, handle: target.handle, name: target.name ?? target.handle, thumb: target.thumb ?? null, photo: target.photo ?? null, favorite: !!target.favorite, tier: null }); });
     return () => { alive = false; };
   }, [target, viewer]);
 
@@ -126,12 +121,6 @@ function ProfilePeek({ target, phone, newTab, onClose }: { target: PeekTarget; p
         <p className="ml-peek__note">Esta cuenta ya no existe.</p>
       ) : (
         <>
-          {d?.room && (
-            <div className="ml-peek__room">
-              <span>Está en la sala <b data-no-i18n="">«{d.room.topic}»</b></span>
-              <button type="button" className="gf-btn gf-btn--lima" onClick={() => { const id = d.room!.id; onClose(); track("chatroom_open", { from: "peek" }); openChatRoom(id); }}>Entrar</button>
-            </div>
-          )}
           <div className="ml-peek__acts">
             {!mine && viewer && (
               <button type="button" className="gf-btn ml-peek__fav" aria-pressed={!!d?.favorite} disabled={!d?.userId || busy} onClick={toggleFav}>

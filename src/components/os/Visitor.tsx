@@ -152,8 +152,8 @@ export function VisitorCta({ path, explore }: { path: string; explore?: React.Re
 }
 
 /** Signed in: YOUR Dock on their profile (Inicio takes you back to your room). Feed / Explorar open right here. */
-export function VisitorDock({ phone, mac, salas, feedOpen, exploreOpen, onFeed, onExplore }: {
-  phone: boolean; mac: boolean; salas: boolean; feedOpen: boolean; exploreOpen: boolean;
+export function VisitorDock({ phone, mac, feedOpen, exploreOpen, onFeed, onExplore }: {
+  phone: boolean; mac: boolean; feedOpen: boolean; exploreOpen: boolean;
   onFeed: () => void; onExplore: () => void;
 }) {
   const me = useMe();
@@ -171,7 +171,6 @@ export function VisitorDock({ phone, mac, salas, feedOpen, exploreOpen, onFeed, 
           social: [
             { label: "Feed", run: () => run("feed") },
             { label: "Explorar", run: () => run("explorar") },
-            ...(salas ? [{ label: "Salas", run: () => run("salas") }] : []),
             { label: "Avisos", badge: unread, run: () => run("avisos") },
           ],
           vos: [
@@ -183,7 +182,7 @@ export function VisitorDock({ phone, mac, salas, feedOpen, exploreOpen, onFeed, 
     );
   }
   return (
-    <DeskDock unread={unread} salas={salas} widgets={false} mac={mac} onRun={run}
+    <DeskDock unread={unread} widgets={false} mac={mac} onRun={run}
       open={{ social: feedOpen || exploreOpen, feed: feedOpen, explorar: exploreOpen }} />
   );
 }

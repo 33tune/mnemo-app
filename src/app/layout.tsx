@@ -8,7 +8,6 @@ import "@/ui/editor.css";
 // "Grafito" (2026-11-28): the social panels' look (Feed, Explorar, viewer, phone tabs) — gf-* classes only.
 import "@/styles/grafito.css";
 import "@/styles/pro.css";
-import "@/styles/rooms.css";
 // MyLand OS (rediseño, Etapa 1): tokens --ml-* + componentes base (src/ui/os), todo dentro de .ml / .ml-*.
 import "@/styles/myland-os.css";
 import "@/styles/premium.css";

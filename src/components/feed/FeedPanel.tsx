@@ -32,7 +32,6 @@ import { markFeedSeen, useFeedBadge } from "./feedBadge";
 import { Discover } from "./Discover";
 import { useGfTheme, gfInk } from "@/lib/gfTheme";
 import { CloseGlyph } from "@/components/gf/GfThemeButton";
-import { FeedRoomPost, useFeedRooms } from "@/components/rooms/RoomLists";
 
 export const FEED_PANEL_ID = "mnemo-feed";
 export const FEED_DOCK_W = 560;
@@ -237,19 +236,6 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
       .filter(e => !(e.type === "item" && e.item.post && pin.has(e.item.post.id)) && !(e.type === "suggested" && pin.has(e.s.post.id)));
   }, [pages, favs, pinned]);
 
-  // Salas de chat (2026-12-01): an open room shared to the Feed sits among the posts by its time, like a post.
-  const feedRooms = useFeedRooms();
-  const roomsAt = useMemo(() => {
-    const at = (e: (typeof entries)[number]): number => Date.parse(e.type === "group" ? e.at : e.type === "suggested" ? e.s.post.createdAt : e.item.at) || 0;
-    const before = new Map<number, typeof feedRooms>();
-    const tail: typeof feedRooms = [];
-    for (const r of [...feedRooms].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))) {
-      const t = Date.parse(r.created_at);
-      const i = entries.findIndex(e => at(e) < t);
-      if (i < 0) tail.push(r); else before.set(i, [...(before.get(i) ?? []), r]);
-    }
-    return { before, tail };
-  }, [entries, feedRooms]);
 
   // Feed v3: which posts were really on screen (for their reach and so discovery
   // never repeats them) — half visible for a moment, sent in small batches.
@@ -369,8 +355,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
                 {renderPost(p, `pin:${p.id}`)}
               </div>
             ))}
-            {entries.map((e, idx) => {
-              const roomsHere = roomsAt.before.get(idx)?.map(r => <FeedRoomPost key={`room:${r.id}`} room={r} />);
+            {entries.map((e) => {
               const node = (() => {
               if (e.type === "suggested") {
                 // Feed v4: discovery posts look like any other (no "Nuevo" / "En subida" label).
@@ -432,9 +417,8 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
                 </div>
               );
               })();
-              return roomsHere ? <React.Fragment key={`f:${e.key}`}>{roomsHere}{node}</React.Fragment> : node;
+              return node;
             })}
-            {!!items && roomsAt.tail.map(r => <FeedRoomPost key={`room:${r.id}`} room={r} />)}
             <div ref={endRef} aria-hidden style={{ height: 1 }} />
             {failed && <button type="button" className="gf-btn gf-btn--pill" onClick={() => load(!!items?.length)} style={{ display: "flex", width: "100%", marginTop: 10 }}>Reintentar</button>}
             {busy && !!items?.length && !refreshing && <SkelMore />}

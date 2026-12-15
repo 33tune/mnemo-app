@@ -143,38 +143,15 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Dock de la compu: «Post» abre el escritor. Estudio Pro: pestaña «Posts» con «Diseñar post» y los diseños guardados
   (renombrar/borrar); mascotas de sala, Mis salas, Insignia y Música siguen ahí.
 
-## Salas de chat (2026-12-01, en main; todos abren desde el 2026-12-01)
-- Sala efímera con tema (= título): 30 min / 1 h / 3 h; al terminar se borran todos los mensajes (la fila queda 1 día
-  para la pantalla "La sala terminó"). **Gratis verificadas: 3 salas de 30 min en total (`chat_trials`), después
-  paywall. Pro / Fundador: todas las que quieran** (hasta 5 abiertas a la vez como tope de seguridad); Pro hasta 20
-  personas, Fundador hasta 30. Unirse: cualquier cuenta verificada. Privada = entran con el link (`?sala=<id>&k=<invite>`)
-  o si la dueña acepta el pedido. Migración `20261201200000_chat_rooms_open_all.sql` (`chat_open_all = true`).
-- **Feed = como un post** (`chat_live_feed`): la ven quienes tienen a la dueña en favoritos; el resto solo si está activa
-  (3+ personas); vista una vez (en pantalla ~1 s) no vuelve a salir (`localStorage ml_feed_rooms_seen`). Ubicada por hora
-  entre los posts. Las privadas no salen en el Feed. Explorar › Salas las lista todas.
-- Base: `20261201150000_chat_rooms.sql` + `20261201160000_chat_rooms_style.sql` (aplicadas): `chat_rooms` (+ `style`,
-  `rules`), `chat_members` (asiento ocupado si hizo ping en 2 min), `chat_messages`, `chat_blocks`, `chat_prefs` (estilo
-  y reglas por defecto de cada persona), RPCs `chat_*` (`chat_open_v2`, `chat_live_v2`, `chat_save_look`), cron
-  `chat-rooms-tick` cada minuto, `ui_flags()`. Todo directo a Supabase (RPC + canal privado de Realtime `chatroom:<id>`
-  con `realtime.send`; RLS en `realtime.messages` solo para miembros adentro). Nada pasa por Vercel.
-- UI: `src/lib/chatRooms.ts`, `src/components/rooms/` (`ChatRoomHost` en `CanvasBoard`, ventana estilo Messenger /
-  Frutiger Aero, `src/styles/rooms.css`). Explorar › Salas (2 columnas en el celular; "Abrir una sala" y "Personalizar
-  mis salas"), en el Feed como un post más según su hora (no fijas), sala del dueño flotando en su perfil público.
-- Personalizar (`RoomLook.tsx`): tema (Aero, Aqua, Rosa, Lima, Grafito, Noche), color, marco (Vidrio, Gel, Fino, Sin
-  marco), fondo y **reglas/descripción fijadas arriba del chat** (como el fijado de WhatsApp). Desde Explorar (por
-  defecto + salas abiertas) o desde la sala (botón Personalizar de la dueña).
-- Estilos como las cajas (2026-12-01, `20261201180000_chat_room_designs.sql`): "Para empezar" (`ROOM_TEMPLATES`: Messenger
-  2005, Burbujas Aqua, Bubblegum, Noche estrellada, Lima myLand, Grafito Mac, Terminal, Vampiro, Cielo, Cuaderno) y "Tus
-  estilos" (hasta 8, `chat_prefs.designs`, lápiz para editar). Opciones: tema, color de barra y de fondo (cualquiera),
-  color de botones, letra (myLand, Messenger, Redonda, Terminal, Clásica), mensajes planos o en burbujas, esquinas, marco.
-- Blinkies en los mensajes (`20261201190000_chat_message_blinkies.sql`, `chat_send_v2`): quien armó blinkies en Estudio
-  Pro elige hasta 3 por mensaje (botón al lado del campo de texto); se puede mandar solo blinkies. Solo Pro/Fundador.
-- Las salas privadas también aparecen listadas en Explorar (el tema se ve; los mensajes no).
-- Paywall: gratis sin salas de prueba → "Usaste tus 3 salas de prueba" + Hazte Pro; 1 h / 3 h con candado → `/pro`.
-- Anuncio de novedades "Salas de chat" (`RoomsNews.tsx`, clave `mnemo_news_2026_12_01_salas`): 3 pasos dibujados con
-  los componentes reales; una vez por navegador, para todos; esa visita reemplaza al anuncio Pro. El último paso abre
-  "Abrir una sala".
-- Falta: avisar a los favoritos cuando alguien abre una sala; reportar mensajes.
+## Salas de chat: BORRADAS (2026-12-15, pedido del usuario)
+- Código fuera: `src/components/rooms/` (ChatRoom, RoomBits, RoomLists, RoomLook, RoomsNews), `src/lib/chatRooms.ts`,
+  `src/styles/rooms.css`; sin pestaña Salas en Social / Explorar / Dock / menús, sin salas en el Feed, Descubrir, la vista
+  previa de perfil ni flotando en el perfil. `/social/salas` y `?social=salas` abren el Feed. Note it pasó a
+  `src/components/noteit/NoteIt.tsx`; `useUiFlags` a `src/lib/uiFlags.ts`. "Mis salas" (presets de la sala) NO es esto: sigue.
+- Base: las 20 funciones `chat_*` sin `execute` y las tablas `chat_*` sin permisos para anon / authenticated
+  (migración `chat_rooms_kill_switch` + revoke de tablas); `app_flags` `chat_open_all` y `salas_visible_all` en false.
+  **Las tablas, funciones, el cron `chat-rooms-tick` y los mensajes NO se borraron** (borrarlos = SQL aparte, con OK del
+  usuario). No reintroducir sin pedido explícito.
 
 ## Comunidad en Discord (2026-12-03)
 - `DiscordNews.tsx`: invitación al servidor de Discord (https://discord.gg/jDknjJWbv) con botón "Unirme" y el logo; una

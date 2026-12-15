@@ -9,7 +9,7 @@ import ProPanel from "@/components/pro/ProPanel";
 import { ComposeSheet } from "@/components/wall/AvatarDock";
 import { Paywall, PaywallHost } from "@/components/pro/Paywall";
 import { NetworkGrid } from "@/components/canvas/NetworkPicker";
-import { NoteIt } from "@/components/rooms/NoteIt";
+import { NoteIt } from "@/components/noteit/NoteIt";
 import type { NoteBoard } from "@/lib/noteIt";
 
 export default function PostsMock() {
