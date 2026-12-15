@@ -1,7 +1,7 @@
 // Creem REAL → lógica pura del webhook `creem-webhook` (2026-12-16, rama creem-live). Copia de creem-webhook-test/core.ts
 // que acepta SOLO mode = "prod" (EnvironmentMode del SDK de Creem: test | prod | sandbox). Un evento de test nunca pasa.
 // Sin APIs de Deno ni de Supabase: la usan index.ts (Deno) y los tests (tsx). Solo verifica la firma, revisa el modo
-// y achica el evento a lo que necesita creem_test_apply() (la base decide todo lo demás: lista de permitidos,
+// y achica el evento a lo que necesita creem_apply() (la base decide todo lo demás:
 // idempotencia, orden de los eventos, acceso).
 
 /** Único modo que se acepta: los pagos reales. test / sandbox / local y cualquier otro: rechazo. */
@@ -51,7 +51,7 @@ export function toIso(v: unknown): string | null {
 /** bundle (2026-12-16): Premium + 30 días de Pro en un checkout (suscripción con prueba paga). Vacío = no hay. */
 export interface Products { premium: string; pro: string; bundle?: string }
 
-/** Lo que recibe creem_test_apply (p_n). Todo opcional salvo id, type, mode y created_at. */
+/** Lo que recibe creem_apply (p_n). Todo opcional salvo id, type, mode y created_at. */
 export interface Normalized {
   id: string;
   type: string;
@@ -99,7 +99,7 @@ function subOf(s: Obj | null): Normalized["sub"] {
   };
 }
 
-/** JSON del webhook → evento normalizado, o el motivo del rechazo. No mira la lista de permitidos (eso es de la base). */
+/** JSON del webhook → evento normalizado, o el motivo del rechazo. Lo demás lo decide la base. */
 export function normalize(body: string, products: Products): Parsed {
   let ev: Obj | null;
   try { ev = obj(JSON.parse(body)); } catch { return { ok: false, status: 400, reason: "bad_json" }; }
