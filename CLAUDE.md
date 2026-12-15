@@ -148,10 +148,10 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   `src/styles/rooms.css`; sin pestaña Salas en Social / Explorar / Dock / menús, sin salas en el Feed, Descubrir, la vista
   previa de perfil ni flotando en el perfil. `/social/salas` y `?social=salas` abren el Feed. Note it pasó a
   `src/components/noteit/NoteIt.tsx`; `useUiFlags` a `src/lib/uiFlags.ts`. "Mis salas" (presets de la sala) NO es esto: sigue.
-- Base: las 20 funciones `chat_*` sin `execute` y las tablas `chat_*` sin permisos para anon / authenticated
-  (migración `chat_rooms_kill_switch` + revoke de tablas); `app_flags` `chat_open_all` y `salas_visible_all` en false.
-  **Las tablas, funciones, el cron `chat-rooms-tick` y los mensajes NO se borraron** (borrarlos = SQL aparte, con OK del
-  usuario). No reintroducir sin pedido explícito.
+- Base: BORRADO todo (OK del usuario, `20261215130000_chat_rooms_drop.sql`): tablas `chat_rooms/members/messages/blocks/
+  prefs/trials` (29 salas, 135 mensajes), funciones `chat_*` / `_chat_*`, cron `chat-rooms-tick`, reglas de Realtime y
+  los flags; `ui_flags()` ya no devuelve `salas`. `chat_participants` / `chat_windows` son del chat VIEJO (no se tocaron).
+  No reintroducir sin pedido explícito.
 
 ## Comunidad en Discord (2026-12-03)
 - `DiscordNews.tsx`: invitación al servidor de Discord (https://discord.gg/jDknjJWbv) con botón "Unirme" y el logo; una
