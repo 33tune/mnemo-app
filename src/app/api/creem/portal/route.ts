@@ -1,6 +1,6 @@
 /**
- * POST /api/creem/portal → { url } (Creem MODO TEST). El portal de cliente de Creem: ahí se cancela Pro o se cambia
- * la tarjeta. Solo para la cuenta que lo pide (creem_test_my_customer() lee su propio customer_id).
+ * POST /api/creem/portal → { url } (Creem test o real). El portal de cliente de Creem: ahí se cancela Pro o se cambia
+ * la tarjeta. Solo para la cuenta que lo pide (creem_test_my_customer() / creem_my_customer() leen su propio customer_id).
  */
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
@@ -17,7 +17,7 @@ export async function POST() {
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return fail("login", 401);
 
-  const { data: customer, error } = await sb.rpc("creem_test_my_customer");
+  const { data: customer, error } = await sb.rpc(cfg.rpc.customer);
   if (error) return fail("status", 502);
   if (typeof customer !== "string" || !customer) return fail("no_customer", 404);
 

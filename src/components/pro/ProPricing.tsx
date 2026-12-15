@@ -20,7 +20,7 @@ import type { Lang } from "@/lib/i18n/lang";
 import { LangSwitch, LegalLinks } from "@/components/site/LegalPage";
 import { PremiumBadge, GiftIcon, SecurePay } from "@/components/premium/PremiumBits";
 import { GiftDialog } from "@/components/premium/PremiumPaywall";
-import { CREEM_ON } from "@/lib/payProvider";
+import { CREEM_LIVE, CREEM_ON } from "@/lib/payProvider";
 import { creemPortal, creemStatus } from "@/lib/creemBuy";
 import { CreemProConfirm } from "@/components/pro/CreemProConfirm";
 
@@ -112,7 +112,8 @@ const TXT = {
     soon: "Muy pronto", opening: CREEM_ON ? "Abriendo Creem…" : "Abriendo Paddle…", hasPlan: "Ya tienes un plan",
     buy: (n: string) => `Hacerme ${n}`,
     change: "¿Quieres cambiar de plan? Cancela el que tienes (sigue hasta el final del mes pago) y después elige el otro.",
-    foot: CREEM_ON ? "MODO DE PRUEBA de Creem: no se cobra ninguna tarjeta real · Para tener Pro primero necesitas Premium."
+    foot: CREEM_LIVE ? "Pagas con Creem · + impuestos de tu país · 14 días de garantía · Para tener Pro primero necesitas Premium."
+      : CREEM_ON ? "MODO DE PRUEBA de Creem: no se cobra ninguna tarjeta real · Para tener Pro primero necesitas Premium."
       : "Pagas con Paddle, nuestro revendedor oficial · + impuestos de tu país · 14 días de garantía · Para tener Pro primero necesitas Premium.",
     manage: "Administrar",
     bundle: "4,99 USD hoy: Premium de por vida + 30 días de Pro. Después 3,49 USD/mes. Cancela cuando quieras y conserva Premium.",
@@ -159,7 +160,8 @@ const TXT = {
     soon: "Coming soon", opening: CREEM_ON ? "Opening Creem…" : "Opening Paddle…", hasPlan: "You already have a plan",
     buy: (n: string) => `Get ${n}`,
     change: "Want to switch plans? Cancel the one you have (it lasts until the end of the paid month) and then pick the other.",
-    foot: CREEM_ON ? "Creem TEST MODE: no real card is charged · To get Pro you need Premium first."
+    foot: CREEM_LIVE ? "You pay through Creem · + your country's taxes · 14-day guarantee · To get Pro you need Premium first."
+      : CREEM_ON ? "Creem TEST MODE: no real card is charged · To get Pro you need Premium first."
       : "You pay through Paddle, our official reseller · + your country's taxes · 14-day guarantee · To get Pro you need Premium first.",
     manage: "Manage",
     bundle: "$4.99 today: lifetime Premium + 30 days of Pro. Then $3.49/month. Cancel anytime and keep Premium.",
@@ -197,7 +199,7 @@ export function ProPricing() {
     const [m, s, pr] = await Promise.all([
       sb.from("pro_members").select("tier, serial, until, source").eq("user_id", u.id).maybeSingle(),
       CREEM_ON
-        ? sb.from("creem_test_subscriptions").select("status, period_end, paid_until").order("updated_at", { ascending: false })
+        ? sb.from(CREEM_LIVE ? "creem_subscriptions" : "creem_test_subscriptions").select("status, period_end, paid_until").order("updated_at", { ascending: false })
           .then(r => ({ data: ((r.data as CreemSubRow[] | null) ?? []).map(creemRow) }))
         : sb.from("paddle_subscriptions").select("tier, status, period_end, cancel_at, cancel_url, update_url").order("updated_at", { ascending: false }),
       sb.from("premium_members").select("revoked_at").eq("user_id", u.id).maybeSingle(),
@@ -237,8 +239,8 @@ export function ProPricing() {
           await refresh(user).catch(() => null);
           if (!alive) return;
           setWaiting(false);
-          if (back === "premium") { setMsg("premDone"); void loadMyPro(true); track("checkout_done", { plan: back, from: from.current, provider: "creem" }); }
-          else track("checkout_done", { plan: back, from: from.current, provider: "creem" });
+          if (back === "premium") { setMsg("premDone"); void loadMyPro(true); track("checkout_done", { plan: back, from: from.current, provider: CREEM_LIVE ? "creem" : "creem_test" }); }
+          else track("checkout_done", { plan: back, from: from.current, provider: CREEM_LIVE ? "creem" : "creem_test" });
           return;
         }
       }

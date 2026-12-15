@@ -1,11 +1,12 @@
 "use client";
 /**
- * Antes de abrir el checkout de Pro solo con Creem (MODO TEST): qué se cobra y cuándo, y cómo se cancela.
+ * Antes de abrir el checkout de Pro solo con Creem (test o real): qué se cobra y cuándo, y cómo se cancela.
  * Es para quien ya es Premium (2026-12-16: los 30 días de Pro vienen con "Comprar Premium", en el mismo checkout).
  */
 import React, { useEffect, useRef, useState } from "react";
 import { CREEM_USD, usdLabel } from "@/lib/creemCore";
 import { creemCheckout } from "@/lib/creemBuy";
+import { CREEM_LIVE } from "@/lib/payProvider";
 import type { Lang } from "@/lib/i18n/lang";
 
 const TXT = {
@@ -64,7 +65,7 @@ export function CreemProConfirm({ lang, from, onClose }: { lang: Lang; from: str
           <li>{t.cancel}</li>
           <li>{t.keep}</li>
         </ul>
-        <p className="ml-cpc__test">{t.test}</p>
+        {!CREEM_LIVE && <p className="ml-cpc__test">{t.test}</p>}
         {err && <p className="ml-cpc__err" role="alert">{t.err}</p>}
         <div className="ml-cpc__row">
           <button type="button" className="ml-cpc__ghost" onClick={onClose} disabled={busy}>{t.back}</button>

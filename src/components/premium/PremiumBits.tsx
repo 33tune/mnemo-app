@@ -4,7 +4,7 @@
  * Premium screens share. Own SVG, no emojis.
  */
 import React, { useId } from "react";
-import { CREEM_ON } from "@/lib/payProvider";
+import { CREEM_LIVE, CREEM_ON } from "@/lib/payProvider";
 
 /** The Premium verified badge, next to the @ of Premium / Pro / Fundador accounts. */
 export function PremiumBadge({ size = 15, title = "Cuenta verificada", style }: { size?: number; title?: string | null; style?: React.CSSProperties }) {
@@ -78,7 +78,11 @@ export function LockIcon({ size = 16 }: { size?: number }) {
  * myLand) is where people type their card: say so before they open it. `full` = the longer version (/pro). */
 export function SecurePay({ full = false, lang = "es" }: { full?: boolean; lang?: "es" | "en" }) {
   // 2026-12-15: with the Creem test flag the payment page is Creem's (test mode, no real charge).
-  const t = CREEM_ON
+  const t = CREEM_LIVE
+    ? lang === "en"
+      ? { h: "Secure payment with Creem", l: "Creem's payment page opens: Creem is the company that handles payments for myLand." }
+      : { h: "Pago seguro con Creem", l: "Se abre la página de pago de Creem: la empresa que cobra por myLand." }
+    : CREEM_ON
     ? lang === "en"
       ? { h: "Test payment with Creem", l: "Creem's payment page opens in test mode: no real card is charged." }
       : { h: "Pago de prueba con Creem", l: "Se abre la página de pago de Creem en modo de prueba: no se cobra ninguna tarjeta real." }

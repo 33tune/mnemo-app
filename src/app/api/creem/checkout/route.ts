@@ -1,7 +1,7 @@
 /**
- * POST /api/creem/checkout { plan: "premium" | "pro" } → { url } (Creem MODO TEST, rama creem-test).
+ * POST /api/creem/checkout { plan: "premium" | "pro" } → { url } (Creem test o real, según NEXT_PUBLIC_PAYMENTS).
  * El checkout se arma acá, en el servidor: sesión verificada con Supabase, cuenta en la lista de permitidos, Premium
- * antes que Pro (creem_test_status()). "premium" es el bundle (Premium + 30 días de Pro, con el código de descuento)
+ * antes que Pro (creem_test_status() / creem_status(); en el real, sin Pro vigente de Paddle ni del puente). "premium" es el bundle (Premium + 30 días de Pro, con el código de descuento)
  * si la cuenta nunca tuvo prueba ni suscripción; si no, Premium solo. El navegador solo recibe la URL.
  */
 import { NextResponse, type NextRequest } from "next/server";
@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return fail("login", 401);
 
-  const { data, error } = await sb.rpc("creem_test_status");
+  const { data, error } = await sb.rpc(cfg.rpc.status);
   if (error) return fail("status", 502);
   const status = readStatus(data);
   const why = planBlock(plan, status);
@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
   if (!origin) return fail("origin", 400);
 
   const r = await creemPost(cfg, "/v1/checkouts", checkoutBody({
-    plan, status, userId: user.id, email: user.email ?? null, products: cfg.products, origin, requestId: crypto.randomUUID(),
+    plan, env: cfg.env, status, userId: user.id, email: user.email ?? null, products: cfg.products, origin, requestId: crypto.randomUUID(),
   }));
   const url = typeof r.data?.checkout_url === "string" ? r.data.checkout_url : null;
   if (!r.ok || !url || !url.startsWith("https://")) {

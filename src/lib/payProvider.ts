@@ -1,10 +1,16 @@
 /**
- * Qué cobra los pagos en esta versión (2026-12-15). Con NEXT_PUBLIC_PAYMENTS=creem (solo el Preview de la rama
- * creem-test) los botones abren Creem en modo test; sin ella, todo sigue igual con Paddle.
+ * Qué cobra los pagos en esta versión. El interruptor es NEXT_PUBLIC_PAYMENTS (Vercel):
+ *   (sin valor u otro)     Paddle, como hoy.
+ *   creem / creem_test     Creem en MODO TEST (solo el Preview de creem-test): tablas creem_test_*, lista de permitidos.
+ *   creem_live             Creem REAL (2026-12-16, rama creem-live): tablas creem_*, para todos. Apagado hasta que el
+ *                          usuario lo prenda.
  */
-import { CREEM_USD } from "./creemCore";
+import { CREEM_USD, payMode, type PayMode } from "./creemCore";
 
-export const CREEM_ON = process.env.NEXT_PUBLIC_PAYMENTS === "creem";
+export type { PayMode };
+export const PAY_MODE: PayMode = payMode(process.env.NEXT_PUBLIC_PAYMENTS);
+export const CREEM_ON = PAY_MODE !== "paddle";
+export const CREEM_LIVE = PAY_MODE === "creem_live";
 
 /** Precio de Premium que se muestra (Paddle 3,99; Creem 4,99). */
 export const PREMIUM_USD_SHOWN = CREEM_ON ? CREEM_USD.premium : 3.99;

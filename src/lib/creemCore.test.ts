@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkoutBody, isCreemPlan, planBlock, readStatus, safeOrigin, usdLabel, usesBundle, NO_STATUS } from "./creemCore";
+import { checkoutBody, isCreemPlan, payMode, planBlock, readStatus, safeOrigin, usdLabel, usesBundle, NO_STATUS } from "./creemCore";
 
 const products = { premium: "prod_prem", pro: "prod_pro", bundle: "prod_bundle", bundleDiscount: "BUNDLE2" };
-const ok = { allowed: true, premium: false, pro: false, customer: false, bundle_ok: false };
-const base = { userId: "u1", email: "a@b.c", products, origin: "https://x.vercel.app", requestId: "req_1", status: ok };
+const ok = { allowed: true, premium: false, pro: false, customer: false, bundle_ok: false, paddle_pro: false };
+const base = { userId: "u1", email: "a@b.c", products, origin: "https://x.vercel.app", requestId: "req_1", status: ok, env: "test" as const };
 
 test("planes válidos", () => {
   assert.equal(isCreemPlan("premium"), true);
@@ -18,8 +18,8 @@ test("planes válidos", () => {
 test("status: solo true cuenta", () => {
   assert.deepEqual(readStatus(null), NO_STATUS);
   assert.deepEqual(readStatus({ allowed: "true", premium: 1 }), NO_STATUS);
-  assert.deepEqual(readStatus({ allowed: true, premium: true, pro: false, customer: true, bundle_ok: true }),
-    { allowed: true, premium: true, pro: false, customer: true, bundle_ok: true });
+  assert.deepEqual(readStatus({ allowed: true, premium: true, pro: false, customer: true, bundle_ok: true, paddle_pro: true }),
+    { allowed: true, premium: true, pro: false, customer: true, bundle_ok: true, paddle_pro: true });
 });
 
 test("quién puede abrir cada checkout", () => {
@@ -71,4 +71,25 @@ test("origen para volver: solo https o localhost", () => {
 test("precios", () => {
   assert.equal(usdLabel(4.99, "es"), "4,99");
   assert.equal(usdLabel(3.49, "en"), "3.49");
+});
+
+test("interruptor NEXT_PUBLIC_PAYMENTS", () => {
+  assert.equal(payMode(undefined), "paddle", "apagado = Paddle, como hoy");
+  assert.equal(payMode(""), "paddle");
+  assert.equal(payMode("paddle"), "paddle");
+  assert.equal(payMode("CREEM_LIVE"), "paddle", "solo el valor exacto prende el real");
+  assert.equal(payMode("creem"), "creem_test", "el Preview de creem-test sigue en test");
+  assert.equal(payMode("creem_test"), "creem_test");
+  assert.equal(payMode("creem_live"), "creem_live");
+});
+
+test("real: Pro de Paddle o del puente no compra Pro en Creem", () => {
+  const prem = { ...ok, premium: true, pro: true, paddle_pro: true };
+  assert.equal(planBlock("pro", prem), "paddle_pro");
+  assert.equal(planBlock("premium", prem), "already_premium");
+});
+
+test("real: la metadata dice live", () => {
+  const b = checkoutBody({ ...base, env: "live", plan: "premium", status: { ...ok, bundle_ok: true } });
+  assert.deepEqual(b.metadata, { user_id: "u1", kind: "bundle", plan: "premium", env: "live" });
 });
