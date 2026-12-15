@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/site/LegalPage";
 import { LEGAL } from "@/lib/legal";
+import { CREEM_LIVE } from "@/lib/payProvider";
 
 export const metadata: Metadata = { title: "Política de privacidad / Privacy Policy — myLand" };
 
@@ -18,7 +19,9 @@ const ES = (
       <li><b>Cuenta:</b> tu email, tu contraseña (cifrada, nunca la vemos) o tu cuenta de Google si entras con ella.</li>
       <li><b>Tu perfil:</b> tu nombre (@), tu card, tu sala y lo que subes (imágenes, música, stickers, textos y posts).</li>
       <li><b>Actividad en myLand:</b> visitas a perfiles (sin decirle al dueño quién lo visitó), favoritos, likes, reposts, cuándo estuviste conectado (lo puedes ocultar) y eventos de uso básicos para mejorar la app.</li>
-      <li><b>Pagos:</b> si te haces Pro, Paddle nos dice tu plan, el estado de la suscripción y las fechas. <b>Nunca vemos ni guardamos los datos de tu tarjeta</b>: los maneja Paddle.</li>
+      {CREEM_LIVE
+        ? <li><b>Pagos:</b> si compras Premium o Pro, Creem (o Paddle, si compraste antes con Paddle) nos dice tu plan, el estado de la suscripción, las fechas y un identificador de cliente. <b>Nunca vemos ni guardamos los datos de tu tarjeta</b>: los maneja quien te cobra.</li>
+        : <li><b>Pagos:</b> si te haces Pro, Paddle nos dice tu plan, el estado de la suscripción y las fechas. <b>Nunca vemos ni guardamos los datos de tu tarjeta</b>: los maneja Paddle.</li>}
       <li><b>Datos técnicos:</b> tipo de dispositivo y navegador, y errores de la app, para que todo funcione.</li>
     </ul>
     <h2>Para qué los usamos</h2>
@@ -33,7 +36,8 @@ const ES = (
     <ul>
       <li><b>Supabase</b> (base de datos, archivos y cuentas; servidores en Estados Unidos).</li>
       <li><b>Vercel</b> (hosting de la web).</li>
-      <li><b>Paddle</b> (pagos de myLand Pro, como Merchant of Record; ver su <a href={paddlePriv} target="_blank" rel="noopener noreferrer">política de privacidad</a>).</li>
+      {CREEM_LIVE && <li><b>Creem</b> (pagos nuevos de myLand Premium y Pro, como Merchant of Record). Recibe el email con el que pagas; si empiezas una compra y no la terminas, puede mandarte un correo para recordártelo.</li>}
+      <li><b>Paddle</b> ({CREEM_LIVE ? "pagos hechos antes con Paddle" : "pagos de myLand Pro"}, como Merchant of Record; ver su <a href={paddlePriv} target="_blank" rel="noopener noreferrer">política de privacidad</a>).</li>
       <li><b>Resend</b> y <b>Brevo</b> (envío de mails).</li>
       <li><b>OpenAI</b> (revisión automática de imágenes para detectar contenido prohibido).</li>
       <li><b>Cloudflare</b> (protección contra bots) y <b>Google</b> (si entras con Google).</li>
@@ -44,7 +48,7 @@ const ES = (
     <p>
       Guardamos tus datos mientras tengas cuenta. Los eventos de uso se borran a los 90 días, y los archivos que ya no usas
       se borran solos a las 24 horas. Si borras tu cuenta, borramos tu perfil y tu contenido; los registros de pago los
-      conserva Paddle por obligación legal.
+      conserva {CREEM_LIVE ? "quien te cobró (Creem o Paddle)" : "Paddle"} por obligación legal.
     </p>
     <h2>Tus derechos</h2>
     <p>
@@ -75,7 +79,9 @@ const EN = (
       <li><b>Account:</b> your email, your password (encrypted, we never see it) or your Google account if you sign in with it.</li>
       <li><b>Your profile:</b> your name (@), your card, your room and what you upload (images, music, stickers, text and posts).</li>
       <li><b>Activity on myLand:</b> profile visits (owners aren&apos;t told who visited), favorites, likes, reposts, when you were online (you can hide it) and basic usage events to improve the app.</li>
-      <li><b>Payments:</b> if you go Pro, Paddle tells us your plan, the subscription status and its dates. <b>We never see or store your card details</b>: Paddle handles them.</li>
+      {CREEM_LIVE
+        ? <li><b>Payments:</b> if you buy Premium or Pro, Creem (or Paddle, if you bought earlier with Paddle) tells us your plan, the subscription status, its dates and a customer ID. <b>We never see or store your card details</b>: whoever charges you handles them.</li>
+        : <li><b>Payments:</b> if you go Pro, Paddle tells us your plan, the subscription status and its dates. <b>We never see or store your card details</b>: Paddle handles them.</li>}
       <li><b>Technical data:</b> device and browser type, and app errors, so everything works.</li>
     </ul>
     <h2>What we use it for</h2>
@@ -90,7 +96,8 @@ const EN = (
     <ul>
       <li><b>Supabase</b> (database, files and accounts; servers in the United States).</li>
       <li><b>Vercel</b> (website hosting).</li>
-      <li><b>Paddle</b> (myLand Pro payments, as Merchant of Record; see their <a href={paddlePriv} target="_blank" rel="noopener noreferrer">privacy policy</a>).</li>
+      {CREEM_LIVE && <li><b>Creem</b> (new myLand Premium and Pro payments, as Merchant of Record). It receives the email you pay with; if you start a purchase and don&apos;t finish it, it may send you an email to remind you.</li>}
+      <li><b>Paddle</b> ({CREEM_LIVE ? "payments made earlier with Paddle" : "myLand Pro payments"}, as Merchant of Record; see their <a href={paddlePriv} target="_blank" rel="noopener noreferrer">privacy policy</a>).</li>
       <li><b>Resend</b> and <b>Brevo</b> (sending emails).</li>
       <li><b>OpenAI</b> (automatic image review to detect prohibited content).</li>
       <li><b>Cloudflare</b> (bot protection) and <b>Google</b> (if you sign in with Google).</li>
@@ -101,7 +108,7 @@ const EN = (
     <p>
       We keep your data while you have an account. Usage events are deleted after 90 days, and files you no longer use are
       deleted automatically after 24 hours. If you delete your account, we delete your profile and your content; payment
-      records are kept by Paddle as required by law.
+      records are kept by {CREEM_LIVE ? "whoever charged you (Creem or Paddle)" : "Paddle"} as required by law.
     </p>
     <h2>Your rights</h2>
     <p>

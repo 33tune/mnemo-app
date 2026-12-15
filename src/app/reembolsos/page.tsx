@@ -1,11 +1,104 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/site/LegalPage";
 import { LEGAL } from "@/lib/legal";
+import { CREEM_LIVE } from "@/lib/payProvider";
 
 export const metadata: Metadata = { title: "Política de reembolsos / Refund Policy — myLand" };
 
 const mail = <a href={`mailto:${LEGAL.email}`}>{LEGAL.email}</a>;
 const paddleNet = <a href="https://paddle.net" target="_blank" rel="noopener noreferrer">paddle.net</a>;
+
+/** Con Creem (NEXT_PUBLIC_PAYMENTS=creem_live): compras nuevas = Creem; las de Paddle siguen con Paddle. */
+const CREEM_ES = (
+  <>
+    <p>
+      Queremos que pagues solo si myLand te sirve. Esta política aplica a myLand Premium y myLand Pro. Las compras nuevas
+      las procesa <b>Creem</b>, nuestro revendedor oficial (Merchant of Record), que es quien hace las devoluciones. Las
+      compras hechas antes con <b>Paddle.com</b> (incluido myLand Fundador) siguen con Paddle: su reembolso se pide desde
+      el correo de Paddle o en {paddleNet}.
+    </p>
+    <h2>Garantía de 14 días</h2>
+    <p>
+      Si no te convence, puedes pedir el reembolso completo dentro de los <b>14 días</b> desde tu compra. No te preguntamos
+      por qué.
+    </p>
+    <h2>Premium + 30 días de Pro (4,99 USD)</h2>
+    <p>
+      Al reembolsarse esa compra, la cuenta deja de ser Premium (se quitan la insignia y lo Premium de lo que ven los demás;
+      tu card queda guardada en tu editor) y Pro se corta en el momento. Si no cancelas antes de que terminen los 30 días,
+      Pro se renueva solo a 3,49 USD al mes; si se te cobró ese primer mes y no lo querías, también lo reembolsamos dentro
+      de los 14 días desde ese cobro, y conservas Premium.
+    </p>
+    <h2>Renovaciones de Pro</h2>
+    <p>
+      Cada renovación mensual también se puede reembolsar si la pides dentro de los 14 días desde ese cobro y no usaste el
+      servicio de forma abusiva (por ejemplo, pedir un reembolso todos los meses). Al reembolsarse, Pro se desactiva.
+    </p>
+    <h2>Cómo pedirlo</h2>
+    <ul>
+      <li>Escribiéndonos a {mail} con el email con el que pagaste.</li>
+      <li>O respondiendo el correo de compra de Creem.</li>
+    </ul>
+    <p>El reembolso vuelve al mismo medio de pago. Según el banco puede tardar entre 5 y 10 días hábiles en verse.</p>
+    <h2>Cancelar sin reembolso</h2>
+    <p>
+      Cancelas cuando quieras desde <a href="/pro">{LEGAL.site}/pro</a> (botón «Administrar», portal de Creem) o desde el
+      link del correo de Creem. No se te vuelve a cobrar y conservas Pro hasta el final del período que ya pagaste (o de los
+      30 días). Premium no se pierde.
+    </p>
+    <h2>Pagos sin terminar</h2>
+    <p>
+      Si empiezas una compra y no la terminas, Creem puede mandarte un correo para recordártelo. No se cobra nada si no
+      completas el pago.
+    </p>
+    <h2>Tus derechos</h2>
+    <p>Esta política no limita los derechos que te dé la ley de defensa del consumidor de tu país.</p>
+  </>
+);
+
+const CREEM_EN = (
+  <>
+    <p>
+      We want you to pay only if myLand is useful to you. This policy applies to myLand Premium and myLand Pro. New
+      purchases are processed by <b>Creem</b>, our official reseller (Merchant of Record), which issues the refunds.
+      Purchases made earlier with <b>Paddle.com</b> (including myLand Founder) stay with Paddle: request their refund from
+      Paddle&apos;s email or at {paddleNet}.
+    </p>
+    <h2>14-day guarantee</h2>
+    <p>If you&apos;re not happy, you can request a full refund within <b>14 days</b> of your purchase. No questions asked.</p>
+    <h2>Premium + 30 days of Pro (4.99 USD)</h2>
+    <p>
+      Once that purchase is refunded, the account is no longer Premium (the badge and the Premium things are removed from
+      what others see; your card stays saved in your editor) and Pro ends right away. Unless you cancel before the 30 days
+      end, Pro renews automatically at 3.49 USD a month; if you were charged that first month and didn&apos;t want it, we
+      also refund it within 14 days of that charge, and you keep Premium.
+    </p>
+    <h2>Pro renewals</h2>
+    <p>
+      Each monthly renewal can also be refunded if you request it within 14 days of that charge and haven&apos;t used the
+      service abusively (for example, asking for a refund every month). Once refunded, Pro is turned off.
+    </p>
+    <h2>How to request it</h2>
+    <ul>
+      <li>By writing to us at {mail} from the email you paid with.</li>
+      <li>Or by replying to Creem&apos;s purchase email.</li>
+    </ul>
+    <p>The refund goes back to the same payment method. Depending on your bank it may take 5 to 10 business days to show.</p>
+    <h2>Cancel without a refund</h2>
+    <p>
+      Cancel anytime from <a href="/pro">{LEGAL.site}/pro</a> (the «Manage» button, Creem&apos;s portal) or from the link
+      in Creem&apos;s email. You won&apos;t be charged again and you keep Pro until the end of the period you already paid
+      for (or of the 30 days). You keep Premium.
+    </p>
+    <h2>Unfinished payments</h2>
+    <p>
+      If you start a purchase and don&apos;t finish it, Creem may send you an email to remind you. Nothing is charged unless
+      you complete the payment.
+    </p>
+    <h2>Your rights</h2>
+    <p>This policy does not limit the rights consumer protection law in your country gives you.</p>
+  </>
+);
 
 const ES = (
   <>
@@ -94,5 +187,5 @@ const EN = (
 );
 
 export default function Reembolsos() {
-  return <LegalPage title={{ es: "Política de reembolsos", en: "Refund Policy" }} es={ES} en={EN} />;
+  return <LegalPage title={{ es: "Política de reembolsos", en: "Refund Policy" }} es={CREEM_LIVE ? CREEM_ES : ES} en={CREEM_LIVE ? CREEM_EN : EN} />;
 }

@@ -14,6 +14,8 @@ export const EN: Record<string, string> = {
   "Música, mascotas, más imágenes y stickers.": "Music, pets, more images and stickers.",
   "Música, mascotas, más imágenes y stickers, Estudio Pro y salas sin límite.": "Music, pets, more images and stickers, Pro Studio and unlimited rooms.",
   "Compara los planes": "Compare the plans",
+  "4,99 USD hoy: Premium de por vida + 30 días de Pro. Después, Pro sigue a 3,49 USD al mes si no lo cancelas. Cancelas cuando quieras en myland.lol/pro (Administrar) y conservas Premium.": "4.99 USD today: lifetime Premium + 30 days of Pro. Then Pro continues at 3.49 USD a month unless you cancel it. Cancel anytime at myland.lol/pro (Manage) and keep Premium.",
+  "Si dejas el pago sin terminar, Creem puede mandarte un correo para recordártelo.": "If you leave the payment unfinished, Creem may email you a reminder.",
   "Después de los 30 días, Pro sigue a 3,49 USD al mes si no lo cancelas. Cancelas cuando quieras en myland.lol/pro.": "After the 30 days, Pro continues at 3.49 USD a month unless you cancel it. Cancel anytime at myland.lol/pro.",
   "30 días de Pro GRATIS": "30 days of Pro FREE",
   "vienen con Premium": "come with Premium",

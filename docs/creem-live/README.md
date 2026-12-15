@@ -29,7 +29,14 @@ las rutas `/api/creem/*` responden 404 aunque haya claves cargadas.
 ## Tests
 `bash supabase/tests/creem_live/run.sh` (Postgres local) y `npm test`.
 
+## Textos (2026-12-16)
+- Con `creem_live`: `/terminos`, `/privacidad` y `/reembolsos` dicen que las compras nuevas las vende Creem y que las de
+  Paddle siguen con Paddle; cobro mensual después de los 30 días, cómo cancelar («Administrar» en /pro o el correo de
+  Creem) y el posible correo recordatorio de pago sin terminar. Apagado: el texto de siempre (Paddle).
+  Precios escritos a mano en esos textos (4,99 / 3,49): si cambian en Creem, cambiarlos ahí y en `CREEM_USD`.
+- Regalos ocultos con Creem (botón en el paywall y en /pro, fila de la tabla, `openPaywall("gift")` abre Premium).
+  `/regalo/[code]` sigue funcionando para los regalos ya pagados con Paddle.
+
 ## Antes de prender
-- Páginas legales: todavía nombran a Paddle como vendedor.
-- Regalos no existen con Creem.
+- Migración aplicada en producción el 2026-12-16 (`creem_live`) y `creem-webhook` desplegado (sin secretos = apagado).
 - `pro_migration` (pasar los Pro de Paddle/puente a Creem) sin hacer.

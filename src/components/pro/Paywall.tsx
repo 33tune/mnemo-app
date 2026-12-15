@@ -17,6 +17,7 @@ import { LIMITS, myLimits, myPremiumNow, premiumLockedForMe } from "@/lib/pro";
 import type { LockedRow } from "@/lib/proLocked";
 import { GiftDialog, PremiumPaywall, type PremiumReason } from "@/components/premium/PremiumPaywall";
 import { track } from "@/lib/track";
+import { CREEM_ON } from "@/lib/payProvider";
 
 /** Pro reasons (images, stickers, music, notes, pets: more than Premium gives) and, since 2026-12-10, Premium ones
  * (premium, cardFx, postDesign, badge, publish, effects — text effects are Premium now) plus "gift". */
@@ -52,7 +53,8 @@ export function PaywallHost() {
   useEffect(() => { if (reason && !PREMIUM_REASONS.has(reason) && reason !== "gift" && !((reason === "stickers" || reason === "images") && premiumLockedForMe())) track("paywall_open", { plan: "pro", from: reason }); }, [reason]);
   if (!reason) return null;
   const close = () => { setReason(null); window.setTimeout(() => window.dispatchEvent(new Event(EVT_CLOSED)), 0); };
-  if (reason === "gift") return <GiftDialog onClose={close} />;
+  // Con Creem no hay regalos (2026-12-16): el pedido de regalar abre el Premium propio.
+  if (reason === "gift") return CREEM_ON ? <PremiumPaywall reason="premium" onClose={close} /> : <GiftDialog onClose={close} />;
   // Text effects: Premium unlocks them; who already is Premium (and still sees this) is past what Premium gives.
   // Stickers / images at the limit: a new account without Premium gets the Premium paywall; everyone else, Pro.
   const premiumLimit = (reason === "stickers" || reason === "images") && premiumLockedForMe();

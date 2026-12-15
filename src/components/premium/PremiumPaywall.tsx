@@ -17,6 +17,9 @@ import { usePhoneLayout } from "@/components/post/PostDesigner";
 import { track } from "@/lib/track";
 import type { LockedRow } from "@/lib/proLocked";
 import { GiftIcon, OkIcon, PremiumBadge, SecurePay, UserIcon } from "./PremiumBits";
+import { CREEM_ON } from "@/lib/payProvider";
+import { CREEM_TRIAL_DAYS, CREEM_USD, usdLabel } from "@/lib/creemCore";
+import { creemStatus } from "@/lib/creemBuy";
 
 const PRICE = premiumPriceLabel("es");
 
@@ -96,6 +99,9 @@ export function PremiumPaywall({ reason, onClose, onBought }: { reason: PremiumR
   const already = myPremiumNow();
   const trial = useProTrial() && !already;
   const [gotTrial, setGotTrial] = useState(false);
+  // Creem: "Comprar" es el bundle (Premium + 30 días de Pro) si todavía puede tenerlo; la base lo dice.
+  const [creemBundle, setCreemBundle] = useState(false);
+  useEffect(() => { if (CREEM_ON && !already) void creemStatus().then(st => setCreemBundle(st.bundle_ok), () => {}); }, [already]);
 
   const buy = async () => {
     setState(null);
@@ -138,7 +144,7 @@ export function PremiumPaywall({ reason, onClose, onBought }: { reason: PremiumR
         <button ref={buyRef} type="button" className="ml-prem__gel" disabled={!open || already || state === "waiting"} onClick={buy}>
           {already ? "Ya eres Premium" : !open ? "Muy pronto" : state === "waiting" ? "Activando…" : `Comprar por ${PRICE} USD`}
         </button>
-        <button type="button" className="ml-prem__gift" onClick={() => setGift(true)} aria-label="Regalar Premium" title="Regalar Premium" disabled={!open}><GiftIcon /></button>
+        {!CREEM_ON && <button type="button" className="ml-prem__gift" onClick={() => setGift(true)} aria-label="Regalar Premium" title="Regalar Premium" disabled={!open}><GiftIcon /></button>}
       </div>
       <SecurePay />
       <BuyStatus r={state} />
@@ -146,6 +152,8 @@ export function PremiumPaywall({ reason, onClose, onBought }: { reason: PremiumR
       <p className="ml-prem__fine">
         {phone ? "+ impuestos" : "+ impuestos de tu país"} · 14 días de garantía · <a href={`/pro?from=${reason}`}>{phone ? "Ver planes" : "Compara los planes"}</a>
         {trial && <><br />{`Después de los ${PRO_TRIAL_DAYS} días, Pro sigue a ${priceLabel("pro", "es")} USD al mes si no lo cancelas. Cancelas cuando quieras en myland.lol/pro.`}</>}
+        {CREEM_ON && creemBundle && <><br />{`${usdLabel(CREEM_USD.premium, "es")} USD hoy: Premium de por vida + ${CREEM_TRIAL_DAYS} días de Pro. Después, Pro sigue a ${usdLabel(CREEM_USD.pro, "es")} USD al mes si no lo cancelas. Cancelas cuando quieras en myland.lol/pro (Administrar) y conservas Premium.`}</>}
+        {CREEM_ON && <><br />Si dejas el pago sin terminar, Creem puede mandarte un correo para recordártelo.</>}
       </p>
     </div>
   );

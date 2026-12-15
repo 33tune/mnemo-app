@@ -40,7 +40,7 @@ const P = LIMITS.pro, F = LIMITS.founder, M = PREMIUM_PUBLISH;
 
 /** A table cell: true = check, false = cross, text = as is. */
 type Cell = boolean | string;
-type Row = { es: string; en: string; c: [Cell, Cell, Cell, Cell] };
+type Row = { es: string; en: string; c: [Cell, Cell, Cell, Cell]; gift?: true };
 
 const TABLE: { es: string; en: string; rows: Row[] }[] = [
   { es: "Tu card", en: "Your card", rows: [
@@ -64,7 +64,7 @@ const TABLE: { es: string; en: string; rows: Row[] }[] = [
     { es: "Largo de los posts", en: "Post length", c: ["280", "280", String(P.postChars), String(F.postChars)] },
     { es: "Tus posts llegan a más gente", en: "Your posts reach more people", c: [false, false, true, true] },
     { es: "Salas de chat", en: "Chat rooms", c: ["3 de prueba", "3 de prueba", "Sin límite · 20", "Sin límite · 30"] },
-    { es: "Regalar Premium a alguien", en: "Gift Premium to someone", c: [true, true, true, true] },
+    { es: "Regalar Premium a alguien", en: "Gift Premium to someone", c: [true, true, true, true], gift: true },
     { es: "Insignia Fundador con tu número", en: "Founder badge with your number", c: [false, false, false, true] },
   ] },
 ];
@@ -112,7 +112,7 @@ const TXT = {
     soon: "Muy pronto", opening: CREEM_ON ? "Abriendo Creem…" : "Abriendo Paddle…", hasPlan: "Ya tienes un plan",
     buy: (n: string) => `Hacerme ${n}`,
     change: "¿Quieres cambiar de plan? Cancela el que tienes (sigue hasta el final del mes pago) y después elige el otro.",
-    foot: CREEM_LIVE ? "Pagas con Creem · + impuestos de tu país · 14 días de garantía · Para tener Pro primero necesitas Premium."
+    foot: CREEM_LIVE ? "Vende Creem, nuestro revendedor oficial (lo que compraste antes con Paddle sigue en Paddle) · + impuestos de tu país · 14 días de garantía · Para tener Pro primero necesitas Premium · Cancelas Pro cuando quieras con «Administrar» · Si dejas un pago sin terminar, Creem puede mandarte un correo para recordártelo."
       : CREEM_ON ? "MODO DE PRUEBA de Creem: no se cobra ninguna tarjeta real · Para tener Pro primero necesitas Premium."
       : "Pagas con Paddle, nuestro revendedor oficial · + impuestos de tu país · 14 días de garantía · Para tener Pro primero necesitas Premium.",
     manage: "Administrar",
@@ -160,7 +160,7 @@ const TXT = {
     soon: "Coming soon", opening: CREEM_ON ? "Opening Creem…" : "Opening Paddle…", hasPlan: "You already have a plan",
     buy: (n: string) => `Get ${n}`,
     change: "Want to switch plans? Cancel the one you have (it lasts until the end of the paid month) and then pick the other.",
-    foot: CREEM_LIVE ? "You pay through Creem · + your country's taxes · 14-day guarantee · To get Pro you need Premium first."
+    foot: CREEM_LIVE ? "Sold by Creem, our official reseller (what you bought earlier with Paddle stays with Paddle) · + your country's taxes · 14-day guarantee · To get Pro you need Premium first · Cancel Pro anytime with «Manage» · If you leave a payment unfinished, Creem may email you a reminder."
       : CREEM_ON ? "Creem TEST MODE: no real card is charged · To get Pro you need Premium first."
       : "You pay through Paddle, our official reseller · + your country's taxes · 14-day guarantee · To get Pro you need Premium first.",
     manage: "Manage",
@@ -417,7 +417,7 @@ export function ProPricing() {
             {TABLE.map(g => (
               <tbody key={g.es}>
                 <tr className="ml-pp__grp"><th scope="rowgroup" colSpan={5}>{g[lang]}</th></tr>
-                {g.rows.map(r => (
+                {g.rows.filter(r => !(CREEM_ON && r.gift)).map(r => (
                   <tr key={r.es}>
                     <th scope="row">{r[lang]}</th>
                     {r.c.map((c, k) => (
