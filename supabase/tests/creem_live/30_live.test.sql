@@ -21,7 +21,7 @@ select pg_temp.eq('compra de test (en su webhook)', public.creem_test_apply(json
 select pg_temp.eq('la de test queda como creem_test', (select source from public.premium_members where user_id = pg_temp.u(21)), 'creem_test');
 select pg_temp.eq('las tablas reales no la ven', (select count(*) from public.creem_orders where user_id = pg_temp.u(21))::int, 0);
 select pg_temp.eq('real: sin lista de permitidos', pg_temp.ev('L5', 'checkout.completed', now(), jsonb_build_object('kind', 'premium', 'user_id', pg_temp.u(27),
-  'order', jsonb_build_object('id', 'ord_27', 'type', 'onetime', 'status', 'paid', 'amount_paid', 499))), 'premium');
+  'order', jsonb_build_object('id', 'ord_27', 'type', 'onetime', 'status', 'paid', 'amount_paid', 499, 'tax_amount', 0, 'currency', 'USD'))), 'premium');
 select pg_temp.eq('real: fuente creem', (select source || ':' || txn_id from public.premium_members where user_id = pg_temp.u(27)), 'creem:ord_27');
 
 -- ── Pro de Paddle vigente, puente y Fundador manual: Creem no los pisa ──

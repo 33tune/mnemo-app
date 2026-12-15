@@ -77,3 +77,10 @@ export async function creemPost(cfg: CreemConfig, path: string, body: unknown): 
   const data = await r.json().catch(() => null) as Record<string, unknown> | null;
   return { ok: r.ok, status: r.status, data };
 }
+
+/** GET a la API de Creem del modo configurado (p. ej. /v1/products/{id}). */
+export async function creemGet(cfg: CreemConfig, path: string): Promise<{ ok: boolean; status: number; data: Record<string, unknown> | null }> {
+  const r = await fetch(`${cfg.api}${path}`, { headers: { "x-api-key": cfg.key }, cache: "no-store" });
+  const data = await r.json().catch(() => null) as Record<string, unknown> | null;
+  return { ok: r.ok, status: r.status, data };
+}

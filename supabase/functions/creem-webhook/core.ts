@@ -51,6 +51,9 @@ export function toIso(v: unknown): string | null {
 /** bundle (2026-12-16): Premium + 30 días de Pro en un checkout (suscripción con prueba paga). Vacío = no hay. */
 export interface Products { premium: string; pro: string; bundle?: string }
 
+/** Lo que se cobró en una transacción (centavos). amount_paid incluye impuestos; tax_amount es la parte de impuestos. */
+export interface TxAmounts { amount_paid: number | null; tax_amount: number | null; currency: string | null }
+
 /** Lo que recibe creem_apply (p_n). Todo opcional salvo id, type, mode y created_at. */
 export interface Normalized {
   id: string;
@@ -61,8 +64,10 @@ export interface Normalized {
   user_id: string | null;           // de la metadata (la base prefiere el dueño que ya conoce)
   kind: "premium" | "pro" | "bundle" | null;   // por el producto, no por la metadata
   customer_id: string | null;
-  order: null | { id: string; type: string | null; status: string | null; product_id: string | null; transaction_id: string | null; amount_paid: number | null; currency: string | null };
-  sub: null | { id: string; status: string | null; product_id: string | null; period_start: string | null; period_end: string | null; last_transaction_id: string | null; canceled_at: string | null };
+  order: null | { id: string; type: string | null; status: string | null; product_id: string | null; transaction_id: string | null; amount_paid: number | null; tax_amount: number | null; currency: string | null };
+  sub: null | { id: string; status: string | null; product_id: string | null; period_start: string | null; period_end: string | null; last_transaction_id: string | null; canceled_at: string | null;
+    /** El último cobro, si Creem lo manda expandido (2026-12-16: para verificar el pago inicial del bundle). */
+    last_tx: TxAmounts | null };
   refund: null | { id: string; status: string | null; amount: number | null; transaction_id: string | null; transaction_amount: number | null; transaction_refunded: number | null; order_id: string | null; subscription_id: string | null };
 }
 
@@ -96,7 +101,13 @@ function subOf(s: Obj | null): Normalized["sub"] {
     period_end: toIso(s.current_period_end_date),
     last_transaction_id: str(s.last_transaction_id) ?? idOf(s.last_transaction),
     canceled_at: toIso(s.canceled_at),
+    last_tx: txAmounts(obj(s.last_transaction)),
   };
+}
+
+function txAmounts(t: Obj | null): TxAmounts | null {
+  if (!t) return null;
+  return { amount_paid: num(t.amount_paid), tax_amount: num(t.tax_amount), currency: str(t.currency) };
 }
 
 /** JSON del webhook → evento normalizado, o el motivo del rechazo. Lo demás lo decide la base. */
@@ -127,10 +138,10 @@ export function normalize(body: string, products: Products): Parsed {
     if (order && str(order.id)) {
       n.order = {
         id: str(order.id)!, type: str(order.type), status: str(order.status), product_id: str(order.product) ?? productId,
-        transaction_id: idOf(order.transaction), amount_paid: num(order.amount_paid) ?? num(order.amount), currency: str(order.currency),
+        transaction_id: idOf(order.transaction), amount_paid: num(order.amount_paid), tax_amount: num(order.tax_amount), currency: str(order.currency),
       };
     }
-    n.sub = s ? subOf(s) : (str(o.subscription) ? { id: str(o.subscription)!, status: null, product_id: productId, period_start: null, period_end: null, last_transaction_id: null, canceled_at: null } : null);
+    n.sub = s ? subOf(s) : (str(o.subscription) ? { id: str(o.subscription)!, status: null, product_id: productId, period_start: null, period_end: null, last_transaction_id: null, canceled_at: null, last_tx: null } : null);
     return { ok: true, n };
   }
 

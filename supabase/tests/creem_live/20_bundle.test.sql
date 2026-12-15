@@ -13,12 +13,14 @@ create or replace function pg_temp.u(n int) returns uuid language sql as $$ sele
 -- checkout.completed del bundle (4,99 pagados, suscripción en prueba)
 create or replace function pg_temp.co(n int, txn text, sub text default null, status text default 'paid') returns jsonb language sql as $$
   select jsonb_build_object('kind', 'bundle', 'user_id', pg_temp.u(n), 'customer_id', 'cust_' || n,
-    'order', jsonb_build_object('id', 'ord_' || n, 'type', 'recurring', 'status', status, 'product_id', 'prod_bundle', 'transaction_id', txn, 'amount_paid', 499),
+    'order', jsonb_build_object('id', 'ord_' || n, 'type', 'recurring', 'status', status, 'product_id', 'prod_bundle', 'transaction_id', txn, 'amount_paid', 499, 'tax_amount', 0, 'currency', 'USD'),
     'sub', case when sub is null then null else jsonb_build_object('id', sub, 'status', 'trialing', 'product_id', 'prod_bundle', 'period_end', now() + interval '30 days') end) $$;
 create or replace function pg_temp.bs(n int, sub text, status text, pend timestamptz, txn text default null) returns jsonb language sql as $$
   select jsonb_build_object('kind', 'bundle', 'customer_id', 'cust_' || n, 'user_id', pg_temp.u(n),
     'sub', jsonb_build_object('id', sub, 'status', status, 'product_id', 'prod_bundle', 'period_start', now(), 'period_end', pend,
-      'last_transaction_id', txn)) $$;
+      'last_transaction_id', txn,
+      -- Creem manda el último cobro expandido: el inicial del bundle, 4,99 USD sin impuestos.
+      'last_tx', case when txn is null then null else jsonb_build_object('amount_paid', 499, 'tax_amount', 0, 'currency', 'USD') end)) $$;
 create or replace function pg_temp.rf(id text, amount int, txn text, ord text default null, sub text default null, paid int default null) returns jsonb language sql as $$
   select jsonb_build_object('refund', jsonb_build_object('id', id, 'status', 'succeeded', 'amount', amount, 'transaction_id', txn,
     'order_id', ord, 'subscription_id', sub, 'transaction_amount', paid)) $$;

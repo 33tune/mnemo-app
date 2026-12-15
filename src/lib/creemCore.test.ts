@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkoutBody, isCreemPlan, payMode, planBlock, readStatus, safeOrigin, usdLabel, usesBundle, NO_STATUS } from "./creemCore";
+import { bundleProductOk, checkoutBody, isCreemPlan, wantsBundle, payMode, planBlock, readStatus, safeOrigin, usdLabel, usesBundle, NO_STATUS } from "./creemCore";
 
 const products = { premium: "prod_prem", pro: "prod_pro", bundle: "prod_bundle", bundleDiscount: "BUNDLE2" };
 const ok = { allowed: true, premium: false, pro: false, customer: false, bundle_ok: false, paddle_pro: false };
-const base = { userId: "u1", email: "a@b.c", products, origin: "https://x.vercel.app", requestId: "req_1", status: ok, env: "test" as const };
+const base = { userId: "u1", email: "a@b.c", products, origin: "https://x.vercel.app", requestId: "req_1", status: ok, env: "test" as const, bundleVerified: true };
 
 test("planes válidos", () => {
   assert.equal(isCreemPlan("premium"), true);
@@ -47,8 +47,8 @@ test("ya tuvo prueba o suscripción: Premium solo, sin código", () => {
 
 test("sin producto o sin código en el servidor: nunca un bundle a precio lleno", () => {
   const st = { ...ok, bundle_ok: true };
-  assert.equal(usesBundle({ plan: "premium", status: st, products: { ...products, bundleDiscount: null } }), false);
-  assert.equal(usesBundle({ plan: "premium", status: st, products: { ...products, bundle: null } }), false);
+  assert.equal(usesBundle({ plan: "premium", status: st, bundleVerified: true, products: { ...products, bundleDiscount: null } }), false);
+  assert.equal(usesBundle({ plan: "premium", status: st, bundleVerified: true, products: { ...products, bundle: null } }), false);
   assert.equal(checkoutBody({ ...base, plan: "premium", status: st, products: { ...products, bundleDiscount: null } }).product_id, "prod_prem");
 });
 
@@ -92,4 +92,35 @@ test("real: Pro de Paddle o del puente no compra Pro en Creem", () => {
 test("real: la metadata dice live", () => {
   const b = checkoutBody({ ...base, env: "live", plan: "premium", status: { ...ok, bundle_ok: true } });
   assert.deepEqual(b.metadata, { user_id: "u1", kind: "bundle", plan: "premium", env: "live" });
+});
+
+// 2026-12-16: el bundle de live estaba con la prueba en Free y la primera compra real cobró 0.
+const GOOD = { id: "prod_bundle", billing_type: "recurring", price: 549, currency: "USD", trial_period_days: 30, trial_price: 499 };
+
+test("bundle: solo con la prueba paga de 4,99 USD por 30 días", () => {
+  assert.equal(bundleProductOk(GOOD), true);
+  assert.equal(bundleProductOk({ ...GOOD, currency: "usd" }), true);
+  for (const bad of [
+    { ...GOOD, trial_price: null },          // prueba Free (lo que pasó)
+    { ...GOOD, trial_price: 0 },
+    { ...GOOD, trial_price: 100 },
+    { ...GOOD, trial_price: "499" },
+    { ...GOOD, trial_period_days: 7 },
+    { ...GOOD, trial_period_days: null },
+    { ...GOOD, currency: "EUR" },
+    { ...GOOD, billing_type: "onetime" },
+    {}, null, "x",
+  ]) assert.equal(bundleProductOk(bad), false, JSON.stringify(bad));
+});
+
+test("bundle sin verificar: Comprar Premium abre Premium solo", () => {
+  const st = { ...ok, bundle_ok: true };
+  assert.equal(wantsBundle({ plan: "premium", status: st, products }), true, "hace falta leer el producto");
+  assert.equal(wantsBundle({ plan: "premium", status: ok, products }), false, "sin bundle_ok no se lee nada");
+  assert.equal(wantsBundle({ plan: "pro", status: { ...st, premium: true }, products }), false);
+  const b = checkoutBody({ ...base, env: "live", plan: "premium", status: st, bundleVerified: false });
+  assert.equal(b.product_id, products.premium);
+  assert.equal(b.discount_code, undefined);
+  assert.equal((b.metadata as Record<string, unknown>).kind, "premium");
+  assert.equal(checkoutBody({ ...base, env: "live", plan: "premium", status: st }).product_id, products.bundle);
 });

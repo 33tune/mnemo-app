@@ -59,11 +59,34 @@ export interface CheckoutInput {
   products: CreemProducts;
   origin: string;
   requestId: string;
+  /** El servidor leyó el producto bundle en Creem y tiene la prueba paga de 4,99 USD por 30 días (bundleProductOk). */
+  bundleVerified: boolean;
+}
+
+/** La prueba paga que tiene que tener el bundle en Creem: 4,99 USD por 30 días. */
+export const BUNDLE_TRIAL = { days: 30, cents: 499, currency: "USD" } as const;
+
+/**
+ * ¿El producto bundle (GET /v1/products/{id}) cobra 4,99 USD al empezar la prueba de 30 días? En Creem la prueba paga es
+ * `trial_price` (centavos; null = prueba Free) con `trial_period_days`. 2026-12-16: el bundle de live estaba en Free y la
+ * primera compra real cobró 0. Si no coincide, "Comprar Premium" abre Premium solo.
+ */
+export function bundleProductOk(p: unknown): boolean {
+  if (!p || typeof p !== "object") return false;
+  const o = p as Record<string, unknown>;
+  return o.billing_type === "recurring"
+    && o.trial_period_days === BUNDLE_TRIAL.days
+    && o.trial_price === BUNDLE_TRIAL.cents
+    && typeof o.currency === "string" && o.currency.toUpperCase() === BUNDLE_TRIAL.currency;
 }
 
 /** ¿Este "Comprar Premium" va con los 30 días de Pro? Solo si la cuenta puede y el servidor tiene producto y código. */
-export const usesBundle = (i: Pick<CheckoutInput, "plan" | "status" | "products">) =>
-  i.plan === "premium" && i.status.bundle_ok && !!i.products.bundle && !!i.products.bundleDiscount;
+export const usesBundle = (i: Pick<CheckoutInput, "plan" | "status" | "products" | "bundleVerified">) =>
+  i.plan === "premium" && i.status.bundle_ok && !!i.products.bundle && !!i.products.bundleDiscount && i.bundleVerified;
+
+/** ¿Hace falta leer el producto bundle en Creem antes de este checkout? */
+export const wantsBundle = (i: Pick<CheckoutInput, "plan" | "status" | "products">) =>
+  usesBundle({ ...i, bundleVerified: true });
 
 /** Body de POST /v1/checkouts (Creem). El tipo de compra lo decide el producto; la metadata dice de quién es. */
 export function checkoutBody(i: CheckoutInput): Record<string, unknown> {

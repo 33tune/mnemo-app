@@ -2,12 +2,13 @@
  * POST /api/creem/checkout { plan: "premium" | "pro" } → { url } (Creem test o real, según NEXT_PUBLIC_PAYMENTS).
  * El checkout se arma acá, en el servidor: sesión verificada con Supabase, cuenta en la lista de permitidos, Premium
  * antes que Pro (creem_test_status() / creem_status(); en el real, sin Pro vigente de Paddle ni del puente). "premium" es el bundle (Premium + 30 días de Pro, con el código de descuento)
- * si la cuenta nunca tuvo prueba ni suscripción; si no, Premium solo. El navegador solo recibe la URL.
+ * si la cuenta nunca tuvo prueba ni suscripción y el producto bundle en Creem tiene la prueba paga de 4,99 USD por 30 días
+ * (se lee en cada checkout); si no, Premium solo. El navegador solo recibe la URL.
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { creemConfig, creemPost } from "@/lib/creemServer";
-import { checkoutBody, isCreemPlan, planBlock, readStatus, safeOrigin } from "@/lib/creemCore";
+import { creemConfig, creemGet, creemPost } from "@/lib/creemServer";
+import { bundleProductOk, checkoutBody, isCreemPlan, planBlock, readStatus, safeOrigin, wantsBundle } from "@/lib/creemCore";
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status, headers: NO_STORE });
@@ -34,8 +35,18 @@ export async function POST(req: NextRequest) {
   const origin = safeOrigin(req.nextUrl.origin);
   if (!origin) return fail("origin", 400);
 
+  // 2026-12-16: antes del bundle, el producto en Creem tiene que cobrar 4,99 al empezar la prueba de 30 días. Si no
+  // (prueba Free, otro precio o Creem no responde), Premium solo.
+  let bundleVerified = false;
+  if (wantsBundle({ plan, status, products: cfg.products })) {
+    const p = await creemGet(cfg, `/v1/products/${encodeURIComponent(cfg.products.bundle!)}`).catch(() => null);
+    bundleVerified = !!p?.ok && bundleProductOk(p.data);
+    if (!bundleVerified) console.error("creem bundle no verificado", p?.status ?? "fetch", p?.data?.trial_price ?? null, p?.data?.trial_period_days ?? null);
+  }
+
   const r = await creemPost(cfg, "/v1/checkouts", checkoutBody({
     plan, env: cfg.env, status, userId: user.id, email: user.email ?? null, products: cfg.products, origin, requestId: crypto.randomUUID(),
+    bundleVerified,
   }));
   const url = typeof r.data?.checkout_url === "string" ? r.data.checkout_url : null;
   if (!r.ok || !url || !url.startsWith("https://")) {
