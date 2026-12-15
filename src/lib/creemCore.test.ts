@@ -1,24 +1,25 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkoutBody, firstChargeDate, isCreemPlan, planBlock, readStatus, safeOrigin, usdLabel, NO_STATUS } from "./creemCore";
+import { checkoutBody, isCreemPlan, planBlock, readStatus, safeOrigin, usdLabel, usesBundle, NO_STATUS } from "./creemCore";
 
-const products = { premium: "prod_prem", pro: "prod_pro" };
-const base = { userId: "u1", email: "a@b.c", products, origin: "https://x.vercel.app", requestId: "req_1" };
-const ok = { allowed: true, premium: false, pro: false, customer: false, trial_ok: false };
+const products = { premium: "prod_prem", pro: "prod_pro", bundle: "prod_bundle", bundleDiscount: "BUNDLE2" };
+const ok = { allowed: true, premium: false, pro: false, customer: false, bundle_ok: false };
+const base = { userId: "u1", email: "a@b.c", products, origin: "https://x.vercel.app", requestId: "req_1", status: ok };
 
 test("planes válidos", () => {
   assert.equal(isCreemPlan("premium"), true);
-  assert.equal(isCreemPlan("pro_trial"), true);
+  assert.equal(isCreemPlan("pro"), true);
+  assert.equal(isCreemPlan("pro_trial"), false, "la prueba aparte ya no existe: viene en el bundle");
+  assert.equal(isCreemPlan("bundle"), false, "el bundle lo decide el servidor, no el navegador");
   assert.equal(isCreemPlan("founder"), false, "Fundador no existe en Creem");
-  assert.equal(isCreemPlan("pro_migration"), false, "todavía no");
   assert.equal(isCreemPlan(undefined), false);
 });
 
 test("status: solo true cuenta", () => {
   assert.deepEqual(readStatus(null), NO_STATUS);
   assert.deepEqual(readStatus({ allowed: "true", premium: 1 }), NO_STATUS);
-  assert.deepEqual(readStatus({ allowed: true, premium: true, pro: false, customer: true, trial_ok: true }),
-    { allowed: true, premium: true, pro: false, customer: true, trial_ok: true });
+  assert.deepEqual(readStatus({ allowed: true, premium: true, pro: false, customer: true, bundle_ok: true }),
+    { allowed: true, premium: true, pro: false, customer: true, bundle_ok: true });
 });
 
 test("quién puede abrir cada checkout", () => {
@@ -28,30 +29,36 @@ test("quién puede abrir cada checkout", () => {
   assert.equal(planBlock("pro", ok), "needs_premium");
   assert.equal(planBlock("pro", { ...ok, premium: true }), null);
   assert.equal(planBlock("pro", { ...ok, premium: true, pro: true }), "already_pro");
-  assert.equal(planBlock("pro_trial", { ...ok, premium: true }), "trial_used");
-  assert.equal(planBlock("pro_trial", { ...ok, premium: true, trial_ok: true }), null);
 });
 
-test("checkout de Premium: sin prueba, metadata con el usuario", () => {
-  assert.deepEqual(checkoutBody({ ...base, plan: "premium" }), {
-    product_id: "prod_prem", request_id: "req_1", units: 1, success_url: "https://x.vercel.app/pro?creem=premium",
-    metadata: { user_id: "u1", kind: "premium", plan: "premium", env: "test" }, customer: { email: "a@b.c" },
+test("Comprar Premium sin prueba ni suscripción antes: bundle con el código del servidor", () => {
+  assert.deepEqual(checkoutBody({ ...base, plan: "premium", status: { ...ok, bundle_ok: true } }), {
+    product_id: "prod_bundle", request_id: "req_1", units: 1, success_url: "https://x.vercel.app/pro?creem=premium",
+    metadata: { user_id: "u1", kind: "bundle", plan: "premium", env: "test" }, discount_code: "BUNDLE2", customer: { email: "a@b.c" },
   });
 });
 
-test("checkout de Pro: con y sin los 30 días", () => {
-  const paid = checkoutBody({ ...base, plan: "pro" });
-  assert.equal(paid.product_id, "prod_pro");
-  assert.equal("trial_period_days" in paid, false);
-  const trial = checkoutBody({ ...base, plan: "pro_trial", email: null });
-  assert.equal(trial.product_id, "prod_pro");
-  assert.equal(trial.trial_period_days, 30);
-  assert.equal("customer" in trial, false);
-  assert.deepEqual(trial.metadata, { user_id: "u1", kind: "pro", plan: "pro_trial", env: "test" });
+test("ya tuvo prueba o suscripción: Premium solo, sin código", () => {
+  const b = checkoutBody({ ...base, plan: "premium" });
+  assert.equal(b.product_id, "prod_prem");
+  assert.equal("discount_code" in b, false);
+  assert.deepEqual(b.metadata, { user_id: "u1", kind: "premium", plan: "premium", env: "test" });
 });
 
-test("primer cobro: 30 días después", () => {
-  assert.equal(firstChargeDate(new Date("2026-12-15T12:00:00Z")).toISOString(), "2027-01-14T12:00:00.000Z");
+test("sin producto o sin código en el servidor: nunca un bundle a precio lleno", () => {
+  const st = { ...ok, bundle_ok: true };
+  assert.equal(usesBundle({ plan: "premium", status: st, products: { ...products, bundleDiscount: null } }), false);
+  assert.equal(usesBundle({ plan: "premium", status: st, products: { ...products, bundle: null } }), false);
+  assert.equal(checkoutBody({ ...base, plan: "premium", status: st, products: { ...products, bundleDiscount: null } }).product_id, "prod_prem");
+});
+
+test("ya es Premium: Pro solo, sin prueba ni código", () => {
+  const b = checkoutBody({ ...base, plan: "pro", email: null, status: { ...ok, premium: true, bundle_ok: true } });
+  assert.equal(b.product_id, "prod_pro");
+  assert.equal("trial_period_days" in b, false);
+  assert.equal("discount_code" in b, false);
+  assert.equal("customer" in b, false);
+  assert.deepEqual(b.metadata, { user_id: "u1", kind: "pro", plan: "pro", env: "test" });
 });
 
 test("origen para volver: solo https o localhost", () => {

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { normalize, signForTest, toIso, verifySignature } from "./core.ts";
 
-const P = { premium: "prod_prem", pro: "prod_pro" };
+const P = { premium: "prod_prem", pro: "prod_pro", bundle: "prod_bundle" };
 const U = "0b9a3f4e-5c6d-4e7f-8a9b-0c1d2e3f4a5b";
 
 test("firma creem-signature: HMAC-SHA256 hex del body crudo", async () => {
@@ -128,4 +128,25 @@ test("dispute.created: cuenta como reclamo", () => {
 test("eventos que no usamos: pasan a la base, que los anota y no hace nada", () => {
   const r = normalize(ev("credits.granted", { id: "x", mode: "test" }), P);
   assert.equal(r.ok, true);
+});
+
+test("bundle: checkout y suscripción se reconocen por el producto", () => {
+  const co = normalize(ev("checkout.completed", { id: "ch_1", mode: "test", product: { id: "prod_bundle" }, customer: "cust_1",
+    metadata: { user_id: U, kind: "premium" },
+    order: { id: "ord_1", type: "recurring", status: "paid", product: "prod_bundle", transaction: "tran_1", amount_paid: 499 },
+    subscription: { id: "sub_1", status: "trialing", product: "prod_bundle", current_period_end_date: "2027-01-15T10:00:00.000Z" } }), P);
+  assert.equal(co.ok, true);
+  if (co.ok) {
+    assert.equal(co.n.kind, "bundle", "la metadata no decide el tipo");
+    assert.equal(co.n.order?.transaction_id, "tran_1");
+    assert.equal(co.n.sub?.id, "sub_1");
+    assert.equal(co.n.sub?.period_end, "2027-01-15T10:00:00.000Z");
+  }
+  const tr = normalize(ev("subscription.trialing", { id: "sub_1", mode: "test", product: { id: "prod_bundle" }, status: "trialing",
+    last_transaction_id: "tran_1", metadata: { user_id: U } }), P);
+  assert.equal(tr.ok && tr.n.kind, "bundle");
+  assert.equal(tr.ok && tr.n.sub?.last_transaction_id, "tran_1");
+  // Sin secreto del bundle, ese producto no se reconoce (no da nada).
+  const off = normalize(ev("subscription.trialing", { id: "sub_1", mode: "test", product: "prod_bundle", status: "trialing" }), { premium: "prod_prem", pro: "prod_pro", bundle: "" });
+  assert.equal(off.ok && off.n.kind, null);
 });

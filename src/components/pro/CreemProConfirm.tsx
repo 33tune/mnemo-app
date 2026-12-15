@@ -1,22 +1,20 @@
 "use client";
 /**
- * Antes de abrir el checkout de Pro con Creem (MODO TEST, 2026-12-15): qué se cobra y cuándo, y cómo se cancela.
- * Con prueba: 30 días gratis, la fecha del primer cobro y 3,49 USD al mes después. Sin prueba: se cobra hoy.
+ * Antes de abrir el checkout de Pro solo con Creem (MODO TEST): qué se cobra y cuándo, y cómo se cancela.
+ * Es para quien ya es Premium (2026-12-16: los 30 días de Pro vienen con "Comprar Premium", en el mismo checkout).
  */
 import React, { useEffect, useRef, useState } from "react";
-import { CREEM_TRIAL_DAYS, CREEM_USD, firstChargeDate, usdLabel, type CreemPlan } from "@/lib/creemCore";
+import { CREEM_USD, usdLabel } from "@/lib/creemCore";
 import { creemCheckout } from "@/lib/creemBuy";
 import type { Lang } from "@/lib/i18n/lang";
 
 const TXT = {
   es: {
     title: "Antes de seguir",
-    trialHead: `${CREEM_TRIAL_DAYS} días de Pro gratis`,
     paidHead: "myLand Pro",
-    trialFirst: (d: string) => `Primer cobro: ${d}`,
     paidFirst: "Primer cobro: hoy",
-    price: (x: string) => `Después, ${x} USD al mes (+ impuestos de tu país) hasta que lo canceles.`,
-    cancel: "Cancelas cuando quieras desde «Administrar» en esta página (portal de Creem). Si cancelas durante la prueba, no se te cobra nada. Si cancelas después, Pro sigue hasta el final del mes pago.",
+    price: (x: string) => `${x} USD al mes (+ impuestos de tu país) hasta que lo canceles.`,
+    cancel: "Cancelas cuando quieras desde «Administrar» en esta página (portal de Creem). Pro sigue hasta el final del mes pago.",
     keep: "Tu Premium es tuyo para siempre: cancelar Pro no lo toca.",
     test: "Modo de prueba: no se cobra ninguna tarjeta real.",
     go: "Continuar al pago", back: "Volver", opening: "Abriendo Creem…",
@@ -24,12 +22,10 @@ const TXT = {
   },
   en: {
     title: "Before you continue",
-    trialHead: `${CREEM_TRIAL_DAYS} days of Pro free`,
     paidHead: "myLand Pro",
-    trialFirst: (d: string) => `First charge: ${d}`,
     paidFirst: "First charge: today",
-    price: (x: string) => `Then ${x} USD a month (+ your country's taxes) until you cancel.`,
-    cancel: "Cancel anytime from «Manage» on this page (Creem's portal). Cancel during the trial and you pay nothing. Cancel later and Pro lasts until the end of the paid month.",
+    price: (x: string) => `${x} USD a month (+ your country's taxes) until you cancel.`,
+    cancel: "Cancel anytime from «Manage» on this page (Creem's portal). Pro lasts until the end of the paid month.",
     keep: "Your Premium is yours forever: canceling Pro doesn't touch it.",
     test: "Test mode: no real card is charged.",
     go: "Continue to payment", back: "Back", opening: "Opening Creem…",
@@ -37,13 +33,11 @@ const TXT = {
   },
 };
 
-export function CreemProConfirm({ plan, lang, from, onClose }: { plan: Extract<CreemPlan, "pro" | "pro_trial">; lang: Lang; from: string; onClose: () => void }) {
+export function CreemProConfirm({ lang, from, onClose }: { lang: Lang; from: string; onClose: () => void }) {
   const t = TXT[lang];
-  const trial = plan === "pro_trial";
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(false);
   const goRef = useRef<HTMLButtonElement>(null);
-  const first = firstChargeDate(new Date()).toLocaleDateString(lang, { day: "numeric", month: "long", year: "numeric" });
 
   useEffect(() => {
     goRef.current?.focus();
@@ -54,7 +48,7 @@ export function CreemProConfirm({ plan, lang, from, onClose }: { plan: Extract<C
 
   const go = async () => {
     setBusy(true); setErr(false);
-    const r = await creemCheckout(plan, from);
+    const r = await creemCheckout("pro", from);
     if (!r.ok) { setBusy(false); setErr(true); }
   };
 
@@ -63,9 +57,9 @@ export function CreemProConfirm({ plan, lang, from, onClose }: { plan: Extract<C
       <style>{CSS}</style>
       <div className="ml-cpc__box">
         <p className="ml-cpc__kicker" id="ml-cpc-t">{t.title}</p>
-        <h2>{trial ? t.trialHead : t.paidHead}</h2>
+        <h2>{t.paidHead}</h2>
         <ul>
-          <li><b>{trial ? t.trialFirst(first) : t.paidFirst}</b></li>
+          <li><b>{t.paidFirst}</b></li>
           <li>{t.price(usdLabel(CREEM_USD.pro, lang))}</li>
           <li>{t.cancel}</li>
           <li>{t.keep}</li>

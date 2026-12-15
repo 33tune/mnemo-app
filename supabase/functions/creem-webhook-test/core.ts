@@ -47,7 +47,8 @@ export function toIso(v: unknown): string | null {
   return null;
 }
 
-export interface Products { premium: string; pro: string }
+/** bundle (2026-12-16): Premium + 30 días de Pro en un checkout (suscripción con prueba paga). Vacío = no hay. */
+export interface Products { premium: string; pro: string; bundle?: string }
 
 /** Lo que recibe creem_test_apply (p_n). Todo opcional salvo id, type, mode y created_at. */
 export interface Normalized {
@@ -57,7 +58,7 @@ export interface Normalized {
   created_at: string;
   object_id: string | null;
   user_id: string | null;           // de la metadata (la base prefiere el dueño que ya conoce)
-  kind: "premium" | "pro" | null;   // por el producto, no por la metadata
+  kind: "premium" | "pro" | "bundle" | null;   // por el producto, no por la metadata
   customer_id: string | null;
   order: null | { id: string; type: string | null; status: string | null; product_id: string | null; transaction_id: string | null; amount_paid: number | null; currency: string | null };
   sub: null | { id: string; status: string | null; product_id: string | null; period_start: string | null; period_end: string | null; last_transaction_id: string | null; canceled_at: string | null };
@@ -66,10 +67,11 @@ export interface Normalized {
 
 export type Parsed = { ok: true; n: Normalized } | { ok: false; status: number; reason: string; mode?: string | null };
 
-function kindOf(productId: string | null, p: Products): "premium" | "pro" | null {
+function kindOf(productId: string | null, p: Products): Normalized["kind"] {
   if (!productId) return null;
   if (productId === p.premium) return "premium";
   if (productId === p.pro) return "pro";
+  if (p.bundle && productId === p.bundle) return "bundle";
   return null;
 }
 

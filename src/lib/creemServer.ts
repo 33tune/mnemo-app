@@ -7,12 +7,15 @@
  *   CREEM_API_KEY                   creem_test_… (cualquier otra cosa = apagado: nunca se habla con Creem live)
  *   CREEM_TEST_PRODUCT_PREMIUM      prod_… (pago único, 4,99 USD)
  *   CREEM_TEST_PRODUCT_PRO          prod_… (mensual, 3,49 USD)
+ *   CREEM_TEST_PRODUCT_BUNDLE       prod_… (2026-12-16: suscripción con prueba paga: 4,99 USD por 30 días, después 5,49/mes)
+ *   CREEM_TEST_BUNDLE_DISCOUNT      código del descuento permanente de 2 USD (5,49 → 3,49). Sin él no se ofrece el bundle.
  */
 import { CREEM_ON } from "./payProvider";
+import type { CreemProducts } from "./creemCore";
 
 export const CREEM_TEST_API = "https://test-api.creem.io";
 
-export interface CreemConfig { key: string; products: { premium: string; pro: string } }
+export interface CreemConfig { key: string; products: CreemProducts }
 
 /** La configuración, o null si Creem test no está prendido del todo (la ruta responde 404). */
 export function creemConfig(): CreemConfig | null {
@@ -20,7 +23,9 @@ export function creemConfig(): CreemConfig | null {
   const premium = process.env.CREEM_TEST_PRODUCT_PREMIUM ?? "";
   const pro = process.env.CREEM_TEST_PRODUCT_PRO ?? "";
   if (!CREEM_ON || !key.startsWith("creem_test_") || !premium || !pro) return null;
-  return { key, products: { premium, pro } };
+  const bundle = process.env.CREEM_TEST_PRODUCT_BUNDLE || null;
+  const bundleDiscount = process.env.CREEM_TEST_BUNDLE_DISCOUNT || null;
+  return { key, products: { premium, pro, bundle, bundleDiscount } };
 }
 
 /** POST a la API de test de Creem. */

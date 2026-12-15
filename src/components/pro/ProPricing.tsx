@@ -115,6 +115,7 @@ const TXT = {
     foot: CREEM_ON ? "MODO DE PRUEBA de Creem: no se cobra ninguna tarjeta real · Para tener Pro primero necesitas Premium."
       : "Pagas con Paddle, nuestro revendedor oficial · + impuestos de tu país · 14 días de garantía · Para tener Pro primero necesitas Premium.",
     manage: "Administrar",
+    bundle: "4,99 USD hoy: Premium de por vida + 30 días de Pro. Después 3,49 USD/mes. Cancela cuando quieras y conserva Premium.",
     refunds: "Reembolsos",
   },
   en: {
@@ -161,6 +162,7 @@ const TXT = {
     foot: CREEM_ON ? "Creem TEST MODE: no real card is charged · To get Pro you need Premium first."
       : "You pay through Paddle, our official reseller · + your country's taxes · 14-day guarantee · To get Pro you need Premium first.",
     manage: "Manage",
+    bundle: "$4.99 today: lifetime Premium + 30 days of Pro. Then $3.49/month. Cancel anytime and keep Premium.",
     refunds: "Refunds",
   },
 };
@@ -188,7 +190,7 @@ export function ProPricing() {
   const [msg, setMsg] = useState<"" | "slow" | "failed" | "premDone">("");
   const [gifting, setGifting] = useState(false);
   const [trialOk, setTrialOk] = useState(false);
-  const [confirm, setConfirm] = useState<"pro" | "pro_trial" | null>(null);
+  const [confirm, setConfirm] = useState(false);
   const from = useRef("pro_page");
 
   const refresh = useCallback(async (u: User) => {
@@ -205,7 +207,8 @@ export function ProPricing() {
     setMe(active);
     setPremium(!!pr.data && !(pr.data as { revoked_at: string | null }).revoked_at);
     setSubs((s.data as SubRow[] | null) ?? []);
-    setTrialOk(CREEM_ON ? (await creemStatus()).trial_ok : await proTrialFor(u.id).catch(() => false));
+    // Creem: trialOk = puede comprar el bundle (Premium + 30 días de Pro en un checkout).
+    setTrialOk(CREEM_ON ? (await creemStatus()).bundle_ok : await proTrialFor(u.id).catch(() => false));
     return active;
   }, [sb]);
 
@@ -216,8 +219,8 @@ export function ProPricing() {
     return () => { alive = false; };
   }, [sb, refresh]);
 
-  // 2026-12-15, Creem test: back from Creem's payment page (?creem=premium|pro|pro_trial). Wait for the webhook;
-  // after Premium, offer the 30 free days of Pro (once) with everything said before paying.
+  // Creem test: back from Creem's payment page (?creem=premium|pro). Wait for the webhook. (2026-12-16: no Pro offer
+  // after Premium any more: the 30 days of Pro come in the same checkout.)
   useEffect(() => {
     if (!CREEM_ON || !user) return;
     let back: string | null = null;
@@ -234,7 +237,7 @@ export function ProPricing() {
           await refresh(user).catch(() => null);
           if (!alive) return;
           setWaiting(false);
-          if (back === "premium") { setMsg("premDone"); void loadMyPro(true); if (st.trial_ok) setConfirm("pro_trial"); }
+          if (back === "premium") { setMsg("premDone"); void loadMyPro(true); track("checkout_done", { plan: back, from: from.current, provider: "creem" }); }
           else track("checkout_done", { plan: back, from: from.current, provider: "creem" });
           return;
         }
@@ -259,8 +262,8 @@ export function ProPricing() {
     if (!user) { window.location.href = `/login?mode=login&next=${encodeURIComponent("/pro")}`; return; }
     // Pro and Fundador build on Premium: without it, the button buys Premium (with the free days of Pro).
     if (!premium && !me) { void buyPrem(); return; }
-    // Creem test: Pro only (Fundador stays on Paddle); the dialog says what is charged and when before paying.
-    if (CREEM_ON) { if (tier === "pro") setConfirm(trialOk ? "pro_trial" : "pro"); return; }
+    // Creem test: Pro alone, for who is already Premium (Fundador stays on Paddle); the dialog says what is charged.
+    if (CREEM_ON) { if (tier === "pro") setConfirm(true); return; }
     const trial = tier === "pro" && trialOk;
     setMsg(""); setBusy(tier);
     try {
@@ -289,7 +292,7 @@ export function ProPricing() {
   const open = CREEM_ON || !!PADDLE_TOKEN;
   const isPrem = premium || !!me;
   // The free days of Pro show only to who can still get them (and to who isn't signed in yet).
-  const trialShown = PRO_TRIAL_ON && (user === null || trialOk);
+  const trialShown = CREEM_ON ? !isPrem && (user === null || trialOk) : PRO_TRIAL_ON && (user === null || trialOk);
   const proDisabled = !open || user === undefined || (!!user && (hasSub || !!me || busy !== null || waiting));
   const premDisabled = !open || user === undefined || isPrem || busy !== null || waiting;
   const proLabel = (tier: ProTier) => {
@@ -356,7 +359,7 @@ export function ProPricing() {
           <span className="ml-pp__tag">{t.prem.tag}</span>
           <h2><PremiumBadge size={30} title={null} /> Premium</h2>
           <p className="ml-pp__price"><b>{priceLabel("premium", lang)} USD</b> <span>{t.prem.per}</span></p>
-          {trialShown && !isPrem && <span className="ml-pp__trial">{t.trialTag}</span>}
+          {trialShown && !isPrem && !CREEM_ON && <span className="ml-pp__trial">{t.trialTag}</span>}
           <p className="ml-pp__lead ml-pp__lead--lima">{t.prem.lead}</p>
           <ul>{t.prem.perks.map(x => <li key={x}><Check on />{x}</li>)}</ul>
           <div className="ml-pp__row">
@@ -366,8 +369,9 @@ export function ProPricing() {
               <GiftIcon size={20} />
             </button>}
           </div>
+          {CREEM_ON && trialShown && <p className="ml-pp__bundle">{t.bundle}</p>}
           <SecurePay lang={lang} />
-          {trialShown && !isPrem && <p className="ml-pp__fine">{t.trialFine(priceLabel("pro", lang))}</p>}
+          {trialShown && !isPrem && !CREEM_ON && <p className="ml-pp__fine">{t.trialFine(priceLabel("pro", lang))}</p>}
         </article>
 
         <article className="ml-pp__plan">
@@ -437,7 +441,7 @@ export function ProPricing() {
       <p className="ml-pp__foot">{t.foot} <a href="/reembolsos">{t.refunds}</a></p>
       <LegalLinks lang={lang} />
       {gifting && <GiftDialog from="pro_page" onClose={() => setGifting(false)} />}
-      {confirm && <CreemProConfirm plan={confirm} lang={lang} from={from.current} onClose={() => setConfirm(null)} />}
+      {confirm && <CreemProConfirm lang={lang} from={from.current} onClose={() => setConfirm(false)} />}
     </main>
   );
 }
@@ -469,6 +473,7 @@ const CSS = `
 .ml-pp__lead--lima{color:#C6F432;font-weight:700}
 .ml-pp__trial{align-self:flex-start;margin:6px 0 12px;padding:7px 12px;border-radius:10px;font:800 14px var(--ml-font,system-ui);letter-spacing:.05em;color:#C6F432;background:rgba(198,244,50,.12);box-shadow:inset 0 0 0 1px rgba(198,244,50,.45)}
 .ml-pp__fine{margin:12px 0 0;font-size:12.5px;line-height:1.4;color:rgba(245,245,247,.5)}
+.ml-pp__bundle{margin:12px 0 0;font-size:14px;line-height:1.45;font-weight:600;color:#C6F432}
 .ml-pp__plan ul{list-style:none;margin:0 0 22px;padding:0;display:flex;flex-direction:column;gap:11px;flex:1;font-size:15.5px}
 .ml-pp__plan li{display:flex;gap:12px;align-items:flex-start}
 .ml-pp__plan li svg{flex:none;margin-top:1px}

@@ -6,6 +6,7 @@
 //   CREEM_TEST_WEBHOOK_SECRET    el secreto del webhook de Creem en modo test
 //   CREEM_TEST_PRODUCT_PREMIUM   prod_… del producto Premium (pago único) de test
 //   CREEM_TEST_PRODUCT_PRO       prod_… del producto Pro (mensual) de test
+//   CREEM_TEST_PRODUCT_BUNDLE    prod_… del bundle: Premium + 30 días de Pro (suscripción con prueba paga)
 //
 // Solo acepta mode test / sandbox / local (rechaza prod). La base (creem_test_apply) hace el resto en una transacción:
 // lista de permitidos obligatoria, idempotencia por evento, orden, transacción y reembolso, eventos desordenados,
@@ -16,7 +17,11 @@ import { normalize, verifySignature } from "./core.ts";
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("method", { status: 405 });
   const secret = Deno.env.get("CREEM_TEST_WEBHOOK_SECRET") ?? "";
-  const products = { premium: Deno.env.get("CREEM_TEST_PRODUCT_PREMIUM") ?? "", pro: Deno.env.get("CREEM_TEST_PRODUCT_PRO") ?? "" };
+  const products = {
+    premium: Deno.env.get("CREEM_TEST_PRODUCT_PREMIUM") ?? "",
+    pro: Deno.env.get("CREEM_TEST_PRODUCT_PRO") ?? "",
+    bundle: Deno.env.get("CREEM_TEST_PRODUCT_BUNDLE") ?? "",
+  };
   if (!secret || !products.premium || !products.pro) return new Response("not configured", { status: 500 });
 
   const body = await req.text();

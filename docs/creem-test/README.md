@@ -28,6 +28,21 @@ webhook solo acepta eventos de test de las cuentas de `creem_test_allowlist`.
 Idempotencia: id del evento, orden, transacción y reembolso. Eventos viejos (fuera de orden): se ignoran.
 Nunca toca una fila `manual`, un Fundador ni un Pro de Paddle vigente. Cancelar Pro no toca Premium.
 
+## Bundle: Premium + 30 días de Pro en un checkout (2026-12-16)
+
+- Producto `CREEM_TEST_PRODUCT_BUNDLE` (Vercel y secreto de Supabase): suscripción con prueba paga, 4,99 USD por 30 días
+  y después 5,49 USD/mes; el servidor manda siempre `discount_code` = `CREEM_TEST_BUNDLE_DISCOUNT` (2 USD permanentes →
+  3,49). Sin producto o sin código, "Comprar Premium" abre Premium solo (nunca un bundle a precio lleno).
+- "Comprar Premium" = bundle si `creem_test_status().bundle_ok` (sin Premium, sin Pro, sin prueba ni suscripción antes
+  en Creem o Paddle); si no, Premium solo. Quien ya es Premium compra Pro solo (diálogo `CreemProConfirm`, cobro hoy).
+  Ya no hay ventana de Pro después de comprar Premium ni plan `pro_trial`.
+- Webhook (`20261216010000_creem_test_bundle.sql`): `checkout.completed` y `subscription.trialing` / `subscription.paid`
+  dan lo mismo en cualquier orden y sin duplicar: Premium una vez (`txn_id` = id de la suscripción, o de la orden si no
+  vino), la prueba una vez, el Pro con la fecha más lejana. Cancelar: se va Pro, queda Premium. Reembolso total o
+  reclamo del pago inicial (`initial_txn`, o la orden del bundle): se van Premium y Pro y nada los vuelve a dar.
+  Reembolso total de una renovación: solo Pro.
+- Pruebas: `supabase/tests/creem_test/20_bundle.test.sql` (corre con `run.sh`).
+
 ## Bloqueantes antes de pasar a live
 1. **Al vencer un Pro de Creem, lo que sobra tiene que pasar a `pro_locked` igual que con Paddle.** Hoy
    `premium_lapse_tick` solo mira `pro_members.source = 'paddle'`: con `creem_test` (o el `creem` de live) no se mueve
