@@ -50,6 +50,7 @@ create table if not exists public.creem_test_orders (
   kind text not null check (kind in ('premium', 'pro')),
   product_id text,
   transaction_id text,
+  subscription_id text,                -- Pro: la suscripción que abrió (un reembolso del 1.er cobro puede no traerla)
   amount_paid integer,
   currency text,
   status text,
@@ -196,7 +197,7 @@ declare
   rf jsonb := p_n->'refund';
   uid uuid; meta uuid; s public.creem_test_subscriptions; ord public.creem_test_orders;
   v_status text; v_paid timestamptz; v_end timestamptz; v_sub text; v_txn text; v_total bigint; v_paid_amt bigint;
-  v_full boolean; res text;
+  v_full boolean; v_newer boolean; v_last timestamptz; res text;
 begin
   if v_id is null or v_type is null or v_at is null then return 'bad_event'; end if;
   -- Segunda barrera del modo (la primera está en la edge function).
@@ -238,8 +239,8 @@ begin
     if o is null or v_kind is null then res := 'ignored_product';
     elsif coalesce(o->>'status', '') <> 'paid' and v_kind = 'premium' then res := 'order_unpaid';
     else
-      insert into public.creem_test_orders (id, user_id, kind, product_id, transaction_id, amount_paid, currency, status, event_id)
-      values (o->>'id', uid, v_kind, o->>'product_id', o->>'transaction_id', (o->>'amount_paid')::int, o->>'currency', o->>'status', v_id)
+      insert into public.creem_test_orders (id, user_id, kind, product_id, transaction_id, subscription_id, amount_paid, currency, status, event_id)
+      values (o->>'id', uid, v_kind, o->>'product_id', o->>'transaction_id', sj->>'id', (o->>'amount_paid')::int, o->>'currency', o->>'status', v_id)
       on conflict (id) do nothing;
       if not found then res := 'duplicate_order';
       elsif v_kind = 'premium' and coalesce(o->>'type', 'onetime') = 'onetime' then
@@ -257,20 +258,49 @@ begin
     end if;
 
   -- ── subscription.* ──
+  -- Reglas: canceled es terminal (nada la reabre). paid y trialing nunca se descartan por viejos: se registran y
+  -- extienden paid_until, sin hacer retroceder el estado. El resto, si es más viejo que el último evento, se ignora.
   elsif v_type like 'subscription.%' then
     if v_kind is distinct from 'pro' then res := 'ignored_product';
     else
       select * into s from public.creem_test_subscriptions where id = sj->>'id' for update;
       v_end := (sj->>'period_end')::timestamptz;
-      if s.id is not null and s.last_event_at > v_at then res := 'stale';
+      v_newer := s.id is null or v_at >= s.last_event_at;
+      v_last := greatest(coalesce(s.last_event_at, '-infinity'::timestamptz), v_at);
+      v_paid := s.paid_until;
+      v_status := coalesce(s.status, 'pending');
+      v_txn := sj->>'last_transaction_id';
+
+      if s.status = 'canceled' and v_type <> 'subscription.canceled' then
+        -- Terminal: un cobro tardío solo queda anotado (para no repetirlo); no reabre nada.
+        if v_type = 'subscription.paid' and v_txn is not null then
+          insert into public.creem_test_payments (transaction_id, subscription_id, user_id, period_end, event_id)
+          values (v_txn, sj->>'id', uid, v_end, v_id) on conflict (transaction_id) do nothing;
+        end if;
+        res := 'after_cancel';
+      elsif v_type = 'subscription.paid' then
+        if v_txn is not null then
+          insert into public.creem_test_payments (transaction_id, subscription_id, user_id, period_end, event_id)
+          values (v_txn, sj->>'id', uid, v_end, v_id) on conflict (transaction_id) do nothing;
+          if not found then res := 'duplicate_payment'; end if;
+        end if;
+        if res is null then
+          v_paid := greatest(v_paid, v_end);
+          -- Un cobro nuevo reabre una suscripción reembolsada; el estado solo avanza con un evento más nuevo.
+          if v_newer or s.status = 'refunded' or s.id is null then v_status := 'active'; end if;
+          res := case when v_newer then 'paid' else 'paid_late' end;
+        end if;
+      elsif v_type = 'subscription.trialing' then
+        v_paid := greatest(v_paid, v_end);
+        insert into public.creem_test_trials (user_id, subscription_id) values (uid, sj->>'id') on conflict (user_id) do nothing;
+        if v_newer and coalesce(s.status, '') <> 'refunded' then v_status := 'trialing'; end if;
+        res := case when v_newer then 'trialing' else 'trialing_late' end;
+      elsif not v_newer then res := 'stale';
       -- Un expired viejo: el período ya se renovó después (lo pagado va más allá de su fin de período).
-      elsif v_type = 'subscription.expired' and s.paid_until is not null and v_end is not null and v_end < s.paid_until then
+      elsif v_type = 'subscription.expired' and v_paid is not null and v_end is not null and v_end < v_paid then
         res := 'stale_expired';
       else
-        v_paid := s.paid_until;
         v_status := case v_type
-          when 'subscription.trialing' then 'trialing'
-          when 'subscription.paid' then 'active'
           when 'subscription.scheduled_cancel' then 'scheduled_cancel'
           when 'subscription.past_due' then 'past_due'
           when 'subscription.unpaid' then 'unpaid'
@@ -279,38 +309,25 @@ begin
           when 'subscription.paused' then 'paused'
           else coalesce(sj->>'status', s.status, 'active') end;   -- active / update: solo sincronizan
         -- Un reembolso total ya cortó esta suscripción: solo un cobro nuevo la vuelve a abrir.
-        if s.status = 'refunded' and v_type <> 'subscription.paid' and v_status <> 'canceled' then v_status := 'refunded'; end if;
+        if s.status = 'refunded' and v_status <> 'canceled' then v_status := 'refunded'; end if;
+        res := 'synced';
+      end if;
 
-        if v_type = 'subscription.trialing' then
-          v_paid := greatest(v_paid, v_end);
-          insert into public.creem_test_trials (user_id, subscription_id) values (uid, sj->>'id') on conflict (user_id) do nothing;
-          res := 'trialing';
-        elsif v_type = 'subscription.paid' then
-          v_txn := sj->>'last_transaction_id';
-          if v_txn is not null then
-            insert into public.creem_test_payments (transaction_id, subscription_id, user_id, period_end, event_id)
-            values (v_txn, sj->>'id', uid, v_end, v_id) on conflict (transaction_id) do nothing;
-            if not found then res := 'duplicate_payment'; end if;
-          end if;
-          if res is null then v_paid := greatest(v_paid, v_end); res := 'paid'; end if;
-        else
-          res := 'synced';
-        end if;
-
-        if res <> 'duplicate_payment' then
-          insert into public.creem_test_subscriptions as t (id, user_id, product_id, customer_id, status, period_start, period_end,
-            paid_until, access_until, canceled_at, trial, last_event_at, updated_at)
-          values (sj->>'id', uid, sj->>'product_id', p_n->>'customer_id', v_status, (sj->>'period_start')::timestamptz, v_end,
-            v_paid, case when v_status in ('canceled', 'refunded') then now() else public.creem_test_access_until(v_status, v_paid) end,
-            (sj->>'canceled_at')::timestamptz, v_type = 'subscription.trialing', v_at, now())
-          on conflict (id) do update set
-            product_id = coalesce(excluded.product_id, t.product_id), customer_id = coalesce(excluded.customer_id, t.customer_id),
-            status = excluded.status, period_start = coalesce(excluded.period_start, t.period_start),
-            period_end = coalesce(excluded.period_end, t.period_end), paid_until = excluded.paid_until,
-            access_until = excluded.access_until, canceled_at = coalesce(excluded.canceled_at, t.canceled_at),
-            trial = t.trial or excluded.trial, last_event_at = excluded.last_event_at, updated_at = now();
-          res := res || ':' || public._creem_test_sync_pro(uid);
-        end if;
+      if res not in ('duplicate_payment', 'after_cancel', 'stale', 'stale_expired') then
+        insert into public.creem_test_subscriptions as t (id, user_id, product_id, customer_id, status, period_start, period_end,
+          paid_until, access_until, canceled_at, trial, last_event_at, updated_at)
+        values (sj->>'id', uid, sj->>'product_id', p_n->>'customer_id', v_status, (sj->>'period_start')::timestamptz, v_end,
+          v_paid, case when v_status in ('canceled', 'refunded') then now() else public.creem_test_access_until(v_status, v_paid) end,
+          (sj->>'canceled_at')::timestamptz, v_type = 'subscription.trialing', v_last, now())
+        on conflict (id) do update set
+          product_id = coalesce(excluded.product_id, t.product_id), customer_id = coalesce(excluded.customer_id, t.customer_id),
+          status = excluded.status,
+          period_start = case when v_newer then coalesce(excluded.period_start, t.period_start) else t.period_start end,
+          period_end = case when v_newer then coalesce(excluded.period_end, t.period_end) else t.period_end end,
+          paid_until = excluded.paid_until, access_until = excluded.access_until,
+          canceled_at = coalesce(excluded.canceled_at, t.canceled_at),
+          trial = t.trial or excluded.trial, last_event_at = excluded.last_event_at, updated_at = now();
+        res := res || ':' || public._creem_test_sync_pro(uid);
       end if;
     end if;
 
@@ -337,13 +354,20 @@ begin
       elsif ord.id is not null and ord.kind = 'premium' then
         update public.creem_test_orders set revoked_at = now() where id = ord.id and revoked_at is null;
         res := public._creem_test_revoke_premium(uid, ord.id);
-      elsif coalesce(rf->>'subscription_id', '') <> '' or exists (select 1 from public.creem_test_payments p where p.transaction_id = v_txn) then
-        update public.creem_test_subscriptions set status = 'refunded', access_until = now(), updated_at = now()
-        where id = coalesce(rf->>'subscription_id', (select p.subscription_id from public.creem_test_payments p where p.transaction_id = v_txn))
-          and user_id = uid;
-        res := 'pro_refunded:' || public._creem_test_sync_pro(uid);
       else
-        res := 'refund_unmatched';
+        -- Pro: la suscripción sale del reembolso, del cobro anotado, o de la orden del checkout (el 1.er cobro de
+        -- Pro puede llegar sin subscription_id).
+        v_sub := coalesce(nullif(rf->>'subscription_id', ''),
+          (select p.subscription_id from public.creem_test_payments p where p.transaction_id = v_txn),
+          case when ord.kind = 'pro' then ord.subscription_id end);
+        if v_sub is not null then
+          update public.creem_test_subscriptions set status = 'refunded', access_until = now(), updated_at = now()
+          where id = v_sub and user_id = uid;
+          if ord.id is not null then update public.creem_test_orders set revoked_at = now() where id = ord.id and revoked_at is null; end if;
+          res := 'pro_refunded:' || public._creem_test_sync_pro(uid);
+        else
+          res := 'refund_unmatched';
+        end if;
       end if;
     end if;
 

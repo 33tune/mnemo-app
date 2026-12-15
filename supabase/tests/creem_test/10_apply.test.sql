@@ -108,6 +108,39 @@ select pg_temp.eq('cuenta 6: Premium', pg_temp.ev('e50', 'checkout.completed', n
 select pg_temp.eq('cuenta 6: reclamo', pg_temp.ev('e51', 'dispute.created', now(), jsonb_build_object('refund', jsonb_build_object('id', 'dis_6', 'status', 'dispute',
   'amount', 499, 'transaction_id', 'tran_6'))), 'premium_revoked');
 
+-- ── (a) Un paid que llega después de un active más nuevo no se descarta ──
+insert into auth.users (id) values ('00000000-0000-0000-0000-000000000007'), ('00000000-0000-0000-0000-000000000008');
+insert into public.creem_test_allowlist (user_id) values ('00000000-0000-0000-0000-000000000007'), ('00000000-0000-0000-0000-000000000008');
+select pg_temp.eq('a: active más nuevo llega primero', pg_temp.ev('e60', 'subscription.active', now() + interval '10 s',
+  pg_temp.sub('sub_7', 'active', now() + interval '30 days', null, '00000000-0000-0000-0000-000000000007')), 'synced:pro_none');
+select pg_temp.eq('a: el paid con fecha anterior igual cuenta', pg_temp.ev('e61', 'subscription.paid', now() + interval '5 s',
+  pg_temp.sub('sub_7', 'active', now() + interval '30 days', 'tran_7', '00000000-0000-0000-0000-000000000007')), 'paid_late:pro_on');
+select pg_temp.eq('a: Pro hasta lo pagado', pg_temp.near((select until from public.pro_members where user_id = '00000000-0000-0000-0000-000000000007'), now() + interval '30 days'), true);
+select pg_temp.eq('a: el estado no retrocede', (select status || ':' || (last_event_at > now() + interval '8 s')::text from public.creem_test_subscriptions where id = 'sub_7'), 'active:true');
+select pg_temp.eq('a: un trialing tardío tampoco se descarta', pg_temp.ev('e62', 'subscription.trialing', now() + interval '1 s',
+  pg_temp.sub('sub_7', 'trialing', now() + interval '40 days', null, '00000000-0000-0000-0000-000000000007')), 'trialing_late:pro_on');
+select pg_temp.eq('a: trialing tardío extiende sin volver a trialing', (select status from public.creem_test_subscriptions where id = 'sub_7'), 'active');
+select pg_temp.eq('a: extendido', pg_temp.near((select until from public.pro_members where user_id = '00000000-0000-0000-0000-000000000007'), now() + interval '40 days'), true);
+
+-- ── (b) canceled es terminal: nada con id y fecha nuevos la reabre (cuenta 1, sub_1 cancelada) ──
+select pg_temp.eq('b: trialing después de cancelar', pg_temp.ev('e70', 'subscription.trialing', now() + interval '1 hour', pg_temp.sub('sub_1', 'trialing', now() + interval '30 days')), 'after_cancel');
+select pg_temp.eq('b: active después de cancelar', pg_temp.ev('e71', 'subscription.active', now() + interval '2 hour', pg_temp.sub('sub_1', 'active', now() + interval '30 days')), 'after_cancel');
+select pg_temp.eq('b: past_due después de cancelar', pg_temp.ev('e72', 'subscription.past_due', now() + interval '3 hour', pg_temp.sub('sub_1', 'past_due', now() + interval '30 days')), 'after_cancel');
+select pg_temp.eq('b: paid después de cancelar', pg_temp.ev('e73', 'subscription.paid', now() + interval '4 hour', pg_temp.sub('sub_1', 'active', now() + interval '120 days', 'tran_late')), 'after_cancel');
+select pg_temp.eq('b: sigue cancelada', (select status from public.creem_test_subscriptions where id = 'sub_1'), 'canceled');
+select pg_temp.eq('b: sigue sin Pro', public.pro_tier(:u1), null::text);
+
+-- ── (c) Reembolso total del 1.er cobro de Pro sin subscription_id ──
+select pg_temp.eq('c: checkout de Pro pagado', pg_temp.ev('e80', 'checkout.completed', now(), jsonb_build_object('kind', 'pro', 'user_id', '00000000-0000-0000-0000-000000000008',
+  'customer_id', 'cust_8', 'order', jsonb_build_object('id', 'ord_8', 'type', 'recurring', 'status', 'paid', 'transaction_id', 'tran_8', 'amount_paid', 349),
+  'sub', jsonb_build_object('id', 'sub_8', 'status', 'active'))), 'pro_checkout');
+select pg_temp.eq('c: paid (sin transacción en el evento)', pg_temp.ev('e81', 'subscription.paid', now() + interval '1 s',
+  pg_temp.sub('sub_8', 'active', now() + interval '30 days', null, '00000000-0000-0000-0000-000000000008')), 'paid:pro_on');
+select pg_temp.eq('c: reembolso total sin subscription_id', pg_temp.ev('e82', 'refund.created', now() + interval '2 s', jsonb_build_object('refund',
+  jsonb_build_object('id', 'ref_8', 'status', 'succeeded', 'amount', 349, 'transaction_id', 'tran_8', 'transaction_amount', 349))), 'pro_refunded:pro_off');
+select pg_temp.eq('c: sin Pro', public.pro_tier('00000000-0000-0000-0000-000000000008'), null::text);
+select pg_temp.eq('c: orden marcada', (select revoked_at is not null from public.creem_test_orders where id = 'ord_8'), true);
+
 -- Nada fuera de la lista tocó pro_members.
 select pg_temp.eq('filas creem_test solo de permitidas', (select count(*) from public.pro_members m where m.source = 'creem_test'
   and not exists (select 1 from public.creem_test_allowlist a where a.user_id = m.user_id))::int, 0);
