@@ -94,7 +94,7 @@ const PRO_PERKS_PHONE = [
 ];
 const PERKS_PHONE = ["Insignia verificada al lado de tu @", "Efectos de card y animaciones", "3 stickers y 3 imágenes", "Posts con tu estilo"];
 
-export type PremiumReason = "premium" | "effects" | "cardFx" | "stickers" | "images" | "postDesign" | "badge" | "publish" | "pocket";
+export type PremiumReason = "premium" | "ad" | "effects" | "cardFx" | "stickers" | "images" | "postDesign" | "badge" | "publish" | "pocket";
 
 function BuyStatus({ r }: { r: BuyResult | "waiting" | null }) {
   if (!r || r === "waiting") return r === "waiting" ? <p className="ml-prem__status" role="status"><span className="ml-prem__spin" aria-hidden />¡Gracias! Activando tu Premium…</p> : null;
@@ -103,7 +103,7 @@ function BuyStatus({ r }: { r: BuyResult | "waiting" | null }) {
   return null;
 }
 
-export function PremiumPaywall({ reason, onClose, onBought }: { reason: PremiumReason; onClose: () => void; onBought?: () => void }) {
+export function PremiumPaywall({ reason, onClose, onBought, ask }: { reason: PremiumReason; onClose: () => void; onBought?: () => void; ask?: string }) {
   const phone = usePhoneLayout();
   const [state, setState] = useState<BuyResult | "waiting" | null>(null);
   const [gift, setGift] = useState(false);
@@ -148,6 +148,7 @@ export function PremiumPaywall({ reason, onClose, onBought }: { reason: PremiumR
 
   const info = (
     <div className="ml-prem__info">
+      {ask && <p className="ml-prem__ask">{ask}</p>}
       <div className="ml-prem__brand"><PremiumBadge size={phone ? 34 : 40} title={null} /><h2 id="ml-prem-title">Premium</h2></div>
       <p className="ml-prem__price"><b>{PRICE} USD</b><span>/ de por vida</span></p>
       <p className="ml-prem__once"><b>Pago único.</b> Pagas una vez y Premium es tuyo para siempre.</p>

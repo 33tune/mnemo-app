@@ -36,7 +36,7 @@ import { splitPlacementPatch, mergeMobileState, filterHiddenDesktop, SHARED_WIDG
 import { WidgetBoundary } from "@/components/error/WidgetBoundary";
 import { trackRender } from "@/lib/perfDebug";
 import EditorTour, { TOUR_KEY, type TourStep } from "./EditorTour";
-import NewsDialog, { proAdDue } from "./NewsDialog";
+import NewsDialog, { CatchUpSkip, proAdCounted, proAdDue, premiumCatchUpDue, premiumCatchUpSeen } from "./NewsDialog";
 import DiscordNews, { discordNewsDue } from "./DiscordNews";
 import { StudioTopBar } from "@/components/os/studio/StudioTopBar";
 import { StudioDock } from "@/components/os/studio/StudioDock";
@@ -66,7 +66,7 @@ import { imageSlots, withinImageLimit } from "@/lib/canvasLimits";
 import { pocketGate } from "@/lib/pocket";
 import { myLimits, myProNow, musicLockedForMe, myNewFreeAccount, loadMyPro, useMyPro, useMyPremium, myPremiumNow, premiumLockedForMe, premiumUse, usesPremium, premiumChips, stripPremiumFx, premiumFxUsed } from "@/lib/pro";
 import { PremiumUseBar } from "@/components/premium/PremiumUseBar";
-import { ProEndedNotice } from "@/components/premium/PremiumPaywall";
+import { PremiumPaywall, ProEndedNotice } from "@/components/premium/PremiumPaywall";
 import { loadMyLocked, lockExtras, clearMyLocked, type LockedRow } from "@/lib/proLocked";
 import { PaywallHost, openPaywall, LockedNotice, type ProSegment, type PaywallReason } from "@/components/pro/Paywall";
 import { NoteIt } from "@/components/noteit/NoteIt";
@@ -1464,7 +1464,7 @@ export default function CanvasBoard({
       // Anuncio Pro (2026-12-01): first entry and every third one after, only for non-Pro (render gate below);
       // it waits while the tour runs.
       if (discordNewsDue()) { /* the Discord invitation shows instead */ }
-      else if (proAdDue()) setNewsOpen(true);
+      else if (proAdDue() || premiumCatchUpDue()) setNewsOpen(true);
     } catch { /* storage blocked: no tour, no news */ }
   }, [authResolved, canEdit]);
   const closeNews = useCallback(() => setNewsOpen(false), []);
@@ -1563,7 +1563,7 @@ export default function CanvasBoard({
     if (!wantsEditor() && cardIsFinished(visProfiles[0], { images, texts, wallpaper } as unknown as CanvasState)) setPhoneTab("inicio");
     // Anuncio Pro: on phones too (every third entry).
     if (discordNewsDue()) { /* the Discord invitation shows instead */ }
-    else if (proAdDue()) setNewsOpen(true);
+    else if (proAdDue() || premiumCatchUpDue()) setNewsOpen(true);
   }, [phoneEdit, isLoading, visProfiles, images, texts, wallpaper]);
   // Compu (MyLand OS, Etapa 2): the same rule — a finished card opens on Inicio, an unfinished one in the editor.
   const deskHomeDecided = useRef(false);
@@ -6196,7 +6196,15 @@ export default function CanvasBoard({
 
       {/* ── Novedades (once per browser, NewsDialog.tsx) ── */}
       {discordOpen && !tourOn && !(phoneEdit && isLoading) && !shareOpen && <DiscordNews onClose={() => setDiscordOpen(false)} />}
-      {newsOpen && myPro === null && !lockedRow && (railShown || deskHome || (phoneEdit && !isLoading)) && !tourOn && <NewsDialog segment={adSegment} onClose={closeNews} onOpenFragments={visProfiles[0] && wallOn ? () => openWall("resources") : undefined} />}
+      {newsOpen && myPro === null && !lockedRow && (railShown || deskHome || (phoneEdit && !isLoading)) && !tourOn && (
+        // Cuenta nueva sin Premium: el paywall de Premium (2026-12-16). Las demás: el anuncio Pro de siempre, solo si
+        // tocaba por la cuenta (la entrada extra de premiumCatchUpDue es solo para las cuentas nuevas).
+        premiumLockedForMe()
+          ? <PremiumPaywall reason="ad" ask="¿Todavía no tienes Premium?" onClose={() => { premiumCatchUpSeen(); closeNews(); }} />
+          : proAdCounted()
+            ? <NewsDialog segment={adSegment} onClose={() => { premiumCatchUpSeen(); closeNews(); }} onOpenFragments={visProfiles[0] && wallOn ? () => openWall("resources") : undefined} />
+            : <CatchUpSkip onDone={() => { premiumCatchUpSeen(); closeNews(); }} />
+      )}
 
       {/* ── SpaceMusic global player ── */}
       {spaceMusic?.url && (
