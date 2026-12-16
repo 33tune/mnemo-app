@@ -7,6 +7,14 @@ import { isOfficial } from "@/lib/official";
 
 const PAGE = 30;
 
+// Feed fase 1 (2026-12-16): new versions of the three Feed functions (no repeats of a post seen through someone else,
+// one picture shown once whoever reposts it, cheaper queries). The old ones stay in the database: if the new one
+// fails (missing, error), the same call goes to the old one, so a rollback never breaks the Feed.
+async function rpcOr(supabase: SupabaseClient, name: string, old: string, args: Record<string, unknown>) {
+  const r = await supabase.rpc(name, args);
+  return r.error ? await supabase.rpc(old, args) : r;
+}
+
 export type FeedPage = { items: FeedItem[]; suggested: SuggestedPost[]; favs: number; pinned: WallPost[]; more: boolean; cursor: string | null };
 
 // Feed (2026-11-25 … 2026-11-30): my favorites + the community, everything at once. 2026-11-30: runs in the BROWSER,
@@ -21,10 +29,10 @@ export async function loadFeed(supabase: SupabaseClient, userId: string, before:
   type SgRow = { id: string; liked_by_favs: number; kind: "fresh" | "rising"; back?: boolean };
   const top = !before && !exclude.length;
   const [{ data }, { data: dr }, { data: sg }, { count }, { data: pins }, { data: boosted }] = await Promise.all([
-    favs0 ? supabase.rpc("my_feed_v7", { p_before: before && !Number.isNaN(Date.parse(before)) ? before : null, p_limit: PAGE + 1 }) : Promise.resolve({ data: [] }),
-    supabase.rpc("feed_discover_reposts_v3", { p_seed: seed, p_limit: first ? 8 : 6, p_exclude: excludeActors }),
+    favs0 ? rpcOr(supabase, "my_feed_v8", "my_feed_v7", { p_before: before && !Number.isNaN(Date.parse(before)) ? before : null, p_limit: PAGE + 1 }) : Promise.resolve({ data: [] }),
+    rpcOr(supabase, "feed_discover_reposts_v4", "feed_discover_reposts_v3", { p_seed: seed, p_limit: first ? 8 : 6, p_exclude: excludeActors }),
     // Feed v3 (2026-11-28): posts from people I don't keep in favorites — "fresh" (their first round) and "rising".
-    supabase.rpc("feed_discover_v6", { p_seed: seed, p_limit: first ? 10 : 12, p_exclude: exclude }),
+    rpcOr(supabase, "feed_discover_v6b", "feed_discover_v6", { p_seed: seed, p_limit: first ? 10 : 12, p_exclude: exclude }),
     first ? supabase.from("favorites").select("target_user_id", { count: "exact", head: true }).eq("user_id", user.id) : Promise.resolve({ count: 0 }),
     // Fijados (2026-11-29): on top of everyone's Feed for a few days, first page only.
     first ? supabase.from("feed_pins").select("post_id").gt("until", new Date().toISOString()) : Promise.resolve({ data: [] }),
