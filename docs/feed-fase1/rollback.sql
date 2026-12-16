@@ -41,3 +41,36 @@ end $function$;
 select cron.alter_job((select jobid from cron.job where jobname = 'feed-post-stats'), command := 'select public.feed_post_stats_refresh()');
 
 -- Las columnas src_ok / src_checked_at de reposts y resource_events pueden quedar: nadie más las lee.
+
+-- ── Volver a la versión anterior de feed_src_ok_refresh (sin seguimiento incremental, 2026-12-16 19:00) ──
+-- Las tablas feed_src_canvas / feed_src_cursor pueden quedar (la versión vieja no las usa).
+create or replace function public.feed_src_ok_refresh(p_max int default 150) returns int
+language plpgsql security definer set search_path = public as $$
+declare n1 int := 0; n2 int := 0;
+begin
+  begin
+    with own as (select distinct c.user_id u from public.canvases c where c.type = 'space' and c.updated_at > now() - interval '15 minutes'),
+    t as (
+      select r.id from public.reposts r
+      where r.kind = 'resource' and (r.src_ok is null or r.created_at > now() - interval '48 hours' or r.owner_id in (select u from own))
+      order by (r.src_ok is null) desc, (r.owner_id in (select u from own)) desc, r.src_checked_at nulls first
+      limit greatest(1, least(p_max, 2000)))
+    update public.reposts r set src_ok = public.resource_src_ok(r.owner_id, r.src), src_checked_at = now()
+    from t where r.id = t.id;
+    get diagnostics n1 = row_count;
+
+    with own as (select distinct c.user_id u from public.canvases c where c.type = 'space' and c.updated_at > now() - interval '15 minutes'),
+    t as (
+      select e.owner_id, e.rkey from public.resource_events e
+      where not e.backfill and (e.src_ok is null or e.created_at > now() - interval '7 days' or e.owner_id in (select u from own))
+      order by (e.src_ok is null) desc, (e.owner_id in (select u from own)) desc, e.src_checked_at nulls first
+      limit greatest(1, least(p_max, 2000)))
+    update public.resource_events e set src_ok = public.resource_src_ok(e.owner_id, e.src), src_checked_at = now()
+    from t where e.owner_id = t.owner_id and e.rkey = t.rkey;
+    get diagnostics n2 = row_count;
+  exception when others then
+    return -1;  -- nunca tirar abajo el cron de estadísticas del Feed
+  end;
+  return n1 + n2;
+end $$;
+revoke all on function public.feed_src_ok_refresh(int) from public, anon, authenticated;
