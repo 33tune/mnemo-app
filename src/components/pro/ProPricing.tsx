@@ -40,7 +40,7 @@ const P = LIMITS.pro, F = LIMITS.founder, M = PREMIUM_PUBLISH;
 
 /** A table cell: true = check, false = cross, text = as is. */
 type Cell = boolean | string;
-type Row = { es: string; en: string; c: [Cell, Cell, Cell, Cell]; gift?: true };
+type Row = { es: string; en: string; c: [Cell, Cell, Cell, Cell]; gift?: true; founder?: true };
 
 const TABLE: { es: string; en: string; rows: Row[] }[] = [
   { es: "Tu card", en: "Your card", rows: [
@@ -65,7 +65,7 @@ const TABLE: { es: string; en: string; rows: Row[] }[] = [
     { es: "Tus posts llegan a más gente", en: "Your posts reach more people", c: [false, false, true, true] },
     { es: "Salas de chat", en: "Chat rooms", c: ["3 de prueba", "3 de prueba", "Sin límite · 20", "Sin límite · 30"] },
     { es: "Regalar Premium a alguien", en: "Gift Premium to someone", c: [true, true, true, true], gift: true },
-    { es: "Insignia Fundador con tu número", en: "Founder badge with your number", c: [false, false, false, true] },
+    { es: "Insignia Fundador con tu número", en: "Founder badge with your number", c: [false, false, false, true], founder: true },
   ] },
 ];
 const CELL_EN: Record<string, string> = { "3 de prueba": "3 trials", "Sin límite · 20": "Unlimited · 20", "Sin límite · 30": "Unlimited · 30" };
@@ -411,16 +411,17 @@ export function ProPricing() {
                 <th scope="col">{t.free.name}<small>0 USD</small></th>
                 <th scope="col" className="ml-pp__hl"><span className="ml-pp__th"><PremiumBadge size={16} title={null} /> Premium</span><small>{priceLabel("premium", lang)} USD {t.once}{trialShown && <em className="ml-pp__thtrial">{t.trialPerk}</em>}</small></th>
                 <th scope="col">Pro<small>{priceLabel("pro", lang)} USD {t.month}</small></th>
-                <th scope="col">{t.name.founder}<small>{priceLabel("founder", lang)} USD {t.month}</small></th>
+                {!CREEM_ON && <th scope="col">{t.name.founder}<small>{priceLabel("founder", lang)} USD {t.month}</small></th>}
               </tr>
             </thead>
             {TABLE.map(g => (
               <tbody key={g.es}>
-                <tr className="ml-pp__grp"><th scope="rowgroup" colSpan={5}>{g[lang]}</th></tr>
-                {g.rows.filter(r => !(CREEM_ON && r.gift)).map(r => (
+                <tr className="ml-pp__grp"><th scope="rowgroup" colSpan={CREEM_ON ? 4 : 5}>{g[lang]}</th></tr>
+                {g.rows.filter(r => !(CREEM_ON && (r.gift || r.founder))).map(r => (
                   <tr key={r.es}>
                     <th scope="row">{r[lang]}</th>
-                    {r.c.map((c, k) => (
+                    {/* Con Creem no se vende Fundador: sin su columna. */}
+                    {(CREEM_ON ? r.c.slice(0, 3) : r.c).map((c, k) => (
                       <td key={k} className={k === 1 ? "ml-pp__hl" : undefined}>{typeof c === "boolean" ? <Check on={c} /> : <span className="ml-pp__val">{cellText(c)}</span>}</td>
                     ))}
                   </tr>
@@ -433,7 +434,7 @@ export function ProPricing() {
                 <td><a className="ml-pp__mini ml-pp__mini--ghost" href={user ? "/dashboard" : "/login?mode=register"}>{t.start}</a></td>
                 <td className="ml-pp__hl"><button type="button" className="ml-pp__mini ml-pp__mini--lima" disabled={premDisabled} onClick={buyPrem}>{isPrem ? "✓" : t.buyShort}</button></td>
                 <td><button type="button" className="ml-pp__mini ml-pp__mini--white" disabled={proDisabled} onClick={() => buy("pro")}>{me?.tier === "pro" ? "✓" : trialShown && isPrem ? t.tryFree : t.buy("Pro")}</button></td>
-                <td>{!CREEM_ON && <button type="button" className="ml-pp__mini ml-pp__mini--gold" disabled={proDisabled} onClick={() => buy("founder")}>{me?.tier === "founder" ? "✓" : t.name.founder}</button>}</td>
+                {!CREEM_ON && <td><button type="button" className="ml-pp__mini ml-pp__mini--gold" disabled={proDisabled} onClick={() => buy("founder")}>{me?.tier === "founder" ? "✓" : t.name.founder}</button></td>}
               </tr>
             </tfoot>
           </table>
