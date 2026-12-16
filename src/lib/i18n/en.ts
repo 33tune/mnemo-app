@@ -6,6 +6,21 @@
  * A text that is missing here simply stays in Spanish.
  */
 export const EN: Record<string, string> = {
+  // Paywall Premium con la lista de Pro (2026-12-16)
+  "Además, te regalamos 30 días de Pro": "Plus, we give you 30 days of Pro",
+  "Con Pro tienes todavía más:": "With Pro you get even more:",
+  "Pago único.": "One-time payment.",
+  "Pagas una vez y Premium es tuyo para siempre.": "Pay once and Premium is yours forever.",
+  "15 imágenes en tu sala y 15 stickers en tu card": "15 images in your room and 15 stickers on your card",
+  "Música en tu sala y reproductor (WMP, iPod, Cassette)": "Music in your room and a player (WMP, iPod, Cassette)",
+  "Mascotas que pasean por tu sala y tus posts": "Pets that roam your room and your posts",
+  "Posts de hasta 450 caracteres, con caja y blinkies": "Posts up to 450 characters, with box and blinkies",
+  "Estudio Pro, Mis salas y Note it": "Pro Studio, My rooms and Note it",
+  "Tus posts más arriba en el Feed e insignia Pro": "Your posts higher in the Feed and a Pro badge",
+  "15 imágenes y 15 stickers": "15 images and 15 stickers",
+  "Música y mascotas en tu sala": "Music and pets in your room",
+  "Posts de 450 caracteres, caja y blinkies": "450-character posts, box and blinkies",
+  "Estudio Pro, Mis salas y más visibilidad": "Pro Studio, My rooms and more visibility",
   // Premium + 30 días de Pro gratis (2026-12-10)
   "Pago seguro con Paddle": "Secure payment with Paddle",
   "Se abre una ventana de Paddle: la empresa que cobra por myLand y por miles de apps.": "A Paddle window opens: Paddle is the company that handles payments for myLand and thousands of apps.",

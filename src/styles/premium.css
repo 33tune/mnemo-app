@@ -67,6 +67,9 @@
   background: linear-gradient(90deg, rgba(198,244,50,.16), rgba(198,244,50,.05)); box-shadow: inset 0 0 0 1px rgba(198,244,50,.5); }
 .ml-prem__trial b { font: 800 15.5px var(--ml-font); letter-spacing: .01em; color: var(--ml-prem-lima); }
 .ml-prem__trial span { font: 500 13px/1.35 var(--ml-font); color: var(--ml-ink-2, rgba(245,245,247,.75)); }
+.ml-prem__prolist { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ml-prem__prolist li { display: flex; gap: 9px; align-items: flex-start; font: 500 13px/1.35 var(--ml-font); color: var(--ml-ink, #F5F5F7); }
+.ml-prem__prolist svg { flex: none; width: 15px; height: 15px; margin-top: 1px; }
 .ml-prem__trialdone b { color: var(--ml-prem-lima); }
 .ml-prem__lead { margin: 12px 0 0; font: 450 14px/1.5 var(--ml-font); color: var(--ml-ink-3, rgba(245,245,247,.58)); }
 .ml-prem__checks { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-direction: column; gap: 11px; }

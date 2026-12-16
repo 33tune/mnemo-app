@@ -13,6 +13,7 @@ import { premiumList, myPremiumNow } from "@/lib/pro";
 import { PREMIUM_PUBLISH, premiumPriceLabel } from "@/lib/premiumCore";
 import { buyPremium, giftLink, premiumOpen, useProTrial, type BuyResult } from "@/lib/premiumBuy";
 import { PRO_TRIAL_DAYS, priceLabel } from "@/lib/paddle";
+import { LIMITS } from "@/lib/proCore";
 import { usePhoneLayout } from "@/components/post/PostDesigner";
 import { track } from "@/lib/track";
 import type { LockedRow } from "@/lib/proLocked";
@@ -76,6 +77,21 @@ const PERKS_DESK = [
   "Posts con tu letra, colores, globo y animación",
   "Hasta 2 diseños de post guardados",
 ];
+/** Lo que suma Pro (los 30 días de regalo con Premium). Números de LIMITS.pro. */
+const PRO_PERKS = [
+  `${LIMITS.pro.images} imágenes en tu sala y ${LIMITS.pro.stickers} stickers en tu card`,
+  "Música en tu sala y reproductor (WMP, iPod, Cassette)",
+  "Mascotas que pasean por tu sala y tus posts",
+  `Posts de hasta ${LIMITS.pro.postChars} caracteres, con caja y blinkies`,
+  "Estudio Pro, Mis salas y Note it",
+  "Tus posts más arriba en el Feed e insignia Pro",
+];
+const PRO_PERKS_PHONE = [
+  `${LIMITS.pro.images} imágenes y ${LIMITS.pro.stickers} stickers`,
+  "Música y mascotas en tu sala",
+  `Posts de ${LIMITS.pro.postChars} caracteres, caja y blinkies`,
+  "Estudio Pro, Mis salas y más visibilidad",
+];
 const PERKS_PHONE = ["Insignia verificada al lado de tu @", "Efectos de card y animaciones", "3 stickers y 3 imágenes", "Posts con tu estilo"];
 
 export type PremiumReason = "premium" | "effects" | "cardFx" | "stickers" | "images" | "postDesign" | "badge" | "publish" | "pocket";
@@ -103,10 +119,13 @@ export function PremiumPaywall({ reason, onClose, onBought }: { reason: PremiumR
   const [creemBundle, setCreemBundle] = useState(false);
   useEffect(() => { if (CREEM_ON && !already) void creemStatus().then(st => setCreemBundle(st.bundle_ok), () => {}); }, [already]);
 
+  // Paddle: la prueba de Pro va si la cuenta puede tenerla. Creem: si el bundle está disponible para esta cuenta.
+  const showTrial = !already && (CREEM_ON ? creemBundle : trial);
+
   const buy = async () => {
     setState(null);
     const r = await buyPremium({ from: reason, onPaid: () => setState("waiting") });
-    if (r.kind === "premium") { setGotTrial(trial); setDone(true); setState(null); onBought?.(); return; }
+    if (r.kind === "premium") { setGotTrial(showTrial); setDone(true); setState(null); onBought?.(); return; }
     if (r.kind === "closed" || r.kind === "login") { setState(null); return; }
     setState(r);
   };
@@ -131,11 +150,12 @@ export function PremiumPaywall({ reason, onClose, onBought }: { reason: PremiumR
     <div className="ml-prem__info">
       <div className="ml-prem__brand"><PremiumBadge size={phone ? 34 : 40} title={null} /><h2 id="ml-prem-title">Premium</h2></div>
       <p className="ml-prem__price"><b>{PRICE} USD</b><span>/ de por vida</span></p>
-      <p className="ml-prem__once">Paga una vez. Es tuyo para siempre.</p>
-      {trial && (
+      <p className="ml-prem__once"><b>Pago único.</b> Pagas una vez y Premium es tuyo para siempre.</p>
+      {showTrial && (
         <div className="ml-prem__trial">
-          <b>{`+ ${PRO_TRIAL_DAYS} días de Pro GRATIS`}</b>
-          <span>{phone ? "Música, mascotas, más imágenes y stickers." : "Música, mascotas, más imágenes y stickers, Estudio Pro y salas sin límite."}</span>
+          <b>{`Además, te regalamos ${CREEM_ON ? CREEM_TRIAL_DAYS : PRO_TRIAL_DAYS} días de Pro`}</b>
+          <span>Con Pro tienes todavía más:</span>
+          <ul className="ml-prem__prolist">{(phone ? PRO_PERKS_PHONE : PRO_PERKS).map(x => <li key={x}><OkIcon />{x}</li>)}</ul>
         </div>
       )}
       {!phone && <p className="ml-prem__lead">Tu insignia verificada y toda la personalización de myLand: efectos, stickers y posts con tu estilo.</p>}
