@@ -21,14 +21,34 @@ let myPremiumRow = false;
 const premiumSubs = new Set<(p: boolean) => void>();
 let inflight: Promise<ProInfo | null> | null = null;
 const subs = new Set<(p: ProInfo | null) => void>();
+/** Whose plan the cache holds (null = signed out). 2026-12-16: the cache outlived a sign-up without a reload: a page
+ * that read it signed out (a profile's wall, say) left myCreatedAt empty, so a brand-new account counted as an old one
+ * and nothing Premium was locked in its editor. Now a different session reads again. */
+let mineFor: string | null | undefined;
+let authWatch = false;
+
+function watchAuth() {
+  if (authWatch || typeof window === "undefined") return;
+  authWatch = true;
+  createClient().auth.onAuthStateChange((_event, session) => {
+    const uid = session?.user?.id ?? null;
+    if (mineFor !== undefined && uid !== mineFor) void loadMyPro(true);
+  });
+}
 
 export function loadMyPro(force = false): Promise<ProInfo | null> {
-  if (!force && mine !== undefined) return Promise.resolve(mine);
+  watchAuth();
   if (!force && inflight) return inflight;
+  if (!force && mine !== undefined) {
+    // Cached: still mine only if the session is the same person (sign-up / login / logout without a reload).
+    return sessionUser(createClient()).then(u => (u?.id ?? null) === mineFor ? mine ?? null : loadMyPro(true), () => mine ?? null);
+  }
   inflight = (async () => {
     try {
       const sb = createClient();
       const user = await sessionUser(sb);
+      // Nothing of a previous session stays: no date, no Premium row.
+      mineFor = user?.id ?? null; myCreatedAt = null; myPremiumRow = false;
       if (!user) return null;
       myCreatedAt = (user as { created_at?: string }).created_at ?? null;
       const [{ data }, prem] = await Promise.all([
