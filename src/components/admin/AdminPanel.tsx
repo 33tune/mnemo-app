@@ -12,6 +12,7 @@ import { C, FONT, STEP_LABEL, EVENT_LABEL, fmtN, fmtB, fmtD, ago, Box, Stat, gri
 import { Live, Feed, Relations, Space, UserDetail } from "./AdminInsights";
 import Retention from "./AdminRetention";
 import AdminCommunity from "./AdminCommunity";
+import AdminPayments from "./AdminPayments";
 
 type Metrics = {
   totals: { users: number; real_profiles: number; banned: number; new_in_range: number; notes_active: number; favorites: number; views_in_range: number };
@@ -46,8 +47,8 @@ const ERR: Record<string, string> = {
 };
 const errText = (m: string) => Object.entries(ERR).find(([k]) => m.includes(k))?.[1] ?? m;
 
-type Tab = "resumen" | "retencion" | "comunidad" | "vivo" | "actividad" | "usuarios" | "muros" | "relaciones" | "espacio" | "reportes" | "historial";
-const TABS: [Tab, string][] = [["resumen", "Resumen"], ["retencion", "Retención"], ["comunidad", "Comunidad"], ["vivo", "En vivo"], ["actividad", "Actividad"], ["usuarios", "Usuarios"], ["muros", "Muros"],
+type Tab = "resumen" | "pagos" | "retencion" | "comunidad" | "vivo" | "actividad" | "usuarios" | "muros" | "relaciones" | "espacio" | "reportes" | "historial";
+const TABS: [Tab, string][] = [["resumen", "Resumen"], ["pagos", "Pagos"], ["retencion", "Retención"], ["comunidad", "Comunidad"], ["vivo", "En vivo"], ["actividad", "Actividad"], ["usuarios", "Usuarios"], ["muros", "Muros"],
   ["relaciones", "Favoritos y visitas"], ["espacio", "Espacio"], ["reportes", "Reportes"], ["historial", "Historial"]];
 
 /** The section in the URL (#usuarios), so a reload keeps it. */
@@ -134,6 +135,7 @@ export default function AdminPanel() {
           <h1 style={{ margin: 0, font: `750 24px ${FONT}`, letterSpacing: "-.02em" }}>{title}</h1>
           <div>
             {tab === "resumen" && <Summary />}
+            {tab === "pagos" && <AdminPayments />}
             {tab === "retencion" && <Retention />}
             {tab === "comunidad" && <AdminCommunity />}
             {tab === "vivo" && <Live />}

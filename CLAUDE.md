@@ -257,6 +257,15 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   backfill (se borran si son prohibidas, sin avisos ni baneos).
 - Explorar: 1.833 `explore_cards.thumb` rotas quedaron en null (vuelven cuando la persona guarda).
 
+## 2026-12-16 (Creem en vivo)
+- `/admin` › **Pagos** (`AdminPayments.tsx`, `admin_payments()`, migración `20261216170000_admin_payments.sql`): embudo por
+  día en personas (paywall → /pro → checkout → pagó en Creem), cobrado, cancelaciones y la lista de quienes tienen
+  Premium o Pro ahora con @ y correo.
+- Note it volvió (`20261216160000_note_it_handle_fix.sql`): `note_it_list` usaba `_chat_handle`, borrada con las salas;
+  ahora `_user_handle`. Antes de borrar funciones, buscar quién las usa en `pg_proc.prosrc`.
+- `loadMyPro()` relee al cambiar de sesión (una cuenta nueva sin recargar quedaba sin paywalls). Cuentas nuevas sin
+  Premium: una vez «¿Todavía no tienes Premium?» y después el paywall Premium en vez del anuncio Pro.
+
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).
 - Fuentes de Google que no cargan (`@import` perdido en `globals.css`): arreglarlo cambia el aspecto de muchas cards.
