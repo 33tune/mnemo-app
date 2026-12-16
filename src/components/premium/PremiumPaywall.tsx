@@ -153,7 +153,7 @@ export function PremiumPaywall({ reason, onClose, onBought }: { reason: PremiumR
       <p className="ml-prem__once"><b>Pago único.</b> Pagas una vez y Premium es tuyo para siempre.</p>
       {showTrial && (
         <div className="ml-prem__trial">
-          <b>{`Además, te regalamos ${CREEM_ON ? CREEM_TRIAL_DAYS : PRO_TRIAL_DAYS} días de Pro`}</b>
+          <b>{`Además, incluye ${CREEM_ON ? CREEM_TRIAL_DAYS : PRO_TRIAL_DAYS} días de Pro`}</b>
           <span>Con Pro tienes todavía más:</span>
           <ul className="ml-prem__prolist">{(phone ? PRO_PERKS_PHONE : PRO_PERKS).map(x => <li key={x}><OkIcon />{x}</li>)}</ul>
         </div>

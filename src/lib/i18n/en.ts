@@ -7,7 +7,7 @@
  */
 export const EN: Record<string, string> = {
   // Paywall Premium con la lista de Pro (2026-12-16)
-  "Además, te regalamos 30 días de Pro": "Plus, we give you 30 days of Pro",
+  "Además, incluye 30 días de Pro": "Plus, it includes 30 days of Pro",
   "Con Pro tienes todavía más:": "With Pro you get even more:",
   "Pago único.": "One-time payment.",
   "Pagas una vez y Premium es tuyo para siempre.": "Pay once and Premium is yours forever.",
