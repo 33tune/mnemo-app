@@ -23,18 +23,18 @@ body{margin:0}
 <div style="width:390px;height:844px;position:relative;overflow:hidden;border-radius:52px;background:#060608;font-family:Geist,system-ui,sans-serif;color:#F5F5F7;box-shadow:0 0 0 1px rgba(255,255,255,.14)">
 
 <div style="position:absolute;left:18px;right:16px;top:52px;display:flex;align-items:center;gap:8px">
-<span style="font-size:15px;font-weight:650;flex:1">Personalizar · {{themeName}}</span>
+<span style="font-size:15px;font-weight:650;flex:1">Personalizar tu pocket</span>
 <span style="font:500 12px 'Geist Mono',monospace;color:rgba(245,245,247,.55)">se ve en vivo</span>
 </div>
 
 <div style="position:absolute;left:0;right:0;top:82px;height:300px;display:flex;justify-content:center;pointer-events:none">
 <div class="pt-prev" style="width:380px;height:600px;flex:none;border-radius:26px;box-shadow:0 20px 50px rgba(0,0,0,.7),0 0 0 2px rgba(255,255,255,.25)">
-<sc-if value="{{isDock}}" hint-placeholder-val="{{false}}"><dc-import name="OsDock" who="owner" app="home" pal="{{pal}}" mode="{{mode}}" wp="{{wp}}" shape="{{shape}}" fill="{{fill}}" tint="{{tint}}" notes="{{notes}}" hint-size="380px,600px"></dc-import></sc-if>
-<sc-if value="{{isMosaico}}" hint-placeholder-val="{{false}}"><dc-import name="OsMosaico" who="owner" app="home" pal="{{pal}}" mode="{{mode}}" wp="{{wp}}" shape="{{shape}}" fill="{{fill}}" tint="{{tint}}" notes="{{notes}}" hint-size="380px,600px"></dc-import></sc-if>
-<sc-if value="{{isKawaii}}" hint-placeholder-val="{{true}}"><dc-import name="OsKawaii" who="owner" app="home" pal="{{pal}}" mode="{{mode}}" wp="{{wp}}" shape="{{shape}}" fill="{{fill}}" tint="{{tint}}" notes="{{notes}}" hint-size="380px,600px"></dc-import></sc-if>
-<sc-if value="{{isGrilla}}" hint-placeholder-val="{{false}}"><dc-import name="OsGrilla" who="owner" app="home" pal="{{pal}}" mode="{{mode}}" wp="{{wp}}" shape="{{shape}}" fill="{{fill}}" tint="{{tint}}" notes="{{notes}}" hint-size="380px,600px"></dc-import></sc-if>
-<sc-if value="{{isFoto}}" hint-placeholder-val="{{false}}"><dc-import name="OsFotoblog" who="owner" app="home" pal="{{pal}}" mode="{{mode}}" wp="{{wp}}" shape="{{shape}}" fill="{{fill}}" tint="{{tint}}" notes="{{notes}}" hint-size="380px,600px"></dc-import></sc-if>
-<sc-if value="{{isAero}}" hint-placeholder-val="{{false}}"><dc-import name="OsAero" who="owner" app="home" pal="{{pal}}" mode="{{mode}}" wp="{{wp}}" shape="{{shape}}" fill="{{fill}}" tint="{{tint}}" notes="{{notes}}" hint-size="380px,600px"></dc-import></sc-if>
+<sc-if value="{{isDock}}" hint-placeholder-val="{{false}}"><dc-import name="OsDock" who="owner" app="home" pal="{{pal}}" widgets="{{k_widgets}}" redondez="{{k_redondez}}" barra="{{k_barra}}" efecto="{{k_efecto}}" vivos="{{k_vivos}}" letra="{{k_letra}}" mode="{{mode}}" wp="{{wp}}" shape="{{shape}}" fill="{{fill}}" tint="{{tint}}" notes="{{notes}}" hint-size="380px,600px"></dc-import></sc-if>
+<sc-if value="{{isMosaico}}" hint-placeholder-val="{{false}}"><dc-import name="OsMosaico" who="owner" app="home" pal="{{pal}}" sep="{{k_sep}}" vivos="{{k_vivos}}" letra="{{k_letra}}" mode="{{mode}}" wp="{{wp}}" shape="{{shape}}" fill="{{fill}}" tint="{{tint}}" notes="{{notes}}" hint-size="380px,600px"></dc-import></sc-if>
+<sc-if value="{{isKawaii}}" hint-placeholder-val="{{true}}"><dc-import name="OsKawaii" who="owner" app="home" pal="{{pal}}" borde="{{k_borde}}" deco="{{k_deco}}" letra="{{k_letra}}" mode="{{mode}}" wp="{{wp}}" shape="{{shape}}" fill="{{fill}}" tint="{{tint}}" notes="{{notes}}" hint-size="380px,600px"></dc-import></sc-if>
+<sc-if value="{{isGrilla}}" hint-placeholder-val="{{false}}"><dc-import name="OsGrilla" who="owner" app="home" pal="{{pal}}" linea="{{k_linea}}" numeros="{{k_numeros}}" letra="{{k_letra}}" mode="{{mode}}" wp="{{wp}}" shape="{{shape}}" fill="{{fill}}" tint="{{tint}}" notes="{{notes}}" hint-size="380px,600px"></dc-import></sc-if>
+<sc-if value="{{isFoto}}" hint-placeholder-val="{{false}}"><dc-import name="OsFotoblog" who="owner" app="home" pal="{{pal}}" borde="{{k_borde}}" letra="{{k_letra}}" marco="{{k_marco}}" mode="{{mode}}" wp="{{wp}}" shape="{{shape}}" fill="{{fill}}" tint="{{tint}}" notes="{{notes}}" hint-size="380px,600px"></dc-import></sc-if>
+<sc-if value="{{isAero}}" hint-placeholder-val="{{false}}"><dc-import name="OsAero" who="owner" app="home" pal="{{pal}}" vidrio="{{k_vidrio}}" brillo="{{k_brillo}}" letra="{{k_letra}}" mode="{{mode}}" wp="{{wp}}" shape="{{shape}}" fill="{{fill}}" tint="{{tint}}" notes="{{notes}}" hint-size="380px,600px"></dc-import></sc-if>
 </div>
 </div>
 
@@ -48,6 +48,30 @@ body{margin:0}
 </div>
 
 <div style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 16px 4px">
+
+<sc-if value="{{tEstilo}}" hint-placeholder-val="{{false}}">
+<div style="font-size:13px;color:rgba(245,245,247,.62);margin-bottom:12px">{{estiloIntro}}</div>
+<sc-if value="{{hasPresets}}" hint-placeholder-val="{{false}}">
+<div style="display:flex;align-items:center;gap:8px;margin:0 0 8px"><span style="font-size:14px;font-weight:600;flex:1">Estilos rápidos</span><sc-if value="{{presetLock}}" hint-placeholder-val="{{false}}"><span style="height:20px;padding:0 7px;border-radius:6px;background:linear-gradient(180deg,#FFE7A0,#E8B43A);color:#1B1206;font:700 10px Geist,sans-serif;letter-spacing:.04em;display:flex;align-items:center">PREMIUM</span></sc-if></div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px">
+<sc-for list="{{presets}}" as="p" hint-placeholder-count="9">
+<button type="button" class="pt-opt" onClick="{{p.go}}" aria-pressed="{{p.on}}" style="border:0;padding:0;background:none;color:#F5F5F7;font-family:inherit;display:flex;flex-direction:column;gap:5px">
+<span style="height:58px;border-radius:12px;background:{{p.sw}};box-shadow:{{p.ring}};display:flex;align-items:flex-end;justify-content:center;gap:4px;padding-bottom:8px;box-sizing:border-box;width:100%"><span style="width:14px;height:14px;border-radius:{{p.r}};background:{{p.c1}}"></span><span style="width:14px;height:14px;border-radius:{{p.r}};background:{{p.c2}}"></span><span style="width:14px;height:14px;border-radius:{{p.r}};background:{{p.c3}}"></span></span>
+<span style="font-size:12px;font-weight:550;text-align:center">{{p.name}}</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-for list="{{opts}}" as="o" hint-placeholder-count="4">
+<div style="margin-bottom:12px">
+<div style="font-size:14px;font-weight:600;margin-bottom:7px">{{o.label}}</div>
+<div role="radiogroup" aria-label="{{o.label}}" style="display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.07)">
+<sc-for list="{{o.items}}" as="m" hint-placeholder-count="3"><button type="button" role="radio" aria-checked="{{m.on}}" onClick="{{m.go}}" style="flex:1;min-width:0;height:34px;border:0;border-radius:999px;background:{{m.bg}};color:{{m.fg}};font:600 12.5px Geist,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px">{{m.n}}</button></sc-for>
+</div>
+</div>
+</sc-for>
+<p style="margin:4px 0 0;font-size:12.5px;line-height:1.45;color:rgba(245,245,247,.6)">{{estiloNote}}</p>
+</sc-if>
 
 <sc-if value="{{tFondo}}" hint-placeholder-val="{{false}}">
 <div style="font-size:13px;color:rgba(245,245,247,.62);margin-bottom:10px">Fondos pensados para {{themeName}}, en claro y en oscuro. «Tu foto» usa una imagen de tus boards (copia s960).</div>
@@ -137,33 +161,62 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dock","mosaico","kawaii","grilla","fotoblog","aero"],"default":"kawaii"},"tab":{"editor":"enum","options":["fondo","colores","iconos","widgets","mp3"],"default":"colores"},"plan":{"editor":"enum","options":["free","premium","pro"],"default":"premium"},"pal":{"editor":"int","min":-1,"max":11,"default":-1},"mode":{"editor":"enum","options":["","claro","oscuro"],"default":""},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dock","mosaico","kawaii","grilla","fotoblog","aero"],"default":"kawaii"},"tab":{"editor":"enum","options":["estilo","fondo","colores","iconos","widgets","mp3"],"default":"colores"},"plan":{"editor":"enum","options":["free","premium","pro"],"default":"premium"},"pal":{"editor":"int","min":-1,"max":11,"default":-1},"mode":{"editor":"enum","options":["","claro","oscuro"],"default":""},"preset":{"editor":"int","min":-1,"max":8,"default":-1},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
 renderVals() {
 const th = this.props.theme ?? 'kawaii', plan = this.props.plan ?? 'premium';
-const DEF = {dock:{pal:9,mode:'oscuro',shape:3,fill:3,tint:0}, mosaico:{pal:0,mode:'oscuro',shape:0,fill:1,tint:0}, kawaii:{pal:0,mode:'claro',shape:0,fill:5,tint:0}, grilla:{pal:10,mode:'oscuro',shape:0,fill:2,tint:1}, fotoblog:{pal:8,mode:'claro',shape:1,fill:1,tint:1}, aero:{pal:7,mode:'claro',shape:1,fill:3,tint:0}}[th];
+const DEF = {dock:{pal:0,mode:'oscuro',shape:1,fill:3,tint:0}, mosaico:{pal:0,mode:'oscuro',shape:0,fill:1,tint:0}, kawaii:{pal:0,mode:'claro',shape:0,fill:5,tint:0}, grilla:{pal:10,mode:'oscuro',shape:0,fill:2,tint:1}, fotoblog:{pal:8,mode:'claro',shape:1,fill:1,tint:1}, aero:{pal:7,mode:'claro',shape:1,fill:3,tint:0}}[th];
 const NAME = {dock:'Dock', mosaico:'Mosaico', kawaii:'Kawaii', grilla:'Grilla', fotoblog:'Fotoblog', aero:'Aero'}[th];
 const st = this.state;
 const tab = st.tab ?? (this.props.tab ?? 'colores');
+const PRE = [
+['myLand', {pal:0,mode:'oscuro',shape:1,fill:3,tint:0,wp:0,own:{widgets:0,redondez:20,barra:0,efecto:0,vivos:'on',letra:0}}],
+['Bloques', {pal:7,mode:'oscuro',shape:0,fill:1,tint:0,wp:1,own:{widgets:1,redondez:0,barra:1,efecto:0,vivos:'on',letra:0}}],
+['Acero', {pal:7,mode:'oscuro',shape:1,fill:3,tint:2,wp:2,own:{widgets:3,redondez:6,barra:0,efecto:0,vivos:'off',letra:0}}],
+['Cromo', {pal:8,mode:'claro',shape:1,fill:3,tint:1,wp:4,own:{widgets:0,redondez:18,barra:0,efecto:2,vivos:'on',letra:1}}],
+['Pastel', {pal:0,mode:'claro',shape:3,fill:3,tint:0,wp:5,own:{widgets:1,redondez:22,barra:2,efecto:1,vivos:'on',letra:1}}],
+['Papel', {pal:11,mode:'claro',shape:1,fill:2,tint:2,wp:6,own:{widgets:2,redondez:4,barra:2,efecto:0,vivos:'off',letra:2}}],
+['Nube', {pal:7,mode:'claro',shape:1,fill:3,tint:0,wp:3,own:{widgets:0,redondez:16,barra:0,efecto:0,vivos:'on',letra:0}}],
+['Pixel', {pal:4,mode:'oscuro',shape:0,fill:5,tint:1,wp:9,own:{widgets:2,redondez:0,barra:0,efecto:3,vivos:'on',letra:2}}],
+['Noche', {pal:9,mode:'oscuro',shape:1,fill:1,tint:1,wp:7,own:{widgets:0,redondez:18,barra:0,efecto:1,vivos:'on',letra:0}}]];
+const SEED = th === 'dock' && (this.props.preset ?? -1) >= 0 ? PRE[this.props.preset][1] : null;
 const pp = this.props.pal ?? -1;
-const pal = st.pal ?? (pp >= 0 ? pp : DEF.pal), mode = st.mode ?? (this.props.mode || DEF.mode), wp = st.wp ?? 0;
-const shape = st.shape ?? DEF.shape, fill = st.fill ?? DEF.fill, tint = st.tint ?? DEF.tint, notes = st.notes ?? 'on', mp3 = st.mp3 ?? 0;
+const pal = st.pal ?? (SEED ? SEED.pal : (pp >= 0 ? pp : DEF.pal)), mode = st.mode ?? (SEED ? SEED.mode : (this.props.mode || DEF.mode)), wp = st.wp ?? (SEED ? SEED.wp : (this.props.wp ?? 0));
+const shape = st.shape ?? (SEED ? SEED.shape : DEF.shape), fill = st.fill ?? (SEED ? SEED.fill : DEF.fill), tint = st.tint ?? (SEED ? SEED.tint : DEF.tint), notes = st.notes ?? 'on', mp3 = st.mp3 ?? 0;
+
 const dark = mode === 'oscuro';
 const ACC = [['Rosa','#ff4f9a'],['Coral','#ff6b4a'],['Naranja','#ff9a1f'],['Amarillo','#f5c518'],['Lima','#8bd317'],['Verde','#22b573'],['Turquesa','#12b5b0'],['Celeste','#2f9bf6'],['Azul','#3d5afe'],['Violeta','#8b5cf6'],['Rojo','#e5383b'],['Grafito','#7c8592']];
 const ring = (on) => on ? '0 0 0 2px #1d1c21,0 0 0 4px #fff' : 'inset 0 0 0 1px rgba(255,255,255,.16)';
 const free = plan === 'free', pro = plan === 'pro';
 const set = (o) => () => this.setState(o);
 const seg = (on) => ({bg: on ? '#fff' : 'transparent', fg: on ? '#121015' : 'rgba(245,245,247,.75)', on: on ? 'true' : 'false'});
+// ---- Estilo: lo propio de cada tema ----
+const OWN = {
+dock: [['widgets','Widgets',['Vidrio','Sólido','Contorno','Biselado'],0],['redondez','Redondez',[['Recta',0],['Poca',8],['Media',14],['Mucha',20],['Total',28]],20],['barra','Barra de abajo',['Perla','Teclas','Raya'],0],['efecto','Efecto sobre el fondo',['Nada','Brillitos','Holo','Líneas'],0],['vivos','Widgets animados',[['Sí','on'],['No','off']],'on'],['letra','Letra',['Normal','Redonda','Máquina'],0]],
+mosaico: [['sep','Separación',['Juntos','Normal','Separados'],1],['vivos','Mosaicos vivos',[['Sí','on'],['No','off']],'on'],['letra','Letra',['Fina','Grotesca','Ubuntu'],0]],
+kawaii: [['borde','Bordes',['Pixel','Suaves','Sin borde'],0],['deco','Stickers',[['Sí','on'],['No','off']],'on'],['letra','Letra',['Pixel','Redonda','Burbuja'],0]],
+grilla: [['linea','Líneas',['Finas','Medias','Gruesas'],1],['numeros','Numeración',[['Sí','on'],['No','off']],'on'],['letra','Letra',['Pixel','Terminal','Máquina'],0]],
+fotoblog: [['borde','Bordes de las cajas',['Fino','Doble','Punteado'],0],['letra','Letra',['Verdana','Georgia','Trebuchet'],0],['marco','Foto con marco',[['Sí','on'],['No','off']],'off']],
+aero: [['vidrio','Transparencia',['Poca','Media','Mucha'],1],['brillo','Reflejo en las ventanas',[['Sí','on'],['No','off']],'off'],['letra','Letra',['Ubuntu','Calibri','Droid Sans'],0]]}[th];
+const own = st.own || (SEED ? SEED.own : {});
+const DKW = ['linear-gradient(135deg,#3a2a4a,#111)','#000','radial-gradient(120% 70% at 50% 0%,#3d4b5c 0%,#1b232d 55%,#0b0f14 100%)','radial-gradient(90% 60% at 70% 20%,#ffffff 0%,#dfe6ef 40%,#aeb9c8 100%)','linear-gradient(170deg,#f4f7fb 0%,#9fb3c8 30%,#e8eef5 50%,#6d84a0 75%,#dfe7f0 100%)','linear-gradient(160deg,#ffd6ec 0%,#e5d9ff 50%,#c9f3e6 100%)','#ECEAE4','linear-gradient(180deg,#0b1030 0%,#1b1446 60%,#3a1d52 100%)','linear-gradient(160deg,#e9ff9b 0%,#c6ff3a 45%,#4f8a10 100%)','linear-gradient(135deg,#ff3d7f 0%,#7a2cff 50%,#00d4ff 100%)','linear-gradient(180deg,#2b2a30 0%,#151418 100%)'];
+const presetI = st.preset ?? (this.props.preset ?? -1);
+const presets = PRE.map(([name, p], k) => { const c = ACC[p.pal][1]; return {name, sw: DKW[p.wp], c1: p.tint === 2 ? '#3a3940' : (p.tint === 1 ? c : '#E8338A'), c2: p.tint === 2 ? '#55545c' : (p.tint === 1 ? c : '#1BA1E2'), c3: p.tint === 2 ? '#6d6d78' : (p.tint === 1 ? c : '#F09609'), r: Math.round(p.own.redondez * .3) + 'px', on: presetI === k ? 'true' : 'false', ring: ring(presetI === k), go: () => this.setState({preset: k, pal: p.pal, mode: p.mode, shape: p.shape, fill: p.fill, tint: p.tint, wp: p.wp, own: p.own})}; });
+const ownVal = (k, d) => own[k] !== undefined ? own[k] : d;
+const opts = OWN.map(([k, label, items, d]) => ({label, items: items.map((it, i) => { const [n, v] = Array.isArray(it) ? it : [it, i]; const on = ownVal(k, d) === v; return {n, bg: on ? '#fff' : 'transparent', fg: on ? '#121015' : 'rgba(245,245,247,.75)', on: on ? 'true' : 'false', go: () => this.setState({own: {...own, [k]: v}, preset: -1})}; })}));
+const KV = {}; ['widgets','redondez','barra','efecto','vivos','letra','sep','borde','deco','linea','numeros','marco','vidrio','brillo'].forEach(k => { const o = OWN.find(x => x[0] === k); KV['k_' + k] = o ? ownVal(k, o[3]) : ''; });
 const lockIco = free && th !== 'dock' ? 'PREMIUM' : (free ? 'PREMIUM' : '');
-const tabs = [['fondo','Fondo',''],['colores','Colores',''],['iconos','Íconos', free ? 'PREMIUM' : ''],['widgets','Widgets',''],['mp3','Reproductor', pro ? '' : 'PRO']]
+const tabs = [['estilo','Estilo', free && th !== 'dock' ? 'PREMIUM' : ''],['fondo','Fondo',''],['colores','Colores',''],['iconos','Íconos', free ? 'PREMIUM' : ''],['widgets','Widgets',''],['mp3','Reproductor', pro ? '' : 'PRO']]
 .map(t => ({label:t[1], lock:t[2], on: tab === t[0] ? 'true' : 'false', go: set({tab: t[0]}), bg: tab === t[0] ? '#fff' : 'rgba(255,255,255,.07)', fg: tab === t[0] ? '#121015' : '#F5F5F7'}));
 const WPN = {dock:['Degradé','Liso','Estrellas'], mosaico:['Liso','Degradé','Tu foto'], kawaii: dark ? ['Estrellas','Cuadrícula','Brillo'] : ['Lunares','Cuadros','Nubes'], grilla:['Cuadrícula','Liso','Puntos'], fotoblog:['Tile','Estrellas','Glitter'], aero: dark ? ['Noche','Fondo del mar','Aurora'] : ['Cielo','Agua','Aurora']}[th];
 const a = ACC[pal][1];
 const WPS = dark ? ['linear-gradient(180deg,#1d1530,#08070c)','#0b0b0f','radial-gradient(circle,#fff 0 1px,transparent 1.5px) 0 0 / 12px 12px,#0b0b14'] : ['linear-gradient(180deg,#f6f2ff,#e3dcf2)','#f2f2f4','radial-gradient(circle,' + a + '55 0 1.5px,transparent 2px) 0 0 / 10px 10px,#fff'];
 if (th === 'aero') { WPS[0] = dark ? 'linear-gradient(180deg,#04101f,#0b2a4a)' : 'linear-gradient(180deg,#2f9fe8,#c8f0ff 75%,#a5e07a)'; WPS[1] = dark ? 'linear-gradient(180deg,#021a26,#0a5a5a)' : 'linear-gradient(180deg,#0aa3c2,#c9fff3)'; WPS[2] = 'linear-gradient(180deg,#06233a,#0c4a5e 60%,#1b6b5a)'; }
 if (th === 'fotoblog') { WPS[0] = 'linear-gradient(45deg,rgba(255,255,255,.15) 25%,transparent 25% 75%,rgba(255,255,255,.15) 75%) 0 0 / 12px 12px,' + a; WPS[2] = 'radial-gradient(circle,#fff 0 1.2px,transparent 2px) 0 0 / 9px 9px,' + a; }
+if (th === 'dock') { WPN.splice(0, 3, 'Tu card', 'Negro', 'Acero', 'Nube', 'Cromo', 'Pastel', 'Papel', 'Noche', 'Lima', 'VHS', 'Grafito'); WPS.splice(0, 3, ...DKW); }
 const wps = WPN.map((n, k) => ({name: n, sw: WPS[k], photo: th === 'mosaico' && k === 2, on: wp === k ? 'true' : 'false', ring: ring(wp === k), go: set({wp: k})}));
 if (th !== 'mosaico') wps.push({name:'Tu foto', sw:'#222', photo: true, on:'false', ring: ring(false), go: () => {}});
+if (th === 'dock') wps[0].photoCard = true;
 const modes = [['Claro','claro'],['Oscuro','oscuro']].map(([n, v]) => ({n, ...seg(mode === v), go: set({mode: v})}));
 const accs = ACC.map(([n, c], k) => ({n, c, on: pal === k ? 'true' : 'false', ring: pal === k ? '0 0 0 3px #1d1c21,0 0 0 5px #fff' : 'inset 0 0 0 1px rgba(0,0,0,.2)', go: set({pal: k})}));
 const hueX = Math.round(((pal * 30) % 360) / 360 * 100) + '%';
@@ -184,8 +237,11 @@ const fills = F.map((f, k) => ({...f, r: R(30)[shape], tile, on: fill === k ? 't
 const tints = [['Cada app el suyo',0],['Del color',1],['Mono',2]].map(([n, v]) => ({n, ...seg(tint === v), go: set({tint: v})}));
 const skins = [['iPod Classic','linear-gradient(180deg,#f4f4f6,#c9cbd1)','#333'],['Windows Media Player','linear-gradient(180deg,#5a8be0,#1d3f8f)','#fff'],['BlackBerry','linear-gradient(180deg,#3a3a3f,#111)','#fff'],['Minimalista','#16151a','#fff']].map((s, k) => ({name:s[0], sw:s[1], ink:s[2], on: mp3 === k ? 'true' : 'false', ring: ring(mp3 === k), lock: !pro, go: set({mp3: k})}));
 const on = notes === 'on';
-const needsPay = (free && th !== 'dock') || (free && tab === 'iconos') || (tab === 'mp3' && !pro);
+const needsPay = (free && th !== 'dock') || (free && tab === 'iconos') || (tab === 'mp3' && !pro) || (free && th === 'dock' && tab === 'estilo' && presetI >= 0);
+const INTRO = {dock: 'Lo de siempre de tu pocket: widgets, redondez, barra y efectos. Los estilos rápidos cambian todo de una vez y después puedes tocar cada cosa.', mosaico: 'Cómo se arman los mosaicos.', kawaii: 'Bordes, stickers y letra de las ventanitas.', grilla: 'Cómo se ven las líneas y los números de la grilla.', fotoblog: 'Las cajas y la letra de tu página.', aero: 'El vidrio de las ventanas y la letra.'};
 return {
+...KV, tEstilo: tab === 'estilo', estiloIntro: INTRO[th], hasPresets: th === 'dock', presets, presetLock: free, opts,
+estiloNote: th === 'dock' ? 'Gratis: widgets, redondez, barra, efecto y letra (como hoy). Premium: los estilos rápidos y los íconos.' : 'Además de esto, en todos los temas: fondo, colores, modo claro u oscuro e íconos.',
 themeName: NAME, pal, mode, wp, shape, fill, tint, notes,
 isDock: th === 'dock', isMosaico: th === 'mosaico', isKawaii: th === 'kawaii', isGrilla: th === 'grilla', isFoto: th === 'fotoblog', isAero: th === 'aero',
 tabs, tFondo: tab === 'fondo', tColores: tab === 'colores', tIconos: tab === 'iconos', tWidgets: tab === 'widgets', tMp3: tab === 'mp3',

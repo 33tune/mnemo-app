@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <helmet>
-<link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&amp;family=Carlito:wght@400;700&amp;family=Noto+Sans:wght@400;600&amp;family=Comic+Neue:wght@700&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0}
 @keyframes avRise{from{transform:translateY(0);opacity:.9}to{transform:translateY(-300px);opacity:0}}
@@ -22,7 +22,7 @@ body{margin:0}
 @keyframes avFade{from{opacity:0}to{opacity:1}}
 </style>
 </helmet>
-<div style="width:380px;height:600px;position:relative;overflow:hidden;border-radius:26px;font-family:Ubuntu,Calibri,'Droid Sans',sans-serif;color:{{paneInk}};background:{{wall}}">
+<div style="width:380px;height:600px;position:relative;overflow:hidden;border-radius:26px;font-family:{{font}};color:{{paneInk}};background:{{wall}}">
 
 <span class="av-shine" style="position:absolute;left:-60px;top:120px;width:520px;height:90px;transform:rotate(-18deg);background:linear-gradient(180deg,transparent,rgba(255,255,255,.55),transparent);pointer-events:none"></span>
 <span class="av-bub" style="position:absolute;left:34px;top:560px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 18%,rgba(255,255,255,.15) 45%,rgba(255,255,255,.55) 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.7)"></span>
@@ -100,7 +100,7 @@ body{margin:0}
 </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"who": {"editor": "enum", "options": ["owner", "visitor"], "default": "owner"}, "app": {"editor": "enum", "options": ["home", "wall", "friends", "mp3", "board", "notes", "apps", "settings"], "default": "home"}, "pal": {"editor": "int", "min": 0, "max": 11, "default": 7}, "custom": {"editor": "text", "default": ""}, "mode": {"editor": "enum", "options": ["claro", "oscuro"], "default": "claro"}, "wp": {"editor": "int", "min": 0, "max": 2, "default": 0}, "shape": {"editor": "int", "min": 0, "max": 5, "default": 1}, "fill": {"editor": "int", "min": 0, "max": 5, "default": 3}, "tint": {"editor": "int", "min": 0, "max": 2, "default": 0}, "notes": {"editor": "enum", "options": ["on", "off"], "default": "on"}, "$preview": {"width": 380, "height": 600}}'>
+<script type="text/x-dc" data-dc-script data-props='{"who": {"editor": "enum", "options": ["owner", "visitor"], "default": "owner"}, "app": {"editor": "enum", "options": ["home", "wall", "friends", "mp3", "board", "notes", "apps", "settings"], "default": "home"}, "pal": {"editor": "int", "min": 0, "max": 11, "default": 7}, "custom": {"editor": "text", "default": ""}, "mode": {"editor": "enum", "options": ["claro", "oscuro"], "default": "claro"}, "wp": {"editor": "int", "min": 0, "max": 2, "default": 0}, "shape": {"editor": "int", "min": 0, "max": 5, "default": 1}, "fill": {"editor": "int", "min": 0, "max": 5, "default": 3}, "tint": {"editor": "int", "min": 0, "max": 2, "default": 0}, "notes": {"editor": "enum", "options": ["on", "off"], "default": "on"}, "$preview": {"width": 380, "height": 600}, "vidrio": {"editor": "int", "min": 0, "max": 2, "default": 1}, "brillo": {"editor": "enum", "options": ["on", "off"], "default": "off"}, "letra": {"editor": "int", "min": 0, "max": 2, "default": 0}}'>
 class Component extends DCLogic {
 renderVals() {
 const DEF = {"pal": 7, "mode": "claro", "shape": 1, "fill": 3, "tint": 0};
@@ -137,11 +137,14 @@ const icon = (id, size, edge) => {
 };
 // ---- fin del look compartido ----
 
+
+const gk = [1.14, 1, .7][this.props.vidrio ?? 1], ga = (a) => Math.min(.97, a * gk).toFixed(2);
+const gloss = (this.props.brillo ?? 'off') === 'on' ? 'linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.12) 13px,rgba(255,255,255,0) 14px),' : '';
 const who = this.props.who ?? 'owner', owner = who === 'owner';
 const S = grey ? 0 : 1, wp = this.props.wp ?? 0;
 const P = {
 acc: hs(ah, S * 75, 40), accLight: hs(ah, S * 90, 80), accGlow: hs(ah, S * 90, 65, .55), accInk: dark ? hs(ah, S * 85, 72) : hs(ah, S * 75, 36),
-glass: dark ? 'linear-gradient(180deg,' + hs(ah, S * 15, 50, .86) + ',' + hs(ah, S * 20, 20, .8) + ' 26px,' + hs(ah, S * 20, 15, .76) + ')' : 'linear-gradient(180deg,' + hs(ah, S * 60, 92, .84) + ',' + hs(ah, S * 45, 78, .64) + ' 26px,' + hs(ah, S * 45, 72, .56) + ')',
+glass: gloss + (dark ? 'linear-gradient(180deg,' + hs(ah, S * 15, 50, ga(.86)) + ',' + hs(ah, S * 20, 20, ga(.8)) + ' 26px,' + hs(ah, S * 20, 15, ga(.76)) + ')' : 'linear-gradient(180deg,' + hs(ah, S * 60, 92, ga(.84)) + ',' + hs(ah, S * 45, 78, ga(.64)) + ' 26px,' + hs(ah, S * 45, 72, ga(.56)) + ')'),
 tInk: dark ? '#fff' : hs(ah, S * 60, 14), tGlow: dark ? 'rgba(0,0,0,.6)' : '#fff',
 pane: dark ? hs(ah, S * 20, 11) : '#fff', paneInk: dark ? '#e8eef5' : '#1d2a36', tone: dark ? 'dark' : 'light'};
 const W = dark ? [
@@ -163,7 +166,7 @@ const L = notesOn
 const wins = L.map(([t, id, x, y, w, h, k]) => ({t, ...ti(id), x: x + 'px', y: y + 'px', w: w + 'px', h: h + 'px', [k]: true, go: go(id), minW: w < 200 ? '0px' : '24px', xW: w < 200 ? '30px' : '40px'}));
 const friends = ['assets/gutted-pfp.webp','assets/ame-chan.webp','assets/krystal.webp','assets/avatar-pink.webp','assets/noche.jpg','assets/gutted-pfp.webp'];
 return {
-...P, who, owner, visitor: !owner, wall: W, tag: owner ? '@luna · tu pocket' : 'pocket de @luna', tagInk: dark ? '#fff' : '#0e2236',
+...P, who, owner, visitor: !owner, wall: W, font: ["Ubuntu,Calibri,'Droid Sans',sans-serif", "Calibri,Carlito,'Droid Sans',sans-serif", "'Droid Sans','Noto Sans',sans-serif"][this.props.letra ?? 0], tag: owner ? '@luna · tu pocket' : 'pocket de @luna', tagInk: dark ? '#fff' : '#0e2236',
 fR: icon('friends', 40).r, dock, wins, friends, notesCta: owner ? '2 para aprobar · ver la pila' : 'deja una notita',
 isOpen: !!open, open: open || 'wall', title: NM[open] || '',
 openApps: go('apps'), openCustom: go('settings'), close: () => this.setState({ open: null })

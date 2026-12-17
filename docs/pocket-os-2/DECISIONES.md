@@ -12,8 +12,7 @@ Dorado solo para Premium/Pro. Rojo `#D9201F` solo para «n nuevos».
    **Note it**, «Todas las apps», Favorito para la visita, lápiz de Personalizar (dueña) y girar. Ningún tema agrega
    cosas propias ni muestra su nombre. Borrados: Dark, Ejecutivo, Ritmo y Kawaii Noche (ahora es Kawaii en modo
    oscuro). Clásico descartado; Escritorio pasó a Aero; Carrusel en pausa. Grilla es negra de fábrica. Los 9 temas de
-   hoy pasarían así: myLand → Dock · lumia → Mosaico · bb → Mosaico mono · Cyber Y2K → Aero oscuro · Pastel → Kawaii ·
-   Mínimo retro → Grilla claro · Aero → Aero · Pixel → Kawaii · Noche → Kawaii oscuro.
+   hoy pasan a ser los estilos rápidos del Dock (ver §8): quien tenga uno queda en Dock con ese estilo, igual que hoy.
 3. **Las apps no cambian por dentro.** Muro, Amigos y MP3 se renderizan una vez y cada tema solo pone el marco.
 4. **Al girar se ve el Inicio** (como hoy). Botón «volver al frente» en el mismo lugar en todos los temas (arriba a la
    derecha, 44 px). **Personalizar = lápiz a su izquierda**, solo la dueña. **Las opciones son las mismas en todos los
@@ -55,6 +54,7 @@ Dorado solo para Premium/Pro. Rojo `#D9201F` solo para «n nuevos».
 6. **Ronda 4 (17/12)**: ¿Carrusel se borra o queda para más adelante? ¿Los 6 temas salen juntos o primero Mosaico +
    Kawaii + Aero? ¿Va la conversión de los 9 temas viejos de §2? Fuentes a cargar solo con el tema: Ubuntu (Aero),
    Silkscreen (Grilla), DotGothic16 (Kawaii).
+8. **Ronda 5 (17/12)**: Dock pasa a ser **casi el pocket de hoy** con su personalización de hoy (widgets, redondez, barra, efecto, fondos) en la pestaña «Estilo»; los 9 temas de hoy quedan como **estilos rápidos del Dock** (con nombres que no chocan con los temas nuevos: Mosaico → «Bloques», Clásico → «Acero», Cyber Y2K → «Cromo», Mínimo retro → «Papel», Aero → «Nube»). Así la migración es directa: `pocket.t` viejo → Dock + ese estilo rápido. Cada tema suma su propio «Estilo» (§README). Kawaii: MyBoard derecho. Note it en un cuadrado en todos (como Grilla), con la pila de notitas llenándolo. ¿Los estilos rápidos siguen siendo Premium como los temas de hoy (`t` es Premium) o pasan a gratis?
 7. **Note it dentro del Pocket**: el widget pasa al dorso y **deja de flotar sobre la sala** (se ignora `pos` y el
    arrastre). Mismas tablas y RPC `note_it_*`, mismas reglas (verificadas, 5 por persona, 80 por sala, Abiertas / Las
    reviso / Apagadas, prueba de 3 días y después Pro). El interruptor pasa de Widgets a Personalizar › Widgets. ¿Va

@@ -7,7 +7,7 @@ Repo destino: `33tune/mnemo-app` (Next.js App Router + Supabase). Base: código 
 ## Overview
 El dorso sigue midiendo 380 × 600 y sigue girando igual (el botón del muro de la card no cambia). Cambia lo de adentro:
 1. **Temas de composición**: cada tema ordena el Inicio entero (dónde van los widgets, si hay dock, cómo son los íconos,
-   cómo se abre y se cierra una app). 6 temas (ronda 4): **Dock** (gratis, predeterminado), **Mosaico**, **Kawaii** (claro u
+   cómo se abre y se cierra una app). 6 temas (ronda 5): **Dock** (gratis, predeterminado), **Mosaico**, **Kawaii** (claro u
    oscuro), **Grilla** (negra), **Fotoblog** y **Aero** (Premium). **Todos tienen las mismas funciones** (Muro, Amigos,
    MP3, MyBoard, Note it, Todas las apps, Favorito, lápiz y girar) **y las mismas opciones de Personalizar**. Borrados:
    Dark, Ejecutivo, Ritmo, Kawaii Noche (= Kawaii oscuro). Clásico descartado; Carrusel en pausa (página «Ronda 1»).
@@ -101,14 +101,29 @@ dibuja cada tema.
 
 | Tema | Inicio | Widgets | Apps fijas | Lugar para nuevas | Abrir / cerrar |
 |---|---|---|---|---|---|
-| Dock | Muro + MP3 y MyBoard + tira Note it + dock | L, M, M, tira | 4 + «Apps» | cajón «Apps» | crece desde el ícono, scale .6→1, 300 ms; cierra 160 ms |
-| Mosaico | «inicio» + grilla 4 col (84 px, gap 6) con scroll | 4×2, 2×2, 2×1 | todas como mosaico | mosaico punteado | translateX 48→0 + opacity, 300 ms |
-| Kawaii | columna de 6 íconos + ventanas Muro, Amigos, Note it, MP3 + polaroid MyBoard + barra | ventanas fijas | 6 íconos | ícono «apps» + «todas las apps» | ventana en 6 pasos (`steps(6)`), 260 ms |
-| Grilla | grilla 3 col con bordes: MyBoard 2×2, MP3, Amigos, Muro 2 col + Note it, fila índice | celdas fijas | 6 numeradas | celda «06 todas» | se despliega en pasos (clip-path), 260 ms |
+| Dock | **el pocket de hoy**: barra de estado, @ y fecha, Muro con posts, fila MP3 · Amigos · Note it (cuadrado), 6 íconos, barra con perla | L, M, M, pila | 6 íconos | ícono «Apps» + botón de la barra | fundido 180 ms (como hoy) |
+| Mosaico | «inicio» + grilla 4 col (84 px, separación elegible) con scroll, Note it en mosaico cuadrado 2×2 | 4×2, 2×2, 2×1 | todas como mosaico | mosaico punteado | translateX 48→0 + opacity, 300 ms |
+| Kawaii | columna de 6 íconos + ventanas Muro y Amigos + polaroid MyBoard derecha + Note it en ventanita cuadrada + MP3 + barra | ventanas fijas | 6 íconos | ícono «apps» + «todas las apps» | ventana en 6 pasos (`steps(6)`), 260 ms |
+| Grilla | grilla 3 col con bordes y filas cuadradas: MyBoard 2×2, MP3, Amigos, Muro 2×2, Note it en celda cuadrada, «app nueva»/Favorito, fila índice | celdas fijas | 6 numeradas | celda «06 todas» | se despliega en pasos (clip-path), 260 ms |
 | Fotoblog | cabecera + MyBoard + MP3 + Note it + tabla de links + Amigos + comentarios, con scroll | cajas fijas | 6 links | link «Todas las apps» | reemplaza la página, 160 ms |
 | Aero | 5 ventanas tipo Vista (Muro, MyBoard, MP3, Amigos, Note it) + barra de tareas | ventanas fijas | orbe + 5 accesos | orbe de inicio | ventana maximizada, scale .86→1, 260 ms |
 
-Con Note it apagado, cada tema devuelve ese lugar a los demás (Dock: Muro más alto; Grilla: Muro a lo ancho; Aero: ventanas más altas).
+Con Note it apagado, cada tema devuelve ese lugar a los demás (Dock: MP3 y Amigos a lo ancho; Kawaii: MP3 grande a la derecha; Grilla: la celda lateral crece; Aero: ventanas más altas).
+
+**Note it en el Inicio** (ronda 5): va en un **cuadrado** con el marco del tema (celda en Grilla, mosaico 2×2 en Mosaico, ventanita en Kawaii, widget en Dock) y la **pila de notitas lo llena** (3 papeles girados, cinta, la cantidad). Es la misma pieza en todos los temas (en el prototipo la arma `gen/sticky.py`). Aero y Fotoblog siguen con su ventana y su caja.
+
+**Estilo propio de cada tema** (ronda 5, pestaña «Estilo» de Personalizar). Además de lo común (fondo, colores, modo, íconos), cada tema trae lo suyo; en el prototipo son props del `Os*`:
+
+| Tema | Props | Opciones |
+|---|---|---|
+| Dock | `widgets` 0–3 · `redondez` 0–28 · `barra` 0–2 · `efecto` 0–3 · `oscurecer` 0–60 · `vivos` · `letra` 0–2 · `wp` 0–10 | Widgets (vidrio, sólido, contorno, biselado = `tile` de hoy), Redondez (`radius`), Barra (perla, teclas, raya = `nav`), Efecto (brillitos, holo, líneas = `fx`), Widgets animados (`live`), Letra; los 11 fondos de hoy (0 = el de la card). **9 estilos rápidos** = los temas de hoy con nombres nuevos (myLand, Bloques, Acero, Cromo, Pastel, Papel, Nube, Pixel, Noche): ponen todo de una vez y después se toca cada cosa |
+| Mosaico | `sep` 0–2 · `vivos` · `letra` 0–2 | separación entre mosaicos, mosaicos vivos, letra (Geist, Space Grotesk, Ubuntu) |
+| Kawaii | `borde` 0–2 · `deco` · `letra` 0–2 | bordes (pixel, suaves, sin borde), stickers, letra (DotGothic16, Nunito, M PLUS Rounded) |
+| Grilla | `linea` 0–2 · `numeros` · `letra` 0–2 | grosor de líneas, numeración, letra (Silkscreen, VT323, Space Mono) |
+| Fotoblog | `borde` 0–2 · `letra` 0–2 · `marco` | bordes de las cajas (fino, doble, punteado), letra (Verdana, Georgia, Trebuchet), foto con marco |
+| Aero | `vidrio` 0–2 · `brillo` · `letra` 0–2 | transparencia, reflejo en las ventanas, letra (Ubuntu, Calibri, Droid Sans) |
+
+En la card: `look.byLayout[layout].own = { … }` con esas claves; sin el campo = valores de fábrica.
 
 Letras nuevas: Ubuntu → Calibri → Droid Sans (Aero), Silkscreen + Verdana (Grilla), DotGothic16 (Kawaii), Verdana del
 sistema (Fotoblog). Cargarlas solo cuando el tema está activo (ojo con el `@import` perdido de `globals.css`: ver pendientes de CLAUDE.md).
@@ -181,6 +196,9 @@ Reproductor: iPod Classic, Windows Media Player, BlackBerry o Minimalista oscuro
 | Fondo (3 + tu foto), color (12 + el tuyo), modo | sí, en Dock | sí, en cada tema | sí |
 | Note it en el dorso | prueba de 3 días | prueba de 3 días | sí |
 | Íconos: forma, relleno y color | — | sí | sí |
+| Dock › Estilo (widgets, redondez, barra, efecto, letra: lo de hoy) | sí | sí | sí |
+| Dock › estilos rápidos (los temas de hoy) | — | sí | sí |
+| Estilo propio de los otros 5 temas | — | sí | sí |
 | Reproductor MP3 (skin) | — | — | sí |
 | MP3 | — | — | sí |
 | MyBoard ver y suscribirse | sí | sí | sí |

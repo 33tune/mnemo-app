@@ -17,7 +17,7 @@ body{margin:0}
 @media (prefers-reduced-motion:reduce){.fb-blink{animation:none}}
 </style>
 </helmet>
-<div style="width:380px;height:600px;position:relative;overflow:hidden;border-radius:26px;font-family:Verdana,Tahoma,Geneva,sans-serif;font-size:12.5px;color:{{txt}};background:{{wall}};box-shadow:inset 0 0 0 1px rgba(0,0,0,.3)">
+<div style="width:380px;height:600px;position:relative;overflow:hidden;border-radius:26px;font-family:{{font}};font-size:12.5px;color:{{txt}};background:{{wall}};box-shadow:inset 0 0 0 1px rgba(0,0,0,.3)">
 
 <div style="position:absolute;left:0;right:0;top:0;height:58px;background:{{head}};display:flex;align-items:center;gap:8px;padding:0 10px 0 14px;color:#fff;box-sizing:border-box;border-bottom:2px solid {{head2}}">
 <div style="flex:1;display:flex;flex-direction:column;line-height:1.15"><b style="font:bold 17px Verdana,sans-serif;letter-spacing:-.02em">luna<span style="color:{{hi}}">*</span></b><span style="font-size:11px;opacity:.85">{{sub}}</span></div>
@@ -27,18 +27,18 @@ body{margin:0}
 
 <div style="position:absolute;left:0;right:0;top:58px;bottom:0;overflow-y:auto;overscroll-behavior:contain;padding:8px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px">
 
-<button type="button" onClick="{{openBoard}}" style="border:1px solid {{line}};background:{{box}};padding:0;font:inherit;color:inherit;text-align:left;display:flex;flex-direction:column">
+<button type="button" onClick="{{openBoard}}" style="border:{{bd}};background:{{box}};padding:0;font:inherit;color:inherit;text-align:left;display:flex;flex-direction:column">
 <span style="width:100%;box-sizing:border-box;background:{{band}};color:{{bandInk}};font-weight:bold;padding:4px 8px">MyBoard · la última foto</span>
-<img src="assets/noche.jpg" alt="" style="width:100%;height:150px;object-fit:cover;display:block">
+<img src="assets/noche.jpg" alt="" style="width:100%;height:150px;object-fit:cover;display:block;box-sizing:border-box;padding:{{fotoPad}};background:{{fotoBg}}">
 <span style="padding:5px 8px;color:{{mut}};display:flex;justify-content:space-between;width:100%;box-sizing:border-box"><span>board «noche»</span><span>ver el board »</span></span>
 </button>
 
-<button type="button" onClick="{{openMp3}}" style="border:1px solid {{line}};background:{{box}};padding:0;font:inherit;color:inherit;text-align:left;display:flex;flex-direction:column">
+<button type="button" onClick="{{openMp3}}" style="border:{{bd}};background:{{box}};padding:0;font:inherit;color:inherit;text-align:left;display:flex;flex-direction:column">
 <span style="width:100%;box-sizing:border-box;background:{{band}};color:{{bandInk}};font-weight:bold;padding:4px 8px">MP3 · sonando</span>
 <span style="padding:8px;display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box"><span style="width:30px;height:30px;flex:none;background:{{head}};color:#fff;display:flex;align-items:center;justify-content:center"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></span><span style="flex:1"><b>Cristal de noche</b><br><span style="color:{{mut}}">3 temas en la lista</span></span></span>
 </button>
 <sc-if value="{{notesOn}}" hint-placeholder-val="{{true}}">
-<button type="button" onClick="{{openNotes}}" aria-label="Note it: 7 notitas" style="border:1px solid {{line}};background:{{box}};padding:0;font:inherit;color:inherit;text-align:left;display:flex;flex-direction:column">
+<button type="button" onClick="{{openNotes}}" aria-label="Note it: 7 notitas" style="border:{{bd}};background:{{box}};padding:0;font:inherit;color:inherit;text-align:left;display:flex;flex-direction:column">
 <span style="width:100%;box-sizing:border-box;background:{{band}};color:{{bandInk}};font-weight:bold;padding:4px 8px">Note it · notitas que te dejaron (7)</span>
 <span style="padding:10px 8px;display:flex;gap:12px;align-items:center;width:100%;box-sizing:border-box">
 <span style="position:relative;width:76px;height:70px;flex:none"><span style="position:absolute;left:10px;top:4px;width:60px;height:60px;background:#C6E4FF;transform:rotate(8deg)"></span><span style="position:absolute;left:6px;top:2px;width:62px;height:62px;background:#FFEE8A;transform:rotate(-5deg);box-shadow:0 3px 8px rgba(0,0,0,.25);overflow:hidden"><svg width="62" height="62" viewBox="0 0 600 600" aria-hidden="true"><path d="M150 330c-40-60 10-140 80-110 30-70 140-60 140 20 0 80-110 140-110 140s-70-20-110-50z" fill="none" stroke="#ff2d55" stroke-width="40" stroke-linecap="round"/></svg></span></span>
@@ -46,7 +46,7 @@ body{margin:0}
 </span>
 </button>
 </sc-if>
-<div style="border:1px solid {{line}};background:{{box}}">
+<div style="border:{{bd}};background:{{box}}">
 <div style="background:{{band}};color:{{bandInk}};font-weight:bold;padding:4px 8px">{{contactTitle}}</div>
 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr))">
 <sc-for list="{{links}}" as="l" hint-placeholder-count="6">
@@ -56,7 +56,7 @@ body{margin:0}
 </div>
 </div>
 
-<div style="border:1px solid {{line}};background:{{box}}">
+<div style="border:{{bd}};background:{{box}}">
 <div style="background:{{band}};color:{{bandInk}};font-weight:bold;padding:4px 8px">Amigos (9)</div>
 <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px">
 <sc-for list="{{friends}}" as="f" hint-placeholder-count="4">
@@ -65,7 +65,7 @@ body{margin:0}
 </div>
 </div>
 
-<button type="button" onClick="{{openWall}}" style="border:1px solid {{line}};background:{{box}};padding:0;font:inherit;color:inherit;text-align:left;display:flex;flex-direction:column">
+<button type="button" onClick="{{openWall}}" style="border:{{bd}};background:{{box}};padding:0;font:inherit;color:inherit;text-align:left;display:flex;flex-direction:column">
 <span style="width:100%;box-sizing:border-box;background:{{band}};color:{{bandInk}};font-weight:bold;padding:4px 8px">Comentarios del muro (31)</span>
 <span style="padding:6px 8px;display:flex;gap:8px;border-bottom:1px solid {{rule}};width:100%;box-sizing:border-box"><img src="assets/gutted-pfp.webp" alt="" style="width:36px;height:36px;object-fit:cover"><span><b style="color:{{link}}">kiwi</b> <span style="color:{{mut}}">hace 1 h</span><br>tu sala está hermosa!!</span></span>
 <span style="padding:6px 8px;display:flex;gap:8px;width:100%;box-sizing:border-box"><img src="assets/ame-chan.webp" alt="" style="width:36px;height:36px;object-fit:cover"><span><b style="color:{{link}}">miel</b> <span style="color:{{mut}}">hace 3 h</span><br>pasé a firmar tu foto</span></span>
@@ -75,7 +75,7 @@ body{margin:0}
 
 <sc-if value="{{isOpen}}" hint-placeholder-val="{{false}}">
 <div style="position:absolute;left:0;right:0;top:58px;bottom:0;background:{{wall}};animation:fbIn 160ms linear both;display:flex;flex-direction:column;z-index:3;padding:8px;box-sizing:border-box">
-<div style="background:{{box}};border:1px solid {{line}};flex:1;display:flex;flex-direction:column;overflow:hidden">
+<div style="background:{{box}};border:{{bd}};flex:1;display:flex;flex-direction:column;overflow:hidden">
 <div style="height:44px;flex:none;background:{{band}};color:{{bandInk}};display:flex;align-items:center;gap:4px;padding-right:8px"><button type="button" onClick="{{close}}" style="height:44px;padding:0 10px;border:0;background:none;font:12.5px Verdana,sans-serif;color:{{bandInk}};text-decoration:underline">« volver al perfil</button><span style="flex:1"></span><b>{{title}}</b></div>
 <dc-import name="AppBody" app="{{open}}" tone="{{tone}}" who="{{who}}" h="{{470}}" accent="{{link}}" bg="transparent" hint-size="100%,470px"></dc-import>
 </div>
@@ -83,7 +83,7 @@ body{margin:0}
 </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"who": {"editor": "enum", "options": ["owner", "visitor"], "default": "owner"}, "app": {"editor": "enum", "options": ["home", "wall", "friends", "mp3", "board", "notes", "apps", "settings"], "default": "home"}, "pal": {"editor": "int", "min": 0, "max": 11, "default": 8}, "custom": {"editor": "text", "default": ""}, "mode": {"editor": "enum", "options": ["claro", "oscuro"], "default": "claro"}, "wp": {"editor": "int", "min": 0, "max": 2, "default": 0}, "shape": {"editor": "int", "min": 0, "max": 5, "default": 1}, "fill": {"editor": "int", "min": 0, "max": 5, "default": 1}, "tint": {"editor": "int", "min": 0, "max": 2, "default": 1}, "notes": {"editor": "enum", "options": ["on", "off"], "default": "on"}, "$preview": {"width": 380, "height": 600}}'>
+<script type="text/x-dc" data-dc-script data-props='{"who": {"editor": "enum", "options": ["owner", "visitor"], "default": "owner"}, "app": {"editor": "enum", "options": ["home", "wall", "friends", "mp3", "board", "notes", "apps", "settings"], "default": "home"}, "pal": {"editor": "int", "min": 0, "max": 11, "default": 8}, "custom": {"editor": "text", "default": ""}, "mode": {"editor": "enum", "options": ["claro", "oscuro"], "default": "claro"}, "wp": {"editor": "int", "min": 0, "max": 2, "default": 0}, "shape": {"editor": "int", "min": 0, "max": 5, "default": 1}, "fill": {"editor": "int", "min": 0, "max": 5, "default": 1}, "tint": {"editor": "int", "min": 0, "max": 2, "default": 1}, "notes": {"editor": "enum", "options": ["on", "off"], "default": "on"}, "$preview": {"width": 380, "height": 600}, "borde": {"editor": "int", "min": 0, "max": 2, "default": 0}, "letra": {"editor": "int", "min": 0, "max": 2, "default": 0}, "marco": {"editor": "enum", "options": ["on", "off"], "default": "off"}}'>
 class Component extends DCLogic {
 renderVals() {
 const DEF = {"pal": 8, "mode": "claro", "shape": 1, "fill": 1, "tint": 1};
@@ -120,6 +120,7 @@ const icon = (id, size, edge) => {
 };
 // ---- fin del look compartido ----
 
+
 const who = this.props.who ?? 'owner', owner = who === 'owner';
 const S = grey ? 0 : 1, wp = this.props.wp ?? 0;
 const P = dark
@@ -142,6 +143,9 @@ const friends = [
 const names = {wall:'Muro', friends:'Amigos', mp3:'MP3', board:'MyBoard', notes:'Note it', apps:'Todas las apps', settings:'Personalizar'};
 return {
 ...P, who, owner, notesOn, wall: W, links, friends, tone: dark ? 'dark' : 'light',
+bd: ['1px solid ', '3px double ', '1px dashed '][this.props.borde ?? 0] + P.line,
+font: ['Verdana,Tahoma,Geneva,sans-serif', "Georgia,'Times New Roman',serif", "'Trebuchet MS',Tahoma,sans-serif"][this.props.letra ?? 0],
+fotoPad: (this.props.marco ?? 'off') === 'on' ? '6px 6px 22px' : '0', fotoBg: (this.props.marco ?? 'off') === 'on' ? '#fff' : 'transparent',
 sub: owner ? '@luna · tu pocket' : 'pocket de @luna',
 contactTitle: owner ? 'Mi espacio' : 'Contactar a Luna', notesCta: owner ? 'ver la pila »' : 'dejarle una notita »',
 isOpen: !!open, open: open || 'wall', title: names[open] || '',
