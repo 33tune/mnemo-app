@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>MyBoard · app del dorso</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@500;600&amp;family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes pkIn{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
+@keyframes pkZoom{from{transform:scale(.86);opacity:0}to{transform:none;opacity:1}}
+@keyframes pkPop{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
+.pk-thumb{transition:transform 160ms cubic-bezier(.34,1.56,.64,1)}
+.pk-thumb:active{transform:scale(.95)}
+.pk-sub-on{animation:pkPop 260ms cubic-bezier(.34,1.56,.64,1)}
+@media (prefers-reduced-motion:reduce){.pk-view,.pk-viewer,.pk-sub-on{animation:pkFade 120ms both!important}.pk-thumb{transition:none}}
+@keyframes pkFade{from{opacity:0}to{opacity:1}}
+</style>
+</helmet>
+<div style="width:380px;height:600px;position:relative;overflow:hidden;border-radius:26px;font-family:Geist,system-ui,sans-serif;color:#F5F5F7;background:linear-gradient(180deg,#221a30,#141019);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)">
+
+<div style="height:60px;display:flex;align-items:center;gap:8px;padding:0 10px;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.03));box-shadow:inset 0 -1px 0 rgba(255,255,255,.08)">
+<button type="button" onClick="{{back}}" style="height:44px;padding:0 12px 0 6px;border:0;border-radius:999px;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);color:#F5F5F7;font:600 13.5px Geist,sans-serif;display:flex;align-items:center;gap:2px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>{{backLabel}}</button>
+<span style="flex:1;text-align:center;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{head}}</span>
+<span style="width:44px;height:44px;border-radius:12px;background:linear-gradient(180deg,#8FD3FF,#2A7FD1);display:flex;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.6)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" aria-hidden="true"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></svg></span>
+</div>
+
+<sc-if value="{{isList}}" hint-placeholder-val="{{true}}">
+<div class="pk-view" style="height:540px;overflow-y:auto;overscroll-behavior:contain;padding:12px;box-sizing:border-box;animation:pkIn 240ms cubic-bezier(.2,.8,.2,1) both;display:flex;flex-direction:column;gap:12px">
+<sc-if value="{{isOwnerList}}" hint-placeholder-val="{{true}}">
+<div role="tablist" style="display:flex;padding:3px;border-radius:999px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)">
+<button type="button" role="tab" aria-selected="{{tabMineOn}}" onClick="{{tabMine}}" style="flex:1;height:38px;border:0;border-radius:999px;font:650 13.5px Geist,sans-serif;background:{{tabMineBg}};color:{{tabMineInk}}">Mis boards</button>
+<button type="button" role="tab" aria-selected="{{tabSubsOn}}" onClick="{{tabSubs}}" style="flex:1;height:38px;border:0;border-radius:999px;font:650 13.5px Geist,sans-serif;background:{{tabSubsBg}};color:{{tabSubsInk}}">Suscripciones · 4</button>
+</div>
+</sc-if>
+<sc-if value="{{isVisitList}}" hint-placeholder-val="{{false}}">
+<div style="display:flex;align-items:center;gap:10px;padding:4px 2px">
+<img src="assets/avatar-pink.webp" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px #fff">
+<div style="flex:1"><div style="font-size:15px;font-weight:650">MyBoard de @luna</div><div style="font-size:12.5px;color:rgba(245,245,247,.66)">3 boards · 61 imágenes</div></div>
+</div>
+</sc-if>
+
+<sc-if value="{{showEmpty}}" hint-placeholder-val="{{false}}">
+<div style="border-radius:18px;padding:22px 18px;text-align:center;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.14);display:flex;flex-direction:column;align-items:center;gap:10px">
+<div style="display:flex;gap:6px"><span style="width:48px;height:60px;border-radius:8px;background:#E2367F;transform:rotate(-8deg)"></span><span style="width:48px;height:60px;border-radius:8px;background:#2A7FD1"></span><span style="width:48px;height:60px;border-radius:8px;background:#E8963A;transform:rotate(8deg)"></span></div>
+<div style="font-size:17px;font-weight:700">Arma tus boards</div>
+<p style="margin:0;font-size:13.5px;line-height:1.45;color:rgba(245,245,247,.72)">Junta tus imágenes en boards con nombre y estilo. Los demás los ven en tu dorso y se pueden suscribir.</p>
+<button type="button" style="height:44px;padding:0 18px;border:0;border-radius:999px;background:linear-gradient(180deg,#FFE7A0,#E8B43A);color:#1B1206;font:700 14px Geist,sans-serif;display:flex;align-items:center;gap:8px">Crear boards con Pro</button>
+<span style="font-size:12.5px;color:rgba(245,245,247,.6)">Mientras tanto, suscríbete a los de otras personas.</span>
+</div>
+</sc-if>
+
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+<sc-for list="{{list}}" as="b" hint-placeholder-count="4">
+<div style="display:flex;flex-direction:column;gap:6px">
+<button type="button" class="pk-thumb" onClick="{{b.open}}" aria-label="Abrir el board {{b.name}}" style="border:0;padding:0;border-radius:16px;overflow:hidden;background:{{b.col}};box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 6px 16px rgba(0,0,0,.3);display:flex;flex-direction:column;text-align:left;font-family:inherit;color:#fff">
+<span style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:56px 56px;gap:2px;padding:2px">
+<img src="{{b.a}}" alt="" style="grid-column:span 2;grid-row:span 2;width:100%;height:114px;object-fit:cover;border-radius:13px 0 0 0">
+<img src="{{b.b}}" alt="" style="width:100%;height:56px;object-fit:cover;border-radius:0 13px 0 0">
+<img src="{{b.c}}" alt="" style="width:100%;height:56px;object-fit:cover">
+</span>
+<span style="padding:7px 10px 9px;display:flex;flex-direction:column;background:{{b.pat}}"><span style="font:{{b.font}};line-height:1.1">{{b.name}}</span><span style="font-size:11.5px;opacity:.85;margin-top:2px">{{b.meta}}</span></span>
+</button>
+<sc-if value="{{b.canSub}}" hint-placeholder-val="{{false}}">
+<button type="button" onClick="{{b.toggle}}" class="{{b.subClass}}" aria-pressed="{{b.subOn}}" style="height:36px;border:0;border-radius:999px;font:650 13px Geist,sans-serif;background:{{b.subBg}};color:{{b.subInk}};box-shadow:{{b.subEdge}}">{{b.subLabel}}</button>
+</sc-if>
+</div>
+</sc-for>
+<sc-if value="{{canCreate}}" hint-placeholder-val="{{true}}">
+<button type="button" style="min-height:160px;border:1.5px dashed rgba(255,255,255,.3);border-radius:16px;background:rgba(255,255,255,.03);color:rgba(245,245,247,.8);font:600 13.5px Geist,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nuevo board<span style="font-size:11.5px;font-weight:500;opacity:.7">3 de 12</span></button>
+</sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isBoard}}" hint-placeholder-val="{{false}}">
+<div class="pk-view" style="height:540px;overflow-y:auto;overscroll-behavior:contain;animation:pkIn 240ms cubic-bezier(.2,.8,.2,1) both">
+<div style="padding:14px 14px 12px;background:{{cur.pat}},{{cur.col}};display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:flex-end;gap:10px">
+<div style="flex:1;min-width:0"><div style="font:{{cur.fontBig}};line-height:1">{{cur.name}}</div><div style="font-size:12.5px;opacity:.88;margin-top:6px">{{cur.meta}}</div></div>
+<sc-if value="{{boardOwner}}" hint-placeholder-val="{{true}}"><button type="button" style="height:40px;padding:0 14px;border:0;border-radius:999px;background:linear-gradient(180deg,#fff,#E9E9EE);color:#121015;font:650 13px Geist,sans-serif;display:flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Subir</button></sc-if>
+<sc-if value="{{boardVisit}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{cur.toggle}}" class="{{cur.subClass}}" aria-pressed="{{cur.subOn}}" style="height:40px;padding:0 16px;border:0;border-radius:999px;font:650 13px Geist,sans-serif;background:{{cur.subBg}};color:{{cur.subInk}};box-shadow:{{cur.subEdge}}">{{cur.subLabel}}</button></sc-if>
+</div>
+<div style="display:flex;gap:6px;align-items:center">
+<span style="font-size:12px;opacity:.85;flex:1">{{layoutNote}}</span>
+<sc-if value="{{boardOwner}}" hint-placeholder-val="{{true}}"><button type="button" style="height:32px;padding:0 12px;border:0;border-radius:999px;background:rgba(0,0,0,.25);color:#fff;font:600 12px Geist,sans-serif">Editar board</button></sc-if>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:116px;grid-auto-flow:dense;gap:3px;padding:3px">
+<sc-for list="{{imgs}}" as="m" hint-placeholder-count="9">
+<button type="button" class="pk-thumb" onClick="{{m.open}}" aria-label="Imagen {{m.n}}" style="border:0;padding:0;grid-column:span {{m.span}};grid-row:span {{m.span}};background:{{m.bg}};overflow:hidden;border-radius:4px"><img src="{{m.src}}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:{{m.fit}};object-position:{{m.pos}};display:block"></button>
+</sc-for>
+</div>
+<div style="text-align:center;font:500 12px 'Geist Mono',monospace;color:rgba(245,245,247,.5);padding:12px">miniaturas s240 · la grande s400 · carga de a 24</div>
+</div>
+</sc-if>
+
+<sc-if value="{{viewer}}" hint-placeholder-val="{{false}}">
+<div class="pk-viewer" style="position:absolute;inset:0;background:#000;animation:pkZoom 260ms cubic-bezier(.2,.8,.2,1) both;display:flex;flex-direction:column;z-index:3">
+<div style="height:60px;display:flex;align-items:center;gap:8px;padding:0 10px">
+<button type="button" onClick="{{closeImg}}" aria-label="Cerrar la imagen" style="width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+<span style="flex:1;text-align:center;font:600 13px 'Geist Mono',monospace;color:rgba(255,255,255,.75)">{{imgPos}} · {{cur.name}}</span>
+<button type="button" aria-label="Más opciones" style="width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+</div>
+<div style="flex:1;display:flex;align-items:center;justify-content:center;padding:0 6px;position:relative">
+<img src="{{imgSrc}}" alt="Imagen del board" style="max-width:100%;max-height:100%;object-fit:contain">
+<button type="button" onClick="{{prevImg}}" aria-label="Anterior" style="position:absolute;left:4px;top:50%;margin-top:-22px;width:44px;height:44px;border:0;border-radius:50%;background:rgba(0,0,0,.4);color:#fff;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+<button type="button" onClick="{{nextImg}}" aria-label="Siguiente" style="position:absolute;right:4px;top:50%;margin-top:-22px;width:44px;height:44px;border:0;border-radius:50%;background:rgba(0,0,0,.4);color:#fff;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+</div>
+<div style="padding:12px;display:flex;gap:8px">
+<button type="button" style="flex:1;height:48px;border:0;border-radius:999px;background:linear-gradient(180deg,#fff,#E9E9EE);color:#121015;font:700 14px Geist,sans-serif">Usar en un post</button>
+<button type="button" aria-label="Compartir" style="width:48px;height:48px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 14v5h14v-5"/></svg></button>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"screen":{"editor":"enum","options":["mine","subs","board","image","visit","vboard","free"],"default":"mine"},"$preview":{"width":380,"height":600}}'>
+class Component extends DCLogic {
+renderVals() {
+const s0 = this.props.screen ?? 'mine';
+const init = {mine:['mine',null,null], subs:['subs',null,null], board:['board',0,null], image:['board',0,2], visit:['visit',null,null], vboard:['vboard',0,null], free:['free',null,null]}[s0] || ['mine',null,null];
+const view = this.state.view ?? init[0], bi = this.state.bi !== undefined ? this.state.bi : init[1], img = this.state.img !== undefined ? this.state.img : init[2];
+const subs = this.state.subs ?? {0:false, 1:true, 2:false};
+const I = {noche:'assets/noche.jpg', kry:'assets/krystal.webp', ame:'assets/ame-chan.webp', pink:'assets/avatar-pink.webp', gut:'assets/gutted-pfp.webp', star:'assets/st-star.webp', wings:'assets/st-wings.webp'};
+const own = [
+{name:'noche', n:18, s:42, col:'#241a5c', pat:'radial-gradient(circle at 20% 30%,rgba(255,255,255,.5) 0 1px,transparent 2px) 0 0 / 18px 18px', font:"italic 400 22px 'Instrument Serif',serif", fontBig:"italic 400 40px 'Instrument Serif',serif", a:I.noche, b:I.kry, c:I.ame, lay:'collage'},
+{name:'rosa core', n:31, s:120, col:'#C2185B', pat:'radial-gradient(circle,rgba(255,255,255,.22) 0 2px,transparent 3px) 0 0 / 12px 12px', font:"700 16px Geist,sans-serif", fontBig:"700 32px Geist,sans-serif", a:I.pink, b:I.ame, c:I.gut, lay:'grilla'},
+{name:'stickers', n:12, s:9, col:'#B8651B', pat:'repeating-linear-gradient(45deg,rgba(255,255,255,.12) 0 6px,transparent 6px 12px)', font:"600 15px 'Geist Mono',monospace", fontBig:"600 30px 'Geist Mono',monospace", a:I.star, b:I.wings, c:I.pink, lay:'grilla'}];
+const theirs = [
+{name:'fits 2000', n:44, s:310, col:'#2E7D5B', pat:'repeating-linear-gradient(0deg,rgba(255,255,255,.1) 0 1px,transparent 1px 8px)', font:"700 16px Geist,sans-serif", fontBig:"700 32px Geist,sans-serif", a:I.kry, b:I.gut, c:I.ame, who:'@kiwi'},
+{name:'gatitos', n:27, s:88, col:'#7A5BD8', pat:'radial-gradient(circle,rgba(255,255,255,.2) 0 2px,transparent 3px) 0 0 / 14px 14px', font:"italic 400 22px 'Instrument Serif',serif", fontBig:"italic 400 40px 'Instrument Serif',serif", a:I.ame, b:I.pink, c:I.noche, who:'@ame'},
+{name:'y2k desk', n:19, s:64, col:'#2A6FB8', pat:'repeating-linear-gradient(90deg,rgba(255,255,255,.1) 0 1px,transparent 1px 10px)', font:"600 15px 'Geist Mono',monospace", fontBig:"600 30px 'Geist Mono',monospace", a:I.wings, b:I.kry, c:I.star, who:'@krys'},
+{name:'rosa core', n:31, s:120, col:'#C2185B', pat:'radial-gradient(circle,rgba(255,255,255,.22) 0 2px,transparent 3px) 0 0 / 12px 12px', font:"700 16px Geist,sans-serif", fontBig:"700 32px Geist,sans-serif", a:I.pink, b:I.ame, c:I.gut, who:'@mora'}];
+const isVisit = view === 'visit' || view === 'vboard';
+const subFor = (i, on) => ({ subOn: on ? 'true' : 'false', subLabel: on ? 'Suscripta' : 'Suscribirme', subBg: on ? 'rgba(255,255,255,.1)' : 'linear-gradient(180deg,#fff,#E9E9EE)', subInk: on ? '#F5F5F7' : '#121015', subEdge: on ? 'inset 0 0 0 1px rgba(255,255,255,.25)' : '0 0 0 .5px rgba(0,0,0,.5)', subClass: on ? 'pk-sub-on' : '', toggle: () => this.setState({ subs: {...subs, [i]: !on} }) });
+const fromSubs = view === 'subs' || view === 'free';
+const src = fromSubs ? theirs : own;
+const list = src.map((b, i) => ({...b, pat: b.pat + ',' + b.col, meta: (b.who ? b.who + ' · ' : '') + b.n + ' imágenes', canSub: isVisit, ...subFor(i, !!subs[i]), open: () => this.setState({ view: (isVisit || fromSubs) ? 'vboard' : 'board', set: fromSubs ? 'theirs' : 'own', from: view, bi: i, img: null })}));
+const pool = [I.noche, I.kry, I.ame, I.pink, I.gut, I.star, I.noche, I.wings, I.kry, I.ame, I.pink, I.gut];
+const bsrc = this.state.set === 'theirs' ? theirs : own;
+const cb = bsrc[bi ?? 0] || own[0];
+const collage = (cb.lay || 'grilla') === 'collage';
+const imgs = pool.map((src, i) => ({ n: i + 1, src, span: collage && (i === 0 || i === 7) ? 2 : 1, fit: src === I.star || src === I.wings ? 'contain' : 'cover', bg: src === I.star || src === I.wings ? '#2b2340' : '#000', pos: ['50% 50%','30% 40%','70% 30%','50% 20%','40% 60%','50% 50%'][i % 6], open: () => this.setState({ img: i }) }));
+const inSet = this.state.set === 'theirs';
+const cur = {...cb, meta: cb.n + ' imágenes · ' + cb.s + ' suscriptos · de ' + (cb.who || '@luna'), ...(inSet ? {...subFor(0, true), toggle: () => {}} : subFor(bi ?? 0, !!subs[bi ?? 0]))};
+const back = () => {
+if (view === 'board') this.setState({ view: 'mine', bi: null });
+else if (view === 'vboard') this.setState({ view: this.state.from || 'visit', bi: null, set: 'own' });
+};
+const heads = {mine:'MyBoard', subs:'MyBoard', free:'MyBoard', visit:'MyBoard de @luna', board: cb.name, vboard: cb.name};
+const tabOn = (on) => ({bg: on ? 'linear-gradient(180deg,#fff,#E9E9EE)' : 'transparent', ink: on ? '#121015' : 'rgba(245,245,247,.8)'});
+const mOn = view === 'mine', sOn = view === 'subs' || view === 'free';
+const ii = img ?? 0;
+return {
+isList: ['mine','subs','visit','free'].includes(view), isOwnerList: ['mine','subs','free'].includes(view), isVisitList: view === 'visit',
+showEmpty: view === 'free', canCreate: view === 'mine',
+tabMineOn: mOn ? 'true' : 'false', tabSubsOn: sOn ? 'true' : 'false', tabMineBg: tabOn(mOn).bg, tabMineInk: tabOn(mOn).ink, tabSubsBg: tabOn(sOn).bg, tabSubsInk: tabOn(sOn).ink,
+tabMine: () => this.setState({ view: s0 === 'free' ? 'free' : 'mine' }), tabSubs: () => this.setState({ view: 'subs' }),
+list, isBoard: view === 'board' || view === 'vboard', boardOwner: view === 'board', boardVisit: view === 'vboard', cur, imgs,
+layoutNote: collage ? 'Composición: collage' : 'Composición: grilla',
+head: heads[view] || 'MyBoard', backLabel: (view === 'board' || view === 'vboard') ? 'Boards' : 'Inicio', back,
+viewer: img !== null && img !== undefined, imgSrc: pool[ii], imgPos: (ii + 1) + ' de ' + cb.n,
+closeImg: () => this.setState({ img: null }), prevImg: () => this.setState({ img: (ii + pool.length - 1) % pool.length }), nextImg: () => this.setState({ img: (ii + 1) % pool.length })
+};
+}
+}
+</script>
+</body>
+</html>

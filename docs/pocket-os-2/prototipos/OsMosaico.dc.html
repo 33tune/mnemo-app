@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Pocket OS · tema Mosaico</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&amp;family=Geist+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes pkTileIn{from{transform:translateX(48px);opacity:0}to{transform:none;opacity:1}}
+@keyframes pkTileFlip{0%,45%{opacity:1}50%,95%{opacity:0}100%{opacity:1}}
+.pk-tile{transition:transform 160ms cubic-bezier(.34,1.56,.64,1)}
+.pk-tile:active{transform:scale(.95)}
+.pk-live{animation:pkTileFlip 16s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.pk-mos-app{animation:pkFade 120ms both!important}.pk-live{animation:none}.pk-tile{transition:none}}
+@keyframes pkFade{from{opacity:0}to{opacity:1}}
+</style>
+</helmet>
+<div style="width:380px;height:600px;position:relative;overflow:hidden;border-radius:26px;font-family:Geist,system-ui,sans-serif;color:#fff;background:#0B0B0D;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)">
+
+<div style="position:absolute;left:14px;right:10px;top:10px;display:flex;align-items:center;gap:8px;z-index:2">
+<span style="font:600 12px 'Geist Mono',monospace;color:rgba(255,255,255,.7)">{{tag}}</span>
+<span style="flex:1"></span>
+<button type="button" aria-label="Volver al frente de la card" style="width:44px;height:44px;border:0;border-radius:0;background:transparent;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 2px rgba(255,255,255,.85)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/></svg></button>
+</div>
+
+<div style="position:absolute;left:0;right:0;top:56px;bottom:0;overflow-y:auto;overscroll-behavior:contain;padding:0 12px 16px">
+<div style="font-size:40px;font-weight:300;letter-spacing:-.02em;line-height:1;margin:2px 0 14px 2px">inicio</div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:84px;gap:6px">
+
+<button type="button" class="pk-tile" onClick="{{openWall}}" style="grid-column:span 4;grid-row:span 2;border:0;padding:12px;text-align:left;color:#fff;font-family:inherit;background:#E2367F;box-shadow:inset 0 1px 0 rgba(255,255,255,.35);display:flex;flex-direction:column;position:relative">
+<span style="font:500 12px 'Geist Mono',monospace;opacity:.85">@luna · hace 2 min</span>
+<span style="font-size:20px;font-weight:500;line-height:1.25;margin-top:6px;max-width:300px">subí fotos nuevas al board «noche», pasen a ver</span>
+<span style="flex:1"></span>
+<span style="font-size:14px;font-weight:600">muro</span>
+<span style="position:absolute;right:12px;bottom:10px;font-size:28px;font-weight:300">2</span>
+</button>
+
+<button type="button" class="pk-tile" onClick="{{openFriends}}" style="grid-column:span 2;grid-row:span 2;border:0;padding:10px;text-align:left;color:#fff;font-family:inherit;background:#2E9A63;box-shadow:inset 0 1px 0 rgba(255,255,255,.35);display:flex;flex-direction:column;gap:6px">
+<span style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;width:100%">
+<img src="assets/gutted-pfp.webp" alt="" style="width:100%;aspect-ratio:1;object-fit:cover">
+<img src="assets/ame-chan.webp" alt="" style="width:100%;aspect-ratio:1;object-fit:cover">
+<img src="assets/krystal.webp" alt="" style="width:100%;aspect-ratio:1;object-fit:cover">
+<span style="aspect-ratio:1;background:#1E7A4C;display:flex;align-items:center;justify-content:center;font-weight:700">M</span>
+<img src="assets/avatar-pink.webp" alt="" style="width:100%;aspect-ratio:1;object-fit:cover">
+<span style="aspect-ratio:1;background:#1E7A4C;display:flex;align-items:center;justify-content:center;font-weight:700">T</span>
+</span>
+<span style="flex:1"></span>
+<span style="font-size:14px;font-weight:600">amigos</span>
+</button>
+
+<sc-if value="{{hasMp3}}" hint-placeholder-val="{{true}}">
+<button type="button" class="pk-tile" onClick="{{openMp3}}" style="grid-column:span 2;border:0;padding:10px;text-align:left;color:#1B1206;font-family:inherit;background:#F0A43A;box-shadow:inset 0 1px 0 rgba(255,255,255,.45);display:flex;flex-direction:column">
+<span style="display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:650"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>Cristal de noche</span>
+<span style="flex:1"></span>
+<span style="font-size:14px;font-weight:600">mp3</span>
+</button>
+</sc-if>
+
+<sc-if value="{{owner}}" hint-placeholder-val="{{true}}">
+<button type="button" class="pk-tile" onClick="{{openSettings}}" aria-label="Personalizar" style="border:0;padding:8px;color:#fff;font-family:inherit;background:#7A5BD8;box-shadow:inset 0 1px 0 rgba(255,255,255,.35);display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4"/></svg>
+<span style="font-size:11.5px;font-weight:600">ajustes</span>
+</button>
+</sc-if>
+<sc-if value="{{visitor}}" hint-placeholder-val="{{false}}">
+<button type="button" class="pk-tile" aria-label="Agregar a favoritos" style="border:0;padding:8px;color:#fff;font-family:inherit;background:#C2185B;box-shadow:inset 0 1px 0 rgba(255,255,255,.35);display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4l2.5 5 5.5.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.5-.8z"/></svg>
+<span style="font-size:11.5px;font-weight:600">favorito</span>
+</button>
+</sc-if>
+
+<div style="border:1.5px dashed rgba(255,255,255,.28);display:flex;flex-direction:column;justify-content:space-between;padding:8px;color:rgba(255,255,255,.6)">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+<span style="font-size:11px;font-weight:600">app nueva</span>
+</div>
+
+<button type="button" class="pk-tile" onClick="{{openBoard}}" style="grid-column:span 2;grid-row:span 2;border:0;padding:0;color:#fff;font-family:inherit;background:#1F6FC0;position:relative;overflow:hidden">
+<img src="assets/noche.jpg" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+<img class="pk-live" src="assets/krystal.webp" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+<span style="position:absolute;left:0;right:0;bottom:0;padding:24px 10px 8px;background:linear-gradient(180deg,transparent,rgba(0,0,0,.65));text-align:left;display:flex;flex-direction:column"><span style="font-size:12px;opacity:.85">noche · 3 nuevas</span><span style="font-size:14px;font-weight:600">myboard</span></span>
+</button>
+
+<button type="button" class="pk-tile" onClick="{{openBoard}}" style="grid-column:span 2;border:0;padding:0;color:#fff;font-family:inherit;background:#2A7FD1;display:flex;overflow:hidden;text-align:left">
+<img src="assets/avatar-pink.webp" alt="" style="width:84px;height:84px;object-fit:cover">
+<span style="padding:8px;display:flex;flex-direction:column;justify-content:space-between"><span style="font-size:12.5px;font-weight:600">rosa core</span><span style="font-size:11.5px;opacity:.85">suscripta</span></span>
+</button>
+
+<button type="button" class="pk-tile" onClick="{{openApps}}" style="grid-column:span 2;border:0;padding:10px;color:#fff;font-family:inherit;background:#2B2B31;box-shadow:inset 0 1px 0 rgba(255,255,255,.12);display:flex;align-items:flex-end;justify-content:space-between">
+<span style="font-size:14px;font-weight:600">todas las apps</span>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+</button>
+</div>
+</div>
+
+<sc-if value="{{isOpen}}" hint-placeholder-val="{{false}}">
+<div class="pk-mos-app" style="position:absolute;inset:0;background:#0B0B0D;animation:pkTileIn 300ms cubic-bezier(.2,.8,.2,1) both;display:flex;flex-direction:column;z-index:3">
+<div style="height:128px;flex:none;padding:8px 10px 0 6px;box-sizing:border-box;display:flex;flex-direction:column">
+<div style="display:flex;align-items:center">
+<button type="button" onClick="{{close}}" aria-label="Volver al inicio" style="width:44px;height:44px;border:0;background:transparent;color:#fff;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+<span style="font:600 12px 'Geist Mono',monospace;color:rgba(255,255,255,.7)">{{tag}}</span>
+<span style="flex:1"></span>
+<button type="button" aria-label="Volver al frente de la card" style="width:44px;height:44px;border:0;background:transparent;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 2px rgba(255,255,255,.85)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/></svg></button>
+</div>
+<div style="font-size:38px;font-weight:300;line-height:1;padding-left:10px;color:{{tint}}">{{title}}</div>
+<div style="display:flex;gap:16px;padding:8px 0 0 10px;font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden"><span>{{tab1}}</span><span style="opacity:.45">{{tab2}}</span><span style="opacity:.45">{{tab3}}</span></div>
+</div>
+<dc-import name="AppBody" app="{{open}}" tone="dark" who="{{who}}" h="{{472}}" accent="#E2367F" bg="transparent" hint-size="100%,472px"></dc-import>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"who":{"editor":"enum","options":["owner","visitor"],"default":"owner"},"app":{"editor":"enum","options":["home","wall","friends","mp3","board","apps","settings"],"default":"home"},"mp3":{"editor":"boolean","default":true},"$preview":{"width":380,"height":600}}'>
+class Component extends DCLogic {
+renderVals() {
+const who = this.props.who ?? 'owner';
+const open = this.state.open !== undefined ? this.state.open : ((this.props.app ?? 'home') === 'home' ? null : this.props.app);
+const go = (id) => () => this.setState({ open: id });
+const T = {wall:['muro','#FF8FC4','todo','fijados','respuestas'], friends:['amigos','#7BE0A8','mejores 9','favoritos','visitas'], mp3:['mp3','#FFC46B','sonando','temas','aparato'], board:['myboard','#8FD3FF','boards','suscripciones','recientes'], apps:['apps','#fff','todas','',''], settings:['ajustes','#C9B6FF','tema','fondo','colores']};
+const t = T[open] || T.wall;
+return {
+who, owner: who === 'owner', visitor: who !== 'owner', hasMp3: this.props.mp3 ?? true,
+tag: who === 'owner' ? '@luna · tu pocket' : 'pocket de @luna',
+isOpen: !!open, open: open || 'wall', title: t[0], tint: t[1], tab1: t[2], tab2: t[3], tab3: t[4],
+openWall: go('wall'), openFriends: go('friends'), openMp3: go('mp3'), openBoard: go('board'), openApps: go('apps'), openSettings: go('settings'),
+close: () => this.setState({ open: null })
+};
+}
+}
+</script>
+</body>
+</html>

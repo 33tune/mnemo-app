@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Pocket OS · tema Dock</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&amp;family=Geist+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes pkDockOpen{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.pk-dock-btn{transition:transform 160ms cubic-bezier(.34,1.56,.64,1)}
+.pk-dock-btn:active{transform:scale(.92)}
+@media (prefers-reduced-motion:reduce){.pk-dock-app{animation-duration:120ms!important;animation-name:pkFade!important}.pk-dock-btn{transition:none}}
+@keyframes pkFade{from{opacity:0}to{opacity:1}}
+</style>
+</helmet>
+<div style="width:380px;height:600px;position:relative;overflow:hidden;border-radius:26px;font-family:Geist,system-ui,sans-serif;color:#F5F5F7;background:radial-gradient(260px 200px at 85% 8%,rgba(255,92,154,.45),transparent 70%),radial-gradient(300px 260px at 0% 70%,rgba(42,127,209,.4),transparent 70%),linear-gradient(180deg,#2a1f3d 0%,#17121f 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)">
+
+<div style="position:absolute;left:14px;right:10px;top:10px;display:flex;align-items:center;gap:8px">
+<sc-if value="{{owner}}" hint-placeholder-val="{{true}}"><span style="font:600 12px 'Geist Mono',monospace;color:rgba(245,245,247,.78)">@luna · tu pocket</span></sc-if>
+<sc-if value="{{visitor}}" hint-placeholder-val="{{false}}"><span style="font:600 12px 'Geist Mono',monospace;color:rgba(245,245,247,.78)">pocket de @luna</span></sc-if>
+<span style="flex:1"></span>
+<sc-if value="{{visitor}}" hint-placeholder-val="{{false}}"><button type="button" style="height:32px;padding:0 12px;border:0;border-radius:999px;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);color:#F5F5F7;font:600 12.5px Geist,sans-serif;display:flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 4l2.5 5 5.5.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.5-.8z"/></svg>Favorito</button></sc-if>
+<button type="button" aria-label="Volver al frente de la card" style="width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),inset 0 1px 0 rgba(255,255,255,.25);color:#F5F5F7;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/></svg></button>
+</div>
+
+<div style="position:absolute;left:18px;top:58px;display:flex;align-items:baseline;gap:10px">
+<span style="font-size:46px;font-weight:300;letter-spacing:-.03em;line-height:1">15:12</span>
+<span style="font-size:13px;color:rgba(245,245,247,.72)">miércoles 17 dic</span>
+</div>
+
+<button type="button" onClick="{{openWall}}" style="position:absolute;left:12px;right:12px;top:118px;height:196px;border:0;text-align:left;padding:12px 14px;border-radius:22px;color:#F5F5F7;font-family:inherit;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.06));box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 1px 0 rgba(255,255,255,.3),0 10px 30px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:9px">
+<div style="display:flex;align-items:center;gap:8px;width:100%"><span style="width:22px;height:22px;border-radius:7px;background:linear-gradient(180deg,#FFB3D3,#E2367F);display:flex;align-items:center;justify-content:center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span><b style="font-size:14px">Muro</b><span style="flex:1"></span><span style="font-size:11.5px;font-weight:650;background:#D9201F;border-radius:999px;padding:2px 8px">2 nuevos</span></div>
+<div style="display:flex;gap:9px;align-items:flex-start"><img src="assets/avatar-pink.webp" alt="" style="width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none"><div style="font-size:13.5px;line-height:1.4"><b>@luna</b> subí fotos nuevas al board «noche», pasen a ver</div></div>
+<div style="display:flex;gap:9px;align-items:flex-start"><img src="assets/gutted-pfp.webp" alt="" style="width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none"><div style="font-size:13.5px;line-height:1.4"><b>@kiwi</b> tu sala está hermosa, ¿de dónde sacaste el fondo?</div></div>
+<span style="font-size:12.5px;color:rgba(245,245,247,.7)">Ver el muro (14)</span>
+</button>
+
+<div style="position:absolute;left:12px;right:12px;top:326px;height:128px;display:flex;gap:10px">
+<button type="button" onClick="{{openMp3}}" style="flex:1;border:0;text-align:left;padding:10px;border-radius:20px;color:#F5F5F7;font-family:inherit;background:linear-gradient(180deg,rgba(255,231,160,.26),rgba(232,150,58,.14));box-shadow:inset 0 0 0 1px rgba(255,231,160,.3),inset 0 1px 0 rgba(255,255,255,.3);display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;gap:8px;align-items:center;width:100%"><img src="assets/noche.jpg" alt="" style="width:46px;height:46px;border-radius:10px;object-fit:cover"><span style="flex:1"></span><span style="width:34px;height:34px;border-radius:50%;background:linear-gradient(180deg,#fff,#E9E9EE);display:flex;align-items:center;justify-content:center;color:#121015"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></span></div>
+<div><div style="font-size:13.5px;font-weight:650">Cristal de noche</div><div style="font-size:12px;color:rgba(245,245,247,.72)">MP3 · 3 temas</div></div>
+</button>
+<button type="button" onClick="{{openBoard}}" style="flex:1;border:0;text-align:left;padding:10px;border-radius:20px;color:#F5F5F7;font-family:inherit;background:linear-gradient(180deg,rgba(143,211,255,.24),rgba(42,127,209,.14));box-shadow:inset 0 0 0 1px rgba(143,211,255,.3),inset 0 1px 0 rgba(255,255,255,.3);display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;gap:4px;width:100%;height:56px"><img src="assets/noche.jpg" alt="" style="flex:2;min-width:0;height:56px;border-radius:8px;object-fit:cover"><div style="flex:1;display:flex;flex-direction:column;gap:4px"><img src="assets/krystal.webp" alt="" style="width:100%;height:26px;border-radius:6px;object-fit:cover"><img src="assets/ame-chan.webp" alt="" style="width:100%;height:26px;border-radius:6px;object-fit:cover"></div></div>
+<div><div style="font-size:13.5px;font-weight:650">noche</div><div style="font-size:12px;color:rgba(245,245,247,.72)">MyBoard · 3 nuevas</div></div>
+</button>
+</div>
+
+<div style="position:absolute;left:10px;right:10px;bottom:10px;height:96px;border-radius:26px;background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.07));box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),inset 0 1px 0 rgba(255,255,255,.4),0 -6px 24px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:space-around;padding:0 4px">
+<sc-for list="{{dock}}" as="d" hint-placeholder-count="5">
+<button type="button" class="pk-dock-btn" onClick="{{d.open}}" aria-label="{{d.name}}" style="width:64px;border:0;background:none;padding:6px 0;color:#F5F5F7;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:5px">
+<span style="width:50px;height:50px;border-radius:16px;background:{{d.g}};display:flex;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -8px 14px rgba(0,0,0,.12),0 6px 12px rgba(0,0,0,.3);position:relative"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{d.d}}"/></svg><span style="position:absolute;left:5px;right:5px;top:3px;height:18px;border-radius:12px 12px 20px 20px;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0))"></span></span>
+<span style="font-size:11.5px;font-weight:600">{{d.name}}</span>
+</button>
+</sc-for>
+</div>
+
+<sc-if value="{{isOpen}}" hint-placeholder-val="{{false}}">
+<div class="pk-dock-app" style="position:absolute;inset:0;background:linear-gradient(180deg,#2a1f3d,#141019);animation:pkDockOpen 300ms cubic-bezier(.2,.8,.2,1) both;transform-origin:{{origin}};display:flex;flex-direction:column">
+<div style="height:60px;flex:none;display:flex;align-items:center;gap:8px;padding:0 10px;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.04));box-shadow:inset 0 -1px 0 rgba(255,255,255,.1)">
+<button type="button" onClick="{{close}}" style="height:44px;padding:0 14px 0 8px;border:0;border-radius:999px;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);color:#F5F5F7;font:600 13.5px Geist,sans-serif;display:flex;align-items:center;gap:2px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Inicio</button>
+<span style="flex:1;text-align:center;font-size:16px;font-weight:700">{{title}}</span>
+<button type="button" aria-label="Volver al frente de la card" style="width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);color:#F5F5F7;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/></svg></button>
+</div>
+<dc-import name="AppBody" app="{{open}}" tone="dark" who="{{who}}" h="{{540}}" accent="#FF5C9A" bg="transparent" hint-size="100%,540px"></dc-import>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"who":{"editor":"enum","options":["owner","visitor"],"default":"owner"},"app":{"editor":"enum","options":["home","wall","friends","mp3","board","apps"],"default":"home"},"$preview":{"width":380,"height":600}}'>
+class Component extends DCLogic {
+renderVals() {
+const who = this.props.who ?? 'owner';
+const open = this.state.open !== undefined ? this.state.open : ((this.props.app ?? 'home') === 'home' ? null : this.props.app);
+const go = (id) => () => this.setState({ open: id });
+const names = {wall:'Muro', friends:'Amigos', mp3:'MP3', board:'MyBoard', apps:'Apps', settings:'Personalizar'};
+const origins = {wall:'50% 35%', friends:'27% 92%', mp3:'45% 92%', board:'63% 92%', apps:'85% 92%'};
+const dock = [
+{id:'wall', name:'Muro', d:'M4 5h16v11H9l-5 4z', g:'linear-gradient(180deg,#FFB3D3,#E2367F)'},
+{id:'friends', name:'Amigos', d:'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M18 15c2 .5 3 2.5 3 5', g:'linear-gradient(180deg,#9EE6C0,#2E9A63)'},
+{id:'mp3', name:'MP3', d:'M9 18V6l11-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z', g:'linear-gradient(180deg,#FFE7A0,#E8963A)'},
+{id:'board', name:'MyBoard', d:'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z', g:'linear-gradient(180deg,#8FD3FF,#2A7FD1)'},
+{id:'apps', name:'Apps', d:'M5 5h4v4H5zM15 5h4v4h-4zM5 15h4v4H5zM15 15h4v4h-4z', g:'linear-gradient(180deg,#B5C3D6,#56677E)'}
+].map(d => ({...d, open: go(d.id)}));
+return {
+owner: who === 'owner', visitor: who !== 'owner', who, dock,
+isOpen: !!open, open: open || 'wall', title: names[open] || '', origin: origins[open] || '50% 50%',
+openWall: go('wall'), openMp3: go('mp3'), openBoard: go('board'), close: () => this.setState({ open: null })
+};
+}
+}
+</script>
+</body>
+</html>

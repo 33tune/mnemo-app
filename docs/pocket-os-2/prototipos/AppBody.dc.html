@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Interior de las apps del dorso</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width:100%;height:{{h}}px;background:{{bg}};overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;padding:12px;font-family:Geist,system-ui,sans-serif;color:{{ink}};display:flex;flex-direction:column;gap:10px">
+
+<sc-if value="{{isWall}}" hint-placeholder-val="{{true}}">
+<div style="display:flex;align-items:center;gap:10px;background:{{card}};border-radius:14px;padding:8px 8px 8px 12px;box-shadow:inset 0 0 0 1px {{line}}">
+<span style="flex:1;font-size:14px;color:{{sub}}">{{writeHint}}</span>
+<button type="button" style="height:36px;padding:0 14px;border:0;border-radius:999px;background:linear-gradient(180deg,#fff,#E9E9EE);color:#121015;font:650 13px Geist,sans-serif;box-shadow:0 0 0 .5px rgba(0,0,0,.5)">Escribir</button>
+</div>
+<sc-for list="{{posts}}" as="p" hint-placeholder-count="3">
+<article style="background:{{card}};border-radius:14px;padding:12px;box-shadow:inset 0 0 0 1px {{line}};display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;gap:8px">
+<img src="{{p.av}}" alt="" style="width:28px;height:28px;border-radius:50%;object-fit:cover">
+<b style="font-size:13.5px">{{p.who}}</b>
+<span style="font-size:12px;color:{{sub}}">{{p.t}}</span>
+<span style="flex:1"></span>
+<span style="font:600 11px 'Geist Mono',monospace;color:{{sub}}">{{p.tag}}</span>
+</div>
+<p style="margin:0;font-size:14.5px;line-height:1.45">{{p.text}}</p>
+<div style="display:flex;gap:16px;font-size:12.5px;color:{{sub}}"><span>{{p.likes}} me gusta</span><span>{{p.rep}} respuestas</span></div>
+</article>
+</sc-for>
+</sc-if>
+
+<sc-if value="{{isFriends}}" hint-placeholder-val="{{false}}">
+<div style="font:650 12px/1 Geist,sans-serif;letter-spacing:.06em;color:{{sub}};padding:4px 2px">9 MEJORES AMIGOS</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+<sc-for list="{{friends}}" as="f" hint-placeholder-count="9">
+<div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border-radius:14px;background:{{card}};box-shadow:inset 0 0 0 1px {{line}}">
+<sc-if value="{{f.isImg}}" hint-placeholder-val="{{true}}"><img src="{{f.img}}" alt="" style="width:64px;height:64px;border-radius:18px;object-fit:cover"></sc-if>
+<sc-if value="{{f.isIni}}" hint-placeholder-val="{{false}}"><div style="width:64px;height:64px;border-radius:18px;background:{{f.bg}};display:flex;align-items:center;justify-content:center;font:700 22px Geist,sans-serif;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)">{{f.ini}}</div></sc-if>
+<span style="font-size:12.5px;font-weight:600">{{f.name}}</span>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{isMp3}}" hint-placeholder-val="{{false}}">
+<div style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:8px 0 4px">
+<img src="assets/noche.jpg" alt="Portada" style="width:180px;height:180px;border-radius:16px;object-fit:cover;box-shadow:0 14px 30px rgba(0,0,0,.4)">
+<div style="text-align:center"><div style="font-size:17px;font-weight:650">Cristal de noche</div><div style="font-size:13px;color:{{sub}}">lunaplays · demo 03</div></div>
+<div style="width:100%;height:4px;border-radius:2px;background:{{line}}"><div style="width:38%;height:4px;border-radius:2px;background:{{accent}}"></div></div>
+<div style="display:flex;gap:18px;align-items:center">
+<button type="button" aria-label="Anterior" style="width:44px;height:44px;border:0;border-radius:50%;background:{{card}};color:{{ink}};display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2v14H6zM20 5 9 12l11 7z"/></svg></button>
+<button type="button" aria-label="Pausa" style="width:60px;height:60px;border:0;border-radius:50%;background:linear-gradient(180deg,#fff,#E9E9EE);color:#121015;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 #fff,0 6px 16px rgba(0,0,0,.35)"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+<button type="button" aria-label="Siguiente" style="width:44px;height:44px;border:0;border-radius:50%;background:{{card}};color:{{ink}};display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg></button>
+</div>
+</div>
+<sc-for list="{{songs}}" as="s" hint-placeholder-count="3">
+<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:{{s.bg}}"><span style="font:600 12px 'Geist Mono',monospace;color:{{sub}}">{{s.n}}</span><span style="flex:1;font-size:14px;font-weight:550">{{s.t}}</span><span style="font:500 12px 'Geist Mono',monospace;color:{{sub}}">{{s.d}}</span></div>
+</sc-for>
+</sc-if>
+
+<sc-if value="{{isBoard}}" hint-placeholder-val="{{false}}">
+<div style="font:650 12px/1 Geist,sans-serif;letter-spacing:.06em;color:{{sub}};padding:4px 2px">{{boardHead}}</div>
+<sc-for list="{{boards}}" as="b" hint-placeholder-count="3">
+<div style="display:flex;gap:12px;align-items:center;padding:8px;border-radius:14px;background:{{card}};box-shadow:inset 0 0 0 1px {{line}}">
+<div style="width:74px;height:74px;flex:none;border-radius:10px;overflow:hidden;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;background:{{b.col}}">
+<img src="{{b.a}}" alt="" style="grid-row:span 2;width:100%;height:74px;object-fit:cover">
+<img src="{{b.b}}" alt="" style="width:100%;height:36px;object-fit:cover">
+<div style="background:{{b.col}}"></div>
+</div>
+<div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:650">{{b.name}}</div><div style="font-size:12.5px;color:{{sub}}">{{b.n}} imágenes · {{b.subs}}</div></div>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="color:{{sub}}"><path d="M9 5l7 7-7 7"/></svg>
+</div>
+</sc-for>
+</sc-if>
+
+<sc-if value="{{isApps}}" hint-placeholder-val="{{false}}">
+<div style="font:650 12px/1 Geist,sans-serif;letter-spacing:.06em;color:{{sub}};padding:4px 2px">TODAS LAS APPS</div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 6px">
+<sc-for list="{{apps}}" as="a" hint-placeholder-count="6">
+<div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+<div style="width:56px;height:56px;border-radius:16px;background:{{a.g}};display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 4px 10px rgba(0,0,0,.25);border:{{a.border}}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{a.d}}"/></svg></div>
+<span style="font-size:12px;font-weight:600;text-align:center">{{a.name}}</span>
+</div>
+</sc-for>
+</div>
+<p style="margin:4px 2px 0;font-size:12.5px;line-height:1.45;color:{{sub}}">Una app nueva aparece acá sola en todos los temas.</p>
+</sc-if>
+
+<sc-if value="{{isSettings}}" hint-placeholder-val="{{false}}">
+<sc-for list="{{opts}}" as="o" hint-placeholder-count="5">
+<div style="display:flex;align-items:center;gap:10px;padding:13px 14px;border-radius:12px;background:{{card}};box-shadow:inset 0 0 0 1px {{line}}"><span style="flex:1;font-size:14.5px;font-weight:550">{{o.k}}</span><span style="font-size:13px;color:{{sub}}">{{o.v}}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="color:{{sub}}"><path d="M9 5l7 7-7 7"/></svg></div>
+</sc-for>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"app":{"editor":"enum","options":["wall","friends","mp3","board","apps","settings"],"default":"wall"},"tone":{"editor":"enum","options":["dark","light"],"default":"dark"},"who":{"editor":"enum","options":["owner","visitor"],"default":"owner"},"h":{"editor":"int","default":540},"accent":{"editor":"color","default":"#FF5C9A"},"bg":{"editor":"text","default":"#1A191E"},"$preview":{"width":380,"height":540}}'>
+class Component extends DCLogic {
+renderVals() {
+const app = this.props.app ?? 'wall', dark = (this.props.tone ?? 'dark') === 'dark', owner = (this.props.who ?? 'owner') === 'owner';
+const A = {pink:'assets/avatar-pink.webp', gut:'assets/gutted-pfp.webp', ame:'assets/ame-chan.webp', kry:'assets/krystal.webp', noche:'assets/noche.jpg', star:'assets/st-star.webp', wings:'assets/st-wings.webp'};
+const card = dark ? 'rgba(255,255,255,.07)' : 'rgba(255,255,255,.78)';
+const D = {wall:'M4 5h16v11H9l-5 4z', friends:'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M18 15c2 .5 3 2.5 3 5', mp3:'M9 18V6l11-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z', board:'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z', set:'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4', plus:'M12 5v14M5 12h14'};
+const apps = [
+{name:'Muro', d:D.wall, g:'linear-gradient(180deg,#FFB3D3,#E2367F)', border:'0'},
+{name:'Amigos', d:D.friends, g:'linear-gradient(180deg,#9EE6C0,#2E9A63)', border:'0'},
+{name:'MP3', d:D.mp3, g:'linear-gradient(180deg,#FFE7A0,#E8963A)', border:'0'},
+{name:'MyBoard', d:D.board, g:'linear-gradient(180deg,#8FD3FF,#2A7FD1)', border:'0'}];
+if (owner) apps.push({name:'Personalizar', d:D.set, g:'linear-gradient(180deg,#E3D2FF,#8A6BE8)', border:'0'});
+apps.push({name:'Próxima app', d:D.plus, g:'transparent', border:'1.5px dashed ' + (dark ? 'rgba(255,255,255,.35)' : 'rgba(0,0,0,.3)')});
+return {
+h: this.props.h ?? 540, bg: this.props.bg ?? '#1A191E', accent: this.props.accent ?? '#FF5C9A',
+ink: dark ? '#F5F5F7' : '#17151C', sub: dark ? 'rgba(245,245,247,.66)' : 'rgba(23,21,28,.64)', card, line: dark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.06)',
+isWall: app === 'wall', isFriends: app === 'friends', isMp3: app === 'mp3', isBoard: app === 'board', isApps: app === 'apps', isSettings: app === 'settings',
+writeHint: owner ? 'Escribe en tu muro…' : 'Escribe en el muro de @luna…',
+posts: [
+{who:'@luna', av:A.pink, t:'2 min', tag:'FIJADO', text:'subí fotos nuevas al board «noche», pasen a ver', likes:24, rep:5},
+{who:'@kiwi', av:A.gut, t:'1 h', tag:'', text:'tu sala está hermosa, ¿de dónde sacaste el fondo?', likes:8, rep:2},
+{who:'@luna', av:A.pink, t:'ayer', tag:'', text:'alguien más escucha esto en loop a las 3 am', likes:31, rep:9},
+{who:'@ame', av:A.ame, t:'ayer', tag:'', text:'gracias por el favorito', likes:3, rep:0}],
+friends: [['kiwi',A.gut],['ame',A.ame],['krys',A.kry],['mora','#E2367F'],['tobi','#2A7FD1'],['nina','#2E9A63'],['zoe','#E8963A'],['lu','#8A6BE8'],['pato','#56677E']].map(([n,v]) => ({name:'@'+n, isIni: v.startsWith('#'), isImg: !v.startsWith('#'), img: v, ini: n[0].toUpperCase(), bg: 'linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0)),' + v})),
+songs: [{n:'01',t:'Cristal de noche',d:'3:12'},{n:'02',t:'Pixel heart',d:'2:48'},{n:'03',t:'Lluvia en la sala',d:'4:05'}].map((s,i) => ({...s, bg: i === 0 ? card : 'transparent'})),
+boardHead: owner ? 'TUS BOARDS · 3' : 'BOARDS DE @LUNA · 3',
+boards: [{name:'noche', n:18, subs:'42 suscriptos', col:'#1b1446', a:A.noche, b:A.kry},{name:'rosa core', n:31, subs:'120 suscriptos', col:'#E2367F', a:A.pink, b:A.ame},{name:'stickers', n:12, subs:'9 suscriptos', col:'#E8963A', a:A.star, b:A.wings}],
+apps,
+opts: [{k:'Tema',v:'Dock'},{k:'Variante',v:'Vidrio'},{k:'Widget principal',v:'Muro'},{k:'Fondo',v:'Noche'},{k:'Colores',v:'Rosa'},{k:'Modo',v:'Oscuro'}]
+};
+}
+}
+</script>
+</body>
+</html>

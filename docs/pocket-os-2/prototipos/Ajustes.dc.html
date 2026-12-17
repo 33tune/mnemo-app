@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Personalizar el dorso</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes pkUp{from{transform:translateY(100%)}to{transform:none}}
+.pk-opt{transition:transform 160ms cubic-bezier(.34,1.56,.64,1)}
+.pk-opt:active{transform:scale(.95)}
+@media (prefers-reduced-motion:reduce){.pk-pay{animation:pkFade 120ms both!important}.pk-opt{transition:none}}
+@keyframes pkFade{from{opacity:0}to{opacity:1}}
+</style>
+</helmet>
+<div style="width:380px;height:600px;position:relative;overflow:hidden;border-radius:26px;font-family:Geist,system-ui,sans-serif;color:#F5F5F7;background:linear-gradient(180deg,#221a30,#141019);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)">
+<div style="height:60px;display:flex;align-items:center;gap:8px;padding:0 10px;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.03));box-shadow:inset 0 -1px 0 rgba(255,255,255,.08)">
+<button type="button" style="height:44px;padding:0 12px 0 6px;border:0;border-radius:999px;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);color:#F5F5F7;font:600 13.5px Geist,sans-serif;display:flex;align-items:center;gap:2px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Inicio</button>
+<b style="flex:1;text-align:center;font-size:16px">Personalizar</b>
+<span style="font:700 11px Geist,sans-serif;letter-spacing:.06em;padding:5px 9px;border-radius:999px;background:{{planBg}};color:{{planInk}}">{{planName}}</span>
+</div>
+
+<div style="height:540px;overflow-y:auto;overscroll-behavior:contain;padding:12px 0 90px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px">
+
+<section style="display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;padding:0 14px"><span style="flex:1;font:650 12px Geist,sans-serif;letter-spacing:.06em;color:rgba(245,245,247,.66)">TEMA · ORDENA TODO EL INICIO</span></div>
+<div style="display:flex;gap:10px;overflow-x:auto;padding:4px 14px 6px">
+<sc-for list="{{themes}}" as="t" hint-placeholder-count="5">
+<button type="button" class="pk-opt" onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="flex:none;width:92px;border:0;background:none;padding:0;color:#F5F5F7;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:6px">
+<span style="width:88px;height:136px;border-radius:12px;background:{{t.bg}};box-shadow:{{t.ring}};position:relative;overflow:hidden;display:block">
+<span style="position:absolute;left:8px;right:8px;top:10px;height:{{t.h1}};border-radius:5px;background:{{t.c1}}"></span>
+<span style="position:absolute;left:8px;width:34px;top:{{t.y2}};height:26px;border-radius:5px;background:{{t.c2}}"></span>
+<span style="position:absolute;right:8px;width:34px;top:{{t.y2}};height:26px;border-radius:5px;background:{{t.c3}}"></span>
+<span style="position:absolute;left:8px;right:8px;bottom:8px;height:18px;border-radius:7px;background:{{t.c4}}"></span>
+<sc-if value="{{t.locked}}" hint-placeholder-val="{{false}}"><span style="position:absolute;left:6px;top:6px;padding:3px 6px;border-radius:999px;background:linear-gradient(180deg,#FFE7A0,#E8B43A);color:#1B1206;font:700 9.5px Geist,sans-serif;display:flex;align-items:center;gap:3px"><svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 10V8a5 5 0 0 1 10 0v2h1v11H6V10zm2 0h6V8a3 3 0 0 0-6 0z"/></svg>PREMIUM</span></sc-if>
+</span>
+<span style="font-size:12.5px;font-weight:{{t.fw}}">{{t.name}}</span>
+</button>
+</sc-for>
+</div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:8px;padding:0 14px">
+<div style="font:650 12px Geist,sans-serif;letter-spacing:.06em;color:rgba(245,245,247,.66)">VARIANTE DE {{themeUp}}</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<sc-for list="{{variants}}" as="v" hint-placeholder-count="3">
+<button type="button" class="pk-opt" onClick="{{v.pick}}" aria-pressed="{{v.on}}" style="height:40px;padding:0 14px;border:0;border-radius:999px;font:600 13px Geist,sans-serif;background:{{v.bg}};color:{{v.ink}};box-shadow:{{v.edge}};display:flex;align-items:center;gap:6px">{{v.name}}<sc-if value="{{v.locked}}" hint-placeholder-val="{{false}}"><svg width="11" height="11" viewBox="0 0 24 24" fill="#E8B43A" aria-hidden="true"><path d="M7 10V8a5 5 0 0 1 10 0v2h1v11H6V10zm2 0h6V8a3 3 0 0 0-6 0z"/></svg></sc-if></button>
+</sc-for>
+</div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:8px;padding:0 14px">
+<div style="font:650 12px Geist,sans-serif;letter-spacing:.06em;color:rgba(245,245,247,.66)">WIDGET PRINCIPAL</div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">
+<sc-for list="{{heroes}}" as="h" hint-placeholder-count="4">
+<button type="button" class="pk-opt" onClick="{{h.pick}}" aria-pressed="{{h.on}}" style="height:64px;border:0;border-radius:14px;background:{{h.bg}};box-shadow:{{h.edge}};color:{{h.ink}};font:600 12.5px Geist,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><span style="width:22px;height:22px;border-radius:7px;background:{{h.g}}"></span>{{h.name}}<span style="font:700 9px Geist,sans-serif;letter-spacing:.05em;color:#E8B43A">{{h.badge}}</span></button>
+</sc-for>
+</div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:8px;padding:0 14px">
+<div style="font:650 12px Geist,sans-serif;letter-spacing:.06em;color:rgba(245,245,247,.66)">FONDO</div>
+<div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px">
+<sc-for list="{{walls}}" as="w" hint-placeholder-count="6">
+<button type="button" class="pk-opt" onClick="{{w.pick}}" aria-label="{{w.name}}" aria-pressed="{{w.on}}" style="aspect-ratio:3/4;border:0;border-radius:10px;background:{{w.css}};box-shadow:{{w.ring}}"></button>
+</sc-for>
+</div>
+</section>
+
+<section style="display:flex;gap:16px;padding:0 14px;align-items:flex-start">
+<div style="flex:1;display:flex;flex-direction:column;gap:8px">
+<div style="font:650 12px Geist,sans-serif;letter-spacing:.06em;color:rgba(245,245,247,.66)">COLOR</div>
+<div style="display:flex;gap:8px">
+<sc-for list="{{accents}}" as="a" hint-placeholder-count="5">
+<button type="button" onClick="{{a.pick}}" aria-label="{{a.name}}" aria-pressed="{{a.on}}" style="width:30px;height:30px;border:0;border-radius:50%;background:{{a.c}};box-shadow:{{a.ring}}"></button>
+</sc-for>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="font:650 12px Geist,sans-serif;letter-spacing:.06em;color:rgba(245,245,247,.66)">MODO</div>
+<div role="radiogroup" style="display:flex;padding:3px;border-radius:999px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)">
+<button type="button" role="radio" aria-checked="{{darkOn}}" onClick="{{setDark}}" style="height:32px;padding:0 12px;border:0;border-radius:999px;font:600 12.5px Geist,sans-serif;background:{{darkBg}};color:{{darkInk}}">Oscuro</button>
+<button type="button" role="radio" aria-checked="{{lightOn}}" onClick="{{setLight}}" style="height:32px;padding:0 12px;border:0;border-radius:999px;font:600 12.5px Geist,sans-serif;background:{{lightBg}};color:{{lightInk}}">Claro</button>
+</div>
+</div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:8px;padding:0 14px">
+<div style="font:650 12px Geist,sans-serif;letter-spacing:.06em;color:rgba(245,245,247,.66)">ÍCONOS</div>
+<div style="display:flex;gap:8px">
+<sc-for list="{{icons}}" as="i" hint-placeholder-count="3">
+<button type="button" class="pk-opt" onClick="{{i.pick}}" aria-pressed="{{i.on}}" style="flex:1;height:60px;border:0;border-radius:14px;background:{{i.bg}};box-shadow:{{i.edge}};color:#F5F5F7;font:600 12.5px Geist,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px"><span style="width:28px;height:28px;border-radius:{{i.r}};background:{{i.g}};box-shadow:{{i.sh}}"></span>{{i.name}}</button>
+</sc-for>
+</div>
+</section>
+</div>
+
+<sc-if value="{{pay}}" hint-placeholder-val="{{false}}">
+<div class="pk-pay" style="position:absolute;left:8px;right:8px;bottom:8px;border-radius:20px;padding:14px;background:linear-gradient(180deg,#2c2633,#1d1a22);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 0 1px rgba(0,0,0,.6),0 -10px 30px rgba(0,0,0,.5);animation:pkUp 320ms cubic-bezier(.2,.8,.2,1) both;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;gap:10px;align-items:center"><span style="width:36px;height:36px;border-radius:10px;background:linear-gradient(180deg,#FFE7A0,#E8B43A);display:flex;align-items:center;justify-content:center;color:#1B1206"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 10V8a5 5 0 0 1 10 0v2h1v11H6V10zm2 0h6V8a3 3 0 0 0-6 0z"/></svg></span><div style="flex:1"><div style="font-size:14.5px;font-weight:700">{{payTitle}}</div><div style="font-size:12.5px;color:rgba(245,245,247,.72)">{{payText}}</div></div></div>
+<div style="display:flex;gap:8px"><button type="button" onClick="{{undoPay}}" style="height:44px;padding:0 14px;border:0;border-radius:999px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);color:#F5F5F7;font:600 13.5px Geist,sans-serif">Ahora no</button><button type="button" style="flex:1;height:44px;border:0;border-radius:999px;background:linear-gradient(180deg,#FFE7A0,#E8B43A);color:#1B1206;font:700 13.5px Geist,sans-serif">{{payCta}}</button></div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"plan":{"editor":"enum","options":["free","premium","pro"],"default":"free"},"demoPay":{"editor":"boolean","default":false},"$preview":{"width":380,"height":600}}'>
+class Component extends DCLogic {
+renderVals() {
+const plan = this.props.plan ?? 'free', prem = plan !== 'free', pro = plan === 'pro';
+const st = this.state;
+const theme = st.theme ?? (plan === 'free' ? 'dock' : plan === 'pro' ? 'mos' : 'esc');
+const pay = st.pay !== undefined ? st.pay : ((this.props.demoPay ?? false) ? {t:'Mosaico es Premium', x:'Puedes mirarlo acá. Para que lo vean en tu card, hazte Premium.', c:'Hazte Premium · 3,99 USD una vez'} : null);
+const lockMsg = (name) => ({t: name + ' es Premium', x:'Puedes mirarlo acá. Para que lo vean en tu card, hazte Premium.', c:'Hazte Premium · 3,99 USD una vez'});
+const T = [
+{id:'dock', name:'Dock', bg:'#2a2238', c1:'#FF8FC4', c2:'#FFE7A0', c3:'#8FD3FF', c4:'rgba(255,255,255,.3)', h1:'52px', y2:'70px', free:true},
+{id:'mos', name:'Mosaico', bg:'#0c0c0e', c1:'#E2367F', c2:'#2E9A63', c3:'#E8963A', c4:'#2A7FD1', h1:'48px', y2:'64px'},
+{id:'cla', name:'Clásico', bg:'#1b232d', c1:'rgba(255,255,255,.18)', c2:'#FF8FC4', c3:'#8FD3FF', c4:'rgba(255,255,255,.22)', h1:'30px', y2:'52px'},
+{id:'esc', name:'Escritorio', bg:'#9fc9e6', c1:'#FFF3A0', c2:'#fff', c3:'#fff', c4:'#dfe7f0', h1:'40px', y2:'60px'},
+{id:'car', name:'Carrusel', bg:'#e5d9ff', c1:'rgba(255,255,255,.85)', c2:'rgba(255,255,255,.5)', c3:'rgba(255,255,255,.5)', c4:'rgba(43,22,64,.25)', h1:'70px', y2:'86px'}];
+const cur = T.find(t => t.id === theme) || T[0];
+const V = {dock:['Vidrio','Gel','Cromo'], mos:['Multicolor','Un color','Mono'], cla:['Acero','Perla','Rubí'], esc:['Nube','Cromo','Noche'], car:['Holo','Pastel','Tinta']};
+const variant = st.variant ?? 0, hero = st.hero ?? 'wall', wp = st.wp ?? 1, ac = st.ac ?? 0, mode = st.mode ?? 'dark', ic = st.ic ?? 0;
+const chip = (on) => ({bg: on ? 'linear-gradient(180deg,#fff,#E9E9EE)' : 'rgba(255,255,255,.07)', ink: on ? '#121015' : '#F5F5F7', edge: on ? '0 0 0 .5px rgba(0,0,0,.5)' : 'inset 0 0 0 1px rgba(255,255,255,.14)'});
+const card = (on) => ({bg: on ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.05)', edge: on ? 'inset 0 0 0 2px #F5F5F7' : 'inset 0 0 0 1px rgba(255,255,255,.1)', ink: '#F5F5F7'});
+const H = [{id:'wall',name:'Muro',g:'linear-gradient(180deg,#FFB3D3,#E2367F)'},{id:'board',name:'MyBoard',g:'linear-gradient(180deg,#8FD3FF,#2A7FD1)'},{id:'friends',name:'Amigos',g:'linear-gradient(180deg,#9EE6C0,#2E9A63)'},{id:'mp3',name:'MP3',g:'linear-gradient(180deg,#FFE7A0,#E8963A)',pro:true}];
+const W = [['Negro','#000'],['Noche','linear-gradient(180deg,#0b1030,#3a1d52)'],['Acero','radial-gradient(120% 70% at 50% 0%,#3d4b5c,#0b0f14)'],['Nube','radial-gradient(90% 60% at 70% 20%,#fff,#aeb9c8)'],['Pastel','linear-gradient(160deg,#ffd6ec,#e5d9ff 50%,#c9f3e6)'],['Lima','linear-gradient(160deg,#e9ff9b,#4f8a10)'],['VHS','linear-gradient(135deg,#ff3d7f,#7a2cff 50%,#00d4ff)'],['Cromo','linear-gradient(170deg,#f4f7fb,#9fb3c8 30%,#e8eef5 50%,#6d84a0)'],['Papel','#ECEAE4'],['Grafito','linear-gradient(180deg,#2b2a30,#151418)'],['Rosa','#E2367F'],['Tu foto','repeating-linear-gradient(45deg,rgba(255,255,255,.18) 0 4px,transparent 4px 8px),#3a3540']];
+const A = [['Rosa','#FF5C9A'],['Celeste','#4FB3FF'],['Lima','#C6FF3A'],['Lila','#B98BFF'],['Ámbar','#FFB43B']];
+const I = [{name:'Gel',r:'9px',g:'linear-gradient(180deg,#FFB3D3,#E2367F)',sh:'inset 0 1px 0 rgba(255,255,255,.6)'},{name:'Plano',r:'4px',g:'#E2367F',sh:'none'},{name:'Pixel',r:'0',g:'repeating-linear-gradient(90deg,#E2367F 0 4px,#c2185b 4px 8px)',sh:'none'}];
+const ring = (on) => on ? '0 0 0 2px #121015,0 0 0 4px #F5F5F7' : 'inset 0 0 0 1px rgba(255,255,255,.15)';
+const tc = (on) => ({bg: on ? 'linear-gradient(180deg,#fff,#E9E9EE)' : 'transparent', ink: on ? '#121015' : 'rgba(245,245,247,.8)'});
+return {
+planName: {free:'GRATIS', premium:'PREMIUM', pro:'PRO'}[plan], planBg: prem ? 'linear-gradient(180deg,#FFE7A0,#E8B43A)' : 'rgba(255,255,255,.12)', planInk: prem ? '#1B1206' : '#F5F5F7',
+themes: T.map(t => { const locked = !prem && !t.free, on = t.id === theme; return {...t, locked, on: on ? 'true' : 'false', fw: on ? '700' : '500', ring: on ? '0 0 0 2px #121015,0 0 0 4px #F5F5F7' : 'inset 0 0 0 1px rgba(255,255,255,.12)', pick: () => this.setState({ theme: t.id, variant: 0, pay: locked ? lockMsg(t.name) : null })}; }),
+themeUp: cur.name.toUpperCase(),
+variants: V[theme].map((n, i) => { const locked = !prem && i > 0, on = i === variant, c = chip(on); return {name:n, locked, on: on ? 'true' : 'false', bg:c.bg, ink:c.ink, edge:c.edge, pick: () => this.setState({ variant: i, pay: locked ? {t:'Las variantes son Premium', x:'Gratis tienes la primera variante de cada tema.', c:'Hazte Premium · 3,99 USD una vez'} : null })}; }),
+heroes: H.map(h => { const lockP = !prem && h.id !== 'wall', lockPro = h.pro && !pro, on = h.id === hero, c = card(on); return {...h, on: on ? 'true' : 'false', bg:c.bg, edge:c.edge, ink:c.ink, badge: lockPro ? 'PRO' : (lockP ? 'PREMIUM' : ''), pick: () => this.setState({ hero: h.id, pay: lockPro ? {t:'El MP3 es de Pro', x:'Sube hasta 3 canciones y ponlas como widget principal.', c: prem ? 'Hazte Pro · 3,49 USD/mes' : 'Hazte Premium y prueba Pro 30 días'} : (lockP ? {t:'Elegir el widget es Premium', x:'Gratis, el principal es siempre el Muro.', c:'Hazte Premium · 3,99 USD una vez'} : null) })}; }),
+walls: W.map(([n, css], i) => ({name:n, css, on: i === wp ? 'true' : 'false', ring: ring(i === wp), pick: () => this.setState({ wp: i, pay: null })})),
+accents: A.map(([n, c], i) => ({name:n, c, on: i === ac ? 'true' : 'false', ring: i === ac ? '0 0 0 2px #121015,0 0 0 4px #F5F5F7' : 'none', pick: () => this.setState({ ac: i })})),
+darkOn: mode === 'dark' ? 'true' : 'false', lightOn: mode === 'light' ? 'true' : 'false', darkBg: tc(mode === 'dark').bg, darkInk: tc(mode === 'dark').ink, lightBg: tc(mode === 'light').bg, lightInk: tc(mode === 'light').ink,
+setDark: () => this.setState({ mode: 'dark' }), setLight: () => this.setState({ mode: 'light' }),
+icons: I.map((x, i) => { const locked = !prem && i > 0, on = i === ic, c = card(on); return {...x, on: on ? 'true' : 'false', bg:c.bg, edge:c.edge, pick: () => this.setState({ ic: i, pay: locked ? {t:'Los íconos son Premium', x:'Gratis, los íconos son de gel.', c:'Hazte Premium · 3,99 USD una vez'} : null })}; }),
+pay: !!pay, payTitle: pay ? pay.t : '', payText: pay ? pay.x : '', payCta: pay ? pay.c : '', undoPay: () => this.setState({ pay: null, theme: prem ? theme : 'dock', variant: prem ? variant : 0, ic: prem ? ic : 0, hero: (prem && !(hero === 'mp3' && !pro)) ? hero : 'wall' })
+};
+}
+}
+</script>
+</body>
+</html>
