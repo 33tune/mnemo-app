@@ -500,7 +500,7 @@ export default function PostDesigner({ seed, text, onText, onClose }: {
         <div className="ml-pd__row ml-pd__row--wrap" style={{ justifyContent: "center" }}>
           {parts.map(x => <span key={x} className="ml-pd__chip" data-on=""><Icon name="lock" size={11} /> {x}</span>)}
         </div>
-        <button type="button" className="ml-pd__btn ml-pd__btn--lima ml-pd__btn--block" onClick={goPro}>{myPremiumNow() ? `Sumar Pro · ${priceLabel("pro", "es")} USD/mes` : "Ver cómo sumar Pro"}</button>
+        <button type="button" className="ml-pd__btn ml-pd__btn--lima ml-pd__btn--block" onClick={goPro}>{myPremiumNow() ? `Suscribirme a Pro · ${priceLabel("pro", "es")} USD/mes` : "Ver Premium y Pro"}</button>
         <button type="button" className="ml-pd__btn ml-pd__btn--glass ml-pd__btn--block" onClick={useFree} disabled={busy}>
           {pay.action === "save" ? "Guardar solo lo gratis" : "Usar solo lo gratis"}
         </button>
