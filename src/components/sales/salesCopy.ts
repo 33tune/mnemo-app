@@ -10,7 +10,7 @@ import type { Lang } from "@/lib/i18n/lang";
 export type SalePlan = "premium" | "pro";
 export type SaleReason =
   | "premium" | "ad" | "plans" | "effects" | "cardFx" | "stickers" | "images" | "postDesign" | "badge" | "publish" | "pocket"
-  | "music" | "pets" | "notes" | "proImages" | "proStickers" | "poster" | "decorator" | "general";
+  | "music" | "pets" | "notes" | "myboard" | "proImages" | "proStickers" | "poster" | "decorator" | "general";
 
 export interface SaleNums {
   premImages: number; premStickers: number; premDesigns: number;
@@ -42,6 +42,8 @@ export function saleCopy(reason: SaleReason, lang: Lang, n: SaleNums): SaleCopy 
     case "pets": return p("pro", "Una mascota para tu perfil", "A pet for your profile", "music");
     case "notes": return p("pro", "Que te sigan dejando notitas", "Keep getting notes", "notes",
       ["notes", "Note it siempre activa", "Note it always on"]);
+    case "myboard": return p("pro", "Arma tus boards", "Build your boards", "room",
+      ["room", "MyBoard: boards con tus imágenes", "MyBoard: boards with your images"]);
     case "proImages": return p("pro", `Usaste tus ${n.haveImages} imágenes`, `You used your ${n.haveImages} images`, "room");
     case "proStickers": return p("pro", `Usaste tus ${n.haveStickers} stickers`, `You used your ${n.haveStickers} stickers`, "room");
     case "poster": return p("pro", "Que tus posts lleguen más lejos", "Take your posts further", "reach");

@@ -15,7 +15,10 @@ export const PATH = {
   close: "M6 6l12 12M18 6L6 18", search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4", pin: "M9 4h6l-1 6 3 3H7l3-3zM12 13v7",
   play: "M7 4l13 8-13 8z", pause: "M7 4h4v16H7zM13 4h4v16h-4z",
   eyeOff: "M3 3l18 18M10.6 6.2A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a15.6 15.6 0 0 1-2.6 3.1M6.6 6.6C4.3 8.1 3 12 3 12s4 6 9 6a8.7 8.7 0 0 0 4.4-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2",
-  lock: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3", check: "M5 12.5l4.5 4.5L19 7.5", undo: "M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3",
+  lock: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
+  board: "M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z", notes: "M5 4h14v10l-6 6H5zM13 20v-6h6", apps: "M5 5h4v4H5zM15 5h4v4h-4zM5 15h4v4H5zM15 15h4v4h-4z",
+  pencil: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4", star: "M12 4l2.5 5 5.5.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.5-.8z", next: "M9 5l7 7-7 7",
+  share: "M12 15V4M7 9l5-5 5 5M5 14v5h14v-5", dots: "M5 12h.01M12 12h.01M19 12h.01", trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13", check: "M5 12.5l4.5 4.5L19 7.5", undo: "M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3",
 };
 export type IconName = keyof typeof PATH;
 export function Icon({ n, s = 18, w = 1.8, fill }: { n: IconName; s?: number; w?: number; fill?: boolean }) {
@@ -27,8 +30,8 @@ export function Icon({ n, s = 18, w = 1.8, fill }: { n: IconName; s?: number; w?
 }
 
 const PALETTES: Record<"multi" | "pastel", Record<PocketApp, string>> = {
-  multi: { wall: "#E8338A", friends: "#1BA1E2", mp3: "#F09609", frags: "#8CBF26", settings: "#6D6D78" },
-  pastel: { wall: "#FFB3D1", friends: "#AFD9FF", mp3: "#FFD9A3", frags: "#C4EBA8", settings: "#D6CFF2" },
+  multi: { wall: "#E8338A", friends: "#1BA1E2", mp3: "#F09609", frags: "#8CBF26", settings: "#6D6D78", board: "#2A7FD1", notes: "#F5C518", apps: "#6D6D78" },
+  pastel: { wall: "#FFB3D1", friends: "#AFD9FF", mp3: "#FFD9A3", frags: "#C4EBA8", settings: "#D6CFF2", board: "#A9D3FF", notes: "#FFEE8A", apps: "#D6CFF2" },
 };
 export function onColor(hex: string): string {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex); if (!m) return "#fff";

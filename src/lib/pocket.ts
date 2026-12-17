@@ -16,8 +16,10 @@
  */
 import type { CommentsBoxStyle, ProfileCardData, ProPlayer } from "@/types";
 import { limitsOf, type ProTier } from "@/lib/proCore";
+import { cleanOs, isOsLayout, type OsLayout, type OsLook, type PocketLayout } from "@/lib/pocketOs";
 
-export type PocketApp = "wall" | "friends" | "mp3" | "frags" | "settings";
+/** board = MyBoard, notes = Note it, apps = «Todas las apps» (Pocket OS 2, 2026-12-17). */
+export type PocketApp = "wall" | "friends" | "mp3" | "frags" | "settings" | "board" | "notes" | "apps";
 export type TileStyle = "solid" | "glass" | "outline" | "bevel";
 export type Pal = "multi" | "pastel" | "accent" | "mono";
 export type IconStyle = "gel" | "flat" | "bb" | "line" | "pixel";
@@ -29,8 +31,12 @@ export type Wallpaper = "card" | "own" | keyof typeof WALLPAPERS;
 
 /** What card.pocket holds. Every key optional; absent = the theme's value, else today's back. */
 export interface PocketPrefs {
-  /** Theme id (Premium). */
+  /** Theme id (Premium). Since Pocket OS 2: the Dock's «estilos rápidos». */
   t?: string;
+  /** Pocket OS 2 layout (Premium; absent = Dock). */
+  l?: OsLayout;
+  /** Pocket OS 2: each layout's own look (Premium). */
+  os?: Partial<Record<OsLayout, OsLook>>;
   /** Wallpaper (free). */
   wp?: Wallpaper;
   /** Darken the wallpaper, 0–60 % (free). */
@@ -48,7 +54,7 @@ export interface PocketPrefs {
 }
 
 /** Keys of card.pocket that only a Premium account may use. The database strips the same ones. */
-export const POCKET_PREMIUM_KEYS = ["t", "ic", "ip"] as const;
+export const POCKET_PREMIUM_KEYS = ["t", "ic", "ip", "l", "os"] as const;
 export type PocketPremiumKey = typeof POCKET_PREMIUM_KEYS[number];
 
 export const WALLPAPERS = {
@@ -96,7 +102,7 @@ export const POCKET_THEMES: { id: string; label: string; look: ThemeLook }[] = [
 export const themeOf = (id: string | undefined) => POCKET_THEMES.find(t => t.id === id) ?? POCKET_THEMES[0];
 export const isThemeId = (v: unknown): v is string => typeof v === "string" && POCKET_THEMES.some(t => t.id === v);
 
-const APPS: readonly PocketApp[] = ["wall", "friends", "mp3", "frags", "settings"];
+const APPS: readonly PocketApp[] = ["wall", "friends", "mp3", "frags", "settings", "board", "notes", "apps"];
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const oneOf = <T extends string>(v: unknown, list: readonly T[]): T | undefined => (list.includes(v as T) ? (v as T) : undefined);
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -106,6 +112,8 @@ export function cleanPocket(raw: unknown): PocketPrefs {
   if (!isObj(raw)) return {};
   const out: PocketPrefs = {};
   if (isThemeId(raw.t) && raw.t !== "myland") out.t = raw.t;
+  if (isOsLayout(raw.l)) out.l = raw.l;
+  const os = cleanOs(raw.os); if (os) out.os = os;
   if (raw.wp === "card" || raw.wp === "own" || isHouseWallpaper(raw.wp)) out.wp = raw.wp;
   if (typeof raw.dim === "number" && isFinite(raw.dim)) out.dim = Math.max(0, Math.min(60, Math.round(raw.dim)));
   const fx = oneOf(raw.fx, ["glitter", "holo", "scan"] as const); if (fx) out.fx = fx;
@@ -140,7 +148,7 @@ export function stripPocketPremium(p: PocketPrefs | undefined | null): PocketPre
  * so a wallpaper change can't carry a theme in with it; taking a Premium key away is always allowed.) */
 export function pocketPremiumChange(before: PocketPrefs | undefined, after: PocketPrefs | undefined): boolean {
   const a = cleanPocket(after), b = cleanPocket(before);
-  return POCKET_PREMIUM_KEYS.some(k => a[k] !== undefined && a[k] !== b[k]);
+  return POCKET_PREMIUM_KEYS.some(k => a[k] !== undefined && JSON.stringify(a[k]) !== JSON.stringify(b[k]));
 }
 
 /**
@@ -215,16 +223,21 @@ export function restorePrevPatch(card: Pick<ProfileCardData, "commentsBox" | "po
 /** Muro is always there; Personalizar is the owner's. */
 export const POCKET_APPS: { id: PocketApp; label: string; owner?: boolean; fixed?: boolean }[] = [
   { id: "wall", label: "Muro", fixed: true }, { id: "friends", label: "Amigos" }, { id: "mp3", label: "MP3" },
-  { id: "frags", label: "Fragmentos" }, { id: "settings", label: "Personalizar", owner: true },
+  { id: "board", label: "MyBoard" }, { id: "notes", label: "Note it" }, { id: "frags", label: "Fragmentos" },
+  { id: "apps", label: "Todas las apps", fixed: true }, { id: "settings", label: "Personalizar", owner: true },
 ];
+/** The layout a viewer sees: the owner's choice only when the owner's plan has Premium (else Dock, choice kept). */
+export const layoutOf = (p: PocketPrefs, premium: boolean): PocketLayout => (premium && p.l ? p.l : "dock");
 
 /**
  * The apps a viewer gets. A visit never gets Personalizar nor an app the owner hid, and gets MP3 only when the owner's
  * plan includes the player (`ownerPlayer`, from the database) and there is something to play: never a locked app or one
  * that doesn't work. The owner always sees everything (hidden ones marked) and can explore MP3 before paying.
  */
-export function appsFor(o: { owner: boolean; hidden: PocketApp[]; ownerPlayer: boolean; playerOn: boolean; tracks: number }) {
+export function appsFor(o: { owner: boolean; hidden: PocketApp[]; ownerPlayer: boolean; playerOn: boolean; tracks: number; notes?: boolean }) {
   return POCKET_APPS.filter(a => {
+    // Note it is there only when its switch (Widgets) is on, for everyone (the owner turns it on in Personalizar).
+    if (a.id === "notes") return !!o.notes && (o.owner || !o.hidden.includes("notes"));
     if (o.owner) return true;
     if (a.owner || o.hidden.includes(a.id)) return false;
     if (a.id === "mp3") return o.ownerPlayer && o.playerOn && o.tracks > 0;

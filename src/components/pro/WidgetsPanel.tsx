@@ -37,9 +37,9 @@ function NoteItSection() {
   };
   const note = b.locked
     ? "Terminó tu prueba de 3 días: Note it es de Pro."
-    : b.pro ? "Notitas y dibujos que te dejan en tu sala. Mantén apretada la pila y arrástrala para moverla."
+    : b.pro ? "Notitas y dibujos que te dejan en tu pocket (el dorso de tu card)."
       : days ? (days === 1 ? "Prueba gratis: te queda 1 día." : `Prueba gratis: te quedan ${days} días.`)
-        : "Pruébalo gratis 3 días. Mantén apretada la pila y arrástrala para moverla.";
+        : "Pruébalo gratis 3 días. Aparece en tu pocket (el dorso de tu card).";
   return (
     <div className="gf-group" style={{ padding: 6 }}>
       <MlSwitch checked={!!b.shown && !b.locked} onChange={v => void flip(v)} label="Note it" description={note} />

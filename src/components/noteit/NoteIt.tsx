@@ -152,7 +152,7 @@ export function NoteIt({ owner, ownerHandle, isOwner, phone, top, bottom, demo }
   );
 }
 
-function NoteViewer({ board, owner, ownerHandle, isOwner, demo, onClose, onChange }: {
+export function NoteViewer({ board, owner, ownerHandle, isOwner, demo, onClose, onChange }: {
   board: NoteBoard; owner: string; ownerHandle: string; isOwner: boolean; demo: boolean; onClose: () => void; onChange: (b?: NoteBoard) => void;
 }) {
   const viewer = useViewerId();

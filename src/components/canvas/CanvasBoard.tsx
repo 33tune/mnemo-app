@@ -71,7 +71,6 @@ import { loadMyLocked, lockExtras, clearMyLocked, type LockedRow } from "@/lib/p
 import { PaywallHost, openPaywall, LockedNotice, type ProSegment, type PaywallReason } from "@/components/pro/Paywall";
 import { RecoveryNudge, NUDGE_TO_PAYWALL, nudgePlan } from "@/components/sales/RecoveryNudge";
 import { nudgeDue } from "@/lib/paywallMemory";
-import { NoteIt } from "@/components/noteit/NoteIt";
 import { useUiFlags } from "@/lib/uiFlags";
 import WidgetsPanel, { WidgetsButton } from "@/components/pro/WidgetsPanel";
 import { useProOf } from "@/components/pro/ProBits";
@@ -5023,11 +5022,7 @@ export default function CanvasBoard({
         const busy = shareOpen || wallOpen || isLoading || tourOn;
         const bottomBar = phoneHome ? PHONE_DOCK_H + 70 : phonePublic ? (currentUserId ? PHONE_DOCK_H + 10 : 84) : deskHome || (!canEdit && currentUserId) ? DESK_DOCK_H + 24 : 78;
         return (<>
-          {/* Note it (2026-12-09): la pila de notitas, solo si la dueña la prendió en Widgets; ella la mueve (no en el editor). */}
-          {!!wallOwnerId && !busy && (phoneHome || phonePublic || (desktop && (!canEdit || deskHome))) && (
-            <NoteIt owner={wallOwnerId} ownerHandle={(userHandle || visProfiles[0]?.handle || "").replace(/^@/, "")} isOwner={!!canEdit}
-              phone={phoneHome || phonePublic} top={phoneHome || phonePublic ? 96 : 64} bottom={bottomBar} />
-          )}
+          {/* Note it (2026-12-17): ya no flota sobre la sala; vive en el dorso de la card (Pocket OS 2, PocketNotes.tsx). */}
           {roomPet && !busy && (phoneHome || phonePublic || desktop) && roomPets.map((k, i) => <Pet key={k + i} kind={k} scale={phoneHome || phonePublic ? 0.75 : 1} bottom={bottomBar} />)}
           {roomPlayer && !busy && (phoneHome || (phonePublic && roomPlayer.tracks.length > 0)) && (
             <div data-export-skip="" style={{ position: "fixed", left: "50%", transform: "translateX(-50%)", zIndex: 2147480950,

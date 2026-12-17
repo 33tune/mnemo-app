@@ -13,6 +13,13 @@ import { PaywallHost, openPaywall } from "@/components/pro/Paywall";
 import { _devSetMyPlan, loadMyPro, myPremiumNow, myProNow, useMyPremium, useMyPro } from "@/lib/pro";
 import { pocketGate, playerAllowed, stripPocketPremium, type PocketApp } from "@/lib/pocket";
 import { WALL_W, WALL_H } from "@/lib/wall";
+import type { NoteBoard } from "@/lib/noteIt";
+
+const DEMO_NOTES: NoteBoard = { mode: "open", shown: true, pending: 1, notes: [
+  { id: "n1", author: "a1", handle: "kiwi", paper: "pink", body: "te quedó hermosa", strokes: [], tilt: -2, approved: true, at: new Date().toISOString() },
+  { id: "n2", author: "a2", handle: "mora", paper: "blue", body: "hola!", strokes: [], tilt: 3, approved: true, at: new Date().toISOString() },
+  { id: "n3", author: "a3", handle: "toto", paper: "yellow", body: "", strokes: [], tilt: 1, approved: true, at: new Date().toISOString() },
+] };
 
 type Plan = "free" | "premium" | "pro";
 /** A 6 s silent WAV (the engine plays any audio; real songs are MP3 from Storage). */
@@ -54,6 +61,7 @@ export default function PocketLive() {
     proPlayer: { on: false, skin: "ipod", tracks: [] },
   } as unknown as ProfileCardData));
   const [log, setLog] = useState<string[]>([]);
+  const [demoNotes, setDemoNotes] = useState<NoteBoard | undefined>();
   const myPro = useMyPro(); const myPrem = useMyPremium();
   const setPlan = useCallback((p: Plan) => { setPlanState(p); _devSetMyPlan(p === "pro" ? "pro" : null, p !== "free"); }, []);
 
@@ -63,6 +71,10 @@ export default function PocketLive() {
     const p = (q.get("plan") as Plan) || "free";
     if (q.get("visit") === "1") setVisit(true);
     if (q.get("app")) setApp(q.get("app") as PocketApp);
+    // Pocket OS 2: ?l=mosaico|kawaii|grilla|fotoblog|aero (a Premium theme) · &dk=0|1 · &wp=0..3 · &notes=1 (Note it demo)
+    const l = q.get("l");
+    if (l) setCard(c => ({ ...c, pocket: { ...(c.pocket ?? {}), l, ...(q.get("dk") || q.get("wp") ? { os: { [l]: { ...(q.get("dk") ? { dk: q.get("dk") === "1" } : {}), ...(q.get("wp") ? { wp: Number(q.get("wp")) } : {}) } } } : {}) } } as ProfileCardData));
+    if (q.get("notes") === "1") setDemoNotes(DEMO_NOTES);
     if (q.get("songs") === "1" || p === "pro") setCard(c => ({ ...c, proPlayer: { on: true, skin: "ipod", tracks: tracksNow() } }));
     const dev = { setPlan, card: () => card };
     (window as unknown as { __pocketDev: unknown }).__pocketDev = dev;
@@ -89,10 +101,10 @@ export default function PocketLive() {
   return (
     <div style={{ minHeight: "100vh", background: "#2a2830", color: "#f5f5f7", font: "13px system-ui, sans-serif", display: "flex", flexWrap: "wrap", gap: 24, padding: 20, alignItems: "flex-start" }}>
       <div data-testid="phone" style={{ position: "relative", width: WALL_W, height: WALL_H, borderRadius: 20, overflow: "hidden", background: "linear-gradient(160deg,#ffd6f0,#b98bff 45%,#3b2a6b)" }}>
-        <PocketOS key={`${visit}`} card={card} ownerUserId="00000000-0000-4000-8000-000000000001" ownerHandle="lunita" own={!visit}
+        <PocketOS key={`${visit}-${!!demoNotes}`} card={card} ownerUserId="00000000-0000-4000-8000-000000000001" ownerHandle="lunita" own={!visit}
           ownerPremium={visit ? ownerPremium : !!myPrem} ownerPlayer={ownerPlayer} w={{ ...W, isOwner: !visit }} count={3}
           wallInk="#f5f5f7" wallBg="#3b2a6b" wallAccent="#C6FF3A" backLight={false} resources={[]}
-          onPatch={visit ? undefined : onPatch} onUploadSong={onUploadSong} onFlip={noop} startApp={app} />
+          onPatch={visit ? undefined : onPatch} onUploadSong={onUploadSong} onFlip={noop} startApp={app} demoNotes={demoNotes} />
       </div>
       <div style={{ display: "grid", gap: 10, maxWidth: 520 }}>
         <div data-testid="plan">Plan: <b>{plan}</b> · tier={myPro?.tier ?? "ninguno"} · premium={String(!!myPrem)} · {visit ? "VISITA" : "DUEÑA"}</div>

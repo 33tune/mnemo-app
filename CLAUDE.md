@@ -266,6 +266,17 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - `loadMyPro()` relee al cambiar de sesión (una cuenta nueva sin recargar quedaba sin paywalls). Cuentas nuevas sin
   Premium: una vez «¿Todavía no tienes Premium?» y después el paywall Premium en vez del anuncio Pro.
 
+## Pocket OS 2 (2026-12-17, rama de prueba `claude/pensive-curie-6e4c8f`, sin mergear)
+- Diseño: `docs/pocket-os-2/`. 6 temas del dorso: Dock (el pocket de antes, gratis; sus estilos rápidos `t` e íconos
+  siguen Premium) + Mosaico, Kawaii, Grilla, Fotoblog, Aero (Premium: `pocket.l` y `pocket.os[tema]`, en
+  `POCKET_PREMIUM_KEYS`). Lógica en `src/lib/pocketOs.ts`; Inicios y marcos en `PocketThemes.tsx`; CSS `pocket-os.css`.
+  Una visita ve el tema solo si la dueña tiene Premium según la base (`layoutOf`). Nunca se imprime el nombre del tema.
+- **Note it ya no flota en la sala**: vive en el dorso (`PocketNotes.tsx`), mismo interruptor y mismas tablas;
+  Personalizar › Widgets lo prende. Fragmentos pasó a «Todas las apps».
+- **MyBoard** (`src/lib/myBoard.ts`, `MyBoard.tsx`): boards de imágenes; crea y sube solo Pro (chequeo en el cliente),
+  todos ven y se suscriben (con sesión y verificación). SIN migración: una fila `canvases` con `type = 'myboard'` por
+  persona (la limpieza de archivos la respeta porque recorre todas las filas). Sin conteo de suscriptores.
+
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).
 - Fuentes de Google que no cargan (`@import` perdido en `globals.css`): arreglarlo cambia el aspecto de muchas cards.

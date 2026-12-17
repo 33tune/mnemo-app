@@ -18,7 +18,7 @@ import type { SaleReason } from "@/components/sales/salesCopy";
 
 /** Pro reasons (images, stickers, music, notes, pets: more than Premium gives) and, since 2026-12-10, Premium ones
  * (premium, cardFx, postDesign, badge, publish, effects — text effects are Premium now) plus "gift". */
-export type PaywallReason = "images" | "stickers" | "music" | "effects" | "notes" | "pets"
+export type PaywallReason = "images" | "stickers" | "music" | "effects" | "notes" | "pets" | "myboard"
   | "premium" | "cardFx" | "postDesign" | "badge" | "publish" | "gift" | "pocket";
 const PREMIUM_REASONS = new Set<PaywallReason>(["premium", "cardFx", "postDesign", "badge", "publish", "effects", "pocket"]);
 export type ProSegment = "poster" | "decorator" | "general";
