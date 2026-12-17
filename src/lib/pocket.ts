@@ -16,7 +16,7 @@
  */
 import type { CommentsBoxStyle, ProfileCardData, ProPlayer } from "@/types";
 import { limitsOf, type ProTier } from "@/lib/proCore";
-import { cleanOs, isOsLayout, type OsLayout, type OsLook, type PocketLayout } from "@/lib/pocketOs";
+import { cleanOrder, cleanOs, isOsLayout, type OsLayout, type OsLook, type PocketLayout, type PocketWidget } from "@/lib/pocketOs";
 
 /** board = MyBoard, notes = Note it, apps = «Todas las apps» (Pocket OS 2, 2026-12-17). */
 export type PocketApp = "wall" | "friends" | "mp3" | "frags" | "settings" | "board" | "notes" | "apps";
@@ -49,6 +49,8 @@ export interface PocketPrefs {
   th?: "dark" | "light"; nav?: NavStyle;
   /** Apps a visit doesn't see (the Muro is always there). */
   hide?: PocketApp[];
+  /** The Inicio's widgets in order, big slot first (free; absent = the theme's own order, the Muro first). */
+  ord?: PocketWidget[];
   /** The old wall look, kept once the first time a theme replaced it («Volver a mi estilo de antes»). */
   prev?: CommentsBoxStyle;
 }
@@ -128,6 +130,7 @@ export function cleanPocket(raw: unknown): PocketPrefs {
     const hide = [...new Set(raw.hide.filter((a): a is PocketApp => APPS.includes(a as PocketApp) && a !== "wall" && a !== "settings"))];
     if (hide.length) out.hide = hide;
   }
+  const ord = cleanOrder(raw.ord); if (ord) out.ord = ord;
   if (isObj(raw.prev)) out.prev = raw.prev as CommentsBoxStyle;
   return out;
 }

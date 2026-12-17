@@ -276,6 +276,10 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - **MyBoard** (`src/lib/myBoard.ts`, `MyBoard.tsx`): boards de imágenes; crea y sube solo Pro (chequeo en el cliente),
   todos ven y se suscriben (con sesión y verificación). SIN migración: una fila `canvases` con `type = 'myboard'` por
   persona (la limpieza de archivos la respeta porque recorre todas las filas). Sin conteo de suscriptores.
+- **Orden del inicio (gratis)**: cada tema tiene lugares fijos de grande a chico; `card.pocket.ord` (uno para todos los
+  temas, `orderFor` en `pocketOs.ts`; el Muro primero por defecto) dice qué widget va en cada uno. Lo de adentro es
+  `WidgetBody` (`PocketThemes.tsx`), igual en todos los temas, y se adapta al tamaño del lugar. App nueva como widget =
+  sumarla a `WIDGETS` + `WidgetBody`. Personalizar › «Ordenar el inicio»: tocar dos widgets (o arrastrar en la compu).
 
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ACC, cleanOs, cleanOsLook, hslHex, resolveOs, toHsl } from "./pocketOs";
+import { ACC, DEFAULT_ORDER, LAYOUTS, cleanOrder, cleanOs, cleanOsLook, hslHex, orderFor, resolveOs, swapOrder, toHsl } from "./pocketOs";
 import { appsFor, cleanPocket, layoutOf, pocketGate, pocketPremiumChange, stripPocketPremium } from "./pocket";
 import { MAX_BOARDS, MAX_IMAGES, cleanMyBoard, coverOf } from "./myBoard";
 
@@ -84,4 +84,20 @@ test("MyBoard data is cleaned strictly", () => {
   const many = cleanMyBoard({ boards: [{ id: "abc123def", name: "a", imgs: Array.from({ length: 80 }, (_, k) => img(k)) }] });
   assert.equal(many.boards[0].imgs.length, MAX_IMAGES);
   assert.deepEqual(coverOf(b).map(m => m.id), ["img0002", "img0001"], "newest first");
+});
+
+test("the Inicio's order: free, clean, the Muro first by default, new widgets find their place", () => {
+  for (const l of LAYOUTS) assert.equal(DEFAULT_ORDER[l][0], "wall", `${l} starts with the Muro`);
+  assert.deepEqual(cleanOrder(["notes", "x", "wall", "notes", 3]), ["notes", "wall"]);
+  assert.equal(cleanOrder("wall"), undefined);
+  assert.deepEqual(cleanPocket({ ord: ["board", "wall", "evil"] }).ord, ["board", "wall"]);
+  assert.equal(pocketPremiumChange(cleanPocket({}), cleanPocket({ ord: ["board", "wall"] })), false, "ordering is free");
+  const all = ["wall", "friends", "mp3", "board", "notes"];
+  assert.deepEqual(orderFor("fotoblog", undefined, all), ["wall", "board", "mp3", "notes", "friends"]);
+  // Only what is shown; a saved order without a widget gets it where the theme puts it.
+  assert.deepEqual(orderFor("grilla", ["board", "wall", "friends"], ["wall", "friends", "board"]), ["board", "wall", "friends"]);
+  assert.deepEqual(orderFor("grilla", ["board", "wall", "friends"], all), ["board", "mp3", "wall", "friends", "notes"]);
+  assert.deepEqual(orderFor("dock", ["notes"], ["wall", "notes"]), ["wall", "notes"], "a missing Muro goes back to its own place: first");
+  assert.deepEqual(swapOrder(["wall", "board", "mp3"], "wall", "mp3"), ["mp3", "board", "wall"]);
+  assert.deepEqual(swapOrder(["wall", "board"], "wall", "notes"), ["wall", "board"]);
 });

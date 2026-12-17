@@ -7,9 +7,16 @@
  */
 export const EN: Record<string, string> = {
   // Pocket OS 2: temas, MyBoard, Note it en el dorso (2026-12-17)
+  "Ordenar el inicio": "Arrange home",
+  "Cambia de lugar el muro, tus amigos, Note it…": "Move your wall, friends, Note it…",
+  "Toca dos widgets para cambiarlos de lugar": "Tap two widgets to swap them",
+  "Ahora toca dónde va": "Now tap where it goes",
+  "Orden original": "Original order",
+  "muro": "wall", "amigos": "friends", "ver la pila": "see the pile",
+  "MyBoard · la última foto": "MyBoard · latest photo",
+  "tema": "song", "temas": "songs",
   "Todas las apps": "All apps",
   "TODAS LAS APPS": "ALL APPS",
-  "Próxima app": "Next app",
   "Estilos rápidos": "Quick styles",
   "Muro y visitas": "Wall and visitors",
   "Mis boards": "My boards",
@@ -48,7 +55,6 @@ export const EN: Record<string, string> = {
   "favorito": "favorite",
   "inicio": "home",
   "todas las apps": "all apps",
-  "app nueva": "new app",
   "Fondo de pantalla": "Wallpaper",
   "«Tu foto» pone el fondo de tu card detrás de tu pocket.": "«Your photo» puts your card's background behind your pocket.",
   "Un solo color arma todos los tonos del tema.": "One color builds every shade of the theme.",

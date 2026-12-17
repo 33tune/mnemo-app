@@ -184,3 +184,44 @@ export const onAccent = (hex: string) => (toHsl(hex)[2] > 62 ? "#111" : "#fff");
 export const SHAPE_NAMES = ["Cuadrado", "Redondeado", "Círculo", "Squircle", "Gota", "Hoja"];
 export const FILL_NAMES = ["Suave", "Lleno", "Contorno", "Gel", "Vidrio", "Pixel"];
 export const TINT_NAMES = ["Cada app el suyo", "Del color", "Mono"];
+
+// ── Widgets of the Inicio and their order (free for everyone, card.pocket.ord) ─────────────────────────────────
+/** The apps that live as a widget on the Inicio. A new app becomes a widget by joining this list (and WidgetBody). */
+export type PocketWidget = "wall" | "friends" | "mp3" | "board" | "notes";
+export const WIDGETS: readonly PocketWidget[] = ["wall", "friends", "mp3", "board", "notes"];
+export const isWidget = (v: unknown): v is PocketWidget => typeof v === "string" && (WIDGETS as readonly string[]).includes(v);
+/** Each theme's own order: its slots go from big to small, and the Muro always comes first. */
+export const DEFAULT_ORDER: Record<PocketLayout, readonly PocketWidget[]> = {
+  dock: ["wall", "mp3", "friends", "notes", "board"],
+  mosaico: ["wall", "friends", "mp3", "board", "notes"],
+  kawaii: ["wall", "friends", "board", "notes", "mp3"],
+  grilla: ["wall", "board", "mp3", "friends", "notes"],
+  fotoblog: ["wall", "board", "mp3", "notes", "friends"],
+  aero: ["wall", "board", "mp3", "friends", "notes"],
+};
+/** A clean saved order: known widgets, once each. Undefined when nothing valid is left. */
+export function cleanOrder(raw: unknown): PocketWidget[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out = [...new Set(raw.filter(isWidget))];
+  return out.length ? out : undefined;
+}
+/** The Inicio's order: the saved one (or the theme's), only what is shown, and what the saved one lacks (a new app)
+ * goes where the theme puts it. One order for every theme: each theme lays it on its own slots. */
+export function orderFor(layout: PocketLayout, saved: readonly PocketWidget[] | undefined, avail: readonly string[]): PocketWidget[] {
+  const def = DEFAULT_ORDER[layout];
+  const out = (saved?.length ? [...saved] : [...def]).filter(w => avail.includes(w));
+  for (const w of def) if (avail.includes(w) && !out.includes(w)) {
+    // after the widget that comes before it in the theme's order (or first)
+    const k = def.indexOf(w);
+    const prev = def.slice(0, k).reverse().find(x => out.includes(x));
+    out.splice(prev ? out.indexOf(prev) + 1 : 0, 0, w);
+  }
+  return [...new Set(out)];
+}
+/** Swap two widgets of an order. */
+export function swapOrder(order: readonly PocketWidget[], a: PocketWidget, b: PocketWidget): PocketWidget[] {
+  const out = [...order], i = out.indexOf(a), j = out.indexOf(b);
+  if (i < 0 || j < 0 || i === j) return out;
+  [out[i], out[j]] = [out[j], out[i]];
+  return out;
+}

@@ -5,6 +5,12 @@
  * the same apps (Muro, Amigos, MP3, MyBoard, Note it, Todas las apps); only the Inicio and the frame of an open app
  * change. The theme's name is never printed on the back. Animations: transform / opacity only, off with reduced motion
  * (pocket-os.css).
+ *
+ * Widgets and slots: each theme has fixed SLOTS, from big to small; the Inicio's ORDER (card.pocket.ord, the same for
+ * every theme, orderFor) says which widget goes in each. A theme draws only its slot's frame (bar, band, window…);
+ * what is inside is WidgetBody, one for all themes, which adapts to the slot's size. A new app becomes a widget of
+ * every theme by joining WIDGETS (pocketOs.ts) and WidgetBody. «Ordenar» (arrange) swaps two widgets: tap one, then
+ * another, or drag one onto another.
  */
 import React, { useEffect } from "react";
 import type { PostAuthor } from "@/lib/wall";
@@ -13,11 +19,13 @@ import type { Note } from "@/lib/noteIt";
 import { timeAgo } from "@/lib/comments";
 import { avatarSrc } from "@/lib/thumbImages";
 import { boardPic, coverOf, type Board } from "@/lib/myBoard";
-import { hs, hslHex, onAccent, toHsl, wallpaperNames, type OsApp, type OsLayout, type OsResolved } from "@/lib/pocketOs";
+import { hs, hslHex, isWidget, onAccent, toHsl, wallpaperNames, type OsApp, type OsLayout, type OsResolved, type PocketWidget } from "@/lib/pocketOs";
 import type { Music } from "./PocketMp3";
 import { NotePile } from "./PocketNotes";
 
 export type OsScreen = OsApp;
+/** «Ordenar el inicio»: the widget picked first, and the swap. */
+export interface Arrange { sel: PocketWidget | null; pick: (id: PocketWidget) => void; drop: (from: PocketWidget, to: PocketWidget) => void }
 export interface OsHomeData {
   r: OsResolved; own: boolean; handle: string;
   posts: WallState["posts"]; count: number;
@@ -25,6 +33,9 @@ export interface OsHomeData {
   music: Music; hasMp3: boolean;
   notes: { on: boolean; list: Note[]; count: number; pending: number };
   board: Board | null | undefined;
+  /** The widgets shown, in the Inicio's order (big slot first). */
+  order: PocketWidget[];
+  arrange?: Arrange;
   fav?: { liked: boolean; toggle: () => void };
   open: (s: OsScreen) => void; onEdit?: () => void; onFlip: () => void;
 }
@@ -85,6 +96,164 @@ function FlipBtn({ onFlip, style }: { onFlip: () => void; style: React.CSSProper
 }
 
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+// Widgets: one body for every theme, sized by its slot
+// ════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+export const WIDGET_NAME: Record<PocketWidget, string> = { wall: "Muro", friends: "Amigos", mp3: "MP3", board: "MyBoard", notes: "Note it" };
+const WL: Record<PocketWidget, string> = { wall: "muro", friends: "amigos", mp3: "mp3", board: "myboard", notes: "note it" };
+/** A theme's tokens for what is inside a widget. */
+export interface Tok {
+  ink: string; acc: string;
+  faceR?: number | string; faceSh?: string;
+  /** Mosaico's big Muro: the newest post, big. */
+  hero?: boolean;
+  /** Kawaii: posts as speech bubbles. */
+  bubble?: { a: string; b: string; edge: string };
+  /** The MP3's play button. */
+  play?: React.CSSProperties;
+  eq?: boolean;
+  pileEdge?: string; pileCount?: boolean;
+  /** Fotoblog: names under the friends. */
+  names?: boolean;
+  /** Mosaico: the board crossfades its two newest pictures. */
+  live?: boolean;
+  fs?: number;
+}
+const fill: React.CSSProperties = { position: "absolute", inset: 0, overflow: "hidden", boxSizing: "border-box" };
+
+/** What a widget shows inside a slot of w × h px (its parent is positioned and that size). */
+export function WidgetBody({ id, d, w, h, t }: { id: PocketWidget; d: OsHomeData; w: number; h: number; t: Tok }) {
+  const fs = t.fs ?? 13;
+  if (id === "wall") {
+    const p = d.posts[0];
+    if (t.hero && w >= 300 && h >= 130) {
+      return (
+        <span style={{ ...fill, padding: "12px 12px 34px", display: "flex", flexDirection: "column", color: t.ink, textAlign: "left" }}>
+          {p ? <>
+            <span style={{ font: "500 12px var(--font-mono),monospace", opacity: 0.85 }} data-no-i18n="">@{p.author.handle} · {timeAgo(p.createdAt)}</span>
+            <span className={h >= 200 ? "os-clamp3" : "os-clamp2"} style={{ fontSize: 20, fontWeight: 500, lineHeight: 1.25, marginTop: 6, maxWidth: 320 }} data-no-i18n="">{p.body}</span>
+          </> : <span style={{ fontSize: 18, fontWeight: 500, opacity: 0.9 }}>Todavía no hay posts</span>}
+        </span>
+      );
+    }
+    const n = Math.max(1, Math.floor((h - 10) / (t.bubble ? 46 : 52)));
+    const posts = d.posts.slice(0, n);
+    return (
+      <span style={{ ...fill, padding: "8px 9px", display: "flex", flexDirection: "column", gap: 8, fontSize: fs, lineHeight: 1.38, color: t.ink, textAlign: "left" }}>
+        {posts.map((q, k) => t.bubble
+          ? <span key={q.id} className="os-clamp2" style={{ flex: "none", alignSelf: k % 2 ? "flex-end" : "flex-start", maxWidth: "88%", padding: "5px 8px", background: k % 2 ? t.bubble.b : t.bubble.a, boxShadow: `0 0 0 2px ${t.bubble.edge}` }} data-no-i18n="">
+              <span style={{ color: t.acc }}>@{q.author.handle}</span> {q.body}</span>
+          : <span key={q.id} style={{ display: "flex", gap: 8, flex: "none" }}>
+              <Face a={q.author} style={{ width: 30, height: 30, flex: "none", borderRadius: t.faceR, boxShadow: t.faceSh }} />
+              <span className="os-clamp2" data-no-i18n=""><b style={{ color: t.acc }}>@{q.author.handle}</b> {q.body}</span>
+            </span>)}
+        {!posts.length && <span style={{ opacity: 0.65 }}>Todavía no hay posts</span>}
+      </span>
+    );
+  }
+  if (id === "friends") {
+    const cols = w >= 300 ? 6 : w >= 170 ? 4 : 3, gap = 6, pad = 8;
+    const cell = (w - 2 * pad - (cols - 1) * gap) / cols, row = cell + (t.names ? 16 : 0);
+    const rows = Math.max(1, Math.floor((h - 2 * pad + gap) / (row + gap)));
+    const list = d.friends.slice(0, cols * rows);
+    return (
+      <span style={{ ...fill, padding: pad, display: "grid", gridTemplateColumns: `repeat(${cols},minmax(0,1fr))`, gap, alignContent: "center", color: t.ink }}>
+        {list.map(f => (
+          <span key={f.id} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, minWidth: 0, fontSize: 11 }}>
+            <Face a={f} style={{ width: "100%", aspectRatio: "1", borderRadius: t.faceR, boxShadow: t.faceSh }} />
+            {t.names && <span className="os-ell" style={{ maxWidth: "100%", color: t.acc, textDecoration: "underline" }} data-no-i18n="">{f.handle}</span>}
+          </span>
+        ))}
+        {!list.length && <span style={{ gridColumn: `span ${cols}`, opacity: 0.65, fontSize: fs, textAlign: "center" }}>{d.own ? "Elige tus mejores amigos" : "Todavía no eligió amigos"}</span>}
+      </span>
+    );
+  }
+  if (id === "mp3") {
+    const tall = h >= 96 && w < 220;
+    const ps = tall ? 46 : Math.max(26, Math.min(38, h - 16));
+    const songs = d.music.songs.length;
+    return (
+      <span style={{ ...fill, padding: "0 10px", display: "flex", flexDirection: tall ? "column" : "row", alignItems: "center", justifyContent: "center", gap: tall ? 7 : 9, color: t.ink, textAlign: tall ? "center" : "left" }}>
+        <span style={{ width: ps, height: ps, flex: "none", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: t.acc, color: onAccent(toHex(t.acc)), ...t.play }}>
+          <Svg d={d.music.playing ? D.pause : D.play} s={Math.round(ps * 0.4)} fill="currentColor" />
+        </span>
+        <span style={{ minWidth: 0, flex: tall ? undefined : 1, display: "flex", flexDirection: "column", alignItems: tall ? "center" : "flex-start", gap: 3 }}>
+          <span className="os-clamp2" style={{ fontWeight: 700, fontSize: fs - 0.5, lineHeight: 1.22 }} data-no-i18n="">{songOf(d)}</span>
+          {t.eq && <span className={`os-eq${d.music.playing ? " os-eq--on" : ""}`} aria-hidden="true" style={{ display: "flex", alignItems: "flex-end", gap: 3, height: 16 }}>{[0, -0.3, -0.6, -0.15].map((dl, k) => <span key={k} style={{ width: 5, height: "100%", background: "currentColor", animationDelay: `${dl}s` }} />)}</span>}
+          {!t.eq && h >= 60 && songs > 0 && <span style={{ fontSize: fs - 1.5, opacity: 0.7 }}>{songs} {songs === 1 ? "tema" : "temas"}</span>}
+        </span>
+      </span>
+    );
+  }
+  if (id === "board") {
+    const many = w >= 200 && h >= 110 && (d.board ? coverOf(d.board).length : 0) >= 3;
+    if (many) {
+      return (
+        <span style={{ ...fill, display: "grid", gridTemplateColumns: "2fr 1fr", gridTemplateRows: "1fr 1fr", gap: 2 }}>
+          <BoardImg b={d.board} k={0} fallback={t.acc} style={{ gridRow: "span 2", width: "100%", height: "100%" }} />
+          <BoardImg b={d.board} k={1} size={240} fallback={t.acc} style={{ width: "100%", height: "100%" }} />
+          <BoardImg b={d.board} k={2} size={240} fallback={t.acc} style={{ width: "100%", height: "100%" }} />
+        </span>
+      );
+    }
+    const next = t.live ? coverPic(d.board, 1) : null;
+    return (
+      <span style={fill}>
+        <BoardImg b={d.board} fallback={t.acc} size={w > 240 ? 960 : 400} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
+        {next && <img className="os-live" src={next} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />}
+      </span>
+    );
+  }
+  // notes
+  const wide = w > 2.2 * h && w > 180;
+  const top = d.notes.list[0];
+  if (wide) {
+    const s = Math.max(30, Math.min(h - 18, 76));
+    return (
+      <span style={{ ...fill, display: "flex", alignItems: "center", gap: 10, padding: "0 10px", color: t.ink, fontSize: fs, lineHeight: 1.35, textAlign: "left" }}>
+        <span style={{ position: "relative", width: s + 26, height: s + 8, flex: "none" }}><NotePile notes={d.notes.list} x={12} y={6} s={s} edge={t.pileEdge} /></span>
+        <span style={{ minWidth: 0 }}>
+          <span className="os-clamp2">{top ? <span data-no-i18n=""><b style={{ color: t.acc }}>@{top.handle}</b> {top.body}</span> : "Todavía no hay notitas"}</span>
+          <span style={{ display: "block", opacity: 0.65 }}>{d.own ? (d.notes.pending ? `${d.notes.pending} para aprobar · ver la pila` : "ver la pila") : "deja una notita"}</span>
+        </span>
+      </span>
+    );
+  }
+  const s = Math.max(30, Math.round(Math.min(h - 20, w - 34, 124)));
+  return (
+    <span style={fill}>
+      <NotePile notes={d.notes.list} x={Math.round((w - s) / 2)} y={Math.round((h - s) / 2) + 3} s={s} edge={t.pileEdge} count={t.pileCount ? d.notes.count || undefined : undefined} />
+    </span>
+  );
+}
+/** The accent as hex for onAccent (themes pass hex or hsl()). */
+const toHex = (c: string) => (/^#[0-9a-f]{6}$/i.test(c) ? c : "#777777");
+
+/** The slot's tap layer: opens the app; in «Ordenar», picks / swaps (tap tap, or drag onto another on a computer). */
+export function SlotCover({ id, arrange, onOpen, label }: { id: PocketWidget; arrange?: Arrange; onOpen: () => void; label?: string }) {
+  const a = arrange, name = label ?? WIDGET_NAME[id];
+  return (
+    <button type="button" className="os-cover" data-no-i18n="" aria-label={a ? (a.sel === id ? `${name}: toca otro widget para cambiarlos` : `Mover ${name}`) : `Abrir ${name}`}
+      aria-pressed={a ? a.sel === id : undefined} draggable={!!a}
+      onClick={() => (a ? a.pick(id) : onOpen())}
+      onDragStart={a ? e => { e.dataTransfer.setData("text/plain", id); e.dataTransfer.effectAllowed = "move"; a.pick(id); } : undefined}
+      onDragOver={a ? e => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; } : undefined}
+      onDrop={a ? e => { e.preventDefault(); const f = e.dataTransfer.getData("text/plain"); if (isWidget(f) && f !== id) a.drop(f, id); } : undefined} />
+  );
+}
+/** A theme's slot: its frame, the widget, and the tap layer. */
+function Slot({ id, d, style, className, label, children }: { id: PocketWidget; d: OsHomeData; style: React.CSSProperties; className?: string; label?: string; children: React.ReactNode }) {
+  const a = d.arrange;
+  return (
+    <div className={`os-slot${className ? ` ${className}` : ""}${a ? " os-wiggle" : ""}${a?.sel === id ? " os-slot--sel" : ""}`} style={style} data-slot={id}>
+      {children}
+      <SlotCover id={id} arrange={a} onOpen={() => d.open(id)} label={label} />
+    </div>
+  );
+}
+/** The count shown next to a widget's name. */
+const countOf = (d: OsHomeData, id: PocketWidget) => (id === "wall" ? d.count : id === "friends" ? d.friendsCount : id === "notes" ? d.notes.count : id === "board" ? d.board?.imgs.length ?? 0 : 0);
+
+// ════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 // Mosaico
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 export function mosaicoVars(r: OsResolved) {
@@ -101,9 +270,46 @@ export function mosaicoVars(r: OsResolved) {
 }
 export function MosaicoHome(d: OsHomeData) {
   const { r, own } = d, v = mosaicoVars(r);
-  const tile = (id: OsApp) => r.icon(id, 84);
-  const T = (id: OsApp): React.CSSProperties => { const t = tile(id); return { ...btn, background: t.bg, borderRadius: v.tr, boxShadow: t.sh, color: t.fg }; };
-  const p = firstPost(d);
+  const g = parseInt(v.gap, 10), cw = (356 - 3 * g) / 4, rh = 84;
+  // Slots, big to small: L 4×2 · M 2×2 · S 2×1 · then M 2×2 (an odd last one is 4×1).
+  const rest = d.order.slice(3);
+  const span = (k: number): [number, number] => k === 0 ? [4, 2] : k === 1 ? [2, 2] : k === 2 ? [2, 1] : rest.length % 2 && k === d.order.length - 1 ? [4, 1] : [2, 2];
+  const tileOf = (id: OsApp) => r.icon(id, 84);
+  const widget = (id: PocketWidget, k: number) => {
+    const [c, rw] = span(k), w = c * cw + (c - 1) * g, h = rw * rh + (rw - 1) * g, t = tileOf(id);
+    const bleed = id === "board" || (id === "notes" && rw === 2), hero = id === "wall" && c === 4 && rw === 2;
+    const tok: Tok = { ink: t.fg, acc: id === "board" ? t.bg : t.fg, faceR: 0, hero: true, live: v.live, play: { background: "transparent", boxShadow: `inset 0 0 0 2px ${t.fg}`, color: t.fg } };
+    const n = countOf(d, id);
+    return (
+      <Slot key={id} id={id} d={d} className="os-press" style={{ gridColumn: `span ${c}`, gridRow: `span ${rw}`, position: "relative", overflow: "hidden", background: t.bg, borderRadius: v.tr, boxShadow: t.sh, color: id === "board" ? "#fff" : t.fg }}>
+        {bleed ? <WidgetBody id={id} d={d} w={w} h={h} t={tok} />
+          : <span style={hero ? fill : { position: "absolute", left: 4, right: 4, top: 6, bottom: 26 }}>
+              <WidgetBody id={id} d={d} w={hero ? w : w - 8} h={hero ? h : h - 32} t={tok} /></span>}
+        {id === "board"
+          ? <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "24px 10px 8px", background: "linear-gradient(180deg,transparent,rgba(0,0,0,.65))", textAlign: "left", display: "flex", flexDirection: "column" }}>
+              <span className="os-ell" style={{ fontSize: 12, opacity: 0.85 }} data-no-i18n="">{boardLabel(d)}{d.board ? ` · ${d.board.imgs.length}` : ""}</span><span style={{ fontSize: 14, fontWeight: 600 }}>myboard</span>
+            </span>
+          : <span style={{ position: "absolute", left: 10, right: 10, bottom: 7, display: "flex", alignItems: "flex-end", zIndex: 2 }}>
+              <span style={{ fontSize: 14, fontWeight: 600, flex: 1 }}>{WL[id]}</span>
+              {n > 0 && id !== "mp3" && <span style={{ fontSize: hero ? 28 : 22, fontWeight: 300, lineHeight: 1 }}>{n}</span>}
+            </span>}
+        {id === "notes" && d.notes.pending > 0 && <span className="os-dot" style={{ right: 8, top: 8 }} aria-label="Notitas para aprobar" />}
+      </Slot>
+    );
+  };
+  const appsTile = (wide: boolean) => (
+    <button key="apps" type="button" className="os-press" onClick={() => d.open("apps")} style={{ ...btn, background: tileOf("apps").bg, borderRadius: v.tr, boxShadow: tileOf("apps").sh, color: tileOf("apps").fg, gridColumn: `span ${wide ? 4 : 2}`, padding: 10, display: "flex", alignItems: "flex-end", justifyContent: "space-between" }}>
+      <span style={{ fontSize: 14, fontWeight: 600 }}>todas las apps</span><Svg d={D.next} s={18} />
+    </button>
+  );
+  const favTile = d.fav && (
+    <button key="fav" type="button" className="os-press" onClick={d.fav.toggle} aria-pressed={d.fav.liked} aria-label="Agregar a favoritos" style={{ ...btn, gridColumn: "span 2", padding: 10, background: v.acc, color: v.onAcc, borderRadius: v.tr, display: "flex", alignItems: "flex-end", justifyContent: "space-between" }}>
+      <span style={{ fontSize: 14, fontWeight: 600 }}>{d.fav.liked ? "favorito" : "+ favorito"}</span><Svg d={D.star} s={22} w={2} fill={d.fav.liked ? "currentColor" : undefined} />
+    </button>
+  );
+  const cells: React.ReactNode[] = [];
+  d.order.forEach((id, k) => { cells.push(widget(id, k)); if (k === Math.min(2, d.order.length - 1)) cells.push(own || !favTile ? appsTile(false) : favTile); });
+  if (!own && favTile) cells.push(appsTile(true));
   return (
     <div className="os-root" style={{ fontFamily: v.font, color: v.ink, background: v.bg }}>
       <div style={{ position: "absolute", left: 14, right: 10, top: 10, display: "flex", alignItems: "center", gap: 8, zIndex: 2 }}>
@@ -114,57 +320,7 @@ export function MosaicoHome(d: OsHomeData) {
       </div>
       <div className="os-scroll" style={{ position: "absolute", left: 0, right: 0, top: 56, bottom: 0, padding: "0 12px 16px" }}>
         <div style={{ fontSize: 40, fontWeight: 300, letterSpacing: "-.02em", lineHeight: 1, margin: "2px 0 14px 2px" }}>inicio</div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gridAutoRows: 84, gap: v.gap }}>
-          <button type="button" className="os-press" onClick={() => d.open("wall")} style={{ ...T("wall"), gridColumn: "span 4", gridRow: "span 2", padding: 12, textAlign: "left", display: "flex", flexDirection: "column", position: "relative" }}>
-            {p ? <>
-              <span style={{ font: "500 12px var(--font-mono),monospace", opacity: 0.85 }} data-no-i18n="">@{p.author.handle} · {timeAgo(p.createdAt)}</span>
-              <span className="os-clamp2" style={{ fontSize: 20, fontWeight: 500, lineHeight: 1.25, marginTop: 6, maxWidth: 300 }} data-no-i18n="">{p.body}</span>
-            </> : <span style={{ fontSize: 18, fontWeight: 500, opacity: 0.9 }}>Todavía no hay posts</span>}
-            <span style={{ flex: 1 }} />
-            <span style={{ fontSize: 14, fontWeight: 600 }}>muro</span>
-            {d.count > 0 && <span style={{ position: "absolute", right: 12, bottom: 10, fontSize: 28, fontWeight: 300 }}>{d.count}</span>}
-          </button>
-          <button type="button" className="os-press" onClick={() => d.open("friends")} style={{ ...T("friends"), gridColumn: "span 2", gridRow: "span 2", padding: 10, textAlign: "left", display: "flex", flexDirection: "column", gap: 6 }}>
-            <span style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 4, width: "100%" }}>
-              {d.friends.slice(0, 6).map(f => <Face key={f.id} a={f} style={{ width: "100%", aspectRatio: "1" }} />)}
-            </span>
-            <span style={{ flex: 1 }} />
-            <span style={{ fontSize: 14, fontWeight: 600 }}>amigos{d.friendsCount ? ` · ${d.friendsCount}` : ""}</span>
-          </button>
-          {d.hasMp3 && (
-            <button type="button" className="os-press" onClick={() => d.open("mp3")} style={{ ...T("mp3"), gridColumn: "span 2", padding: 10, textAlign: "left", display: "flex", flexDirection: "column" }}>
-              <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13.5, fontWeight: 650, minWidth: 0 }}><Svg d={D.play} s={14} fill="currentColor" /><span className="os-ell" data-no-i18n="">{songOf(d)}</span></span>
-              <span style={{ flex: 1 }} />
-              <span style={{ fontSize: 14, fontWeight: 600 }}>mp3</span>
-            </button>
-          )}
-          {d.fav && (
-            <button type="button" className="os-press" onClick={d.fav.toggle} aria-pressed={d.fav.liked} aria-label="Agregar a favoritos" style={{ ...btn, padding: 8, background: v.acc, color: v.onAcc, borderRadius: v.tr, display: "flex", flexDirection: "column", justifyContent: "space-between", alignItems: "flex-start" }}>
-              <Svg d={D.star} s={24} w={2} fill={d.fav.liked ? "currentColor" : undefined} />
-              <span style={{ fontSize: 11.5, fontWeight: 600 }}>{d.fav.liked ? "favorito" : "favorito"}</span>
-            </button>
-          )}
-          <button type="button" onClick={() => d.open("apps")} aria-label="Todas las apps" style={{ ...btn, gridColumn: own || !d.fav ? "span 2" : "span 1", border: `1.5px dashed ${v.dash}`, borderRadius: v.tr, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 8, color: v.sub, textAlign: "left" }}>
-            <Svg d={D.plus} s={22} w={2} /><span style={{ fontSize: 11, fontWeight: 600 }}>app nueva</span>
-          </button>
-          <button type="button" className="os-press" onClick={() => d.open("board")} style={{ ...T("board"), gridColumn: "span 2", gridRow: "span 2", color: "#fff", position: "relative", overflow: "hidden" }}>
-            <BoardImg b={d.board} fallback={tile("board").bg} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
-            {v.live && coverPic(d.board, 1) && <img className="os-live" src={coverPic(d.board, 1)!} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />}
-            <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "24px 10px 8px", background: "linear-gradient(180deg,transparent,rgba(0,0,0,.65))", textAlign: "left", display: "flex", flexDirection: "column" }}>
-              <span style={{ fontSize: 12, opacity: 0.85 }} data-no-i18n="">{boardLabel(d)}{d.board ? ` · ${d.board.imgs.length}` : ""}</span><span style={{ fontSize: 14, fontWeight: 600 }}>myboard</span>
-            </span>
-          </button>
-          {d.notes.on && (
-            <button type="button" className="os-press" onClick={() => d.open("notes")} aria-label={`Note it: ${d.notes.count} notitas`} style={{ ...T("notes"), gridColumn: "span 2", gridRow: "span 2", position: "relative", overflow: "hidden", textAlign: "left" }}>
-              <NotePile notes={d.notes.list} x={30} y={14} s={114} />
-              <span style={{ position: "absolute", left: 10, right: 10, bottom: 7, display: "flex", alignItems: "flex-end", zIndex: 2 }}><span style={{ fontSize: 14, fontWeight: 600, flex: 1 }}>note it</span><span style={{ fontSize: 22, fontWeight: 300, lineHeight: 1 }}>{d.notes.count}</span></span>
-              {d.notes.pending > 0 && <span className="os-dot" style={{ right: 8, top: 8 }} aria-label="Notitas para aprobar" />}
-            </button>
-          )}
-          <button type="button" className="os-press" onClick={() => d.open("apps")} style={{ ...T("apps"), gridColumn: "span 2", padding: 10, display: "flex", alignItems: "flex-end", justifyContent: "space-between" }}>
-            <span style={{ fontSize: 14, fontWeight: 600 }}>todas las apps</span><Svg d={D.next} s={18} />
-          </button>
-        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gridAutoRows: rh, gap: v.gap, gridAutoFlow: "row dense" }}>{cells}</div>
       </div>
     </div>
   );
@@ -221,14 +377,22 @@ const KawaiiStar = ({ style, fill, line }: { style: React.CSSProperties; fill: s
     <circle cx="16.5" cy="19" r="1.6" fill={line} /><circle cx="23.5" cy="19" r="1.6" fill={line} /><path d="M17.5 23q2.5 2 5 0" fill="none" stroke={line} strokeWidth="1.8" strokeLinecap="round" />
   </svg>
 );
+/** Kawaii's slots by how many widgets there are: [x, y, w, h, polaroid]. */
+const KW_SLOTS: Record<number, [number, number, number, number, boolean][]> = {
+  5: [[88, 66, 282, 142, false], [88, 222, 282, 90, false], [92, 326, 140, 212, true], [242, 326, 132, 132, false], [242, 470, 132, 68, false]],
+  4: [[88, 66, 282, 142, false], [88, 222, 282, 90, false], [92, 340, 140, 172, true], [246, 340, 122, 150, false]],
+  3: [[88, 66, 282, 176, false], [88, 256, 282, 104, false], [88, 374, 282, 150, false]],
+  2: [[88, 66, 282, 220, false], [88, 300, 282, 220, false]],
+  1: [[88, 66, 282, 440, false]],
+};
 export function KawaiiHome(d: OsHomeData) {
   const { r, own } = d, v = kawaiiVars(r);
-  const ids: OsApp[] = d.notes.on ? ["wall", "friends", "mp3", "board", "notes", "apps"] : ["wall", "friends", "mp3", "board", "apps"];
-  const label: Record<string, string> = { wall: "muro", friends: "amigos", mp3: "mp3", board: "myboard", notes: "note it", apps: "apps" };
-  const box: React.CSSProperties = { ...btn, position: "absolute", background: v.paper, boxShadow: v.frame, borderRadius: v.rad, overflow: "hidden", color: v.ink };
-  const bar = (h: number): React.CSSProperties => ({ height: h, width: "100%", boxSizing: "border-box", background: v.bar, color: v.barInk, display: "flex", alignItems: "center", padding: "0 6px", flex: "none" });
-  const n = d.notes.on;
-  const posts = d.posts.slice(0, 2);
+  const ids: OsApp[] = [...d.order, "apps"];
+  const label: Record<string, string> = { ...WL, apps: "apps" };
+  const slots = KW_SLOTS[Math.min(5, Math.max(1, d.order.length))];
+  const tok: Tok = { ink: v.ink, acc: v.acc, faceR: 0, faceSh: `0 0 0 2px ${v.line}`, bubble: { a: v.soft, b: v.paper, edge: v.line }, pileEdge: v.line, fs: 12.5,
+    play: { background: v.acc, color: "#fff", boxShadow: `0 0 0 2px ${v.line}`, borderRadius: v.radS } };
+  const polIdx = slots.findIndex(s => s[4]);
   return (
     <div className="os-root" style={{ fontFamily: v.font, color: v.ink, background: v.wall }}>
       {v.night && <>
@@ -249,52 +413,37 @@ export function KawaiiHome(d: OsHomeData) {
             <span style={{ fontSize: 12, background: v.paper, padding: "0 4px" }}>{label[id]}</span>
           </button>); })}
       </div>
-      <button type="button" className="os-step" onClick={() => d.open("wall")} style={{ ...box, left: 88, right: 10, top: 66, height: 142, textAlign: "left", display: "flex", flexDirection: "column" }}>
-        <span style={{ ...bar(24), fontSize: 13 }}><span style={{ flex: 1 }}>muro</span>{d.count > 0 && <span style={{ background: "#D9201F", color: "#fff", padding: "0 5px" }}>{d.count}</span>}</span>
-        <span style={{ padding: 8, display: "flex", flexDirection: "column", gap: 8, fontSize: 13, lineHeight: 1.4, width: "100%", boxSizing: "border-box" }}>
-          {posts.map((p, k) => (
-            <span key={p.id} className="os-clamp2" style={{ alignSelf: k ? "flex-end" : "flex-start", maxWidth: k ? 220 : 230, padding: "5px 8px", background: k ? v.paper : v.soft, boxShadow: `0 0 0 2px ${v.line}` }} data-no-i18n="">
-              <span style={{ color: v.acc }}>@{p.author.handle}</span> {p.body}</span>
-          ))}
-          {!posts.length && <span style={{ opacity: 0.7 }}>Todavía no hay posts</span>}
-        </span>
-      </button>
-      <button type="button" className="os-step" onClick={() => d.open("friends")} style={{ ...box, left: 88, right: 10, top: 222, height: 90, display: "flex", flexDirection: "column" }}>
-        <span style={{ ...bar(22), fontSize: 12.5 }}>amigos · {d.friendsCount}</span>
-        <span style={{ flex: 1, width: "100%", boxSizing: "border-box", display: "grid", gridTemplateColumns: "repeat(5,minmax(0,1fr))", gap: 8, padding: "7px 8px", alignItems: "center" }}>
-          {d.friends.slice(0, 5).map((f, k) => <Face key={f.id} a={f} style={{ width: "100%", aspectRatio: "1", boxShadow: `0 0 0 2px ${v.line}`, animationDelay: `${-k * 0.4}s` }} />)}
-        </span>
-      </button>
-      <button type="button" className="os-step" onClick={() => d.open("board")} style={{ ...box, left: 92, top: n ? 326 : 340, width: 140, height: n ? 212 : 172, padding: "8px 8px 0", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, boxSizing: "border-box" }}>
-        <BoardImg b={d.board} fallback={v.soft} style={{ width: 124, height: n ? 172 : 130, borderRadius: v.radImg, color: v.line }} />
-        <span style={{ fontSize: 12.5, maxWidth: 124 }} className="os-ell" data-no-i18n="">myboard · {boardLabel(d)}</span>
-      </button>
-      {v.deco && <KawaiiStar fill={v.night ? v.acc : "#FFE066"} line={v.line} style={{ left: 204, top: n ? 312 : 326 }} />}
-      {n ? <>
-        <button type="button" className="os-step" onClick={() => d.open("notes")} aria-label={`Note it: ${d.notes.count} notitas`} style={{ ...box, left: 242, width: 132, top: 326, height: 132, display: "block" }}>
-          <span style={{ ...bar(22), position: "absolute", left: 0, right: 0, top: 0, fontSize: 12.5, zIndex: 2 }}><span style={{ flex: 1, textAlign: "left" }}>note it · {d.notes.count}</span>{d.notes.pending > 0 && <span style={{ width: 8, height: 8, background: "#D9201F" }} aria-label="Notitas para aprobar" />}</span>
-          <NotePile notes={d.notes.list} x={26} y={32} s={86} edge={v.line} />
-        </button>
-        <Mp3Box d={d} v={v} box={box} bar={bar} style={{ left: 242, width: 132, top: 470, height: 68 }} />
-      </> : <Mp3Box d={d} v={v} box={box} bar={bar} big style={{ left: 246, right: 12, top: 340, height: 150 }} />}
+      {d.order.map((id, k) => {
+        const [x, y, w, h, pol] = slots[k];
+        const n = countOf(d, id);
+        if (pol) {
+          const iw = w - 16, ih = h - 40;
+          return (
+            <Slot key={id} id={id} d={d} className="os-step" style={{ position: "absolute", left: x, top: y, width: w, height: h, background: v.paper, boxShadow: v.frame, borderRadius: v.rad, overflow: "hidden", color: v.ink }}>
+              <span style={{ position: "absolute", left: 8, top: 8, width: iw, height: ih, borderRadius: v.radImg, overflow: "hidden", background: v.soft }}><WidgetBody id={id} d={d} w={iw} h={ih} t={tok} /></span>
+              <span className="os-ell" style={{ position: "absolute", left: 8, right: 8, bottom: 9, fontSize: 12.5, textAlign: "center" }} data-no-i18n="">{id === "board" ? `myboard · ${boardLabel(d)}` : `${WL[id]}${n ? ` · ${n}` : ""}`}</span>
+            </Slot>
+          );
+        }
+        const bh = k === 0 ? 24 : 22;
+        return (
+          <Slot key={id} id={id} d={d} className="os-step" style={{ position: "absolute", left: x, top: y, width: w, height: h, background: v.paper, boxShadow: v.frame, borderRadius: v.rad, overflow: "hidden", color: v.ink }}>
+            <span style={{ position: "absolute", left: 0, right: 0, top: 0, height: bh, background: v.bar, color: v.barInk, display: "flex", alignItems: "center", gap: 6, padding: "0 6px", fontSize: 12.5 }}>
+              <span className="os-ell" style={{ flex: 1, textAlign: "left" }} data-no-i18n="">{id === "board" ? `myboard · ${boardLabel(d)}` : WL[id]}{id !== "wall" && id !== "board" && n ? ` · ${n}` : ""}</span>
+              {id === "wall" && n > 0 && <span style={{ background: "#D9201F", color: "#fff", padding: "0 5px" }}>{n}</span>}
+              {id === "notes" && d.notes.pending > 0 && <span style={{ width: 8, height: 8, background: "#D9201F" }} aria-label="Notitas para aprobar" />}
+            </span>
+            <span style={{ position: "absolute", left: 0, right: 0, top: bh, bottom: 0 }}><WidgetBody id={id} d={d} w={w} h={h - bh} t={tok} /></span>
+          </Slot>
+        );
+      })}
+      {v.deco && polIdx >= 0 && polIdx < d.order.length && <KawaiiStar fill={v.night ? v.acc : "#FFE066"} line={v.line} style={{ left: slots[polIdx][0] + 112, top: slots[polIdx][1] - 14, zIndex: 3 }} />}
       <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 52, background: v.bar, boxShadow: `inset 0 2px 0 ${v.line}`, display: "flex", alignItems: "center", gap: 8, padding: "0 10px" }}>
         <button type="button" className="os-step" onClick={() => d.open("apps")} style={{ ...btn, height: 36, padding: "0 12px", background: v.paper, color: v.ink, fontSize: 14, boxShadow: v.frameS, borderRadius: v.radS, display: "flex", alignItems: "center", gap: 6 }}><Svg d={D.heart} s={14} fill={v.acc} />todas las apps</button>
         <span style={{ flex: 1 }} />
         {d.fav && <button type="button" className="os-step" onClick={d.fav.toggle} aria-pressed={d.fav.liked} style={{ ...btn, height: 36, padding: "0 12px", background: v.acc, color: "#fff", fontSize: 14, boxShadow: v.frameS, borderRadius: v.radS }}>{d.fav.liked ? "favorito" : "+ favorito"}</button>}
       </div>
     </div>
-  );
-}
-function Mp3Box({ d, v, box, bar, style, big }: { d: OsHomeData; v: ReturnType<typeof kawaiiVars>; box: React.CSSProperties; bar: (h: number) => React.CSSProperties; style: React.CSSProperties; big?: boolean }) {
-  if (!d.hasMp3) return null;
-  return (
-    <button type="button" className="os-step" onClick={() => d.open("mp3")} style={{ ...box, ...style, display: "flex", flexDirection: "column" }}>
-      <span style={{ ...bar(22), fontSize: 12.5 }}>mp3</span>
-      <span style={{ flex: 1, width: "100%", display: "flex", alignItems: "center", justifyContent: big ? "center" : undefined, gap: 6, fontSize: 12, padding: "0 6px", boxSizing: "border-box" }}>
-        <span style={{ width: big ? 32 : 28, height: big ? 32 : 28, flex: "none", background: v.acc, boxShadow: `0 0 0 2px ${v.line}`, borderRadius: v.radS, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff" }}><Svg d={d.music.playing ? D.pause : D.play} s={big ? 14 : 12} fill="currentColor" /></span>
-        <span className="os-clamp2" style={{ textAlign: "left", lineHeight: 1.2 }} data-no-i18n="">{songOf(d)}</span>
-      </span>
-    </button>
   );
 }
 function KawaiiFrame({ r, title, onClose, children }: FrameProps) {
@@ -330,10 +479,22 @@ export function grillaVars(r: OsResolved) {
     pix: ["Silkscreen,monospace", "VT323,monospace", "'Space Mono',monospace"][r.own.letra],
   };
 }
+const GR_NUM: Record<PocketWidget, number> = { wall: 1, friends: 2, board: 3, mp3: 4, notes: 5 };
 export function GrillaHome(d: OsHomeData) {
-  const { r, own } = d, v = grillaVars(r), n = d.notes.on;
-  const cell: React.CSSProperties = { ...btn, background: v.cell, color: v.ink, position: "relative", overflow: "hidden" };
+  const { r, own } = d, v = grillaVars(r);
+  const cw = (360 - 4 * v.L) / 3, r4 = 524 - 6 * v.L - 3 * cw - 56;
+  const cell: React.CSSProperties = { background: v.cell, color: v.ink, position: "relative", overflow: "hidden" };
   const nav: [string, OsApp][] = [[`${v.N(1)}muro`, "wall"], [`${v.N(2)}amigos`, "friends"], [`${v.N(6)}todas`, "apps"]];
+  // Slots: A (2×2 top left), B (2×2 bottom left), then the right column top to bottom; the last one fills it down.
+  const right: (PocketWidget | "fav")[] = [...d.order.slice(2), ...(d.fav ? ["fav" as const] : [])];
+  const rowH = (a: number, b: number) => { let h = 0; for (let k = a; k < b; k++) h += k === 4 ? r4 : cw; return h + (b - a - 1) * v.L; };
+  const place = (k: number): { gc: string; gr: string; w: number; h: number } => {
+    if (k === 0) return { gc: "1/3", gr: "1/3", w: 2 * cw + v.L, h: rowH(1, 3) };
+    if (k === 1) return { gc: "1/3", gr: "3/5", w: 2 * cw + v.L, h: rowH(3, 5) };
+    const i = k - 2, last = i === right.length - 1, a = i + 1, b = last ? 5 : i + 2;
+    return { gc: "3", gr: `${a}/${b}`, w: cw, h: rowH(a, b) };
+  };
+  const label = (id: PocketWidget) => `${v.N(GR_NUM[id])}${WL[id]}`;
   return (
     <div className="os-root" style={{ fontFamily: "Verdana,Tahoma,Geneva,sans-serif", color: v.ink, background: v.wall }}>
       <div style={{ position: "absolute", left: 10, right: 10, top: 10, height: 44, display: "flex", alignItems: "center", gap: 8 }}>
@@ -343,52 +504,37 @@ export function GrillaHome(d: OsHomeData) {
         <FlipBtn onFlip={d.onFlip} style={{ background: v.cell, color: v.ink, boxShadow: `inset 0 0 0 2px ${v.edge}` }} />
       </div>
       <div style={{ position: "absolute", left: 10, right: 10, top: 62, height: 524, boxSizing: "border-box", display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))",
-        gridTemplateRows: `${v.cw} ${v.cw} ${v.cw} 1fr 56px`, border: `${v.L}px solid ${v.edge}`, background: v.edge, gap: v.L }}>
-        <button type="button" className="os-cell" onClick={() => d.open("board")} style={{ ...cell, gridColumn: "1/3", gridRow: "1/3" }}>
-          <BoardImg b={d.board} fallback={v.acc} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
-          {coverPic(d.board, 1, 240) && <img src={coverPic(d.board, 1, 240)!} alt="" style={{ position: "absolute", right: 8, top: 8, width: 70, height: 88, objectFit: "cover", boxShadow: `0 0 0 2px ${v.cell},0 0 0 4px ${v.edge}`, transform: "rotate(3deg)" }} />}
-          <span style={{ position: "absolute", left: 0, bottom: 0, padding: "5px 8px", background: v.cell, boxShadow: `inset 0 2px 0 ${v.edge},inset -2px 0 0 ${v.edge}`, font: `12px ${v.pix}`, textAlign: "left" }} data-no-i18n="">{v.N(3)}myboard · {boardLabel(d)}</span>
-        </button>
-        <button type="button" className="os-cell" onClick={() => d.open("mp3")} style={{ ...cell, gridColumn: 3, gridRow: 1, padding: 8, background: v.acc, color: v.onAcc, display: "flex", flexDirection: "column", justifyContent: "space-between", textAlign: "left" }} disabled={!d.hasMp3}>
-          <span style={{ font: `11px ${v.pix}` }}>{v.N(4)}mp3</span>
-          <span className={`os-eq${d.music.playing ? " os-eq--on" : ""}`} style={{ display: "flex", alignItems: "flex-end", gap: 3, height: 26 }}>{[0, -0.3, -0.6, -0.15].map((dl, k) => <span key={k} style={{ width: 6, height: "100%", background: "currentColor", animationDelay: `${dl}s` }} />)}</span>
-          <span className="os-clamp2" style={{ fontSize: 11.5, fontWeight: "bold", lineHeight: 1.2 }} data-no-i18n="">{songOf(d)}</span>
-        </button>
-        <button type="button" className="os-cell" onClick={() => d.open("friends")} style={{ ...cell, gridColumn: 3, gridRow: 2, padding: 8, display: "flex", flexDirection: "column", justifyContent: "space-between", textAlign: "left" }}>
-          <span style={{ font: `11px ${v.pix}` }}>{v.N(2)}amigos</span>
-          <span style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 3 }}>{d.friends.slice(0, 3).map(f => <Face key={f.id} a={f} style={{ width: "100%", aspectRatio: "1" }} />)}</span>
-          <span style={{ fontSize: 11.5 }}>{d.friendsCount} {d.friendsCount === 1 ? "amigo" : "amigos"}</span>
-        </button>
-        <button type="button" className="os-cell" onClick={() => d.open("wall")} style={{ ...cell, gridColumn: "1/3", gridRow: "3/5", padding: "8px 10px", textAlign: "left", display: "flex", flexDirection: "column", gap: 7 }}>
-          <span style={{ display: "flex", alignItems: "center", gap: 8, font: `11px ${v.pix}` }}><span style={{ flex: 1 }}>{v.N(1)}muro</span>{d.count > 0 && <span style={{ background: "#D9201F", color: "#fff", padding: "1px 6px" }}>{d.count}</span>}</span>
-          {d.posts.slice(0, 2).map((p, k) => (
-            <React.Fragment key={p.id}>
-              {k > 0 && <span style={{ height: 1, background: v.ink, opacity: 0.2, flex: "none" }} />}
-              <span style={{ display: "flex", gap: 8, fontSize: 12.5, lineHeight: 1.4 }}>
-                <Face a={p.author} style={{ width: 32, height: 32, flex: "none", boxShadow: `0 0 0 1px ${v.edge}` }} />
-                <span className="os-clamp3" data-no-i18n=""><b style={{ color: v.accInk }}>{p.author.handle}</b> <span style={{ opacity: 0.55 }}>· {timeAgo(p.createdAt)}</span><br />{p.body}</span>
+        gridTemplateRows: `${cw}px ${cw}px ${cw}px 1fr 56px`, border: `${v.L}px solid ${v.edge}`, background: v.edge, gap: v.L }}>
+        {d.order.map((id, k) => {
+          const { gc, gr, w, h } = place(k);
+          const mp3 = id === "mp3", n = countOf(d, id);
+          const tok: Tok = { ink: mp3 ? v.onAcc : v.ink, acc: v.accInk, faceR: 0, faceSh: `0 0 0 1px ${v.edge}`, eq: true, pileEdge: v.edge, pileCount: true, fs: 12.5,
+            play: { background: "transparent", color: mp3 ? v.onAcc : v.ink, boxShadow: `inset 0 0 0 2px ${mp3 ? v.onAcc : v.edge}`, borderRadius: 0 } };
+          if (id === "board") {
+            return (
+              <Slot key={id} id={id} d={d} className="os-cell" style={{ ...cell, gridColumn: gc, gridRow: gr }}>
+                <WidgetBody id={id} d={d} w={w} h={h} t={{ ...tok, acc: v.acc }} />
+                {w > 200 && coverPic(d.board, 1, 240) && <img src={coverPic(d.board, 1, 240)!} alt="" style={{ position: "absolute", right: 8, top: 8, width: 70, height: 88, objectFit: "cover", boxShadow: `0 0 0 2px ${v.cell},0 0 0 4px ${v.edge}`, transform: "rotate(3deg)" }} />}
+                <span className="os-ell" style={{ position: "absolute", left: 0, bottom: 0, maxWidth: "100%", boxSizing: "border-box", padding: "5px 8px", background: v.cell, color: v.ink, boxShadow: `inset 0 2px 0 ${v.edge},inset -2px 0 0 ${v.edge}`, font: `12px ${v.pix}`, textAlign: "left" }} data-no-i18n="">{label(id)}{w > 200 ? ` · ${boardLabel(d)}` : ""}</span>
+              </Slot>
+            );
+          }
+          return (
+            <Slot key={id} id={id} d={d} className="os-cell" style={{ ...cell, gridColumn: gc, gridRow: gr, ...(mp3 ? { background: v.acc, color: v.onAcc } : {}) }}>
+              <span style={{ position: "absolute", left: 8, right: 8, top: 6, display: "flex", alignItems: "center", gap: 8, font: `11px ${v.pix}`, zIndex: 1 }}>
+                <span style={{ flex: 1 }}>{label(id)}</span>
+                {id === "wall" && n > 0 && <span style={{ background: "#D9201F", color: "#fff", padding: "1px 6px" }}>{n}</span>}
+                {id === "friends" && <span>{n}</span>}
               </span>
-            </React.Fragment>
-          ))}
-          {!d.posts.length && <span style={{ opacity: 0.6, fontSize: 12.5 }}>Todavía no hay posts</span>}
-        </button>
-        {n && (
-          <button type="button" className="os-cell" onClick={() => d.open("notes")} aria-label={`Note it: ${d.notes.count} notitas`} style={{ ...cell, gridColumn: 3, gridRow: 3, textAlign: "left" }}>
-            <span style={{ position: "absolute", left: 8, top: 6, font: `11px ${v.pix}`, zIndex: 1 }}>{v.N(5)}note it</span>
-            <NotePile notes={d.notes.list} x={20} y={26} s={80} edge={v.edge} count={d.notes.count || undefined} />
-          </button>
-        )}
-        {d.fav ? (
-          <button type="button" className="os-cell" onClick={d.fav.toggle} aria-pressed={d.fav.liked} style={{ ...cell, gridColumn: 3, gridRow: n ? "4" : "3/5", background: v.acc, color: v.onAcc, font: `14px ${v.pix}`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6 }}>
-            <Svg d={D.star} s={22} fill={d.fav.liked ? "currentColor" : undefined} />{d.fav.liked ? "favorito" : "+ favorito"}</button>
-        ) : (
-          <button type="button" className="os-cell" onClick={() => d.open("apps")} style={{ ...cell, gridColumn: 3, gridRow: n ? "4" : "3/5", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 8, opacity: 0.9, textAlign: "left" }}>
-            <span style={{ font: `11px ${v.pix}` }}>{v.N(7)}app nueva</span>
-            <span style={{ width: 30, height: 30, border: `2px dashed ${v.edge}`, display: "flex", alignItems: "center", justifyContent: "center" }}><Svg d={D.plus} s={14} w={2.4} /></span>
-          </button>
-        )}
+              <span style={{ position: "absolute", left: 0, right: 0, top: 20, bottom: 0 }}><WidgetBody id={id} d={d} w={w} h={h - 20} t={tok} /></span>
+            </Slot>
+          );
+        })}
+        {d.fav && (() => { const { gc, gr } = place(right.length + 1); return (
+          <button type="button" className="os-cell" onClick={d.fav.toggle} aria-pressed={d.fav.liked} style={{ ...btn, ...cell, gridColumn: gc, gridRow: gr, background: v.acc, color: v.onAcc, font: `14px ${v.pix}`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6 }}>
+            <Svg d={D.star} s={22} fill={d.fav.liked ? "currentColor" : undefined} />{d.fav.liked ? "favorito" : "+ favorito"}</button>); })()}
         {nav.map(([t, id]) => { const i = r.icon(id, 28, v.edge); return (
-          <button key={id} type="button" className="os-cell" onClick={() => d.open(id)} style={{ ...cell, padding: "0 7px", display: "flex", alignItems: "center", gap: 7 }}>
+          <button key={id} type="button" className="os-cell" onClick={() => d.open(id)} style={{ ...btn, ...cell, gridRow: 5, padding: "0 7px", display: "flex", alignItems: "center", gap: 7 }}>
             <span style={{ width: 28, height: 28, flex: "none", borderRadius: i.r, background: i.bg, boxShadow: i.sh, color: i.fg, display: "flex", alignItems: "center", justifyContent: "center" }}><Svg d={i.d} s={15} w={2.4} /></span>
             <span style={{ font: `11px ${v.pix}`, textAlign: "left" }}>{t}</span>
           </button>); })}
@@ -427,15 +573,46 @@ export function fotoblogVars(r: OsResolved) {
     marco: r.own.marco === 1,
   };
 }
+/** Fotoblog's boxes: their body's height when first (big) and after. */
+const FB_H: Record<PocketWidget, [number, number]> = { wall: [156, 104], board: [156, 112], mp3: [62, 48], notes: [92, 80], friends: [112, 96] };
 export function FotoblogHome(d: OsHomeData) {
   const { r, own } = d, v = fotoblogVars(r);
-  const box: React.CSSProperties = { ...btn, border: v.bd, background: v.box, textAlign: "left", display: "flex", flexDirection: "column", width: "100%" };
+  const box: React.CSSProperties = { border: v.bd, background: v.box, position: "relative", flex: "none", overflow: "hidden" };
   const band: React.CSSProperties = { width: "100%", boxSizing: "border-box", background: v.band, color: v.bandInk, fontWeight: "bold", padding: "4px 8px" };
   const L: [string, OsApp | null][] = own
     ? [["Mi muro", "wall"], ["Mis amigos", "friends"], ["Mi MP3", "mp3"], ["Mis boards", "board"], ["Mis notitas", "notes"], ["Todas las apps", "apps"]]
     : [["Escribir en su muro", "wall"], ["Agregar a favoritos", null], ["Escuchar su MP3", "mp3"], ["Ver sus boards", "board"], ["Dejar una notita", "notes"], ["Ver sus amigos", "friends"], ["Todas las apps", "apps"]];
-  const LL = L.filter(([, id]) => (d.notes.on || id !== "notes") && (d.hasMp3 || id !== "mp3") && (id !== null || !!d.fav));
-  const top = d.notes.list[0];
+  const LL = L.filter(([, id]) => (id === null ? !!d.fav : id === "apps" || d.order.includes(id as PocketWidget)));
+  const tok: Tok = { ink: v.txt, acc: v.link, faceR: 0, faceSh: "0 0 0 1px #999", names: true, fs: 12.5, play: { background: v.head, color: "#fff", borderRadius: 0 } };
+  const title = (id: PocketWidget) => id === "wall" ? `Comentarios del muro (${d.count})` : id === "board" ? "MyBoard · la última foto" : id === "mp3" ? `MP3 · ${d.music.playing ? "sonando" : "en pausa"}`
+    : id === "notes" ? `Note it · notitas que te dejaron (${d.notes.count})` : `Amigos (${d.friendsCount})`;
+  const links = (
+    <div key="links" style={{ border: v.bd, background: v.box, flex: "none" }}>
+      <div style={band} data-no-i18n="">{own ? "Mi espacio" : `Contactar a ${d.handle}`}</div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))" }}>
+        {LL.map(([t, id], k) => { const x = r.icon(id ?? "wall", 24); return (
+          <button key={t} type="button" onClick={id ? () => d.open(id) : d.fav?.toggle} style={{ ...btn, gridColumn: k === LL.length - 1 && LL.length % 2 ? "span 2" : "auto", height: 44, borderTop: `1px solid ${v.rule}`, borderLeft: k % 2 ? `1px solid ${v.rule}` : 0, background: v.box, font: "12.5px Verdana,sans-serif", color: v.link, display: "flex", alignItems: "center", gap: 6, padding: "0 8px", textAlign: "left", textDecoration: "underline" }}>
+            <span style={{ width: 24, height: 24, flex: "none", borderRadius: x.r, background: x.bg, boxShadow: x.sh, color: x.fg, display: "flex", alignItems: "center", justifyContent: "center" }}><Svg d={id ? x.d : D.star} s={14} /></span>
+            {id === null && d.fav?.liked ? "Ya es tu favorito" : t}</button>); })}
+      </div>
+    </div>
+  );
+  const items: React.ReactNode[] = [];
+  d.order.forEach((id, k) => {
+    const h = FB_H[id][k === 0 ? 0 : 1], w = 362;
+    const marco = id === "board" && v.marco;
+    items.push(
+      <Slot key={id} id={id} d={d} style={box}>
+        <div style={band} data-no-i18n="">{title(id)}</div>
+        <div style={{ position: "relative", height: h, ...(marco ? { margin: "6px 6px 0", height: h - 22, background: "#fff", boxShadow: "0 0 0 6px #fff" } : {}) }}>
+          <WidgetBody id={id} d={d} w={marco ? w - 12 : w} h={marco ? h - 22 : h} t={{ ...tok, acc: id === "board" ? v.band : v.link }} />
+        </div>
+        {marco && <div style={{ height: 16, background: "#fff" }} />}
+        {id === "board" && <div style={{ padding: "5px 8px", color: v.mut, display: "flex", justifyContent: "space-between", gap: 8 }}><span className="os-ell" data-no-i18n="">board «{boardLabel(d)}»</span><span style={{ flex: "none" }}>ver el board »</span></div>}
+      </Slot>,
+    );
+    if (k === Math.min(1, d.order.length - 1)) items.push(links);
+  });
   return (
     <div className="os-root" style={{ fontFamily: v.font, fontSize: 12.5, color: v.txt, background: v.wall, boxShadow: "inset 0 0 0 1px rgba(0,0,0,.3)" }}>
       <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 58, background: v.head, display: "flex", alignItems: "center", gap: 8, padding: "0 10px 0 14px", color: "#fff", boxSizing: "border-box", borderBottom: `2px solid ${v.head2}`, zIndex: 4 }}>
@@ -448,61 +625,7 @@ export function FotoblogHome(d: OsHomeData) {
         <FlipBtn onFlip={d.onFlip} style={{ color: "#fff" }} />
       </div>
       <div className="os-scroll" style={{ position: "absolute", left: 0, right: 0, top: 58, bottom: 0, padding: 8, boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 8 }}>
-        <button type="button" onClick={() => d.open("board")} style={box}>
-          <span style={band}>MyBoard · la última foto</span>
-          <BoardImg b={d.board} fallback={v.band} style={{ width: "100%", height: 150, boxSizing: "border-box", ...(v.marco ? { padding: "6px 6px 22px", background: "#fff" } : {}) }} />
-          <span style={{ padding: "5px 8px", color: v.mut, display: "flex", justifyContent: "space-between", width: "100%", boxSizing: "border-box" }}><span data-no-i18n="">board «{boardLabel(d)}»</span><span>ver el board »</span></span>
-        </button>
-        {d.hasMp3 && (
-          <button type="button" onClick={() => d.open("mp3")} style={box}>
-            <span style={band}>MP3 · {d.music.playing ? "sonando" : "en pausa"}</span>
-            <span style={{ padding: 8, display: "flex", alignItems: "center", gap: 8, width: "100%", boxSizing: "border-box" }}>
-              <span style={{ width: 30, height: 30, flex: "none", background: v.head, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}><Svg d={d.music.playing ? D.pause : D.play} s={13} fill="currentColor" /></span>
-              <span style={{ flex: 1, minWidth: 0 }}><b className="os-ell" style={{ display: "block" }} data-no-i18n="">{songOf(d)}</b><span style={{ color: v.mut }}>{d.music.songs.length} {d.music.songs.length === 1 ? "tema" : "temas"} en la lista</span></span>
-            </span>
-          </button>
-        )}
-        {d.notes.on && (
-          <button type="button" onClick={() => d.open("notes")} aria-label={`Note it: ${d.notes.count} notitas`} style={box}>
-            <span style={band}>Note it · notitas que te dejaron ({d.notes.count})</span>
-            <span style={{ padding: "10px 8px", display: "flex", gap: 12, alignItems: "center", width: "100%", boxSizing: "border-box" }}>
-              <span style={{ position: "relative", width: 76, height: 70, flex: "none" }}><NotePile notes={d.notes.list} x={8} y={4} s={60} /></span>
-              <span style={{ flex: 1, minWidth: 0 }}>
-                {top ? <span data-no-i18n=""><b style={{ color: v.link }}>{top.handle}</b> <span style={{ color: v.mut }}>{timeAgo(top.at)}</span><br />{top.body}</span> : <span style={{ color: v.mut }}>Todavía no hay notitas</span>}
-                <br /><span style={{ color: v.link, textDecoration: "underline" }}>{own ? "ver la pila »" : "dejarle una notita »"}</span>
-              </span>
-            </span>
-          </button>
-        )}
-        <div style={{ border: v.bd, background: v.box }}>
-          <div style={band} data-no-i18n="">{own ? "Mi espacio" : `Contactar a ${d.handle}`}</div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))" }}>
-            {LL.map(([t, id], k) => { const x = r.icon(id ?? "wall", 24); return (
-              <button key={t} type="button" onClick={id ? () => d.open(id) : d.fav?.toggle} style={{ ...btn, gridColumn: k === LL.length - 1 && LL.length % 2 ? "span 2" : "auto", height: 44, borderTop: `1px solid ${v.rule}`, borderLeft: k % 2 ? `1px solid ${v.rule}` : 0, background: v.box, font: "12.5px Verdana,sans-serif", color: v.link, display: "flex", alignItems: "center", gap: 6, padding: "0 8px", textAlign: "left", textDecoration: "underline" }}>
-                <span style={{ width: 24, height: 24, flex: "none", borderRadius: x.r, background: x.bg, boxShadow: x.sh, color: x.fg, display: "flex", alignItems: "center", justifyContent: "center" }}><Svg d={id ? x.d : D.star} s={14} /></span>
-                {id === null && d.fav?.liked ? "Ya es tu favorito" : t}</button>); })}
-          </div>
-        </div>
-        <div style={{ border: v.bd, background: v.box }}>
-          <div style={band}>Amigos ({d.friendsCount})</div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: 6, padding: 8 }}>
-            {d.friends.slice(0, 4).map(f => (
-              <a key={f.id} href={`/${f.handle}`} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, color: v.link, textDecoration: "underline", fontSize: 11.5, minWidth: 0 }}>
-                <Face a={f} style={{ width: "100%", aspectRatio: "1", border: "1px solid #999", boxSizing: "border-box" }} /><span className="os-ell" style={{ maxWidth: "100%" }} data-no-i18n="">{f.handle}</span></a>
-            ))}
-            {!d.friends.length && <span style={{ gridColumn: "span 4", color: v.mut }}>{own ? "Elige tus mejores amigos en Amigos." : "Todavía no eligió amigos."}</span>}
-          </div>
-        </div>
-        <button type="button" onClick={() => d.open("wall")} style={box}>
-          <span style={band}>Comentarios del muro ({d.count})</span>
-          {d.posts.slice(0, 2).map((p, k) => (
-            <span key={p.id} style={{ padding: "6px 8px", display: "flex", gap: 8, borderBottom: k ? 0 : `1px solid ${v.rule}`, width: "100%", boxSizing: "border-box" }}>
-              <Face a={p.author} style={{ width: 36, height: 36, flex: "none" }} />
-              <span className="os-clamp3" data-no-i18n=""><b style={{ color: v.link }}>{p.author.handle}</b> <span style={{ color: v.mut }}>{timeAgo(p.createdAt)}</span><br />{p.body}</span>
-            </span>
-          ))}
-          {!d.posts.length && <span style={{ padding: "6px 8px", color: v.mut }}>Todavía no hay comentarios</span>}
-        </button>
+        {items}
         <div style={{ height: 4, flex: "none" }} />
       </div>
     </div>
@@ -552,14 +675,20 @@ const orb = (v: ReturnType<typeof aeroVars>): React.CSSProperties => ({
 });
 const GLASS_BTN = "linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,.3) 50%,rgba(255,255,255,.12) 51%,rgba(255,255,255,.35))";
 const RED_BTN = "linear-gradient(180deg,#f0b3a4,#d96549 48%,#b93619 52%,#e0805f)";
+/** Aero's windows by how many widgets there are: [x, y, w, h]. */
+const AE_SLOTS: Record<number, [number, number, number, number][]> = {
+  5: [[8, 62, 364, 148], [8, 218, 232, 140], [248, 218, 124, 140], [8, 366, 364, 80], [8, 454, 364, 82]],
+  4: [[8, 62, 364, 166], [8, 238, 232, 150], [248, 238, 124, 150], [8, 398, 364, 90]],
+  3: [[8, 62, 364, 180], [8, 250, 364, 140], [8, 398, 364, 138]],
+  2: [[8, 62, 364, 230], [8, 300, 364, 236]],
+  1: [[8, 62, 364, 474]],
+};
+const MP3_PANE = "linear-gradient(180deg,#0d2238,#1c4a73)";
 export function AeroHome(d: OsHomeData) {
-  const { r, own } = d, v = aeroVars(r), n = d.notes.on;
-  const NM: Record<string, string> = { wall: "Muro", friends: "Amigos", mp3: "MP3", board: "MyBoard", notes: "Note it" };
-  const dockIds: OsApp[] = n ? ["wall", "friends", "mp3", "board", "notes"] : ["wall", "friends", "mp3", "board"];
-  const L: [string, OsApp, number, number, number, number][] = n
-    ? [[`Muro${d.count ? ` · ${d.count}` : ""}`, "wall", 8, 62, 364, 148], [`MyBoard · ${boardLabel(d)}`, "board", 8, 218, 232, 140], ["MP3", "mp3", 248, 218, 124, 140], [`Amigos · ${d.friendsCount}`, "friends", 8, 366, 364, 80], [`Note it · ${d.notes.count}`, "notes", 8, 454, 364, 82]]
-    : [[`Muro${d.count ? ` · ${d.count}` : ""}`, "wall", 8, 62, 364, 166], [`MyBoard · ${boardLabel(d)}`, "board", 8, 238, 232, 150], ["MP3", "mp3", 248, 238, 124, 150], [`Amigos · ${d.friendsCount}`, "friends", 8, 398, 364, 90]];
-  const top = d.notes.list[0];
+  const { r, own } = d, v = aeroVars(r);
+  const slots = AE_SLOTS[Math.min(5, Math.max(1, d.order.length))];
+  const title = (id: PocketWidget) => id === "wall" ? `Muro${d.count ? ` · ${d.count}` : ""}` : id === "board" ? `MyBoard · ${boardLabel(d)}` : id === "mp3" ? "MP3"
+    : id === "friends" ? `Amigos · ${d.friendsCount}` : `Note it · ${d.notes.count}`;
   return (
     <div className="os-root" style={{ fontFamily: v.font, color: v.paneInk, background: v.wall }}>
       <span className="os-shine" aria-hidden="true" style={{ position: "absolute", left: -60, top: 120, width: 520, height: 90, transform: "rotate(-18deg)", background: "linear-gradient(180deg,transparent,rgba(255,255,255,.55),transparent)", pointerEvents: "none" }} />
@@ -572,51 +701,33 @@ export function AeroHome(d: OsHomeData) {
         {d.onEdit && <button type="button" className="os-press" onClick={d.onEdit} aria-label="Personalizar tu pocket" style={{ ...btn, width: 44, height: 44, ...orb(v), display: "flex", alignItems: "center", justifyContent: "center" }}><Svg d={D.pencil} s={18} w={2.4} /></button>}
         <FlipBtn onFlip={d.onFlip} style={orb(v)} />
       </div>
-      {L.map(([t, id, x, y, w, h]) => {
-        const ic = r.icon(id, 16);
-        if (id === "mp3" && !d.hasMp3) return null;
+      {d.order.map((id, k) => {
+        const [x, y, w, h] = slots[k];
+        const ic = r.icon(id, 16), mp3 = id === "mp3";
+        const tok: Tok = { ink: mp3 ? "#fff" : v.paneInk, acc: mp3 ? "#fff" : v.accInk, faceR: 4, faceSh: "0 0 0 1px rgba(0,0,0,.2)", fs: 13,
+          play: { background: "radial-gradient(circle at 50% 18%,rgba(255,255,255,.9),rgba(255,255,255,0) 50%),radial-gradient(circle at 50% 100%,#a6f06a,#2f8a1c 70%)", boxShadow: "0 0 0 1px rgba(0,0,0,.5),0 0 14px rgba(120,230,90,.5)", color: "#fff" } };
         return (
-          <div key={id} style={{ position: "absolute", left: x, top: y, width: w, height: h, borderRadius: 8, padding: "0 5px 5px", boxSizing: "border-box", background: v.glass,
+          <Slot key={id} id={id} d={d} label={WIDGET_NAME[id]} style={{ position: "absolute", left: x, top: y, width: w, height: h, borderRadius: 8, padding: "0 5px 5px", boxSizing: "border-box", background: v.glass,
             boxShadow: "0 0 0 1px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.55),0 8px 22px rgba(0,30,60,.35)", display: "flex", flexDirection: "column" }}>
             <div style={{ height: 28, flex: "none", display: "flex", alignItems: "center", gap: 6, paddingLeft: 3 }}>
               <span style={{ width: 16, height: 16, borderRadius: ic.r, background: ic.bg === "transparent" ? "rgba(255,255,255,.5)" : ic.bg, boxShadow: ic.sh, display: "flex", alignItems: "center", justifyContent: "center", color: ic.fg }}><Svg d={ic.d} s={10} w={3} /></span>
-              <span style={{ flex: 1, fontSize: 13, color: v.tInk, textShadow: `0 0 8px ${v.tGlow},0 0 2px ${v.tGlow}`, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} data-no-i18n="">{t}</span>
+              <span style={{ flex: 1, fontSize: 13, color: v.tInk, textShadow: `0 0 8px ${v.tGlow},0 0 2px ${v.tGlow}`, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} data-no-i18n="">{title(id)}</span>
               <span aria-hidden="true" style={{ display: "flex", height: 18, borderRadius: "0 0 4px 4px", overflow: "hidden", boxShadow: "0 0 0 1px rgba(0,0,0,.5)", alignSelf: "flex-start" }}>
                 <span style={{ width: w < 200 ? 0 : 24, background: GLASS_BTN, boxShadow: "inset -1px 0 0 rgba(0,0,0,.25)" }} />
                 <span style={{ width: w < 200 ? 30 : 40, background: RED_BTN, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff" }}><Svg d={D.close} s={9} w={4} /></span>
               </span>
             </div>
-            <button type="button" onClick={() => d.open(id)} aria-label={`Abrir ${NM[id]}`} style={{ ...btn, flex: 1, minHeight: 0, borderRadius: 2, background: v.pane, boxShadow: "0 0 0 1px rgba(0,0,0,.4)", color: v.paneInk, textAlign: "left", overflow: "hidden", display: "flex", flexDirection: "column" }}>
-              {id === "wall" && <span style={{ display: "flex", flexDirection: "column", gap: 9, padding: "9px 10px", fontSize: 13.5, lineHeight: 1.4 }}>
-                {d.posts.slice(0, 2).map(p => <span key={p.id} style={{ display: "flex", gap: 8 }}><Face a={p.author} style={{ width: 30, height: 30, borderRadius: 4, flex: "none", boxShadow: "0 0 0 1px rgba(0,0,0,.2)" }} />
-                  <span className="os-clamp2" data-no-i18n=""><b style={{ color: v.accInk }}>@{p.author.handle}</b> {p.body}</span></span>)}
-                {!d.posts.length && <span style={{ opacity: 0.65 }}>Todavía no hay posts</span>}
-              </span>}
-              {id === "board" && <span style={{ flex: 1, display: "grid", gridTemplateColumns: "2fr 1fr", gridTemplateRows: "1fr 1fr", gap: 2, padding: 2, minHeight: 0, width: "100%", boxSizing: "border-box" }}>
-                <BoardImg b={d.board} k={0} fallback={v.accLight} style={{ gridRow: "span 2", width: "100%", height: "100%" }} />
-                <BoardImg b={d.board} k={1} size={240} fallback={v.pane} style={{ width: "100%", height: "100%" }} />
-                <BoardImg b={d.board} k={2} size={240} fallback={v.pane} style={{ width: "100%", height: "100%" }} />
-              </span>}
-              {id === "mp3" && <span style={{ flex: 1, width: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, background: "linear-gradient(180deg,#0d2238,#1c4a73)", color: "#fff", fontSize: 12.5, textAlign: "center", padding: "0 6px", boxSizing: "border-box" }}>
-                <span style={{ width: 46, height: 46, borderRadius: "50%", background: "radial-gradient(circle at 50% 18%,rgba(255,255,255,.9),rgba(255,255,255,0) 50%),radial-gradient(circle at 50% 100%,#a6f06a,#2f8a1c 70%)", boxShadow: "0 0 0 1px rgba(0,0,0,.5),0 0 14px rgba(120,230,90,.5)", display: "flex", alignItems: "center", justifyContent: "center" }}><Svg d={d.music.playing ? D.pause : D.play} s={18} fill="#fff" /></span>
-                <span className="os-clamp2" data-no-i18n="">{songOf(d)}</span></span>}
-              {id === "friends" && <span style={{ flex: 1, width: "100%", boxSizing: "border-box", display: "grid", gridTemplateColumns: "repeat(6,minmax(0,1fr))", gap: 6, padding: 8, alignItems: "center" }}>
-                {d.friends.slice(0, 6).map(f => <Face key={f.id} a={f} style={{ width: "100%", aspectRatio: "1", borderRadius: r.icon("friends", 40).r, boxShadow: "0 0 0 1px rgba(0,0,0,.25)" }} />)}
-                {!d.friends.length && <span style={{ gridColumn: "span 6", opacity: 0.65, fontSize: 13 }}>{own ? "Elige tus mejores amigos" : "Todavía no eligió amigos"}</span>}
-              </span>}
-              {id === "notes" && <span style={{ flex: 1, width: "100%", boxSizing: "border-box", display: "flex", alignItems: "center", gap: 10, padding: "0 10px", fontSize: 13, lineHeight: 1.35 }}>
-                <span style={{ position: "relative", width: 96, height: 50, flex: "none" }}><NotePile notes={d.notes.list} x={46} y={6} s={38} /></span>
-                <span style={{ textAlign: "left", minWidth: 0 }} className="os-clamp2">{top ? <span data-no-i18n=""><b style={{ color: v.accInk }}>@{top.handle}</b> {top.body}</span> : "Todavía no hay notitas"}<br />
-                  <span style={{ opacity: 0.65 }}>{own ? (d.notes.pending ? `${d.notes.pending} para aprobar · ver la pila` : "ver la pila") : "deja una notita"}</span></span>
-              </span>}
-            </button>
-          </div>
+            <div style={{ flex: 1, minHeight: 0, position: "relative", borderRadius: 2, overflow: "hidden", background: mp3 ? MP3_PANE : v.pane, boxShadow: "0 0 0 1px rgba(0,0,0,.4)" }}>
+              <WidgetBody id={id} d={d} w={w - 10} h={h - 33} t={tok} />
+            </div>
+            {id === "notes" && d.notes.pending > 0 && <span className="os-dot" style={{ right: 6, top: 34 }} aria-label="Notitas para aprobar" />}
+          </Slot>
         );
       })}
       <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 56, background: "linear-gradient(180deg,rgba(90,100,112,.85),rgba(28,34,42,.92) 50%,rgba(8,12,16,.95))", boxShadow: "inset 0 1px 0 rgba(255,255,255,.4),0 -1px 0 rgba(0,0,0,.5)", display: "flex", alignItems: "center", gap: 6, padding: "0 10px" }}>
         <button type="button" className="os-press" onClick={() => d.open("apps")} aria-label="Todas las apps" style={{ ...btn, width: 48, height: 48, flex: "none", borderRadius: "50%", background: `radial-gradient(circle at 50% 18%,rgba(255,255,255,.9),rgba(255,255,255,0) 50%),radial-gradient(circle at 50% 100%,${v.accLight},${v.acc} 65%,#0b1c2c)`, boxShadow: `0 0 0 1px rgba(0,0,0,.6),0 0 12px ${v.accGlow}`, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff" }}><Svg d={D.apps} s={20} /></button>
-        {dockIds.filter(id => id !== "mp3" || d.hasMp3).map(id => { const x = r.icon(id, 40); return (
-          <button key={id} type="button" className="os-press" onClick={() => d.open(id)} aria-label={NM[id]} style={{ ...btn, width: 44, height: 44, borderRadius: x.r, background: x.bg, boxShadow: x.sh, display: "flex", alignItems: "center", justifyContent: "center", color: x.fg }}><Svg d={x.d} s={20} /></button>); })}
+        {d.order.map(id => { const x = r.icon(id, 40); return (
+          <button key={id} type="button" className="os-press" onClick={() => d.open(id)} aria-label={WIDGET_NAME[id]} style={{ ...btn, width: 44, height: 44, borderRadius: x.r, background: x.bg, boxShadow: x.sh, display: "flex", alignItems: "center", justifyContent: "center", color: x.fg }}><Svg d={x.d} s={20} /></button>); })}
         <span style={{ flex: 1 }} />
         {d.fav && <button type="button" className="os-press" onClick={d.fav.toggle} aria-pressed={d.fav.liked} style={{ ...btn, height: 36, padding: "0 10px", borderRadius: 6, background: "linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,.12) 50%,rgba(255,255,255,.04) 51%,rgba(255,255,255,.16))", boxShadow: "0 0 0 1px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.3)", color: "#fff", font: "500 13px Ubuntu,Calibri,sans-serif", display: "flex", alignItems: "center", gap: 5 }}><Svg d={D.star} s={13} w={2.4} fill={d.fav.liked ? "currentColor" : undefined} />Favorito</button>}
       </div>

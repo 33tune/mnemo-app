@@ -2,7 +2,7 @@
 /**
  * Banco de prueba de Pocket OS con los componentes de producción. El «guardado» pasa por el mismo control que el editor
  * (pocketGate, como enqueueOp en CanvasBoard) y además se muestra lo que la base publicaría (_canvas_pocket_guard en
- * TypeScript: pocketPublished). ?plan=free|premium|pro  &visit=1 (ver como visita)  &app=mp3|settings|friends|wall
+ * TypeScript: pocketPublished). ?plan=free|premium|pro  &visit=1 (ver como visita)  &app=mp3|settings|friends|wall  &ord=board,wall,… (orden del inicio)
  */
 import React, { useCallback, useEffect, useState } from "react";
 import type { ProfileCardData, ProPlayer } from "@/types";
@@ -72,6 +72,8 @@ export default function PocketLive() {
     if (q.get("visit") === "1") setVisit(true);
     if (q.get("app")) setApp(q.get("app") as PocketApp);
     // Pocket OS 2: ?l=mosaico|kawaii|grilla|fotoblog|aero (a Premium theme) · &dk=0|1 · &wp=0..3 · &notes=1 (Note it demo)
+    const ord = q.get("ord");
+    if (ord) setCard(c => ({ ...c, pocket: { ...(c.pocket ?? {}), ord: ord.split(",") } } as ProfileCardData));
     const l = q.get("l");
     if (l) setCard(c => ({ ...c, pocket: { ...(c.pocket ?? {}), l, ...(q.get("dk") || q.get("wp") ? { os: { [l]: { ...(q.get("dk") ? { dk: q.get("dk") === "1" } : {}), ...(q.get("wp") ? { wp: Number(q.get("wp")) } : {}) } } } : {}) } } as ProfileCardData));
     if (q.get("notes") === "1") setDemoNotes(DEMO_NOTES);

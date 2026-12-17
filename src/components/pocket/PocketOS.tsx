@@ -34,9 +34,9 @@ import { ResourcesTab } from "@/components/wall/Resources";
 import { timeAgo } from "@/lib/comments";
 import Mp3App, { type Music, type PlayerCfg, type Song } from "./PocketMp3";
 import { Icon, cVars, palColor, lookVars, phoneClass, type IconName } from "./pocketUi";
-import { resolveOs, type OsLayout } from "@/lib/pocketOs";
+import { DEFAULT_ORDER, WIDGETS, orderFor, resolveOs, swapOrder, type OsLayout, type PocketWidget } from "@/lib/pocketOs";
 import { useFavorite } from "@/hooks/useFavorite";
-import { FRAMES, HOMES, frameInkOf, useThemeFonts, type OsHomeData } from "./PocketThemes";
+import { FRAMES, HOMES, SlotCover, WidgetBody, frameInkOf, useThemeFonts, type Arrange, type OsHomeData } from "./PocketThemes";
 import { NotePile, PocketNotesWindow, usePocketNotes } from "./PocketNotes";
 import { useFirstBoard } from "./MyBoard";
 import type { NoteBoard } from "@/lib/noteIt";
@@ -130,7 +130,35 @@ export default function PocketOS(p: PocketOSProps) {
   };
   const [notesOpen, setNotesOpen] = useState(false);
 
+  // «Ordenar el inicio» (free): a draft order; tap two widgets (or drag one onto another) to swap them. One order for
+  // every theme, saved in card.pocket.ord only on «Listo».
+  const avail = WIDGETS.filter(x => apps.includes(x));
+  const [arr, setArr] = useState<PocketWidget[] | null>(null);
+  const [sel, setSel] = useState<PocketWidget | null>(null);
+  const order = arr ?? orderFor(layout, prefs.ord, avail);
+  const arrange: Arrange | undefined = arr ? {
+    sel,
+    pick: id => {
+      if (!sel) { setSel(id); return; }
+      if (sel !== id) setArr(o => (o ? swapOrder(o, sel, id) : o));
+      setSel(null);
+    },
+    drop: (from, to) => { setArr(o => (o ? swapOrder(o, from, to) : o)); setSel(null); },
+  } : undefined;
+  const startArrange = () => { setStack(["home"]); setArr(orderFor(layout, prefs.ord, avail)); setSel(null); };
+  const endArrange = (keep: boolean) => {
+    if (keep && arr) {
+      // What isn't shown now (Note it off, no MP3) keeps its place after the rest.
+      const rest = (prefs.ord ?? DEFAULT_ORDER[layout]).filter(x => !arr.includes(x));
+      const ord = [...arr, ...rest];
+      const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x, k) => x === b[k]);
+      saveFree({ pocket: { ...cleanPocket(shown.pocket), ord: same(ord, DEFAULT_ORDER[layout]) ? undefined : ord } });
+    }
+    setArr(null); setSel(null);
+  };
+
   const open = (s: Screen) => {
+    if (arr) return;
     if (s !== "home" && !apps.includes(s)) return;
     if (s === "notes") { setNotesOpen(true); return; }
     setStack(st => [...st, s]);
@@ -176,6 +204,7 @@ export default function PocketOS(p: PocketOSProps) {
   const notesWindow = notesOpen && <PocketNotesWindow notes={notes} owner={p.ownerUserId} ownerHandle={p.ownerHandle} isOwner={p.own} onClose={() => setNotesOpen(false)} />;
   // Inside a theme's frame, today's apps take the frame's ink (Dock: today's).
   const appInk = os ? frameInkOf(layout as OsLayout, os) : look.ink ?? p.wallInk;
+  const arrangeBar = arr && <ArrangeBar picked={!!sel} onCancel={() => endArrange(false)} onReset={() => { setArr(orderFor(layout, undefined, avail)); setSel(null); }} onDone={() => endArrange(true)} />;
   const tryBars = <>
     {trial && <TryBar what="Premium" onApply={applyTrial} onDiscard={() => setTrial(null)} />}
     {screen === "mp3" && mp3.trying && <TryBar what="Pro" onApply={mp3.apply} onDiscard={mp3.discard} />}
@@ -194,16 +223,16 @@ export default function PocketOS(p: PocketOSProps) {
   );
   const friendsApp = <FriendsApp look={look} owner={editable} friends={friends} ownerUserId={p.ownerUserId} onSave={ids => saveFree({ bestFriends: ids.length ? ids : undefined })} />;
   const boardApp = <MyBoardApp ownerUserId={p.ownerUserId} ownerHandle={p.ownerHandle} own={p.own} />;
-  const appsList = <AppsList apps={apps} open={open} dark={look.theme === "dark"} />;
-  const data: OsHomeData | null = os && {
-    r: os, own: p.own, handle: p.ownerHandle, posts: p.w.posts, count: p.count, friends: friends.list, friendsCount: friends.ids.length,
+  const appsList = <AppsList apps={apps} open={open} />;
+  const data: OsHomeData = {
+    r: os ?? resolveOs("mosaico", undefined), order, arrange, own: p.own, handle: p.ownerHandle, posts: p.w.posts, count: p.count, friends: friends.list, friendsCount: friends.ids.length,
     music: mp3.music, hasMp3: apps.includes("mp3"), notes: { on: apps.includes("notes"), list: notes.board?.notes ?? [], count: notes.count, pending: notes.pending },
-    board: apps.includes("board") ? board : null, fav, open: s => open(s as Screen), onEdit: editable ? () => open("settings") : undefined, onFlip: p.onFlip,
+    board: apps.includes("board") ? board : null, fav, open: s => open(s as Screen), onEdit: editable && !arr ? () => open("settings") : undefined, onFlip: p.onFlip,
   };
   const OsHome = os ? HOMES[layout as OsLayout] : null;
   const settingsApp = editable && (
     <PocketSettings card={shown} saved={p.card} look={look} premium={p.ownerPremium} trying={!!trial} onSave={save} onSaveFree={saveFree}
-      notes={notes}
+      notes={notes} onArrange={startArrange}
       preview={OsHome && data
         ? <div className={`${phoneClass(look)} pk-os pk-os--${layout}`} style={lookVars(look)}><OsHome {...data} open={() => {}} onEdit={undefined} /></div>
         : <HomePreview {...phoneProps} handle={p.ownerHandle} photo={p.card.photo} />} />
@@ -220,7 +249,7 @@ export default function PocketOS(p: PocketOSProps) {
     };
     const f = framed[screen];
     return (
-      <div className={`${phoneClass(look)} pk-phone--back pk-os pk-os--${L}${photo ? " pk-os--photo" : ""}`} style={lookVars(look)} role="group" aria-label={`Celular de @${p.ownerHandle}`}>
+      <div className={`${phoneClass(look)} pk-phone--back pk-os pk-os--${L}${photo ? " pk-os--photo" : ""}${arr ? " pk-arranging" : ""}`} style={lookVars(look)} role="group" aria-label={`Celular de @${p.ownerHandle}`}>
         {!fullApp && <OsHome {...data} />}
         {f && <div className="os-frame-in" key={screen}><Frame r={os} title={f[0]} own={p.own} handle={p.ownerHandle} onClose={home} onFlip={p.onFlip}>{f[1]}</Frame></div>}
         {fullApp && (
@@ -234,20 +263,20 @@ export default function PocketOS(p: PocketOSProps) {
             {!full && <NavBar look={look} screen={screen} back={back} home={home} apps={() => open("apps")} />}
           </>
         )}
-        {tryBars}
+        {arr ? arrangeBar : tryBars}
         {notesWindow}
       </div>
     );
   }
 
   return (
-    <div className={`${phoneClass(look)} pk-phone--back`} style={lookVars(look)} role="group" aria-label={`Celular de @${p.ownerHandle}`}>
+    <div className={`${phoneClass(look)} pk-phone--back${arr ? " pk-arranging" : ""}`} style={lookVars(look)} role="group" aria-label={`Celular de @${p.ownerHandle}`}>
       <div className="pk-wallpaper" aria-hidden="true" />
       {!full && <StatusBar />}
       <div className={`pk-screen${full ? " pk-screen--full" : ""}`} key={screen}>
         {screen === "home" && (
           <Home {...phoneProps} handle={p.ownerHandle} photo={p.card.photo} w={p.w} count={p.count} music={mp3.music} tracks={tracks}
-            friends={friends.list} friendsCount={friends.ids.length} notes={notes} onEdit={editable ? () => open("settings") : undefined} fav={fav} onFlip={p.onFlip} />
+            friends={friends.list} friendsCount={friends.ids.length} notes={notes} onEdit={data.onEdit} fav={fav} onFlip={p.onFlip} data={data} />
         )}
         {screen === "wall" && (
           <div className="pk-appview">
@@ -272,8 +301,8 @@ export default function PocketOS(p: PocketOSProps) {
         {screen === "mp3" && <Mp3App music={mp3.music} owner={editable} onHome={home} />}
         {screen === "settings" && settingsApp}
       </div>
-      {tryBars}
-      {!full && <NavBar look={look} screen={screen} back={back} home={home} apps={() => open("apps")} />}
+      {arr ? arrangeBar : tryBars}
+      {!full && !arr && <NavBar look={look} screen={screen} back={back} home={home} apps={() => open("apps")} />}
       {notesWindow}
     </div>
   );
@@ -285,7 +314,7 @@ const APP_GRAD: Partial<Record<PocketApp, string>> = {
   board: "linear-gradient(180deg,#8FD3FF,#2A7FD1)", notes: "linear-gradient(180deg,#FFF1A6,#E8B21A)", frags: "linear-gradient(180deg,#D9F5A0,#6FA81E)",
   settings: "linear-gradient(180deg,#E3D2FF,#8A6BE8)",
 };
-function AppsList({ apps, open, dark }: { apps: PocketApp[]; open: (s: Screen) => void; dark: boolean }) {
+function AppsList({ apps, open }: { apps: PocketApp[]; open: (s: Screen) => void }) {
   const list = apps.filter(a => a !== "apps");
   return (
     <div className="pk-allapps">
@@ -299,16 +328,12 @@ function AppsList({ apps, open, dark }: { apps: PocketApp[]; open: (s: Screen) =
             </button>
           </div>
         ))}
-        <div role="listitem" aria-label="Próxima app" className="pk-allapps__app pk-allapps__app--soon">
-          <span className="pk-allapps__icon" style={{ border: `1.5px dashed ${dark ? "rgba(255,255,255,.35)" : "rgba(0,0,0,.3)"}` }}><Icon n="plus" s={26} w={2} /></span>
-          <span>Próxima app</span>
-        </div>
       </div>
     </div>
   );
 }
 
-const FREE_KEYS: readonly string[] = ["wp", "dim", "fx", "tile", "tp", "live", "th", "nav", "hide"];
+const FREE_KEYS: readonly string[] = ["wp", "dim", "fx", "tile", "tp", "live", "th", "nav", "hide", "ord"];
 /** `saved` plus only the keys that went from `shown` to `next` (limited to `only`); undefined if it ends empty. */
 function overDiff<T extends object>(saved: T, shown: T, next: T, only?: readonly string[]): T | undefined {
   const o = { ...saved } as Record<string, unknown>;
@@ -369,22 +394,61 @@ const today = () => new Date().toLocaleDateString("es", { weekday: "short", day:
 
 interface HomeBase { look: PocketLook; prefs: PocketPrefs; open: (s: Screen) => void; apps: PocketApp[]; own: boolean; handle: string; photo: unknown; preview?: boolean }
 type HomeActs = { onEdit?: () => void; fav?: { liked: boolean; toggle: () => void }; onFlip?: () => void };
-function Home(p: HomeBase & HomeActs & { w: WallState; count: number; music: Music; tracks: number; friends: PostAuthor[]; friendsCount: number; notes: ReturnType<typeof usePocketNotes> }) {
-  const { look, apps } = p;
-  const showMp3 = apps.includes("mp3"), showFriends = apps.includes("friends"), showNotes = apps.includes("notes");
-  const cols = [showMp3 && "1fr", showFriends && "1fr", showNotes && "124px"].filter(Boolean).join(" ");
+/** The Dock's Inicio: the first widget of the order takes the big slot, the next three the row (today's tiles where
+ * there is one; a generic tile otherwise). */
+function Home(p: HomeBase & HomeActs & { w: WallState; count: number; music: Music; tracks: number; friends: PostAuthor[]; friendsCount: number; notes: ReturnType<typeof usePocketNotes>; data: OsHomeData }) {
+  const { look, apps, data } = p;
+  const [big, ...rest] = data.order;
+  const row = rest.slice(0, 3);
+  const tile = (id: PocketWidget, isBig: boolean) =>
+    id === "wall" && isBig ? <WallTile look={look} open={p.open} w={p.w} count={p.count} preview={p.preview} />
+      : id === "mp3" && !isBig ? <Mp3Tile look={look} open={p.open} m={p.music} preview={p.preview} />
+      : id === "friends" && !isBig ? <FriendsTile look={look} open={p.open} friends={p.friends} count={p.friendsCount} preview={p.preview} />
+      : id === "notes" && !isBig ? <NotesTile look={look} open={p.open} notes={p.notes} />
+      : <DockTile id={id} look={look} d={data} big={isBig} open={p.open} />;
+  const slot = (id: PocketWidget, isBig: boolean) => {
+    const a = data.arrange;
+    return (
+      <div key={id} className={`os-slot pk-slot${isBig ? " pk-slot--big" : ""}${a ? " os-wiggle" : ""}${a?.sel === id ? " os-slot--sel" : ""}`} data-slot={id}>
+        {tile(id, isBig)}
+        {a && <SlotCover id={id} arrange={a} onOpen={() => p.open(id)} />}
+      </div>
+    );
+  };
   return (
     <div className="pk-home">
       <HomeHead handle={p.handle} photo={p.photo} onEdit={p.onEdit} fav={p.fav} onFlip={p.onFlip} />
-      <WallTile look={look} open={p.open} w={p.w} count={p.count} preview={p.preview} />
-      {cols && (
-        <div className="pk-home__row" style={{ gridTemplateColumns: cols }}>
-          {showMp3 && <Mp3Tile look={look} open={p.open} m={p.music} preview={p.preview} />}
-          {showFriends && <FriendsTile look={look} open={p.open} friends={p.friends} count={p.friendsCount} preview={p.preview} />}
-          {showNotes && <NotesTile look={look} open={p.open} notes={p.notes} />}
+      {big && slot(big, true)}
+      {row.length > 0 && (
+        <div className="pk-home__row" style={{ gridTemplateColumns: row.map(id => (id === "notes" ? "124px" : "minmax(0,1fr)")).join(" ") }}>
+          {row.map(id => slot(id, false))}
         </div>
       )}
       <AppIcons {...p} apps={DOCK_APPS.filter(a => apps.includes(a))} />
+    </div>
+  );
+}
+/** A Dock tile for a widget that has no tile of its own at that size (the same body as the themes'). */
+function DockTile({ id, look, d, big, open }: { id: PocketWidget; look: PocketLook; d: OsHomeData; big: boolean; open: (s: Screen) => void }) {
+  const tok = { ink: "var(--pk-on, #fff)", acc: "var(--pk-on, #fff)", faceR: "var(--pk-av-r)", play: { background: "rgba(255,255,255,.24)", color: "var(--pk-on, #fff)", boxShadow: "inset 0 0 0 1.5px currentColor" } };
+  return (
+    <section className={`pk-tile pk-tile--gen${big ? " pk-tile--genbig" : ""}`} style={cVars(palColor(look, look.tilePal, id))} aria-label={APP_META[id].label}>
+      <div className="pk-tile__label"><Icon n={APP_META[id].icon} s={14} w={2} />{APP_META[id].label}{id === "notes" && d.notes.count ? ` · ${d.notes.count}` : ""}</div>
+      <div className="pk-tile__body"><WidgetBody id={id} d={d} w={big ? 352 : 160} h={big ? 190 : 88} t={tok} /></div>
+      <button type="button" className="pk-tile__open" onClick={() => open(id)} aria-label={`Abrir ${APP_META[id].label}`} />
+    </section>
+  );
+}
+/** «Ordenar el inicio»'s bar, over the bottom of the phone. */
+function ArrangeBar({ picked, onCancel, onReset, onDone }: { picked: boolean; onCancel: () => void; onReset: () => void; onDone: () => void }) {
+  return (
+    <div className="pk-arrbar" role="status">
+      <span>{picked ? "Ahora toca dónde va" : "Toca dos widgets para cambiarlos de lugar"}</span>
+      <div>
+        <button type="button" onClick={onCancel}>Cancelar</button>
+        <button type="button" onClick={onReset}>Orden original</button>
+        <button type="button" className="pk-arrbar__go" onClick={onDone}>Listo</button>
+      </div>
     </div>
   );
 }

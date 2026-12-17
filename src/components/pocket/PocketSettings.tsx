@@ -45,7 +45,7 @@ const OS_TABS: { id: OsTab; label: string; premium?: boolean }[] = [
 const PAL_OPTS: [string, string][] = [["multi", "Uno por app"], ["pastel", "Pastel"], ["accent", "Mi color"], ["mono", "Grafito"]];
 const ACCENTS = ["#FF5C9A", "#C6FF3A", "#9ED8FF", "#1BA1E2", "#FFB43B", "#B98BFF", "#F5F5F7", "#121015"];
 
-export default function PocketSettings({ card, saved, look, premium, trying, onSave, onSaveFree, preview, notes }: {
+export default function PocketSettings({ card, saved, look, premium, trying, onSave, onSaveFree, preview, notes, onArrange }: {
   /** The card as shown (with the try). */
   card: ProfileCardData;
   /** The card as saved. */
@@ -54,6 +54,8 @@ export default function PocketSettings({ card, saved, look, premium, trying, onS
   /** The owner has Premium (database). */
   premium: boolean;
   trying: boolean;
+  /** «Ordenar el inicio»: back to the Inicio with its widgets ready to swap (free). */
+  onArrange?: () => void;
   onSave: (patch: Pick<ProfileCardData, "pocket" | "commentsBox"> & PocketPatch, premium: boolean) => void;
   onSaveFree: (patch: PocketPatch) => void;
   preview: React.ReactNode;
@@ -106,6 +108,13 @@ export default function PocketSettings({ card, saved, look, premium, trying, onS
           </button>
         ))}
       </div>
+      {onArrange && (
+        <button type="button" className="pk-arrangebtn" onClick={onArrange}>
+          <Icon n="apps" s={18} w={2} />
+          <span><b>Ordenar el inicio</b><span>Cambia de lugar el muro, tus amigos, Note it…</span></span>
+          <Icon n="next" s={16} w={2.2} />
+        </button>
+      )}
     </>
   );
   const widgets = <WidgetsTab notes={notes} />;

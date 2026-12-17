@@ -90,10 +90,8 @@
 .pk-allapps__app { width: 100%; border: 0; background: none; padding: 0; cursor: pointer; color: inherit; font: 600 12px var(--font-sans), sans-serif;
   display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; transition: transform 140ms ease; }
 .pk-allapps__app:active { transform: scale(.95); }
-.pk-allapps__app--soon { cursor: default; opacity: .75; }
 .pk-allapps__icon { width: 56px; height: 56px; border-radius: 16px; box-sizing: border-box; display: grid; place-items: center; color: #fff;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 4px 10px rgba(0,0,0,.25); }
-.pk-allapps__app--soon .pk-allapps__icon { color: inherit; box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .pk-allapps__app { transition: none; } }
 
 /* ── Personalizar: the theme picker and the icon pickers ────────────────────────────────────────────────────── */
@@ -232,4 +230,44 @@
 @media (prefers-reduced-motion: reduce) {
   .mb-cover, .mb-pic img { transition: none; }
   .mb-toast, .mb-viewer { animation: none; }
+}
+
+/* ── Widgets in slots and «Ordenar el inicio» (free) ─────────────────────────────────────────────────────────── */
+.os-slot { position: relative; box-sizing: border-box; }
+.os-cover { position: absolute; inset: 0; z-index: 4; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; border-radius: inherit; -webkit-tap-highlight-color: transparent; }
+.os-cover:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+.os-wiggle { animation: os-wig .3s ease-in-out infinite alternate; }
+.os-wiggle:nth-child(2n) { animation-delay: -.15s; animation-direction: alternate-reverse; }
+.os-wiggle .os-cover { cursor: grab; }
+@keyframes os-wig { from { transform: rotate(-.6deg); } to { transform: rotate(.6deg); } }
+.os-slot--sel { animation: none; transform: scale(1.03); outline: 3px solid #3D8BFF; outline-offset: 2px; z-index: 5; }
+/* Dock: today's tiles in the order's slots. */
+.pk-slot { min-width: 0; display: flex; flex-direction: column; }
+.pk-slot > .pk-tile { width: 100%; box-sizing: border-box; }
+.pk-slot--big { flex: 1; min-height: 190px; display: flex; flex-direction: column; }
+.pk-slot--big > .pk-tile { flex: 1; }
+.pk-slot > .os-cover { z-index: 6; border-radius: var(--pk-r); }
+.pk-tile--gen { height: 124px; padding: 10px 12px; box-sizing: border-box; display: flex; flex-direction: column; }
+.pk-tile--genbig { height: auto; min-height: 190px; }
+.pk-tile--gen > .pk-tile__body { flex: 1; min-height: 0; margin: 6px -12px -10px; overflow: hidden; }
+/* While arranging, the Inicio shrinks (like a phone's edit mode) so the bar never covers a widget. */
+.pk-arranging > .os-root, .pk-arranging > .pk-screen { transform: scale(.82); transform-origin: 50% 2%; border-radius: 22px; overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.18), 0 12px 30px rgba(0,0,0,.4); transition: transform .22s ease; }
+/* The bar while arranging. */
+.pk-arrbar { position: absolute; left: 10px; right: 10px; bottom: 12px; z-index: 30; display: flex; flex-direction: column; gap: 8px; padding: 10px;
+  border-radius: 18px; color: #F5F5F7; background: rgba(18,16,22,.94); box-shadow: 0 10px 30px rgba(0,0,0,.45); font: 650 13px var(--font-sans), system-ui, sans-serif; text-align: center; }
+.pk-arrbar > div { display: flex; gap: 6px; }
+.pk-arrbar button { flex: 1; height: 38px; padding: 0 8px; border: 0; border-radius: 999px; cursor: pointer; color: #F5F5F7; background: rgba(255,255,255,.12); font: 650 12.5px var(--font-sans), system-ui, sans-serif; }
+.pk-arrbar .pk-arrbar__go { color: #121015; background: linear-gradient(180deg, #e9ff9b, #c6ff3a); }
+.pk-arrbar button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* Personalizar: the way in. */
+.pk-arrangebtn { display: flex; align-items: center; gap: 10px; margin: 2px 14px 10px; padding: 10px 12px; border: 0; border-radius: 14px; cursor: pointer; text-align: left;
+  color: var(--pk-ink); background: var(--pk-panel); box-shadow: inset 0 0 0 1px var(--pk-line); font: inherit; }
+.pk-arrangebtn > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pk-arrangebtn b { font: 700 13.5px var(--pk-font, var(--font-sans)); }
+.pk-arrangebtn > span > span { font-size: 12px; color: var(--pk-ink2); }
+@media (prefers-reduced-motion: reduce) {
+  .os-wiggle { animation: none; outline: 2px dashed rgba(128,128,128,.8); outline-offset: 2px; }
+  .os-slot--sel { transform: none; outline: 3px solid #3D8BFF; }
+  .pk-arranging > .os-root, .pk-arranging > .pk-screen { transition: none; }
 }
