@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Pocket OS · tema Fotoblog</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+@keyframes fbIn{from{opacity:0}to{opacity:1}}
+@keyframes fbBlink{0%,49%{opacity:1}50%,100%{opacity:.25}}
+.fb-blink{animation:fbBlink 1.2s steps(1) infinite}
+.fb-a{color:inherit}
+@media (prefers-reduced-motion:reduce){.fb-blink{animation:none}}
+</style>
+</helmet>
+<div style="width:380px;height:600px;position:relative;overflow:hidden;border-radius:26px;font-family:Verdana,Tahoma,Geneva,sans-serif;font-size:12.5px;color:#222;background:{{wall}};box-shadow:inset 0 0 0 1px rgba(0,0,0,.3)">
+
+<div style="position:absolute;left:0;right:0;top:0;height:58px;background:{{head}};display:flex;align-items:center;gap:8px;padding:0 10px 0 14px;color:#fff;box-sizing:border-box;border-bottom:2px solid {{head2}}">
+<div style="flex:1;display:flex;flex-direction:column;line-height:1.15"><b style="font:bold 17px Verdana,sans-serif;letter-spacing:-.02em">fotoblog<span style="color:{{hi}}">.luna</span></b><span style="font-size:11px;opacity:.85">{{sub}}</span></div>
+<sc-if value="{{owner}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{openCustom}}" aria-label="Personalizar tu pocket" style="width:44px;height:44px;border:0;background:none;display:flex;align-items:center;justify-content:center"><span style="height:26px;padding:0 8px;background:linear-gradient(180deg,#fff,#dcdcdc);border:1px solid #666;color:#222;font:11px Verdana,sans-serif;display:flex;align-items:center;gap:4px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>editar</span></button></sc-if>
+<button type="button" aria-label="Volver al frente de la card" style="width:44px;height:44px;border:0;background:none;color:#fff;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/></svg></button>
+</div>
+
+<div style="position:absolute;left:0;right:0;top:58px;bottom:0;overflow-y:auto;overscroll-behavior:contain;padding:8px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px">
+
+<div style="display:flex;gap:8px;background:#fff;border:1px solid {{line}};padding:8px">
+<img src="assets/avatar-pink.webp" alt="" style="width:96px;height:96px;object-fit:cover;border:1px solid #999">
+<div style="display:flex;flex-direction:column;gap:3px;min-width:0">
+<b style="font-size:15px">Luna</b>
+<span style="color:#555">«no duermo, colecciono noches»</span>
+<span style="color:#555">Buenos Aires · dibujo de noche</span>
+<span class="fb-blink" style="color:{{online}};font-weight:bold">¡En línea!</span>
+<span style="color:#555">Última visita: hoy</span>
+</div>
+</div>
+
+<button type="button" onClick="{{openBoard}}" style="border:1px solid {{line}};background:#fff;padding:0;font:inherit;color:inherit;text-align:left;display:flex;flex-direction:column">
+<span style="width:100%;box-sizing:border-box;background:{{band}};color:{{bandInk}};font-weight:bold;padding:4px 8px">Foto del día · de MyBoard</span>
+<img src="assets/noche.jpg" alt="" style="width:100%;height:150px;object-fit:cover;display:block">
+<span style="padding:5px 8px;color:#555;display:flex;justify-content:space-between;width:100%;box-sizing:border-box"><span>board «noche»</span><span><b style="color:{{head}}">24 firmas</b> · firmar</span></span>
+</button>
+
+<div style="border:1px solid {{line}};background:#fff">
+<div style="background:{{band}};color:{{bandInk}};font-weight:bold;padding:4px 8px">{{contactTitle}}</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr))">
+<sc-for list="{{links}}" as="l" hint-placeholder-count="6">
+<button type="button" onClick="{{l.go}}" style="height:44px;border:0;border-top:1px solid #e3e3e3;border-left:{{l.bl}};background:#fff;font:12.5px Verdana,sans-serif;color:{{link}};display:flex;align-items:center;gap:6px;padding:0 8px;text-align:left;text-decoration:underline">
+<span style="width:{{icoS}};height:{{icoS}};flex:none;border-radius:{{icoR}};background:{{icoBg}};color:{{icoFg}};display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{l.d}}"/></svg></span>{{l.t}}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="border:1px solid {{line}};background:#fff">
+<div style="background:{{band}};color:{{bandInk}};font-weight:bold;padding:4px 8px">Mejores amigos de Luna (9)</div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px">
+<sc-for list="{{friends}}" as="f" hint-placeholder-count="4">
+<span style="display:flex;flex-direction:column;align-items:center;gap:2px;color:{{link}};text-decoration:underline;font-size:11.5px"><img src="{{f.src}}" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border:1px solid #999">{{f.n}}</span>
+</sc-for>
+</div>
+</div>
+
+<button type="button" onClick="{{openWall}}" style="border:1px solid {{line}};background:#fff;padding:0;font:inherit;color:inherit;text-align:left;display:flex;flex-direction:column">
+<span style="width:100%;box-sizing:border-box;background:{{band}};color:{{bandInk}};font-weight:bold;padding:4px 8px">Comentarios del muro (31)</span>
+<span style="padding:6px 8px;display:flex;gap:8px;border-bottom:1px solid #eee;width:100%;box-sizing:border-box"><img src="assets/gutted-pfp.webp" alt="" style="width:36px;height:36px;object-fit:cover"><span><b style="color:{{link}}">kiwi</b> <span style="color:#888">hace 1 h</span><br>tu sala está hermosa!!</span></span>
+<span style="padding:6px 8px;display:flex;gap:8px;width:100%;box-sizing:border-box"><img src="assets/ame-chan.webp" alt="" style="width:36px;height:36px;object-fit:cover"><span><b style="color:{{link}}">miel</b> <span style="color:#888">hace 3 h</span><br>pasé a firmar tu foto</span></span>
+</button>
+<div style="height:4px;flex:none"></div>
+</div>
+
+<sc-if value="{{isOpen}}" hint-placeholder-val="{{false}}">
+<div style="position:absolute;left:0;right:0;top:58px;bottom:0;background:{{wall}};animation:fbIn 160ms linear both;display:flex;flex-direction:column;z-index:3;padding:8px;box-sizing:border-box">
+<div style="background:#fff;border:1px solid {{line}};flex:1;display:flex;flex-direction:column;overflow:hidden">
+<div style="height:44px;flex:none;background:{{band}};color:{{bandInk}};display:flex;align-items:center;gap:4px;padding-right:8px"><button type="button" onClick="{{close}}" style="height:44px;padding:0 10px;border:0;background:none;font:12.5px Verdana,sans-serif;color:{{bandInk}};text-decoration:underline">« volver al perfil</button><span style="flex:1"></span><b>{{title}}</b></div>
+<dc-import name="AppBody" app="{{open}}" tone="light" who="{{who}}" h="{{470}}" accent="{{head}}" bg="transparent" hint-size="100%,470px"></dc-import>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"who":{"editor":"enum","options":["owner","visitor"],"default":"owner"},"app":{"editor":"enum","options":["home","wall","friends","mp3","board","apps","settings"],"default":"home"},"pal":{"editor":"int","min":0,"max":2,"default":0},"wp":{"editor":"int","min":0,"max":2,"default":0},"ico":{"editor":"int","min":0,"max":2,"default":0},"$preview":{"width":380,"height":600}}'>
+class Component extends DCLogic {
+renderVals() {
+const who = this.props.who ?? 'owner', owner = who === 'owner';
+const P = [
+{head:'#003399', head2:'#6699cc', hi:'#99ccff', band:'#6699cc', bandInk:'#fff', line:'#6699cc', link:'#003399', online:'#ff6600'},
+{head:'#ff6600', head2:'#ffcc99', hi:'#ffff99', band:'#ffcc99', bandInk:'#7a2e00', line:'#ff9933', link:'#cc5200', online:'#009900'},
+{head:'#cc3399', head2:'#ff99cc', hi:'#ffccee', band:'#ff99cc', bandInk:'#5c0f3f', line:'#ff66b3', link:'#a3157a', online:'#009900'}][this.props.pal ?? 0] || {};
+const W = [
+'linear-gradient(45deg,rgba(255,255,255,.08) 25%,transparent 25% 75%,rgba(255,255,255,.08) 75%) 0 0 / 16px 16px,' + P.head2,
+'radial-gradient(circle,#fff 0 1px,transparent 1.5px) 0 0 / 22px 22px,radial-gradient(circle,rgba(255,255,255,.6) 0 1px,transparent 1.5px) 11px 11px / 22px 22px,#000',
+'radial-gradient(circle,#fff 0 1.2px,transparent 2px) 0 0 / 14px 14px,linear-gradient(180deg,#ffb3dd,#ff7ac2)'][this.props.wp ?? 0];
+const ico = this.props.ico ?? 0;
+const open = this.state.open !== undefined ? this.state.open : ((this.props.app ?? 'home') === 'home' ? null : this.props.app);
+const go = (id) => () => this.setState({ open: id });
+const L = owner ? [
+{t:'Mi muro', id:'wall', d:'M4 5h16v11H9l-5 4z'},
+{t:'Mis amigos', id:'friends', d:'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3 3-5 6-5s6 2 6 5'},
+{t:'Mi MP3', id:'mp3', d:'M9 18V6l11-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0z'},
+{t:'Mis boards', id:'board', d:'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z'},
+{t:'Compartir', id:null, d:'M12 15V4M7 9l5-5 5 5M5 14v5h14v-5'},
+{t:'Más apps', id:'apps', d:'M5 5h4v4H5zM15 5h4v4h-4zM5 15h4v4H5zM15 15h4v4h-4z'}] : [
+{t:'Escribir en su muro', id:'wall', d:'M4 5h16v11H9l-5 4z'},
+{t:'Agregar a favoritos', id:null, d:'M12 4l2.5 5 5.5.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.5-.8z'},
+{t:'Escuchar su MP3', id:'mp3', d:'M9 18V6l11-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0z'},
+{t:'Ver sus boards', id:'board', d:'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z'},
+{t:'Ver sus amigos', id:'friends', d:'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3 3-5 6-5s6 2 6 5'},
+{t:'Más apps', id:'apps', d:'M5 5h4v4H5zM15 5h4v4h-4zM5 15h4v4H5zM15 15h4v4h-4z'}];
+const links = L.map((l, k) => ({...l, go: l.id ? go(l.id) : () => {}, bl: k % 2 ? '1px solid #e3e3e3' : '0'}));
+const friends = [
+{n:'kiwi', src:'assets/gutted-pfp.webp'},{n:'miel', src:'assets/ame-chan.webp'},
+{n:'nube', src:'assets/krystal.webp'},{n:'tomi', src:'assets/noche.jpg'}];
+const names = {wall:'Muro', friends:'Amigos', mp3:'MP3', board:'MyBoard', apps:'Más apps', settings:'Editar mi fotoblog'};
+return {
+...P, who, owner, wall: W, links, friends,
+sub: owner ? 'tu pocket · 128 visitas' : 'estás visitando a Luna',
+contactTitle: owner ? 'Mi espacio' : 'Contactar a Luna',
+icoS: ico === 0 ? '0px' : '22px', icoR: ico === 1 ? '50%' : '3px',
+icoBg: ico === 2 ? P.head : (ico === 1 ? P.band : 'transparent'), icoFg: ico === 0 ? 'transparent' : '#fff',
+isOpen: !!open, open: open || 'wall', title: names[open] || '',
+openWall: go('wall'), openBoard: go('board'), openCustom: go('settings'), close: () => this.setState({ open: null })
+};
+}
+}
+</script>
+</body>
+</html>

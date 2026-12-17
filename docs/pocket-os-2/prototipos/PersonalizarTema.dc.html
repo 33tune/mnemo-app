@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Personalizar · modo edición</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&amp;family=Geist+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes ptUp{from{transform:translateY(100%)}to{transform:none}}
+@keyframes ptShrink{from{transform:scale(1)}to{transform:scale(.56)}}
+.pt-sheet{animation:ptUp 320ms cubic-bezier(.2,.8,.2,1) both}
+.pt-prev{transform:scale(.56);transform-origin:50% 0;animation:ptShrink 320ms cubic-bezier(.2,.8,.2,1) both}
+.pt-opt{transition:transform 140ms ease-out}
+.pt-opt:active{transform:scale(.95)}
+@media (prefers-reduced-motion:reduce){.pt-sheet,.pt-prev{animation:none}.pt-opt{transition:none}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;border-radius:52px;background:#060608;font-family:Geist,system-ui,sans-serif;color:#F5F5F7;box-shadow:0 0 0 1px rgba(255,255,255,.14)">
+
+<div style="position:absolute;left:16px;right:16px;top:54px;display:flex;align-items:center;gap:8px">
+<span style="font-size:15px;font-weight:650;flex:1">Personalizar · {{themeName}}</span>
+<span style="font:500 12px 'Geist Mono',monospace;color:rgba(245,245,247,.55)">se ve en vivo</span>
+</div>
+
+<div style="position:absolute;left:0;right:0;top:88px;height:340px;display:flex;justify-content:center;pointer-events:none">
+<div class="pt-prev" style="width:380px;height:600px;flex:none;border-radius:26px;box-shadow:0 20px 50px rgba(0,0,0,.7),0 0 0 2px rgba(255,255,255,.25)">
+<sc-if value="{{isMosaico}}" hint-placeholder-val="{{true}}"><dc-import name="OsMosaico" who="owner" app="home" pal="{{pal}}" wp="{{wp}}" hint-size="380px,600px"></dc-import></sc-if>
+<sc-if value="{{isAero}}" hint-placeholder-val="{{false}}"><dc-import name="OsAero" who="owner" app="home" pal="{{pal}}" wp="{{wp}}" ico="{{ico}}" hint-size="380px,600px"></dc-import></sc-if>
+<sc-if value="{{isKawaii}}" hint-placeholder-val="{{false}}"><dc-import name="OsKawaii" who="owner" app="home" pal="{{pal}}" wp="{{wp}}" ico="{{ico}}" hint-size="380px,600px"></dc-import></sc-if>
+<sc-if value="{{isDark}}" hint-placeholder-val="{{false}}"><dc-import name="OsDark" who="owner" app="home" pal="{{pal}}" wp="{{wp}}" ico="{{ico}}" hint-size="380px,600px"></dc-import></sc-if>
+<sc-if value="{{isEjec}}" hint-placeholder-val="{{false}}"><dc-import name="OsEjecutivo" who="owner" app="home" pal="{{pal}}" wp="{{wp}}" ico="{{ico}}" hint-size="380px,600px"></dc-import></sc-if>
+<sc-if value="{{isFoto}}" hint-placeholder-val="{{false}}"><dc-import name="OsFotoblog" who="owner" app="home" pal="{{pal}}" wp="{{wp}}" ico="{{ico}}" hint-size="380px,600px"></dc-import></sc-if>
+</div>
+</div>
+
+<div class="pt-sheet" style="position:absolute;left:0;right:0;bottom:0;height:400px;border-radius:28px 28px 0 0;background:linear-gradient(180deg,rgba(40,38,45,.98),rgba(22,21,26,.99));box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 -16px 40px rgba(0,0,0,.6);display:flex;flex-direction:column">
+<div style="width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.25);margin:8px auto 4px"></div>
+
+<div role="tablist" style="display:flex;gap:4px;padding:6px 12px 0;overflow-x:auto">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+<button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.go}}" style="height:40px;padding:0 12px;border:0;border-radius:999px;background:{{t.bg}};color:{{t.fg}};font:600 13.5px Geist,sans-serif;white-space:nowrap;display:flex;align-items:center;gap:6px">{{t.label}}<sc-if value="{{t.lock}}" hint-placeholder-val="{{false}}"><span style="font:700 9.5px Geist,sans-serif;letter-spacing:.06em;padding:2px 5px;border-radius:999px;background:linear-gradient(180deg,#FFE7A0,#E8B43A);color:#1B1206">{{t.lock}}</span></sc-if></button>
+</sc-for>
+</div>
+
+<div style="flex:1;overflow-y:auto;padding:14px 16px 0">
+<div style="font-size:13px;color:rgba(245,245,247,.62);margin-bottom:10px">{{hint}}</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+<sc-for list="{{opts}}" as="o" hint-placeholder-count="3">
+<button type="button" class="pt-opt" onClick="{{o.go}}" aria-pressed="{{o.on}}" style="border:0;padding:0;background:none;color:#F5F5F7;font-family:inherit;display:flex;flex-direction:column;gap:6px;align-items:stretch">
+<span style="height:{{o.h}};border-radius:14px;background:{{o.sw}};box-shadow:{{o.ring}};display:flex;align-items:center;justify-content:center;color:{{o.ink}};position:relative;overflow:hidden">
+<sc-if value="{{o.svg}}" hint-placeholder-val="{{false}}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{o.svg}}"/></svg></sc-if>
+<sc-if value="{{o.lock}}" hint-placeholder-val="{{false}}"><span style="position:absolute;right:6px;top:6px;font:700 9.5px Geist,sans-serif;letter-spacing:.06em;padding:2px 5px;border-radius:999px;background:linear-gradient(180deg,#FFE7A0,#E8B43A);color:#1B1206">{{o.lock}}</span></sc-if>
+</span>
+<span style="font-size:12.5px;font-weight:550;text-align:center">{{o.name}}</span>
+</button>
+</sc-for>
+</div>
+<sc-if value="{{showModo}}" hint-placeholder-val="{{false}}">
+<div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px;height:44px;border-top:1px solid rgba(255,255,255,.08)"><span style="font-size:14px;font-weight:550">Modo</span><span style="display:flex;gap:4px;padding:3px;border-radius:999px;background:rgba(255,255,255,.07)"><span style="padding:6px 12px;border-radius:999px;background:#fff;color:#121015;font-size:12.5px;font-weight:650">Oscuro</span><span style="padding:6px 12px;font-size:12.5px;color:rgba(245,245,247,.7)">Claro</span></span></div>
+</sc-if>
+</div>
+
+<div style="padding:10px 16px 30px;display:flex;gap:8px">
+<sc-if value="{{payBar}}" hint-placeholder-val="{{false}}">
+<button type="button" style="flex:1;height:48px;border:0;border-radius:14px;background:linear-gradient(180deg,#FFE7A0,#E8B43A);color:#1B1206;font:650 14.5px Geist,sans-serif">{{payText}}</button>
+</sc-if>
+<sc-if value="{{doneBar}}" hint-placeholder-val="{{true}}">
+<button type="button" style="height:48px;padding:0 16px;border:0;border-radius:14px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);color:#F5F5F7;font:600 14.5px Geist,sans-serif">Deshacer</button>
+<button type="button" style="flex:1;height:48px;border:0;border-radius:14px;background:linear-gradient(180deg,#fff,#E9E9EE);color:#121015;font:650 14.5px Geist,sans-serif">Listo</button>
+</sc-if>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["mosaico","aero","kawaii","dark","ejecutivo","fotoblog"],"default":"aero"},"tab":{"editor":"enum","options":["fondo","colores","iconos","mp3"],"default":"fondo"},"plan":{"editor":"enum","options":["free","premium","pro"],"default":"premium"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const th = this.props.theme ?? 'aero', plan = this.props.plan ?? 'premium';
+const tab = this.state.tab ?? (this.props.tab ?? 'fondo');
+const pal = this.state.pal ?? 0, wp = this.state.wp ?? 0, ico = this.state.ico ?? 0, mp3 = this.state.mp3 ?? 0;
+const D = {
+mosaico: {name:'Mosaico', wp:[['Negro','#0B0B0D'],['Noche','linear-gradient(180deg,#14112A,#3B1A4A)'],['Tu foto','linear-gradient(135deg,#2a2a33,#555)']], pal:[['Multicolor','conic-gradient(#E2367F 0 25%,#2E9A63 0 50%,#F0A43A 0 75%,#2A7FD1 0)'],['Un color','#2A7FD1'],['Mono','#3A3A41']], ico:null},
+aero: {name:'Aero', wp:[['Cielo','linear-gradient(180deg,#56aef0,#e6f6ff)'],['Pecera','linear-gradient(180deg,#22b8cc,#e9fffb)'],['Atardecer','linear-gradient(180deg,#9fb6ff,#fff0d6)']], pal:[['Celeste','radial-gradient(circle at 50% 25%,#fff,#7cc4ff 45%,#3d8fe0)'],['Menta','radial-gradient(circle at 50% 25%,#fff,#6fe0bf 45%,#1f9c7c)'],['Lila','radial-gradient(circle at 50% 25%,#fff,#b9a3ff 45%,#7f62d8)']], ico:[['Burbuja','radial-gradient(circle at 50% 22%,#fff,#7cc4ff 45%,#3d8fe0)','50%'],['Cristal','linear-gradient(180deg,#fff,#7cc4ff 55%,#3d8fe0)','14px'],['Pixel','#3d8fe0','3px']]},
+kawaii: {name:'Kawaii', wp:[['Corazones','radial-gradient(circle,#ff8cc0 0 3px,transparent 4px) 0 0 / 14px 14px,#ffe3f0'],['Cuadros','conic-gradient(#ffe3f0 25%,#fff 0 50%,#ffe3f0 0 75%,#fff 0) 0 0 / 20px 20px'],['Nubes rosas','linear-gradient(180deg,#ff8cc0,#ffe3f0)']], pal:[['Rosa','#ff5fa2'],['Lila','#9a6cf0'],['Menta pastel','#2fbf9a']], ico:[['Pixel','#ffd0e4','0'],['Sticker','#ffd0e4','50%'],['Gel pastel','linear-gradient(180deg,#ffd0e4,#ff6fae)','14px']]},
+dark: {name:'Dark', wp:[['Noche','radial-gradient(circle at 50% 20%,rgba(212,34,47,.4),#09070B 70%)'],['Lluvia','repeating-linear-gradient(105deg,rgba(255,255,255,.08) 0 1px,#0A0A10 1px 7px)'],['Terciopelo','radial-gradient(circle at 50% 30%,#5a0a1e,#1A070D 70%)']], pal:[['Sangre','#D4222F'],['Violeta','#9B4DFF'],['Plata','#C9C4D2']], ico:[['Fino','#0E0B11','4px'],['Grabado','linear-gradient(180deg,#1a1320,#0b090d)','4px'],['Sin foto','#0E0B11','4px']]},
+ejecutivo: {name:'Ejecutivo', wp:[['Negro','#0B0B0C'],['Degradé','linear-gradient(180deg,#1a1b20,#0B0B0C)'],['Cuadrícula','linear-gradient(rgba(255,255,255,.08) 1px,transparent 1px) 0 0 / 100% 10px,linear-gradient(90deg,rgba(255,255,255,.08) 1px,transparent 1px) 0 0 / 10px 100%,#0B0B0C']], pal:[['Lima','#C8F560'],['Hielo','#8FD3FF'],['Ámbar','#FFB547']], ico:[['Cuadrado','rgba(255,255,255,.1)','10px'],['Contorno','transparent','50%'],['Relleno','#C8F560','10px']]},
+fotoblog: {name:'Fotoblog', wp:[['Tile','#6699cc'],['Estrellas','radial-gradient(circle,#fff 0 1px,transparent 1.5px) 0 0 / 10px 10px,#000'],['Glitter rosa','radial-gradient(circle,#fff 0 1px,transparent 1.5px) 0 0 / 8px 8px,#ff7ac2']], pal:[['Azul','#003399'],['Naranja','#ff6600'],['Rosa','#cc3399']], ico:[['Solo links','#fff','2px'],['Redondos','#6699cc','50%'],['Cuadrados','#003399','3px']]}};
+const d = D[th] || D.aero;
+const ring = (on) => on ? '0 0 0 2px #0E0D11,0 0 0 4px #fff' : 'inset 0 0 0 1px rgba(255,255,255,.16)';
+const free = plan === 'free', pro = plan === 'pro';
+const premLock = free ? 'PREMIUM' : '';
+const tabs = [['fondo','Fondo',''],['colores','Colores',''],['iconos','Íconos', d.ico ? premLock : ''],['mp3','Reproductor', pro ? '' : 'PRO']].filter(t => t[0] !== 'iconos' || d.ico).map(t => ({label:t[1], lock:t[2], on: tab === t[0], go: () => this.setState({tab: t[0]}), bg: tab === t[0] ? '#fff' : 'rgba(255,255,255,.07)', fg: tab === t[0] ? '#121015' : '#F5F5F7'}));
+let opts = [], hint = '';
+if (tab === 'fondo') {
+hint = 'Fondos pensados para ' + d.name + '. «Tu foto» usa una imagen de tus boards (copia s960).';
+opts = d.wp.map((w, k) => ({name:w[0], sw:w[1], h:'110px', on: wp === k, ring: ring(wp === k), go: () => this.setState({wp:k}), ink:'#fff', svg:'', lock:''}));
+} else if (tab === 'colores') {
+hint = 'Cambia el acento de todo el tema: botones, bordes, barras.';
+opts = d.pal.map((p, k) => ({name:p[0], sw:p[1], h:'64px', on: pal === k, ring: ring(pal === k), go: () => this.setState({pal:k}), ink:'#fff', svg:'', lock:''}));
+} else if (tab === 'iconos') {
+hint = 'Cada tema trae sus 3 estilos de íconos. Los íconos no se acomodan a mano.';
+opts = (d.ico || []).map((i, k) => ({name:i[0], sw:'#1c1b21', h:'84px', on: ico === k, ring: ring(ico === k), go: () => this.setState({ico:k}), ink:'#fff', svg:'M4 5h16v11H9l-5 4z', lock: premLock}));
+opts = opts.map((o, k) => ({...o, sw: (d.ico[k][1]), ink: th === 'ejecutivo' && k === 2 ? '#14170A' : (th === 'fotoblog' && k === 0 ? '#003399' : '#fff')}));
+} else {
+hint = 'El reproductor es aparte del tema: sirve en todos y se ve igual en cualquiera.';
+const sk = [['iPod Classic','linear-gradient(180deg,#f4f4f6,#c9cbd1)','#333'],['Windows Media Player','linear-gradient(180deg,#5a8be0,#1d3f8f)','#fff'],['BlackBerry','linear-gradient(180deg,#3a3a3f,#111)','#fff'],['Minimalista oscuro','#16151a','#fff']];
+opts = sk.map((s, k) => ({name:s[0], sw:s[1], h:'96px', on: mp3 === k, ring: ring(mp3 === k), go: () => this.setState({mp3:k}), ink:s[2], svg:'M9 18V6l11-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z', lock: pro ? '' : 'PRO'}));
+}
+const needsPay = (free && (th !== 'dock')) || (tab === 'mp3' && !pro);
+return {
+themeName: d.name, pal, wp, ico, tabs, opts, hint,
+isMosaico: th === 'mosaico', isAero: th === 'aero', isKawaii: th === 'kawaii', isDark: th === 'dark', isEjec: th === 'ejecutivo', isFoto: th === 'fotoblog',
+showModo: tab === 'colores' && th === 'mosaico',
+payBar: needsPay, doneBar: !needsPay,
+payText: tab === 'mp3' && !pro ? 'Hazte Pro para cambiar el reproductor' : 'Este tema es Premium · 3,99 USD una vez'
+};
+}
+}
+</script>
+</body>
+</html>

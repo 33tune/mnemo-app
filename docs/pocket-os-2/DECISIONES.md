@@ -7,18 +7,21 @@ Dorado solo para Premium/Pro. Rojo `#D9201F` solo para «n nuevos».
 ## Cerradas en el diseño
 1. **El tema compone, la dueña elige.** Nadie arrastra íconos ni widgets. La dueña elige tema, variante (3 por tema),
    widget principal e íconos. «Ocultar una app» (ya existe) se mantiene: no es acomodar.
-2. **5 temas de composición**: Dock (gratis, predeterminado), Mosaico, Clásico, Escritorio, Carrusel (Premium).
-   Los 9 temas de hoy se convierten así (fondo, color y modo quedan como los tenía cada persona):
-   myLand → Dock · Mosaico (lumia) → Mosaico · Clásico (bb) → Clásico · Cyber Y2K → Escritorio variante Cromo ·
-   Pastel → Carrusel variante Pastel · Mínimo retro → Dock · Aero → Escritorio variante Nube · Pixel → Mosaico con
-   íconos Pixel · Noche → Dock con fondo Noche.
+2. **7 temas de composición (ronda 2, 17/12)**: Dock (gratis, predeterminado), Mosaico, Aero, Kawaii, Dark, Ejecutivo,
+   Fotoblog (Premium). Clásico descartado por ti; Escritorio rehecho como Aero (estilo de los chats Frutiger Aero, con
+   piezas propias); Carrusel en pausa. Kawaii y Fotoblog toman el estilo de época, sin personajes, logos ni nombres de
+   terceros. Los 9 temas de hoy pasarían así: myLand → Dock · lumia → Mosaico · bb → Mosaico mono · Cyber Y2K → Aero
+   Atardecer · Pastel → Kawaii · Mínimo retro → Ejecutivo · Aero → Aero · Pixel → Kawaii íconos Pixel · Noche → Dark.
 3. **Las apps no cambian por dentro.** Muro, Amigos y MP3 se renderizan una vez y cada tema solo pone el marco.
 4. **Al girar se ve el Inicio** (como hoy). Botón «volver al frente» en el mismo lugar en todos los temas (arriba a la
-   derecha, 44 px).
+   derecha, 44 px). **Personalizar = lápiz a su izquierda**, solo la dueña, en todos los temas; ya no es app ni casillero.
+   Cada tema se personaliza con sus propios 3 fondos (+ tu foto), 3 paletas y 3 estilos de íconos; lo elegido se guarda
+   por tema. El **reproductor MP3 es aparte** del tema y sirve en todos (Pro).
 5. **Lugar para apps nuevas** declarado por tema: Dock → cajón «Apps»; Mosaico → 1×1 antes de «todas las apps»;
-   Clásico → página 2; Escritorio → «lugar libre» + menú Inicio; Carrusel → tarjeta antes de «Todas las apps».
+   Aero → burbuja «más apps»; Kawaii → columna de íconos + «inicio»; Dark → «· más ·»; Ejecutivo → filas 06, 07…;
+   Fotoblog → fila «Más apps» de la tabla.
    Una app nueva = una entrada en `pocketApps.ts`.
-6. **Visita**: ve el tema del plan de la dueña. Personalizar se reemplaza por «Favorito». MP3 solo si la dueña es Pro.
+6. **Visita**: ve el tema del plan de la dueña, con sus colores. No ve el lápiz; «Favorito» va donde cada tema lo pone. MP3 solo si la dueña es Pro.
    MyBoard se oculta si la dueña no tiene boards.
 7. **Tamaños**: dorso y apps 380 × 600 siempre, salvo: imagen de MyBoard a pantalla completa en el celular (y visor
    sobre la sala en la compu); MyBoard como ventana de 760 × 600 en la compu; el selector del Feed vive en el Feed
@@ -28,8 +31,8 @@ Dorado solo para Premium/Pro. Rojo `#D9201F` solo para «n nuevos».
    (s400). Visor con s960. Nada se pide hasta abrir la app o ver su widget.
 9. **Post con imagen de un board**: guarda la referencia (`board_image_id` + ruta del original). Nunca se duplica el
    archivo. Si la dueña borra la imagen, el post muestra «Imagen no disponible».
-10. **Planes sin cambios**: Premium = temas, variantes, íconos, widget principal. Pro = MP3 + crear boards (Pro incluye
-    Premium). Gratis = Dock, fondo, color, modo. Lo Premium se mira en la miniatura y no se aplica sin pagar.
+10. **Planes sin cambios**: Premium = temas, estilos de íconos, widget principal, fondos y colores de cada tema. Pro = MP3
+    (y su reproductor) + crear boards (Pro incluye Premium). Gratis = Dock, fondo, color, modo. Lo Premium se mira en la miniatura y no se aplica sin pagar.
 11. **Movimiento**: solo transform y opacity; con «reducir movimiento», fundido de 120 ms y nada vivo.
 
 ## Necesitan tu OK antes de implementar
@@ -46,3 +49,5 @@ Dorado solo para Premium/Pro. Rojo `#D9201F` solo para «n nuevos».
    created_at), `board_images` (id, board_id, owner, path, w, h, created_at), `board_subs` (user_id, board_id,
    created_at) y `comments.board_image_id` (los posts del muro y del Feed viven en `public.comments`). Para no confundirla con `note_it_boards`, conviene llamar `my_boards` a la tabla de boards. Archivos en Storage con el mismo flujo de miniaturas y moderación (revisar
    que el trigger `moderation_enqueue` los tome); la limpieza de archivos tiene que respetar `board_images`.
+6. **Ronda 2 (17/12)**: ¿Carrusel se borra o queda para más adelante? ¿Los 7 temas salen juntos o primero Mosaico +
+   Aero + Kawaii? ¿Va la conversión de los 9 temas viejos de §2 (sobre todo Pastel → Kawaii y Mínimo retro → Ejecutivo)?

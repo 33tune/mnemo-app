@@ -7,11 +7,14 @@ Repo destino: `33tune/mnemo-app` (Next.js App Router + Supabase). Base: código 
 ## Overview
 El dorso sigue midiendo 380 × 600 y sigue girando igual (el botón del muro de la card no cambia). Cambia lo de adentro:
 1. **Temas de composición**: cada tema ordena el Inicio entero (dónde van los widgets, si hay dock, cómo son los íconos,
-   cómo se abre y se cierra una app). 5 temas: **Dock** (gratis, predeterminado), **Mosaico**, **Clásico**,
-   **Escritorio** y **Carrusel** (Premium).
+   cómo se abre y se cierra una app). 7 temas (ronda 2): **Dock** (gratis, predeterminado), **Mosaico** (el favorito), **Aero**
+   (Frutiger Aero), **Kawaii**, **Dark**, **Ejecutivo** y **Fotoblog** (Premium). Clásico se descartó; Escritorio pasó a
+   ser Aero; Carrusel queda en pausa (página «Ronda 1» del canvas).
 2. **MyBoard** reemplaza a **Fragmentos**: boards de imágenes con nombre e identidad, visita con «Suscribirme» y selector de
    imagen en el escritor del Feed.
-3. **Personalizar**: se elige (tema, variante, widget principal, íconos, fondo, color, modo); nunca se acomoda a mano.
+3. **Personalizar** = un **lápiz arriba a la derecha, al lado de girar**, en todos los temas, solo la dueña. Abre una hoja
+   sobre el dorso achicado y en vivo: Fondo · Colores · Íconos · Reproductor. Cada tema trae 3 de cada uno. El
+   reproductor MP3 es aparte del tema (Pro). Nunca se acomoda nada a mano.
 4. **Preparado para apps nuevas**: un manifiesto de apps + cada tema declara su «lugar para apps nuevas».
 
 **Fuera de alcance (no tocar):** remix de imágenes, acomodar íconos, el frente de la card, el Feed (salvo el selector de
@@ -31,15 +34,18 @@ opcional de los boards.
 ## Archivos
 | Archivo | Qué es |
 |---|---|
-| `Main.dc.html` | Sistema: principios, cómo se arma un Inicio (manifiesto → tema), tabla de los 5 temas, tamaños, movimiento. |
-| `TemaDock / TemaMosaico / TemaClasico / TemaEscritorio / TemaCarrusel.dc.html` | Cada tema: Inicio de la dueña, Inicio de una visita, una app abierta (celular) y la compu. Interactivos. |
-| `OsDock / OsMosaico / OsClasico / OsEscritorio / OsCarrusel.dc.html` | El dorso de cada tema solo (380 × 600). Props `who` (owner/visitor) y `app`. |
+| `Main.dc.html` | Sistema: principios, cómo se arma un Inicio (manifiesto → tema), tabla de los 7 temas, tamaños, movimiento. |
+| `TemaDock / TemaMosaico / TemaAero / TemaKawaii / TemaDark / TemaEjecutivo / TemaFotoblog.dc.html` | Cada tema: Inicio de la dueña, Inicio de una visita, una app abierta (celular), la compu y 4 combinaciones de personalización. Interactivos. |
+| `OsDock / OsMosaico / OsAero / OsKawaii / OsDark / OsEjecutivo / OsFotoblog.dc.html` | El dorso de cada tema solo (380 × 600). Props `who` (owner/visitor), `app`, y `pal` / `wp` / `ico` (0–2: paleta, fondo, estilo de íconos). |
+| `PersonalizarTema.dc.html` | La hoja que abre el lápiz (props `theme`, `tab`, `plan`), con el dorso en vivo arriba. |
+| `PersonalizarTemas.dc.html` | El lápiz en cada tema: 5 ejemplos + tabla Gratis / Premium / Pro. |
+| `TemaClasico / TemaEscritorio / TemaCarrusel`, `OsClasico / OsEscritorio / OsCarrusel` | Ronda 1 (archivo): no implementar. |
 | `AppBody.dc.html` | El interior común de las apps (Muro, Amigos, MP3, MyBoard, Apps, Personalizar) en claro u oscuro. |
 | `MyBoard.dc.html` | MyBoard en el celular: Mis boards, board abierto, imagen a pantalla completa, visita con Suscribirme, gratis sin boards. |
 | `BoardApp.dc.html` | La app MyBoard sola, navegable (prop `screen`). |
 | `MyBoardCompu.dc.html` | MyBoard en la compu: ventana 760 × 600 (boards | board) + visor sobre la sala. |
 | `SelectorFeed.dc.html` | Selector de imagen del escritor del Feed: hoja en el celular, ventana en la compu. |
-| `Personalizar.dc.html` + `Ajustes.dc.html` | Panel de personalización en Gratis, Premium y Pro + tabla de qué da cada plan. |
+| `Personalizar.dc.html` + `Ajustes.dc.html` | Ronda 1 del panel general (cambiar de tema y gratis/Premium/Pro). Sirve para la pestaña «Tema»; lo demás lo reemplaza `PersonalizarTema`. |
 | `DECISIONES.md` | Decisiones cerradas y las 5 que necesitan tu OK. |
 
 ---
@@ -74,14 +80,16 @@ Se mantiene «ocultar una app» que ya existe (`hidden`): ocultar no es acomodar
 Cada tema exporta su plantilla y un componente de Inicio. La plantilla:
 ```ts
 type ThemeTemplate = {
-  id: "dock" | "mosaico" | "clasico" | "escritorio" | "carrusel";
+  id: "dock" | "mosaico" | "aero" | "kawaii" | "dark" | "ejecutivo" | "fotoblog";
   plan: "free" | "premium";
   hero: "L";                       // 1 widget principal (Muro por defecto; Premium elige)
   widgetSlots: ("M" | "S")[];      // se llenan por prio con las apps que tienen ese tamaño
   appSlots: number;                // cuántas apps entran a la vista
-  overflow: "drawer" | "tilesEnd" | "page2" | "startMenu" | "cardBeforeAll"; // lugar para apps nuevas
-  nav: "dockZoom" | "slideRight" | "softkeys" | "window" | "cardExpand";
-  variants: string[];              // 3 por tema
+  overflow: "drawer" | "tilesEnd" | "bubbleMore" | "startMenu" | "moreLink" | "numberedRow" | "tableRow"; // lugar para apps nuevas
+  nav: "dockZoom" | "slideRight" | "windowMax" | "pixelWindow" | "fade" | "slideUp" | "pageSwap";
+  wallpapers: [string, string, string];  // 3 por tema (+ «Tu foto»)
+  palettes: [string, string, string];    // 3 por tema
+  iconStyles: [string, string, string];  // 3 por tema (Mosaico y Dock: no)
 };
 ```
 Un componente compartido `PocketShell` mantiene el estado (app abierta, pila, Esc/Atrás, botón «volver al frente»,
@@ -93,12 +101,18 @@ dibuja cada tema.
 |---|---|---|---|---|---|
 | Dock | hora + principal L + 2 M + dock | L, M, M | 4 + «Apps» | cajón «Apps» | crece desde el ícono, scale .6→1, 300 ms; cierra 160 ms |
 | Mosaico | «inicio» + grilla 4 col (84 px, gap 6) con scroll | 4×2, 2×2, 2×1, 1×1 | todas como mosaico | 1×1 antes de «todas las apps» | translateX 48→0 + opacity, 300 ms |
-| Clásico | reloj + línea de aviso + 3×2 burbujas + teclas | solo la línea del reloj | 5 + «Más apps» | página 2 de la grilla | desliza desde la derecha 280 ms |
-| Escritorio | íconos a la izquierda + nota + portarretrato + barra MP3 + barra de tareas | objetos fijos | 5 en columna | «lugar libre» + menú Inicio | ventana scale .7→1, 340 ms resorte |
-| Carrusel | título + tarjetas 250 × 360 + barra de puntos | cada tarjeta es el widget | todas | tarjeta antes de «Todas las apps» | tarjeta scale .68→1, 320 ms |
+| Aero | cielo + ventana de perfil + burbuja de stats + 3 botones + ventanas Muro y MyBoard + burbuja MP3 + barra de gel | ventanas fijas | 5 burbujas | 5.ª burbuja «más apps» | ventana maximizada, scale .72→1, 320 ms |
+| Kawaii | íconos de escritorio + «estado.exe» con barras + «muro.txt» + polaroid MyBoard + MP3 + barra de tareas | ventanas fijas | 5 íconos | columna de íconos + «inicio» | ventana en 6 pasos (`steps(6)`), 260 ms |
+| Dark | foto con halo + nombre gótico + último post + 4 cartas I–IV | el cuadro del post | 4 cartas | «· más ·» (cartas V, VI…) | fundido + translateY 10, 360 ms |
+| Ejecutivo | nombre + 3 números con tendencia + lista 01–05 + último post | fila de números | 5 filas | «05 Todas las apps» (06, 07…) | sube desde abajo, 280 ms |
+| Fotoblog | cabecera + perfil + foto del día (MyBoard) + tabla de contacto + amigos + comentarios, con scroll | cajas fijas | 6 links | fila «Más apps» de la tabla | reemplaza la página, 160 ms |
+
+Letras nuevas: DotGothic16 (Aero, Kawaii), Pirata One + Cormorant Garamond (Dark), Verdana del sistema (Fotoblog).
+Cargarlas solo cuando el tema está activo (ojo con el `@import` perdido de `globals.css`: ver pendientes de CLAUDE.md).
 
 ### 3. Datos de look — `src/lib/pocket.ts`
-Se agrega `look.layout` (id del tema de composición), `look.variant` (0–2) y `look.hero` (wall/board/friends/mp3). Lo
+Se agrega `look.layout` (id del tema de composición) y `look.byLayout[layout] = { pal, wp, ico, photo? }` (lo elegido se
+guarda por tema: si vuelves a Aero, vuelve tu Aero), `look.hero` (Dock y Mosaico) y `look.player` (skin del MP3, aparte del tema). Lo
 demás (`wallpaper`, `accent`, `theme` claro/oscuro, `iconStyle`) ya existe y sigue igual. Los 9 temas de hoy pasan a ser
 combinaciones de composición + fondo (ver DECISIONES §2). «Todo apagado si falta el campo»: sin `layout` = Dock.
 
@@ -109,12 +123,14 @@ combinaciones de composición + fondo (ver DECISIONES §2). «Todo apagado si fa
 ### Inicio (todos los temas)
 - **Volver al frente**: mismo botón en todos los temas, arriba a la derecha, 44 × 44, glifo de giro. En la compu, Esc
   cierra la app abierta y un segundo Esc gira la card.
-- **Visita**: ve el tema del plan de la dueña. Personalizar no aparece; su casillero lo toma «Favorito» (Mosaico,
-  Clásico, Escritorio, Carrusel) o un botón «Favorito» junto al giro (Dock). Arriba dice «pocket de @luna».
+- **Lápiz (Personalizar)**: a la izquierda del giro, 44 × 44, solo la dueña. Cada tema lo dibuja a su manera, siempre ahí.
+  Personalizar dejó de ser app y casillero (en Mosaico su 1×1 ahora muestra las visitas).
+- **Visita**: ve el tema del plan de la dueña, con sus colores y fondo. No ve el lápiz. «Favorito» va donde cada tema lo
+  pone (Mosaico: el 1×1; Aero: 1.er botón; Kawaii: en «estado.exe»; Dark y Ejecutivo: botón; Fotoblog: la tabla).
 - **Badge rojo** `#D9201F` solo para «n nuevos» del muro.
 
 ### Apps abiertas
-Marco del tema + `AppBody`. Alto disponible del interior: Dock 540, Mosaico 472, Clásico 432, Escritorio 486, Carrusel 540.
+Marco del tema + `AppBody`. Alto disponible del interior: Dock 540, Mosaico 472, Aero 474, Kawaii 440, Dark 484, Ejecutivo 536, Fotoblog 470.
 El interior hace scroll propio (`overscroll-behavior: contain`): la rueda no mueve la sala.
 
 ### MyBoard
@@ -143,17 +159,20 @@ El interior hace scroll propio (`overscroll-behavior: contain`): la rueda no mue
 - Pro: primer casillero «Subir nueva» → pide board de destino.
 - El post guarda `board_image_id` + ruta del original; **nunca copia el archivo**.
 
-### Personalizar (solo dueña)
-Secciones en una sola columna con scroll: Tema (5 miniaturas) · Variante · Widget principal · Fondo (12) · Color (5) ·
-Modo · Íconos. Lo Premium lleva candado dorado; tocarlo lo muestra en la miniatura y abre un aviso dentro de la misma
-hoja («Hazte Premium · 3,99 USD una vez» / «Ahora no»). «Ahora no» devuelve todo como estaba: no se aplica nada.
+### Personalizar (solo dueña) — `PersonalizarTema`
+Tocar el lápiz: el dorso se achica a scale .56 (320 ms) y sube una hoja de 400 px con pestañas **Fondo · Colores · Íconos
+· Reproductor** (y **Tema** a la izquierda, con las minis de `Ajustes`). Cada opción se ve en vivo en el dorso de arriba.
+Abajo «Deshacer» / «Listo». Lo que el plan no cubre lleva chip dorado y cambia la barra de abajo por el botón de pago
+(«Este tema es Premium · 3,99 USD una vez» / «Hazte Pro para cambiar el reproductor»); no se guarda sin pagar.
+Reproductor: iPod Classic, Windows Media Player, BlackBerry o Minimalista oscuro (`MP3_SKINS`), el mismo en cualquier tema.
 
 ## Planes (sin cambios)
 | | Gratis | Premium | Pro |
 |---|---|---|---|
-| Tema | Dock | 5 temas | 5 temas |
-| Variante / íconos / widget principal | primera / gel / Muro | todo | todo + MP3 de principal |
-| Fondo, color, modo | sí | sí | sí |
+| Tema | Dock | 7 temas | 7 temas |
+| Fondo (3 + tu foto), color (3), modo | sí, en Dock | sí, en cada tema | sí |
+| Estilo de íconos (3 por tema), widget principal | — / Muro | todo | todo + MP3 de principal |
+| Reproductor MP3 (skin) | — | — | sí |
 | MP3 | — | — | sí |
 | MyBoard ver y suscribirse | sí | sí | sí |
 | MyBoard crear | — | — | sí |
@@ -178,6 +197,6 @@ modo con `radiogroup`. Mínimo táctil 44 px. Texto ≥ 11,5 px. Contraste medid
 1. `pocketApps.ts` (manifiesto) + `PocketShell` con el tema Dock, sin cambiar las apps por dentro.
 2. MyBoard: base (DECISIONES §4), app, visita, suscripción; sacar Fragmentos (con OK, DECISIONES §3).
 3. Selector de imagen del Feed.
-4. Mosaico, Clásico, Escritorio, Carrusel.
-5. Personalizar nuevo + migración de los 9 temas viejos.
+4. Mosaico (el favorito), después Aero, Kawaii, Dark, Ejecutivo y Fotoblog.
+5. Lápiz + `PersonalizarTema` + migración de los 9 temas viejos (DECISIONES §2).
 En cada paso: comparar contra el prototipo (captura lado a lado) antes de darlo por terminado.
