@@ -75,6 +75,31 @@
 .ml-prem__lead { margin: 12px 0 0; font: 450 14px/1.5 var(--ml-font); color: var(--ml-ink-3, rgba(245,245,247,.58)); }
 .ml-prem__checks { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-direction: column; gap: 11px; }
 .ml-prem__checks li { display: flex; gap: 11px; align-items: flex-start; font: 500 14.5px/1.35 var(--ml-font); color: var(--ml-ink, #F5F5F7); }
+/* Gratis · Premium · Pro (2026-12-17): al terminar y publicar la card una cuenta nueva. */
+.ml-prem__plans { width: 100%; margin: 16px 0 0; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-family: var(--ml-font); }
+.ml-prem__plans th, .ml-prem__plans td { padding: 7px 4px; text-align: center; vertical-align: middle; border-bottom: 1px solid rgba(255,255,255,.06); }
+.ml-prem__plans thead th { font: 800 13px/1.1 var(--ml-font); color: var(--ml-ink, #F5F5F7); padding-bottom: 9px; }
+.ml-prem__plans thead th small { display: block; margin-top: 3px; font: 600 10.5px/1.2 var(--ml-font); color: var(--ml-ink-3, rgba(245,245,247,.58)); }
+.ml-prem__plans thead th:first-child { width: 44%; }
+.ml-prem__plans tbody th { text-align: left; padding-left: 0; font: 500 13px/1.3 var(--ml-font); color: var(--ml-ink-2, rgba(245,245,247,.82)); }
+.ml-prem__plans td svg { display: inline-block; vertical-align: middle; }
+.ml-prem__plval { font: 800 14px/1 var(--ml-font); color: var(--ml-ink, #F5F5F7); }
+.ml-prem__plans .ml-prem__plhl { background: rgba(198,244,50,.07); box-shadow: inset 1px 0 0 rgba(198,244,50,.28), inset -1px 0 0 rgba(198,244,50,.28); }
+.ml-prem__plans thead .ml-prem__plhl { color: var(--ml-prem-lima); border-radius: 10px 10px 0 0; box-shadow: inset 1px 1px 0 rgba(198,244,50,.28), inset -1px 0 0 rgba(198,244,50,.28); }
+.ml-prem__plans tbody tr:last-child .ml-prem__plhl { border-radius: 0 0 10px 10px; box-shadow: inset 1px -1px 0 rgba(198,244,50,.28), inset -1px 0 0 rgba(198,244,50,.28); }
+.ml-prem__plans tfoot td { border: 0; padding: 10px 0 0; text-align: left; font: 700 13px/1.35 var(--ml-font); color: var(--ml-prem-lima); }
+.ml-prem__sheet .ml-prem__plans tbody th { font-size: 12.5px; }
+.ml-prem__sheet .ml-prem__plans thead th small { font-size: 10px; }
+/* Celular con la tabla: precio más chico y el botón de compra fijo al pie de la hoja (sin scrollear para verlo). */
+.ml-prem__sheet .ml-prem__info--cmp .ml-prem__brand h2 { font-size: 24px; }
+.ml-prem__sheet .ml-prem__info--cmp .ml-prem__price { margin-top: 8px; }
+.ml-prem__sheet .ml-prem__info--cmp .ml-prem__price b { font-size: 32px; }
+.ml-prem__sheet .ml-prem__info--cmp .ml-prem__once { font-size: 13.5px; }
+.ml-prem__sheet .ml-prem__info--cmp .ml-prem__plans { margin-top: 12px; }
+.ml-prem__sheet .ml-prem__info--cmp .ml-prem__plans th, .ml-prem__sheet .ml-prem__info--cmp .ml-prem__plans td { padding-top: 6px; padding-bottom: 6px; }
+.ml-prem__sheet .ml-prem__info--cmp .ml-prem__buyrow { position: sticky; bottom: calc(-18px - env(safe-area-inset-bottom, 0px)); z-index: 2; margin: 14px -20px 0;
+  padding: 12px 20px calc(env(safe-area-inset-bottom, 0px) + 12px); background: linear-gradient(180deg, rgba(26,25,30,0), var(--ml-panel, #1A191E) 22%); }
+.ml-prem__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .ml-prem__buyrow { display: flex; gap: 10px; margin-top: 22px; }
 .ml-prem__gel { flex: 1; min-height: 52px; padding: 0 22px; border: 0; border-radius: 999px; cursor: pointer;
   font: 750 16px/1 var(--ml-font); color: var(--ml-prem-lima-ink); background: var(--ml-prem-gel); box-shadow: var(--ml-prem-gel-edge); }

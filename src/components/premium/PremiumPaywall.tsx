@@ -94,7 +94,56 @@ const PRO_PERKS_PHONE = [
 ];
 const PERKS_PHONE = ["Insignia verificada al lado de tu @", "Efectos de card y animaciones", "3 stickers y 3 imágenes", "Posts con tu estilo"];
 
-export type PremiumReason = "premium" | "ad" | "effects" | "cardFx" | "stickers" | "images" | "postDesign" | "badge" | "publish" | "pocket";
+export type PremiumReason = "premium" | "ad" | "plans" | "effects" | "cardFx" | "stickers" | "images" | "postDesign" | "badge" | "publish" | "pocket";
+
+/** Gratis · Premium · Pro en pocas filas (2026-12-17): sale cuando una cuenta nueva termina y publica su card. */
+const PLAN_ROWS: { label: string; short: string; c: [boolean | string, boolean | string, boolean | string] }[] = [
+  { label: "Insignia verificada al lado de tu @", short: "Insignia verificada", c: [false, true, true] },
+  { label: "Efectos de card (holo, glitter, aura…)", short: "Efectos de card", c: [false, true, true] },
+  { label: "Stickers en tu card", short: "Stickers", c: ["0", String(PREMIUM_PUBLISH.stickers), String(LIMITS.pro.stickers)] },
+  { label: "Imágenes en tu sala", short: "Imágenes en la sala", c: ["0", String(PREMIUM_PUBLISH.images), String(LIMITS.pro.images)] },
+  { label: "Posts con tu letra, color y animación", short: "Diseño de posts", c: [false, true, true] },
+  { label: "Música, mascotas y reproductor en tu sala", short: "Música y mascotas", c: [false, false, true] },
+  { label: "Tus posts llegan a más gente", short: "Más alcance", c: [false, false, true] },
+];
+
+function NoIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 18 18" aria-hidden style={{ flex: "none" }}>
+      <circle cx="9" cy="9" r="9" fill="rgba(255,255,255,.06)" />
+      <path d="M6.2 6.2l5.6 5.6M11.8 6.2l-5.6 5.6" fill="none" stroke="rgba(245,245,247,.38)" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function PlanTable({ phone, trialDays }: { phone: boolean; trialDays: number | null }) {
+  const proPrice = CREEM_ON ? usdLabel(CREEM_USD.pro, "es") : priceLabel("pro", "es");
+  const cell = (c: boolean | string, k: number) => (
+    <td key={k} className={k === 1 ? "ml-prem__plhl" : undefined}>
+      {typeof c === "boolean" ? (c ? <OkIcon size={16} /> : <NoIcon size={16} />) : <span className="ml-prem__plval">{c}</span>}
+    </td>
+  );
+  return (
+    <table className="ml-prem__plans">
+      <thead>
+        <tr>
+          <th scope="col"><span className="ml-prem__sr">Qué incluye</span></th>
+          <th scope="col">Gratis<small>0 USD</small></th>
+          <th scope="col" className="ml-prem__plhl">Premium<small>{`${PRICE} USD una vez`}</small></th>
+          <th scope="col">Pro<small>{`${proPrice} USD/mes`}</small></th>
+        </tr>
+      </thead>
+      <tbody>
+        {PLAN_ROWS.map(r => (
+          <tr key={r.label}><th scope="row">{phone ? r.short : r.label}</th>{r.c.map(cell)}</tr>
+        ))}
+      </tbody>
+      {trialDays && (
+        <tfoot><tr><td colSpan={4}>{`Premium incluye ${trialDays} días de Pro gratis.`}</td></tr></tfoot>
+      )}
+    </table>
+  );
+}
 
 function BuyStatus({ r }: { r: BuyResult | "waiting" | null }) {
   if (!r || r === "waiting") return r === "waiting" ? <p className="ml-prem__status" role="status"><span className="ml-prem__spin" aria-hidden />¡Gracias! Activando tu Premium…</p> : null;
@@ -103,7 +152,7 @@ function BuyStatus({ r }: { r: BuyResult | "waiting" | null }) {
   return null;
 }
 
-export function PremiumPaywall({ reason, onClose, onBought, ask }: { reason: PremiumReason; onClose: () => void; onBought?: () => void; ask?: string }) {
+export function PremiumPaywall({ reason, onClose, onBought, ask, compare }: { reason: PremiumReason; onClose: () => void; onBought?: () => void; ask?: string; compare?: boolean }) {
   const phone = usePhoneLayout();
   const [state, setState] = useState<BuyResult | "waiting" | null>(null);
   const [gift, setGift] = useState(false);
@@ -147,20 +196,21 @@ export function PremiumPaywall({ reason, onClose, onBought, ask }: { reason: Pre
   }
 
   const info = (
-    <div className="ml-prem__info">
+    <div className={compare ? "ml-prem__info ml-prem__info--cmp" : "ml-prem__info"}>
       {ask && <p className="ml-prem__ask">{ask}</p>}
       <div className="ml-prem__brand"><PremiumBadge size={phone ? 34 : 40} title={null} /><h2 id="ml-prem-title">Premium</h2></div>
       <p className="ml-prem__price"><b>{PRICE} USD</b><span>/ de por vida</span></p>
       <p className="ml-prem__once"><b>Pago único.</b> Pagas una vez y Premium es tuyo para siempre.</p>
-      {showTrial && (
+      {compare && <PlanTable phone={phone} trialDays={showTrial ? (CREEM_ON ? CREEM_TRIAL_DAYS : PRO_TRIAL_DAYS) : null} />}
+      {!compare && showTrial && (
         <div className="ml-prem__trial">
           <b>{`Además, incluye ${CREEM_ON ? CREEM_TRIAL_DAYS : PRO_TRIAL_DAYS} días de Pro`}</b>
           <span>Con Pro tienes todavía más:</span>
           <ul className="ml-prem__prolist">{(phone ? PRO_PERKS_PHONE : PRO_PERKS).map(x => <li key={x}><OkIcon />{x}</li>)}</ul>
         </div>
       )}
-      {!phone && <p className="ml-prem__lead">Tu insignia verificada y toda la personalización de myLand: efectos, stickers y posts con tu estilo.</p>}
-      <ul className="ml-prem__checks">{(phone ? PERKS_PHONE : PERKS_DESK).map(x => <li key={x}><OkIcon />{x}</li>)}</ul>
+      {!compare && !phone && <p className="ml-prem__lead">Tu insignia verificada y toda la personalización de myLand: efectos, stickers y posts con tu estilo.</p>}
+      {!compare && <ul className="ml-prem__checks">{(phone ? PERKS_PHONE : PERKS_DESK).map(x => <li key={x}><OkIcon />{x}</li>)}</ul>}
       <div className="ml-prem__buyrow">
         <button ref={buyRef} type="button" className="ml-prem__gel" disabled={!open || already || state === "waiting"} onClick={buy}>
           {already ? "Ya eres Premium" : !open ? "Muy pronto" : state === "waiting" ? "Activando…" : `Comprar por ${PRICE} USD`}

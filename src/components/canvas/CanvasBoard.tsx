@@ -1467,7 +1467,9 @@ export default function CanvasBoard({
       else if (proAdDue() || premiumCatchUpDue()) setNewsOpen(true);
     } catch { /* storage blocked: no tour, no news */ }
   }, [authResolved, canEdit]);
-  const closeNews = useCallback(() => setNewsOpen(false), []);
+  // Se cerró un paywall automático en esta carga: el de los planes (al terminar la card) espera a otra entrada.
+  const newsShownRef = useRef(false);
+  const closeNews = useCallback(() => { newsShownRef.current = true; setNewsOpen(false); }, []);
   const endTour = () => { try { localStorage.setItem(TOUR_KEY, "1"); } catch { /* ignore */ } setTourStep(null); };
 
   // ── Elementos visibles (en space/space_mobile, solo isPublic:true) ──────────
@@ -1689,11 +1691,42 @@ export default function CanvasBoard({
     return true;
   }, [canEdit, currentUserId]);
   const cardDone = !!visProfiles[0] && cardIsFinished(visProfiles[0], { images, texts, wallpaper } as unknown as CanvasState);
+  // Planes al terminar la card (2026-12-17, pedido del usuario): una cuenta nueva sin Premium que termina su card en
+  // esta visita ve UNA vez Gratis · Premium · Pro, cuando lo último ya quedó publicado. En el celular sale después del
+  // festejo y antes de «Ahora saluda a la comunidad». Por cuenta y navegador: "due" al terminar, "seen" al mostrarse
+  // (si se recarga antes de verlo, sale en la próxima entrada).
+  const plansKey = currentUserId ? `ml_plans_card:${currentUserId}` : null;
+  const [plansDue, setPlansDue] = useState(false);
+  const [plansOpen, setPlansOpen] = useState(false);
+  const cardDoneAtLoad = useRef<boolean | null>(null);
   useEffect(() => {
-    if (!canEdit || isLoading || !cardDone || readyOpen || newsOpen || tourOn || shareOpen || firstPostAsked.current || firstPostSeen()) return;
+    if (!plansKey) return;
+    try { setPlansDue(localStorage.getItem(plansKey) === "due"); } catch { /* storage blocked: never shown */ }
+  }, [plansKey]);
+  useEffect(() => {
+    if (!canEdit || isLoading || !visProfiles[0] || !plansKey) return;
+    if (cardDoneAtLoad.current === null) { cardDoneAtLoad.current = cardDone; return; }
+    if (!cardDone || cardDoneAtLoad.current) return;
+    cardDoneAtLoad.current = true;
+    try { if (!localStorage.getItem(plansKey)) { localStorage.setItem(plansKey, "due"); setPlansDue(true); } } catch { /* storage blocked */ }
+  }, [canEdit, isLoading, cardDone, plansKey, visProfiles]);
+  const plansWanted = plansDue && myPro === null && premiumLockedForMe();
+  useEffect(() => {
+    if (!plansWanted || !plansKey || plansOpen || readyOpen || newsOpen || tourOn || shareOpen || lockedRow || firstPostOpen) return;
+    if (publishState === "pending" || publishState === "publishing" || newsShownRef.current) return;
+    const t = window.setTimeout(() => {
+      try { localStorage.setItem(plansKey, "seen"); } catch { /* storage blocked */ }
+      premiumCatchUpSeen();
+      setPlansDue(false);
+      setPlansOpen(true);
+    }, 900);
+    return () => window.clearTimeout(t);
+  }, [plansWanted, plansKey, plansOpen, readyOpen, newsOpen, tourOn, shareOpen, lockedRow, firstPostOpen, publishState]);
+  useEffect(() => {
+    if (!canEdit || isLoading || !cardDone || readyOpen || newsOpen || tourOn || shareOpen || plansWanted || plansOpen || firstPostAsked.current || firstPostSeen()) return;
     const t = window.setTimeout(() => { void askFirstPost(); }, 2500);
     return () => window.clearTimeout(t);
-  }, [canEdit, isLoading, cardDone, readyOpen, newsOpen, tourOn, shareOpen, askFirstPost]);
+  }, [canEdit, isLoading, cardDone, readyOpen, newsOpen, tourOn, shareOpen, plansWanted, plansOpen, askFirstPost]);
   const postFirst = async (text: string) => {
     if (!currentUserId) return "Inicia sesión para escribir.";
     const { error } = await createClient().rpc("post_wall_v2", { p_owner: currentUserId, p_body: text, p_parent: null, p_style: null, p_attach: null });
@@ -6204,6 +6237,10 @@ export default function CanvasBoard({
           : proAdCounted()
             ? <NewsDialog segment={adSegment} onClose={() => { premiumCatchUpSeen(); closeNews(); }} onOpenFragments={visProfiles[0] && wallOn ? () => openWall("resources") : undefined} />
             : <CatchUpSkip onDone={() => { premiumCatchUpSeen(); closeNews(); }} />
+      )}
+
+      {plansOpen && myPro === null && (
+        <PremiumPaywall reason="plans" compare ask="¡Tu card ya está publicada! Mira lo que suma cada plan." onClose={() => setPlansOpen(false)} />
       )}
 
       {/* ── SpaceMusic global player ── */}
