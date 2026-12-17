@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Pocket OS · tema Kawaii Noche</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><style>body{margin:0}</style></helmet>
+<div style="width:380px;height:600px">
+<dc-import name="OsKawaii" skin="noche" who="{{who}}" app="{{app}}" pal="{{pal}}" wp="{{wp}}" ico="{{ico}}" hint-size="380px,600px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"who":{"editor":"enum","options":["owner","visitor"],"default":"owner"},"app":{"editor":"enum","options":["home","wall","friends","mp3","board","apps","settings"],"default":"home"},"pal":{"editor":"int","min":0,"max":2,"default":0},"wp":{"editor":"int","min":0,"max":2,"default":0},"ico":{"editor":"int","min":0,"max":2,"default":0},"$preview":{"width":380,"height":600}}'>
+class Component extends DCLogic {
+renderVals() {
+return { who: this.props.who ?? 'owner', app: this.props.app ?? 'home', pal: this.props.pal ?? 0, wp: this.props.wp ?? 0, ico: this.props.ico ?? 0 };
+}
+}
+</script>
+</body>
+</html>

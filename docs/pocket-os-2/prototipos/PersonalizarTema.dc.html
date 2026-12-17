@@ -32,8 +32,9 @@ body{margin:0}
 <sc-if value="{{isMosaico}}" hint-placeholder-val="{{true}}"><dc-import name="OsMosaico" who="owner" app="home" pal="{{pal}}" wp="{{wp}}" hint-size="380px,600px"></dc-import></sc-if>
 <sc-if value="{{isAero}}" hint-placeholder-val="{{false}}"><dc-import name="OsAero" who="owner" app="home" pal="{{pal}}" wp="{{wp}}" ico="{{ico}}" hint-size="380px,600px"></dc-import></sc-if>
 <sc-if value="{{isKawaii}}" hint-placeholder-val="{{false}}"><dc-import name="OsKawaii" who="owner" app="home" pal="{{pal}}" wp="{{wp}}" ico="{{ico}}" hint-size="380px,600px"></dc-import></sc-if>
-<sc-if value="{{isDark}}" hint-placeholder-val="{{false}}"><dc-import name="OsDark" who="owner" app="home" pal="{{pal}}" wp="{{wp}}" ico="{{ico}}" hint-size="380px,600px"></dc-import></sc-if>
-<sc-if value="{{isEjec}}" hint-placeholder-val="{{false}}"><dc-import name="OsEjecutivo" who="owner" app="home" pal="{{pal}}" wp="{{wp}}" ico="{{ico}}" hint-size="380px,600px"></dc-import></sc-if>
+<sc-if value="{{isNoche}}" hint-placeholder-val="{{false}}"><dc-import name="OsKawaiiNoche" who="owner" app="home" pal="{{pal}}" wp="{{wp}}" ico="{{ico}}" hint-size="380px,600px"></dc-import></sc-if>
+<sc-if value="{{isRitmo}}" hint-placeholder-val="{{false}}"><dc-import name="OsRitmo" who="owner" app="home" pal="{{pal}}" wp="{{wp}}" ico="{{ico}}" hint-size="380px,600px"></dc-import></sc-if>
+<sc-if value="{{isGrilla}}" hint-placeholder-val="{{false}}"><dc-import name="OsGrilla" who="owner" app="home" pal="{{pal}}" wp="{{wp}}" ico="{{ico}}" hint-size="380px,600px"></dc-import></sc-if>
 <sc-if value="{{isFoto}}" hint-placeholder-val="{{false}}"><dc-import name="OsFotoblog" who="owner" app="home" pal="{{pal}}" wp="{{wp}}" ico="{{ico}}" hint-size="380px,600px"></dc-import></sc-if>
 </div>
 </div>
@@ -77,7 +78,7 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["mosaico","aero","kawaii","dark","ejecutivo","fotoblog"],"default":"aero"},"tab":{"editor":"enum","options":["fondo","colores","iconos","mp3"],"default":"fondo"},"plan":{"editor":"enum","options":["free","premium","pro"],"default":"premium"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["mosaico","aero","kawaii","kawaiinoche","ritmo","fotoblog","grilla"],"default":"aero"},"tab":{"editor":"enum","options":["fondo","colores","iconos","mp3"],"default":"fondo"},"plan":{"editor":"enum","options":["free","premium","pro"],"default":"premium"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
 renderVals() {
 const th = this.props.theme ?? 'aero', plan = this.props.plan ?? 'premium';
@@ -85,10 +86,11 @@ const tab = this.state.tab ?? (this.props.tab ?? 'fondo');
 const pal = this.state.pal ?? 0, wp = this.state.wp ?? 0, ico = this.state.ico ?? 0, mp3 = this.state.mp3 ?? 0;
 const D = {
 mosaico: {name:'Mosaico', wp:[['Negro','#0B0B0D'],['Noche','linear-gradient(180deg,#14112A,#3B1A4A)'],['Tu foto','linear-gradient(135deg,#2a2a33,#555)']], pal:[['Multicolor','conic-gradient(#E2367F 0 25%,#2E9A63 0 50%,#F0A43A 0 75%,#2A7FD1 0)'],['Un color','#2A7FD1'],['Mono','#3A3A41']], ico:null},
-aero: {name:'Aero', wp:[['Cielo','linear-gradient(180deg,#56aef0,#e6f6ff)'],['Pecera','linear-gradient(180deg,#22b8cc,#e9fffb)'],['Atardecer','linear-gradient(180deg,#9fb6ff,#fff0d6)']], pal:[['Celeste','radial-gradient(circle at 50% 25%,#fff,#7cc4ff 45%,#3d8fe0)'],['Menta','radial-gradient(circle at 50% 25%,#fff,#6fe0bf 45%,#1f9c7c)'],['Lila','radial-gradient(circle at 50% 25%,#fff,#b9a3ff 45%,#7f62d8)']], ico:[['Burbuja','radial-gradient(circle at 50% 22%,#fff,#7cc4ff 45%,#3d8fe0)','50%'],['Cristal','linear-gradient(180deg,#fff,#7cc4ff 55%,#3d8fe0)','14px'],['Pixel','#3d8fe0','3px']]},
+aero: {name:'Aero', wp:[['Cielo','linear-gradient(180deg,#56aef0,#e6f6ff)'],['Agua','linear-gradient(180deg,#1aa6d8,#bff0ff)'],['Aurora','linear-gradient(180deg,#1b2f6b,#3fd0a8 60%,#c8f5ff)']], pal:[['Cielo','linear-gradient(180deg,#bfe4ff,#1d6fb8)'],['Menta','linear-gradient(180deg,#bff3e2,#12876a)'],['Grafito','linear-gradient(180deg,#8fa6c2,#1f2f45)']], ico:[['Brillo','linear-gradient(180deg,#fff,#7cc4ff 50%,#3d8fe0 51%,#6fb6ff)','9px'],['Orbe','radial-gradient(circle at 50% 22%,#fff,#7cc4ff 45%,#3d8fe0)','50%'],['Cristal','rgba(255,255,255,.35)','9px']]},
 kawaii: {name:'Kawaii', wp:[['Corazones','radial-gradient(circle,#ff8cc0 0 3px,transparent 4px) 0 0 / 14px 14px,#ffe3f0'],['Cuadros','conic-gradient(#ffe3f0 25%,#fff 0 50%,#ffe3f0 0 75%,#fff 0) 0 0 / 20px 20px'],['Nubes rosas','linear-gradient(180deg,#ff8cc0,#ffe3f0)']], pal:[['Rosa','#ff5fa2'],['Lila','#9a6cf0'],['Menta pastel','#2fbf9a']], ico:[['Pixel','#ffd0e4','0'],['Sticker','#ffd0e4','50%'],['Gel pastel','linear-gradient(180deg,#ffd0e4,#ff6fae)','14px']]},
-dark: {name:'Dark', wp:[['Noche','radial-gradient(circle at 50% 20%,rgba(212,34,47,.4),#09070B 70%)'],['Lluvia','repeating-linear-gradient(105deg,rgba(255,255,255,.08) 0 1px,#0A0A10 1px 7px)'],['Terciopelo','radial-gradient(circle at 50% 30%,#5a0a1e,#1A070D 70%)']], pal:[['Sangre','#D4222F'],['Violeta','#9B4DFF'],['Plata','#C9C4D2']], ico:[['Fino','#0E0B11','4px'],['Grabado','linear-gradient(180deg,#1a1320,#0b090d)','4px'],['Sin foto','#0E0B11','4px']]},
-ejecutivo: {name:'Ejecutivo', wp:[['Negro','#0B0B0C'],['Degradé','linear-gradient(180deg,#1a1b20,#0B0B0C)'],['Cuadrícula','linear-gradient(rgba(255,255,255,.08) 1px,transparent 1px) 0 0 / 100% 10px,linear-gradient(90deg,rgba(255,255,255,.08) 1px,transparent 1px) 0 0 / 10px 100%,#0B0B0C']], pal:[['Lima','#C8F560'],['Hielo','#8FD3FF'],['Ámbar','#FFB547']], ico:[['Cuadrado','rgba(255,255,255,.1)','10px'],['Contorno','transparent','50%'],['Relleno','#C8F560','10px']]},
+kawaiinoche: {name:'Kawaii Noche', wp:[['Estrellas','radial-gradient(circle,#fff 0 1px,transparent 1.5px) 0 0 / 12px 12px,linear-gradient(180deg,#0b0820,#3a1550)'],['Cuadrícula','linear-gradient(#ff8fd033 1px,transparent 1px) 0 0 / 100% 10px,linear-gradient(90deg,#ff8fd033 1px,transparent 1px) 0 0 / 10px 100%,#0a0a24'],['Brillo','radial-gradient(circle at 70% 30%,#ff5fb488,transparent 60%),#0d0a22']], pal:[['Rosa neón','#ff5fb4'],['Cian','#4fe3ff'],['Violeta','#c68bff']], ico:[['Pixel','#3a1f6e','0'],['Sticker','#3a1f6e','50%'],['Gel','linear-gradient(180deg,#ff5fb4,#3a1f6e)','14px']]},
+ritmo: {name:'Ritmo', wp:[['Triángulos','linear-gradient(160deg,#2a0f3a,#8a2357)'],['Puntos','radial-gradient(circle,rgba(255,255,255,.5) 0 1px,transparent 1.5px) 0 0 / 10px 10px,linear-gradient(160deg,#2a0f3a,#8a2357)'],['Tu foto','linear-gradient(135deg,#2a2a33,#555)']], pal:[['Rosa','#ff66ab'],['Cian','#4fc8ff'],['Lima','#a6e22e']], ico:[['Anillo','radial-gradient(circle,transparent 52%,#fff 54% 64%,transparent 66%),#2a0f3a','50%'],['Lleno','#ff66ab','50%'],['Fino','radial-gradient(circle,transparent 60%,#fff 62% 66%,transparent 68%),#2a0f3a','50%']]},
+grilla: {name:'Grilla', wp:[['Papel','linear-gradient(#d8d2c4 1px,transparent 1px) 0 0 / 100% 10px,linear-gradient(90deg,#d8d2c4 1px,transparent 1px) 0 0 / 10px 100%,#f4f1ea'],['Noche','linear-gradient(rgba(255,255,255,.12) 1px,transparent 1px) 0 0 / 100% 10px,linear-gradient(90deg,rgba(255,255,255,.12) 1px,transparent 1px) 0 0 / 10px 100%,#050505'],['Liso','#fff']], pal:[['Tinta roja','#ff3b30'],['Azul','#1e40ff'],['Rosa','#ff4fa3']], ico:[['Números','#fbf9f4','0'],['Íconos','#fbf9f4','0'],['Los dos','#fbf9f4','0']]},
 fotoblog: {name:'Fotoblog', wp:[['Tile','#6699cc'],['Estrellas','radial-gradient(circle,#fff 0 1px,transparent 1.5px) 0 0 / 10px 10px,#000'],['Glitter rosa','radial-gradient(circle,#fff 0 1px,transparent 1.5px) 0 0 / 8px 8px,#ff7ac2']], pal:[['Azul','#003399'],['Naranja','#ff6600'],['Rosa','#cc3399']], ico:[['Solo links','#fff','2px'],['Redondos','#6699cc','50%'],['Cuadrados','#003399','3px']]}};
 const d = D[th] || D.aero;
 const ring = (on) => on ? '0 0 0 2px #0E0D11,0 0 0 4px #fff' : 'inset 0 0 0 1px rgba(255,255,255,.16)';
@@ -105,7 +107,7 @@ opts = d.pal.map((p, k) => ({name:p[0], sw:p[1], h:'64px', on: pal === k, ring: 
 } else if (tab === 'iconos') {
 hint = 'Cada tema trae sus 3 estilos de íconos. Los íconos no se acomodan a mano.';
 opts = (d.ico || []).map((i, k) => ({name:i[0], sw:'#1c1b21', h:'84px', on: ico === k, ring: ring(ico === k), go: () => this.setState({ico:k}), ink:'#fff', svg:'M4 5h16v11H9l-5 4z', lock: premLock}));
-opts = opts.map((o, k) => ({...o, sw: (d.ico[k][1]), ink: th === 'ejecutivo' && k === 2 ? '#14170A' : (th === 'fotoblog' && k === 0 ? '#003399' : '#fff')}));
+opts = opts.map((o, k) => ({...o, sw: (d.ico[k][1]), ink: (th === 'grilla' || (th === 'fotoblog' && k === 0)) ? '#111' : '#fff'}));
 } else {
 hint = 'El reproductor es aparte del tema: sirve en todos y se ve igual en cualquiera.';
 const sk = [['iPod Classic','linear-gradient(180deg,#f4f4f6,#c9cbd1)','#333'],['Windows Media Player','linear-gradient(180deg,#5a8be0,#1d3f8f)','#fff'],['BlackBerry','linear-gradient(180deg,#3a3a3f,#111)','#fff'],['Minimalista oscuro','#16151a','#fff']];
@@ -114,7 +116,7 @@ opts = sk.map((s, k) => ({name:s[0], sw:s[1], h:'96px', on: mp3 === k, ring: rin
 const needsPay = (free && (th !== 'dock')) || (tab === 'mp3' && !pro);
 return {
 themeName: d.name, pal, wp, ico, tabs, opts, hint,
-isMosaico: th === 'mosaico', isAero: th === 'aero', isKawaii: th === 'kawaii', isDark: th === 'dark', isEjec: th === 'ejecutivo', isFoto: th === 'fotoblog',
+isMosaico: th === 'mosaico', isAero: th === 'aero', isKawaii: th === 'kawaii', isNoche: th === 'kawaiinoche', isRitmo: th === 'ritmo', isGrilla: th === 'grilla', isFoto: th === 'fotoblog',
 showModo: tab === 'colores' && th === 'mosaico',
 payBar: needsPay, doneBar: !needsPay,
 payText: tab === 'mp3' && !pro ? 'Hazte Pro para cambiar el reproductor' : 'Este tema es Premium · 3,99 USD una vez'

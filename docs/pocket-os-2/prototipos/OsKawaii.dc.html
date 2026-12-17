@@ -13,116 +13,124 @@
 body{margin:0}
 @keyframes kwPop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.04);opacity:1}100%{transform:none}}
 @keyframes kwBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes kwTw{0%,100%{opacity:.2}50%{opacity:1}}
 .kw-bob{animation:kwBob 2.4s ease-in-out infinite}
+.kw-tw{animation:kwTw 2.2s steps(2) infinite}
 .kw-btn{transition:transform 140ms steps(3)}
 .kw-btn:active{transform:translate(2px,2px)}
-@media (prefers-reduced-motion:reduce){.kw-bob{animation:none}.kw-win{animation:kwFade 120ms both!important}.kw-btn{transition:none}}
+@media (prefers-reduced-motion:reduce){.kw-bob,.kw-tw{animation:none}.kw-win{animation:kwFade 120ms both!important}.kw-btn{transition:none}}
 @keyframes kwFade{from{opacity:0}to{opacity:1}}
 </style>
 </helmet>
-<div style="width:380px;height:600px;position:relative;overflow:hidden;border-radius:26px;font-family:'DotGothic16',monospace;color:{{ink}};background:{{wall}};box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)">
+<div style="width:380px;height:600px;position:relative;overflow:hidden;border-radius:26px;font-family:'DotGothic16',monospace;color:{{ink}};background:{{wall}}">
+
+<sc-if value="{{night}}" hint-placeholder-val="{{false}}">
+<span style="position:absolute;inset:0;background:repeating-linear-gradient(180deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px);pointer-events:none"></span>
+<svg class="kw-tw" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style="position:absolute;left:300px;top:330px"><path d="M7 0v14M0 7h14" stroke="#ffd6f0" stroke-width="2"/></svg>
+<svg class="kw-tw" width="10" height="10" viewBox="0 0 14 14" aria-hidden="true" style="position:absolute;left:350px;top:72px;animation-delay:-1s"><path d="M7 0v14M0 7h14" stroke="#9ff3ff" stroke-width="2"/></svg>
+</sc-if>
 
 <div style="position:absolute;left:10px;right:10px;top:10px;height:44px;display:flex;align-items:center;gap:8px">
-<span style="height:30px;padding:0 10px;display:flex;align-items:center;gap:6px;background:#fff;box-shadow:0 0 0 2px {{line}},3px 3px 0 {{line}};font-size:14px"><svg width="14" height="14" viewBox="0 0 24 24" fill="{{acc}}" aria-hidden="true"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z"/></svg>{{tag}}</span>
+<span style="height:30px;padding:0 10px;display:flex;align-items:center;gap:6px;background:{{paper}};box-shadow:0 0 0 2px {{line}},3px 3px 0 {{line}};font-size:14px"><svg width="14" height="14" viewBox="0 0 24 24" fill="{{acc}}" aria-hidden="true"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z"/></svg>{{tag}}</span>
 <span style="flex:1"></span>
 <sc-if value="{{owner}}" hint-placeholder-val="{{true}}"><button type="button" class="kw-btn" onClick="{{openCustom}}" aria-label="Personalizar tu pocket" style="width:44px;height:44px;border:0;background:{{acc}};color:#fff;box-shadow:0 0 0 2px {{line}},3px 3px 0 {{line}};display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg></button></sc-if>
-<button type="button" class="kw-btn" aria-label="Volver al frente de la card" style="width:44px;height:44px;border:0;background:#fff;color:{{ink}};box-shadow:0 0 0 2px {{line}},3px 3px 0 {{line}};display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/></svg></button>
+<button type="button" class="kw-btn" aria-label="Volver al frente de la card" style="width:44px;height:44px;border:0;background:{{paper}};color:{{ink}};box-shadow:0 0 0 2px {{line}},3px 3px 0 {{line}};display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/></svg></button>
 </div>
 
 <div style="position:absolute;left:8px;top:66px;width:70px;display:flex;flex-direction:column;gap:6px">
 <sc-for list="{{icons}}" as="i" hint-placeholder-count="5">
-<button type="button" class="kw-btn" onClick="{{i.go}}" style="width:70px;height:72px;border:0;background:none;padding:0;font-family:inherit;color:{{ink}};display:flex;flex-direction:column;align-items:center;gap:4px">
+<button type="button" class="kw-btn" onClick="{{i.go}}" style="width:70px;height:74px;border:0;background:none;padding:0;font-family:inherit;color:{{ink}};display:flex;flex-direction:column;align-items:center;gap:4px">
 <span style="width:46px;height:46px;border-radius:{{icoR}};background:{{i.bg}};box-shadow:{{icoSh}};display:flex;align-items:center;justify-content:center;color:{{i.fg}}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{i.d}}"/></svg></span>
-<span style="font-size:12px;background:rgba(255,255,255,.85);padding:0 4px">{{i.name}}</span>
+<span style="font-size:12px;background:{{paper}};padding:0 4px">{{i.name}}</span>
 </button>
 </sc-for>
 </div>
 
-<div style="position:absolute;left:86px;right:10px;top:66px;height:162px;background:#fff;box-shadow:0 0 0 2px {{line}},4px 4px 0 {{line}}">
-<div style="height:24px;background:{{bar}};display:flex;align-items:center;padding:0 6px;gap:6px;color:#fff;font-size:13px"><span style="flex:1">estado.exe</span><span style="width:14px;height:14px;background:#fff;box-shadow:inset 0 0 0 2px {{line}}"></span><span style="width:14px;height:14px;background:#fff;box-shadow:inset 0 0 0 2px {{line}};color:{{line}};font-size:11px;line-height:14px;text-align:center">×</span></div>
-<div style="display:flex;gap:10px;padding:10px">
-<img class="kw-bob" src="assets/ame-chan.webp" alt="" style="width:72px;height:72px;object-fit:cover;box-shadow:0 0 0 2px {{line}}">
-<div style="flex:1;display:flex;flex-direction:column;gap:7px;font-size:12.5px">
-<sc-for list="{{stats}}" as="st" hint-placeholder-count="3">
-<div style="display:flex;flex-direction:column;gap:2px"><span style="display:flex;justify-content:space-between"><span>{{st.k}}</span><span>{{st.v}}</span></span><span style="height:8px;background:{{soft}};box-shadow:inset 0 0 0 1px {{line}};display:flex"><span style="width:{{st.w}};background:{{st.c}}"></span></span></div>
-</sc-for>
-</div>
-</div>
-<div style="padding:0 10px;font-size:12.5px;display:flex;align-items:center;gap:6px;height:22px"><span style="width:8px;height:8px;background:#3ec46d;box-shadow:0 0 0 1px {{line}}"></span><span style="flex:1">{{status}}</span><sc-if value="{{visitor}}" hint-placeholder-val="{{false}}"><button type="button" class="kw-btn" style="height:26px;padding:0 8px;border:0;background:{{acc}};color:#fff;font:12.5px 'DotGothic16',monospace;box-shadow:0 0 0 2px {{line}}">+ favorito</button></sc-if></div>
-</div>
-
-<button type="button" class="kw-btn" onClick="{{openWall}}" style="position:absolute;left:86px;right:10px;top:240px;height:136px;border:0;padding:0;background:#fff;box-shadow:0 0 0 2px {{line}},4px 4px 0 {{line}};font-family:inherit;color:{{ink}};text-align:left;display:flex;flex-direction:column">
-<span style="height:24px;width:100%;box-sizing:border-box;background:{{bar}};display:flex;align-items:center;padding:0 6px;color:#fff;font-size:13px">muro.txt · 2 nuevos</span>
-<span style="padding:8px;display:flex;flex-direction:column;gap:7px;font-size:13px;line-height:1.4">
-<span style="align-self:flex-start;max-width:220px;padding:5px 8px;background:{{soft}};box-shadow:0 0 0 2px {{line}}">subí fotos nuevas al board «noche»</span>
-<span style="align-self:flex-end;max-width:200px;padding:5px 8px;background:#fff;box-shadow:0 0 0 2px {{line}}"><span style="color:{{acc}}">@kiwi</span> tu sala está hermosa</span>
+<button type="button" class="kw-btn" onClick="{{openWall}}" style="position:absolute;left:86px;right:10px;top:66px;height:160px;border:0;padding:0;background:{{paper}};box-shadow:0 0 0 2px {{line}},4px 4px 0 {{line}};font-family:inherit;color:{{ink}};text-align:left;display:flex;flex-direction:column">
+<span style="height:24px;width:100%;box-sizing:border-box;background:{{bar}};display:flex;align-items:center;padding:0 6px;color:{{barInk}};font-size:13px"><span style="flex:1">muro</span><span style="background:#D9201F;color:#fff;padding:0 5px">2 nuevos</span></span>
+<span style="padding:8px;display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.4;width:100%;box-sizing:border-box">
+<span style="align-self:flex-start;max-width:230px;padding:5px 8px;background:{{soft}};box-shadow:0 0 0 2px {{line}}"><span style="color:{{acc}}">@luna</span> subí fotos nuevas al board «noche», pasen a ver</span>
+<span style="align-self:flex-end;max-width:220px;padding:5px 8px;background:{{paper}};box-shadow:0 0 0 2px {{line}}"><span style="color:{{acc}}">@kiwi</span> tu sala está hermosa</span>
 </span>
 </button>
 
-<button type="button" class="kw-btn" onClick="{{openBoard}}" style="position:absolute;left:96px;top:390px;width:136px;height:146px;border:0;padding:8px 8px 0;background:#fff;box-shadow:0 0 0 2px {{line}},4px 4px 0 {{line}};transform:rotate(-3deg);font-family:inherit;color:{{ink}};display:flex;flex-direction:column;align-items:center;gap:4px">
-<img src="assets/krystal.webp" alt="" style="width:120px;height:104px;object-fit:cover">
+<button type="button" class="kw-btn" onClick="{{openFriends}}" style="position:absolute;left:86px;right:10px;top:240px;height:100px;border:0;padding:0;background:{{paper}};box-shadow:0 0 0 2px {{line}},4px 4px 0 {{line}};font-family:inherit;color:{{ink}};display:flex;flex-direction:column">
+<span style="height:22px;width:100%;box-sizing:border-box;background:{{bar}};color:{{barInk}};font-size:12.5px;display:flex;align-items:center;padding:0 6px">amigos · 9</span>
+<span style="flex:1;width:100%;box-sizing:border-box;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:8px;align-items:center">
+<sc-for list="{{friends}}" as="f" hint-placeholder-count="5"><img class="kw-bob" src="{{f.src}}" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;box-shadow:0 0 0 2px {{line}};animation-delay:{{f.dl}}"></sc-for>
+</span>
+</button>
+
+<button type="button" class="kw-btn" onClick="{{openBoard}}" style="position:absolute;left:96px;top:362px;width:136px;height:150px;border:0;padding:8px 8px 0;background:{{paper}};box-shadow:0 0 0 2px {{line}},4px 4px 0 {{line}};transform:rotate(-3deg);font-family:inherit;color:{{ink}};display:flex;flex-direction:column;align-items:center;gap:4px">
+<img src="assets/krystal.webp" alt="" style="width:120px;height:108px;object-fit:cover">
 <span style="font-size:12.5px">myboard · noche</span>
 </button>
-<img src="assets/st-star.webp" alt="" style="position:absolute;left:206px;top:376px;width:46px;transform:rotate(14deg);pointer-events:none">
+<img src="assets/st-star.webp" alt="" style="position:absolute;left:206px;top:348px;width:46px;transform:rotate(14deg);pointer-events:none">
 
-<button type="button" class="kw-btn" onClick="{{openMp3}}" style="position:absolute;left:246px;right:12px;top:396px;height:132px;border:0;padding:0;background:#fff;box-shadow:0 0 0 2px {{line}},4px 4px 0 {{line}};font-family:inherit;color:{{ink}};display:flex;flex-direction:column">
-<span style="height:22px;width:100%;box-sizing:border-box;background:{{bar}};color:#fff;font-size:12.5px;display:flex;align-items:center;padding:0 6px">mp3</span>
+<button type="button" class="kw-btn" onClick="{{openMp3}}" style="position:absolute;left:246px;right:12px;top:368px;height:136px;border:0;padding:0;background:{{paper}};box-shadow:0 0 0 2px {{line}},4px 4px 0 {{line}};font-family:inherit;color:{{ink}};display:flex;flex-direction:column">
+<span style="height:22px;width:100%;box-sizing:border-box;background:{{bar}};color:{{barInk}};font-size:12.5px;display:flex;align-items:center;padding:0 6px">mp3</span>
 <span style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:12.5px;padding:0 6px;text-align:center">
 <span style="width:40px;height:40px;background:{{acc}};box-shadow:0 0 0 2px {{line}};display:flex;align-items:center;justify-content:center;color:#fff"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></span>Cristal de noche</span>
 </button>
 
-<div style="position:absolute;left:0;right:0;bottom:0;height:52px;background:{{bar}};box-shadow:inset 0 2px 0 {{line}};display:flex;align-items:center;gap:8px;padding:0 10px;color:#fff">
-<button type="button" class="kw-btn" onClick="{{openApps}}" style="height:36px;padding:0 12px;border:0;background:#fff;color:{{ink}};font:14px 'DotGothic16',monospace;box-shadow:0 0 0 2px {{line}},2px 2px 0 {{line}};display:flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="{{acc}}" aria-hidden="true"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z"/></svg>inicio</button>
-<span style="flex:1;font-size:13px;overflow:hidden;white-space:nowrap">{{ticker}}</span>
-<span style="font-size:14px">23:17</span>
+<div style="position:absolute;left:0;right:0;bottom:0;height:52px;background:{{bar}};box-shadow:inset 0 2px 0 {{line}};display:flex;align-items:center;gap:8px;padding:0 10px">
+<button type="button" class="kw-btn" onClick="{{openApps}}" style="height:36px;padding:0 12px;border:0;background:{{paper}};color:{{ink}};font:14px 'DotGothic16',monospace;box-shadow:0 0 0 2px {{line}},2px 2px 0 {{line}};display:flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="{{acc}}" aria-hidden="true"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z"/></svg>todas las apps</button>
+<span style="flex:1"></span>
+<sc-if value="{{visitor}}" hint-placeholder-val="{{false}}"><button type="button" class="kw-btn" style="height:36px;padding:0 12px;border:0;background:{{acc}};color:#fff;font:14px 'DotGothic16',monospace;box-shadow:0 0 0 2px {{line}},2px 2px 0 {{line}}">+ favorito</button></sc-if>
 </div>
 
 <sc-if value="{{isOpen}}" hint-placeholder-val="{{false}}">
-<div class="kw-win" style="position:absolute;left:8px;right:8px;top:60px;bottom:60px;background:#fff;box-shadow:0 0 0 2px {{line}},5px 5px 0 {{line}};animation:kwPop 260ms steps(6) both;display:flex;flex-direction:column;z-index:3">
-<div style="height:40px;flex:none;background:{{bar}};display:flex;align-items:center;padding-left:8px;color:#fff;font-size:15px"><span style="flex:1">{{title}}</span>
-<button type="button" onClick="{{close}}" aria-label="Cerrar" style="width:44px;height:40px;border:0;background:none;display:flex;align-items:center;justify-content:center"><span style="width:26px;height:26px;background:#fff;box-shadow:inset 0 0 0 2px {{line}};color:{{line}};display:flex;align-items:center;justify-content:center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></span></button>
+<div class="kw-win" style="position:absolute;left:8px;right:8px;top:60px;bottom:60px;background:{{paper}};box-shadow:0 0 0 2px {{line}},5px 5px 0 {{line}};animation:kwPop 260ms steps(6) both;display:flex;flex-direction:column;z-index:3">
+<div style="height:40px;flex:none;background:{{bar}};display:flex;align-items:center;padding-left:8px;color:{{barInk}};font-size:15px"><span style="flex:1">{{title}}</span>
+<button type="button" onClick="{{close}}" aria-label="Cerrar" style="width:44px;height:40px;border:0;background:none;display:flex;align-items:center;justify-content:center"><span style="width:26px;height:26px;background:{{paper}};box-shadow:inset 0 0 0 2px {{line}};color:{{line}};display:flex;align-items:center;justify-content:center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></span></button>
 </div>
 <div style="flex:1;overflow:hidden;background:{{soft}}">
-<dc-import name="AppBody" app="{{open}}" tone="light" who="{{who}}" h="{{440}}" accent="{{acc}}" bg="transparent" hint-size="100%,440px"></dc-import>
+<dc-import name="AppBody" app="{{open}}" tone="{{tone}}" who="{{who}}" h="{{440}}" accent="{{acc}}" bg="transparent" hint-size="100%,440px"></dc-import>
 </div>
 </div>
 </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"who":{"editor":"enum","options":["owner","visitor"],"default":"owner"},"app":{"editor":"enum","options":["home","wall","friends","mp3","board","apps","settings"],"default":"home"},"pal":{"editor":"int","min":0,"max":2,"default":0},"wp":{"editor":"int","min":0,"max":2,"default":0},"ico":{"editor":"int","min":0,"max":2,"default":0},"$preview":{"width":380,"height":600}}'>
+<script type="text/x-dc" data-dc-script data-props='{"who":{"editor":"enum","options":["owner","visitor"],"default":"owner"},"app":{"editor":"enum","options":["home","wall","friends","mp3","board","apps","settings"],"default":"home"},"skin":{"editor":"enum","options":["pastel","noche"],"default":"pastel"},"pal":{"editor":"int","min":0,"max":2,"default":0},"wp":{"editor":"int","min":0,"max":2,"default":0},"ico":{"editor":"int","min":0,"max":2,"default":0},"$preview":{"width":380,"height":600}}'>
 class Component extends DCLogic {
 renderVals() {
 const who = this.props.who ?? 'owner', owner = who === 'owner';
-const P = [
-{acc:'#ff5fa2', bar:'#ff8cc0', soft:'#ffe3f0', line:'#7a2d55', ink:'#5a2142'},
-{acc:'#9a6cf0', bar:'#b79cff', soft:'#eee6ff', line:'#45307a', ink:'#352460'},
-{acc:'#2fbf9a', bar:'#7fdcc2', soft:'#dcf7ef', line:'#1f5a4c', ink:'#1d4a40'}][this.props.pal ?? 0] || {};
+const night = (this.props.skin ?? 'pastel') === 'noche';
+const pal = this.props.pal ?? 0, wpI = this.props.wp ?? 0;
+const P = night ? [
+{acc:'#ff5fb4', bar:'#3a1f6e', barInk:'#ffd6f0', soft:'#24164a', paper:'#1b1238', line:'#ff8fd0', ink:'#f3e8ff'},
+{acc:'#4fe3ff', bar:'#16305e', barInk:'#cff8ff', soft:'#132447', paper:'#0e1a36', line:'#6fdcff', ink:'#e6f7ff'},
+{acc:'#c68bff', bar:'#2b1450', barInk:'#efe0ff', soft:'#20103c', paper:'#170b2c', line:'#b27cff', ink:'#f1e6ff'}][pal] : [
+{acc:'#ff5fa2', bar:'#ff8cc0', barInk:'#fff', soft:'#ffe3f0', paper:'#fff', line:'#7a2d55', ink:'#5a2142'},
+{acc:'#9a6cf0', bar:'#b79cff', barInk:'#fff', soft:'#eee6ff', paper:'#fff', line:'#45307a', ink:'#352460'},
+{acc:'#2fbf9a', bar:'#7fdcc2', barInk:'#fff', soft:'#dcf7ef', paper:'#fff', line:'#1f5a4c', ink:'#1d4a40'}][pal];
 const s = P.soft;
-const W = [
+const W = night ? [
+'radial-gradient(circle,#fff 0 1px,transparent 1.5px) 0 0 / 34px 30px,radial-gradient(circle,' + P.line + ' 0 1px,transparent 1.5px) 17px 15px / 34px 30px,linear-gradient(180deg,#0b0820,#1d1046 60%,#3a1550)',
+'linear-gradient(' + P.line + '22 1px,transparent 1px) 0 0 / 100% 18px,linear-gradient(90deg,' + P.line + '22 1px,transparent 1px) 0 0 / 18px 100%,linear-gradient(180deg,#0a0a24,#24104a)',
+'radial-gradient(200px 140px at 70% 25%,' + P.acc + '55,transparent 70%),radial-gradient(circle,#fff 0 1px,transparent 1.5px) 0 0 / 26px 26px,#0d0a22'][wpI] : [
 'radial-gradient(circle at 25% 25%,' + P.bar + ' 0 3px,transparent 4px) 0 0 / 36px 36px,radial-gradient(circle at 75% 75%,#fff 0 2px,transparent 3px) 0 0 / 36px 36px,' + s,
 'conic-gradient(' + s + ' 25%,#fff 0 50%,' + s + ' 0 75%,#fff 0) 0 0 / 40px 40px',
-'radial-gradient(120px 40px at 30% 30%,#fff,transparent 70%),radial-gradient(140px 44px at 70% 70%,#fff,transparent 70%),linear-gradient(180deg,' + P.bar + ',' + s + ')'][this.props.wp ?? 0];
+'radial-gradient(120px 40px at 30% 30%,#fff,transparent 70%),radial-gradient(140px 44px at 70% 70%,#fff,transparent 70%),linear-gradient(180deg,' + P.bar + ',' + s + ')'][wpI];
 const ico = this.props.ico ?? 0;
 const icoR = ['0','50%','14px'][ico];
-const icoSh = ['0 0 0 2px ' + P.line + ',3px 3px 0 ' + P.line, '0 0 0 3px #fff,0 3px 0 3px ' + P.line, 'inset 0 2px 0 rgba(255,255,255,.7),0 2px 6px rgba(0,0,0,.18)'][ico];
+const icoSh = ['0 0 0 2px ' + P.line + ',3px 3px 0 ' + P.line, '0 0 0 3px ' + P.paper + ',0 3px 0 3px ' + P.line, 'inset 0 2px 0 rgba(255,255,255,.6),0 2px 6px rgba(0,0,0,.25)'][ico];
 const open = this.state.open !== undefined ? this.state.open : ((this.props.app ?? 'home') === 'home' ? null : this.props.app);
 const go = (id) => () => this.setState({ open: id });
-const pastel = [['#ffd0e4','#ff6fae'],['#d6f5e4','#3fae76'],['#fff0c4','#e8963a'],['#d4ecff','#3a8fe0'],['#ece4ff','#8a6be0']];
-const gel = (a, b) => ico === 2 ? 'linear-gradient(180deg,' + a + ',' + b + ')' : a;
+const pastel = night ? [['#3a1f6e','#ff5fb4'],['#16305e','#4fe3ff'],['#3d2a12','#ffc35a'],['#1f2a5e','#8fb2ff'],['#2b1450','#c68bff']] : [['#ffd0e4','#ff6fae'],['#d6f5e4','#3fae76'],['#fff0c4','#e8963a'],['#d4ecff','#3a8fe0'],['#ece4ff','#8a6be0']];
+const gel = (a, b) => ico === 2 ? 'linear-gradient(180deg,' + b + ',' + a + ')' : a;
 const icons = [
 {id:'wall', name:'muro', d:'M4 5h16v11H9l-5 4z'},
 {id:'friends', name:'amigos', d:'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M18 15c2 .5 3 2.5 3 5'},
 {id:'mp3', name:'mp3', d:'M9 18V6l11-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z'},
-{id:'board', name:'board', d:'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z'},
-{id:'apps', name:'más', d:'M5 5h4v4H5zM15 5h4v4h-4zM5 15h4v4H5zM15 15h4v4h-4z'}].map((x, k) => ({...x, go: go(x.id), bg: gel(pastel[k][0], pastel[k][1]), fg: ico === 2 ? '#fff' : pastel[k][1]}));
-const stats = [{k:'visitas', v:'128', w:'78%', c:P.acc},{k:'favoritos', v:'42', w:'46%', c:'#ffb347'},{k:'likes', v:'311', w:'92%', c:'#6fc3ff'}];
-const names = {wall:'muro.txt', friends:'amigos.lst', mp3:'mp3.exe', board:'myboard', apps:'más apps', settings:'personalizar'};
+{id:'board', name:'myboard', d:'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z'},
+{id:'apps', name:'apps', d:'M5 5h4v4H5zM15 5h4v4h-4zM5 15h4v4H5zM15 15h4v4h-4z'}].map((x, k) => ({...x, go: go(x.id), bg: gel(pastel[k][0], pastel[k][1]), fg: ico === 2 ? '#fff' : pastel[k][1]}));
+const friends = ['assets/gutted-pfp.webp','assets/ame-chan.webp','assets/krystal.webp','assets/avatar-pink.webp','assets/noche.jpg'].map((src, k) => ({src, dl: (-k * .4) + 's'}));
+const names = {wall:'muro', friends:'amigos', mp3:'mp3', board:'myboard', apps:'todas las apps', settings:'personalizar'};
 return {
-...P, who, owner, visitor: !owner, tag: owner ? 'luna.exe' : 'luna.exe · visita', wall: W, icoR, icoSh, icons, stats,
-status: owner ? 'en línea · con sueño' : 'en línea',
-ticker: owner ? '3 favoritos nuevos hoy' : 'dale favorito a @luna',
+...P, who, owner, visitor: !owner, night, tone: night ? 'dark' : 'light', tag: owner ? '@luna · tu pocket' : 'pocket de @luna', wall: W, icoR, icoSh, icons, friends,
 isOpen: !!open, open: open || 'wall', title: names[open] || '',
-openWall: go('wall'), openBoard: go('board'), openMp3: go('mp3'), openApps: go('apps'), openCustom: go('settings'), close: () => this.setState({ open: null })
+openWall: go('wall'), openFriends: go('friends'), openBoard: go('board'), openMp3: go('mp3'), openApps: go('apps'), openCustom: go('settings'), close: () => this.setState({ open: null })
 };
 }
 }

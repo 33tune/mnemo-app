@@ -64,10 +64,7 @@ body{margin:0}
 </sc-if>
 
 <sc-if value="{{owner}}" hint-placeholder-val="{{true}}">
-<button type="button" class="pk-tile" onClick="{{openFriends}}" aria-label="128 visitas esta semana" style="border:0;padding:8px;color:#fff;font-family:inherit;background:{{cStat}};box-shadow:inset 0 1px 0 rgba(255,255,255,.35);display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left">
-<span style="font-size:26px;font-weight:300;line-height:1">128</span>
-<span style="font-size:11.5px;font-weight:600">visitas</span>
-</button>
+
 </sc-if>
 <sc-if value="{{visitor}}" hint-placeholder-val="{{false}}">
 <button type="button" class="pk-tile" aria-label="Agregar a favoritos" style="border:0;padding:8px;color:#fff;font-family:inherit;background:{{cStat}};box-shadow:inset 0 1px 0 rgba(255,255,255,.35);display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start">
@@ -76,7 +73,7 @@ body{margin:0}
 </button>
 </sc-if>
 
-<div style="border:1.5px dashed rgba(255,255,255,.28);display:flex;flex-direction:column;justify-content:space-between;padding:8px;color:rgba(255,255,255,.6)">
+<div style="grid-column:{{newSpan}};border:1.5px dashed rgba(255,255,255,.28);display:flex;flex-direction:column;justify-content:space-between;padding:8px;color:rgba(255,255,255,.6)">
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
 <span style="font-size:11px;font-weight:600">app nueva</span>
 </div>
@@ -131,7 +128,7 @@ const PAL = [
 const wp = this.props.wp ?? 0;
 const BG = ['#0B0B0D', 'linear-gradient(180deg,#14112A,#2A1240 70%,#3B1A4A)', '#000'][wp];
 return {
-...PAL, bg: BG, bgApp: wp === 1 ? '#17122E' : '#0B0B0D', photo: wp === 2,
+...PAL, bg: BG, bgApp: wp === 1 ? '#17122E' : '#0B0B0D', photo: wp === 2, newSpan: who === 'owner' ? 'span 2' : 'span 1',
 who, owner: who === 'owner', visitor: who !== 'owner', hasMp3: this.props.mp3 ?? true,
 tag: who === 'owner' ? '@luna · tu pocket' : 'pocket de @luna',
 isOpen: !!open, open: open || 'wall', title: t[0], tint: t[1], tab1: t[2], tab2: t[3], tab3: t[4],
