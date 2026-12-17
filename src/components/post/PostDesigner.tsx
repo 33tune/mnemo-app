@@ -11,7 +11,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { openPaywall } from "@/components/pro/Paywall";
-import { useMyPro, useMyPremium, postDesignLockedForMe, saveMyProPrefs, effectsLockedForMe, lookIsEmpty, newId, MAX_PRESETS, MAX_DECO, MAX_BOXES, MAX_BLINKIES,
+import { useMyPro, useMyPremium, myPremiumNow, postDesignLockedForMe, saveMyProPrefs, effectsLockedForMe, lookIsEmpty, newId, MAX_PRESETS, MAX_DECO, MAX_BOXES, MAX_BLINKIES,
   type PostLook, type PostDeco, type PostBox as Box, type Blinkie as BlinkieT, type BoxDesign } from "@/lib/pro";
 import { postPetsOf, MAX_POST_PETS } from "@/lib/proCore";
 import { POST_COLORS, POST_BGS, POST_SIZES, POST_FX, cleanPostStyle, resolvePostStyle, postFontFamily, sameStyle, type PostStyle, type PostFx } from "@/lib/wall";
@@ -214,7 +214,7 @@ export default function PostDesigner({ seed, text, onText, onClose }: {
   };
   const goPro = () => {
     try { localStorage.setItem(DESIGN_DRAFT_KEY, JSON.stringify({ look, style, at: Date.now() })); } catch { /* sin almacenamiento */ }
-    window.location.href = "/pro";
+    window.location.href = myPremiumNow() ? "/pro?from=postDesignPro&plan=pro" : "/pro?from=postDesignPro";
   };
   const useFree = async () => {
     const sty = freeOnlyStyle();
@@ -500,7 +500,7 @@ export default function PostDesigner({ seed, text, onText, onClose }: {
         <div className="ml-pd__row ml-pd__row--wrap" style={{ justifyContent: "center" }}>
           {parts.map(x => <span key={x} className="ml-pd__chip" data-on=""><Icon name="lock" size={11} /> {x}</span>)}
         </div>
-        <button type="button" className="ml-pd__btn ml-pd__btn--lima ml-pd__btn--block" onClick={goPro}>Hazte Pro · {priceLabel("pro", "es")} USD/mes</button>
+        <button type="button" className="ml-pd__btn ml-pd__btn--lima ml-pd__btn--block" onClick={goPro}>{myPremiumNow() ? `Sumar Pro · ${priceLabel("pro", "es")} USD/mes` : "Ver cómo sumar Pro"}</button>
         <button type="button" className="ml-pd__btn ml-pd__btn--glass ml-pd__btn--block" onClick={useFree} disabled={busy}>
           {pay.action === "save" ? "Guardar solo lo gratis" : "Usar solo lo gratis"}
         </button>

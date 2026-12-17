@@ -20,6 +20,7 @@ import { LookFrame, DecoRow, lookInk } from "./Look";
 import { Tile } from "./Maker";
 import { SamplePost, PRO_PERKS_SHORT } from "./ProShowcase";
 import { priceLabel } from "@/lib/paddle";
+import { CREEM_ON } from "@/lib/payProvider";
 import { MisSalas, type PresetActions } from "./MisSalas";
 import { OPEN_POST_DESIGNER } from "@/lib/postDesign";
 
@@ -318,7 +319,7 @@ export function PlayerSection({ player, onPlayer, onUploadSong, maxSongs, songMb
 /** Not Pro yet (2026-12-01): the subscription — what you get, the two plans, and a button to /pro. */
 function NotPro() {
   const plan = (tier: "pro" | "founder", name: string, gold?: boolean) => (
-    <a href="/pro#planes" style={{ flex: 1, textDecoration: "none", color: "var(--gf-ink)", padding: "12px 10px", borderRadius: 14, textAlign: "center",
+    <a href="/pro?from=studio#planes" style={{ flex: 1, textDecoration: "none", color: "var(--gf-ink)", padding: "12px 10px", borderRadius: 14, textAlign: "center",
       border: `1.5px solid ${gold ? "#e8c468" : "rgba(255,255,255,.35)"}`, background: gold ? "rgba(232,196,104,.08)" : "rgba(255,255,255,.05)" }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={gold ? FOUNDER_BADGE : PRO_BADGE} alt="" width={40} height={40} />
@@ -343,8 +344,8 @@ function NotPro() {
           ))}
         </ul>
       </div>
-      <div style={{ display: "flex", gap: 8 }}>{plan("pro", "Pro")}{plan("founder", "Fundador", true)}</div>
-      <a href="/pro" className="gf-btn" style={{ height: 46, justifyContent: "center", background: "var(--ml-btn-pri, #fff)", color: "var(--ml-accent-ink, #121015)", font: `800 15px ${font}`, textDecoration: "none", borderRadius: 999 }}>
+      <div style={{ display: "flex", gap: 8 }}>{plan("pro", "Pro")}{!CREEM_ON && plan("founder", "Fundador", true)}</div>
+      <a href="/pro?from=studio" className="gf-btn" style={{ height: 46, justifyContent: "center", background: "var(--ml-btn-pri, #fff)", color: "var(--ml-accent-ink, #121015)", font: `800 15px ${font}`, textDecoration: "none", borderRadius: 999 }}>
         Hazte Pro
       </a>
     </div>

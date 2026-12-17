@@ -18,7 +18,8 @@ export type TrackEvent =
   | "arrive" | "explore_open" | "explore_tab" | "explore_card" | "wall_flip" | "wall_post" | "wall_like"
   | "repost" | "resource_open" | "resource_download" | "resource_like" | "resource_comment" | "feed_open"
   | "feed_post" | "feed_refresh" | "feed_reply" | "live_open" | "sticker_tab" | "sticker_repost"
-  | "paywall_open" | "checkout_open" | "checkout_done" | "gift_redeem" | "premium_strip";
+  | "paywall_open" | "checkout_open" | "checkout_done" | "gift_redeem" | "premium_strip"
+  | "paywall_close" | "paywall_nudge";
 
 // 2026-12-11 (Supabase: ~225k "track" calls a day, each one a billed log line): events wait up to 4 s and go together
 // in ONE call (public.track_batch, migration 20261211120000), at most 20 per call. When the page is hidden or left,

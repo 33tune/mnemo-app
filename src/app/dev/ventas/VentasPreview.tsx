@@ -1,0 +1,34 @@
+"use client";
+import React, { useEffect, useState } from "react";
+import { SaleWindow, type SalePreview } from "@/components/sales/SaleWindow";
+import { KeptNotice } from "@/components/sales/KeptNotice";
+import { RecoveryNudge } from "@/components/sales/RecoveryNudge";
+import type { SaleReason } from "@/components/sales/salesCopy";
+import { ASSET } from "@/lib/siteAsset";
+
+const STATES: Record<string, Omit<SalePreview, "phone">> = {
+  bundle: { premium: false, pro: false, bundle: true },
+  premium: { premium: false, pro: false, bundle: false },
+  pro: { premium: true, pro: false, bundle: false },
+  needs: { premium: false, pro: false, bundle: false },
+  owned: { premium: true, pro: true, bundle: false },
+};
+
+export default function VentasPreview() {
+  const [q, setQ] = useState<URLSearchParams | null>(null);
+  useEffect(() => { setQ(new URLSearchParams(window.location.search)); }, []);
+  if (!q) return null;
+  const phone = q.get("phone") === "1";
+  const st = { ...STATES[q.get("s") ?? "bundle"], phone, nums: { haveImages: 3, haveStickers: 3 } };
+  const kept = q.get("kept");
+  const nudge = q.get("nudge");
+  const until = new Date(Date.now() + 3 * 86400000).toISOString();
+  return (
+    <div style={{ position: "fixed", inset: 0, background: `url(${ASSET}/landing/explorar/${q.get("bg") ?? "faexiu"}.webp) center / cover, #222` }}>
+      {kept ? <KeptNotice kind={kept as "free"} preview={st} onClose={() => {}}
+        row={{ images: [{}, {}, {}, {}] as never, stickers: [{}, {}] as never, music: { url: "x" } as never, until } as never} />
+        : nudge ? <RecoveryNudge reason={nudge} preview={{ phone }} onClose={() => {}} />
+        : <SaleWindow reason={(q.get("r") ?? "premium") as SaleReason} preview={st} onClose={() => {}} ask={q.get("ask") ?? undefined} />}
+    </div>
+  );
+}

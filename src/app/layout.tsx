@@ -1,7 +1,7 @@
 import Translator from "@/components/i18n/Translator";
 import DragScroll from "@/components/ui/DragScroll";
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Geist, Geist_Mono, Instrument_Serif, Inter } from "next/font/google";
+import { Bricolage_Grotesque, Geist, Geist_Mono, Instrument_Serif, Inter, Newsreader, Space_Mono } from "next/font/google";
 import "./globals.css";
 // Block 2: editor-only stylesheet, every rule scoped to [data-mnemo-editor]/[data-mnemo-ui] — see its header.
 import "@/ui/editor.css";
@@ -11,6 +11,7 @@ import "@/styles/pro.css";
 // MyLand OS (rediseño, Etapa 1): tokens --ml-* + componentes base (src/ui/os), todo dentro de .ml / .ml-*.
 import "@/styles/myland-os.css";
 import "@/styles/premium.css";
+import "@/styles/sales.css";
 import "@/styles/os-reskin.css";
 import { uiCssVarsStylesheet } from "@/ui/tokens";
 import { DEFAULT_EDITOR_THEME, editorThemeBootScript, gfThemeBootScript } from "@/lib/editorTheme";
@@ -46,6 +47,9 @@ const fontMono = Geist_Mono({ subsets: ["latin"], preload: false, variable: "--f
 // Grafito panels (Feed, Explorar…): Inter, loaded only when that text renders.
 const fontGf = Inter({ subsets: ["latin"], preload: false, variable: "--font-gf", display: "swap" });
 const fontSerif = Instrument_Serif({ subsets: ["latin"], preload: false, weight: "400", style: ["normal", "italic"], variable: "--font-serif", display: "swap" });
+// Pantallas de venta (paywalls, /pro): títulos y etiquetas; se bajan solo cuando se ven.
+const fontSaleSerif = Newsreader({ subsets: ["latin"], preload: false, weight: ["400", "500"], style: ["normal", "italic"], variable: "--s-font-serif", display: "swap" });
+const fontSaleMono = Space_Mono({ subsets: ["latin"], preload: false, weight: ["400", "700"], variable: "--s-font-mono", display: "swap" });
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -55,7 +59,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       // so Chrome offered / ran its own translation, which rewrites text nodes React owns and breaks it. myLand has
       // its own Spanish / English switch (Translator), so the browser must not translate.
       translate="no"
-      className={`dark ${fontDisplay.variable} ${fontSans.variable} ${fontMono.variable} ${fontSerif.variable} ${fontGf.variable}`}
+      className={`dark ${fontDisplay.variable} ${fontSans.variable} ${fontMono.variable} ${fontSerif.variable} ${fontGf.variable} ${fontSaleSerif.variable} ${fontSaleMono.variable}`}
       // Editor theme (Light/Dark/OG): dark for no-JS; the boot script below
       // swaps it to the stored preference before hydration (no flash).
       data-editor-theme={DEFAULT_EDITOR_THEME}

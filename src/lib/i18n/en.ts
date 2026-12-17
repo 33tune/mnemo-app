@@ -49,6 +49,7 @@ export const EN: Record<string, string> = {
   "30 días de Pro GRATIS": "30 days of Pro FREE",
   "vienen con Premium": "come with Premium",
   "Hazte Premium · 3,99 USD": "Get Premium · 3.99 USD",
+  "Ver cómo sumar Pro": "See how to add Pro",
   "Abriendo…": "Opening…",
   "Premium: pago único, de por vida · Pro gratis 30 días, después 3,49 USD al mes si no lo cancelas ·": "Premium: one payment, for life · Pro free for 30 days, then 3.49 USD a month unless you cancel ·",
   "Probar 30 días gratis": "Try 30 days free",
@@ -948,5 +949,6 @@ export const EN_PATTERNS: [RegExp, (m: RegExpMatchArray, t: (s: string) => strin
   [/^Prueba gratis: te quedan (\d+) días\.$/, m => `Free trial: ${m[1]} days left.`],
   [/^Premium incluye (\d+) días de Pro gratis\.$/, m => `Premium includes ${m[1]} days of Pro for free.`],
   [/^(.+) USD una vez$/, m => `${m[1]} USD once`],
+  [/^Sumar Pro · (.+) USD\/mes$/, m => `Add Pro · ${m[1]} USD/month`],
   [/^(.+) USD\/mes$/, m => `${m[1]} USD/month`],
 ];

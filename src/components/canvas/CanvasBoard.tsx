@@ -69,6 +69,8 @@ import { PremiumUseBar } from "@/components/premium/PremiumUseBar";
 import { PremiumPaywall, ProEndedNotice } from "@/components/premium/PremiumPaywall";
 import { loadMyLocked, lockExtras, clearMyLocked, type LockedRow } from "@/lib/proLocked";
 import { PaywallHost, openPaywall, LockedNotice, type ProSegment, type PaywallReason } from "@/components/pro/Paywall";
+import { RecoveryNudge, NUDGE_TO_PAYWALL, nudgePlan } from "@/components/sales/RecoveryNudge";
+import { nudgeDue } from "@/lib/paywallMemory";
 import { NoteIt } from "@/components/noteit/NoteIt";
 import { useUiFlags } from "@/lib/uiFlags";
 import WidgetsPanel, { WidgetsButton } from "@/components/pro/WidgetsPanel";
@@ -1722,6 +1724,18 @@ export default function CanvasBoard({
     }, 900);
     return () => window.clearTimeout(t);
   }, [plansWanted, plansKey, plansOpen, readyOpen, newsOpen, tourOn, shareOpen, lockedRow, firstPostOpen, publishState]);
+  // Recordatorio liviano (2026-12-17, RecoveryNudge): justo después de que la card se publicó, si cerró un paywall
+  // contextual hace entre 12 h y 14 días (paywallMemory). Una vez por carga como mucho; nunca con otro diálogo abierto.
+  const [nudge, setNudge] = useState<string | null>(null);
+  const nudgeTried = useRef(false);
+  useEffect(() => {
+    if (publishState !== "success" || nudgeTried.current || !canEdit || myPro !== null) return;
+    if (newsOpen || plansOpen || plansWanted || lockedRow || firstPostOpen || tourOn || shareOpen || readyOpen || newsShownRef.current) return;
+    nudgeTried.current = true;
+    const r = nudgeDue();
+    if (!r || !NUDGE_TO_PAYWALL[r] || (nudgePlan(r) === "premium" && myPremiumNow())) return;
+    window.setTimeout(() => setNudge(r), 900);
+  }, [publishState, canEdit, myPro, newsOpen, plansOpen, plansWanted, lockedRow, firstPostOpen, tourOn, shareOpen, readyOpen]);
   useEffect(() => {
     if (!canEdit || isLoading || !cardDone || readyOpen || newsOpen || tourOn || shareOpen || plansWanted || plansOpen || firstPostAsked.current || firstPostSeen()) return;
     const t = window.setTimeout(() => { void askFirstPost(); }, 2500);
@@ -6238,6 +6252,8 @@ export default function CanvasBoard({
             ? <NewsDialog segment={adSegment} onClose={() => { premiumCatchUpSeen(); closeNews(); }} onOpenFragments={visProfiles[0] && wallOn ? () => openWall("resources") : undefined} />
             : <CatchUpSkip onDone={() => { premiumCatchUpSeen(); closeNews(); }} />
       )}
+
+      {nudge && myPro === null && !plansOpen && !newsOpen && <RecoveryNudge reason={nudge} onClose={() => setNudge(null)} />}
 
       {plansOpen && myPro === null && (
         <PremiumPaywall reason="plans" compare ask="¡Tu card ya está publicada! Mira lo que suma cada plan." onClose={() => setPlansOpen(false)} />

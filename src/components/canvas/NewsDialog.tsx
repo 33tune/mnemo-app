@@ -6,6 +6,7 @@
  */
 import React, { useEffect } from "react";
 import { ProPitch, type ProSegment } from "@/components/pro/Paywall";
+import { autoPaywallAllowed } from "@/lib/paywallMemory";
 
 /** Kept for the old "seen once" flag (CanvasBoard still marks it when closed). */
 export const NEWS_KEY = "mnemo_news_2026_12_01_pro";
@@ -16,7 +17,7 @@ const COUNT_KEY = "mnemo_pro_ad_n";
  * cuenta nueva sin Premium le sale el paywall de Premium («¿Todavía no tienes Premium?»). */
 const CATCHUP_KEY = "mnemo_premium_catchup_2026_12_16";
 export function premiumCatchUpDue(): boolean {
-  try { return !localStorage.getItem(CATCHUP_KEY); } catch { return false; }
+  try { return !localStorage.getItem(CATCHUP_KEY) && autoPaywallAllowed(); } catch { return false; }
 }
 export function premiumCatchUpSeen() {
   try { localStorage.setItem(CATCHUP_KEY, "1"); } catch { /* ignore */ }
@@ -32,7 +33,8 @@ export function proAdDue(): boolean {
   try {
     const n = (Number(localStorage.getItem(COUNT_KEY)) || 0) + 1;
     localStorage.setItem(COUNT_KEY, String(n));
-    dueNow = n % 3 === 1;
+    // 2026-12-17: además, si cerró el anuncio hace poco, espera (72 h, 7 días; desde el 3.er cierre no sale solo).
+    dueNow = n % 3 === 1 && autoPaywallAllowed();
     return dueNow;
   } catch {
     return false;

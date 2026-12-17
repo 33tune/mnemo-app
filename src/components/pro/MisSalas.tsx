@@ -5,6 +5,7 @@
  */
 import React, { useCallback, useEffect, useState } from "react";
 import { deletePreset, listPresets, presetError, renamePreset, type PresetList, type RoomPreset } from "@/lib/roomPresets";
+import { CREEM_ON } from "@/lib/payProvider";
 
 const font = "var(--gf-font)";
 export interface PresetActions { save: (name: string, id?: string | null) => Promise<string | null>; apply: (id: string) => Promise<string | null> }
@@ -61,13 +62,13 @@ export function MisSalas({ actions, locked }: { actions?: PresetActions; locked?
   return (
     <div>
       <p style={{ margin: "0 2px 12px", font: `500 13px/1.45 ${font}`, color: "var(--gf-ink2)" }}>
-        Guarda tu card y tu sala completas y cambia entre ellas cuando quieras. Pro: 3 salas · Fundador: 5.
+        Guarda tu card y tu sala completas y cambia entre ellas cuando quieras. {CREEM_ON ? "Pro: 3 salas." : "Pro: 3 salas · Fundador: 5."}
       </p>
       {isLocked && (
         <div className="gf-group" style={{ padding: 14, marginBottom: 12 }}>
           <b style={{ display: "block", font: `700 15px ${font}`, color: "var(--gf-ink)" }}>Hazte Pro para usarlas</b>
-          <p style={{ margin: "4px 0 10px", font: `500 12.5px/1.45 ${font}`, color: "var(--gf-ink2)" }}>{items.length ? "Tus salas siguen guardadas. Vuelves a usarlas cuando vuelvas a Pro." : "Con Pro guardas hasta 3 salas (5 con Fundador)."}</p>
-          <a href="/pro" className="gf-btn gf-btn--lima" style={{ display: "flex", justifyContent: "center", height: 40, borderRadius: 999, textDecoration: "none" }}>Hazte Pro</a>
+          <p style={{ margin: "4px 0 10px", font: `500 12.5px/1.45 ${font}`, color: "var(--gf-ink2)" }}>{items.length ? "Tus salas siguen guardadas. Vuelves a usarlas cuando vuelvas a Pro." : (CREEM_ON ? "Con Pro guardas hasta 3 salas." : "Con Pro guardas hasta 3 salas (5 con Fundador).")}</p>
+          <a href="/pro?from=mis_salas" className="gf-btn gf-btn--lima" style={{ display: "flex", justifyContent: "center", height: 40, borderRadius: 999, textDecoration: "none" }}>Hazte Pro</a>
         </div>
       )}
       <div className="gf-group" style={{ display: "grid" }}>
