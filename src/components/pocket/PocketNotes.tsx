@@ -10,14 +10,24 @@ import React, { useCallback, useEffect, useState } from "react";
 import { NotePaper, NoteViewer } from "@/components/noteit/NoteIt";
 import { loadNoteBoard, NOTE_BOARD_EVENT, type Note, type NoteBoard } from "@/lib/noteIt";
 
+/** 2026-12-17: one read per owner every 3 min (flipping a card again doesn't ask again); a change (NOTE_BOARD_EVENT,
+ * the owner's own actions) reads at once. */
+const notesCache = new Map<string, { at: number; b: NoteBoard | null }>();
 export function usePocketNotes(owner: string, isOwner: boolean, demo?: NoteBoard) {
-  const [board, setBoard] = useState<NoteBoard | null>(demo ?? null);
-  const reload = useCallback(() => { if (demo) return; loadNoteBoard(owner).then(setBoard, () => setBoard(null)); }, [owner, demo]);
+  const hit = notesCache.get(owner);
+  const fresh = !!hit && Date.now() - hit.at < 180_000;
+  const [board, setBoardRaw] = useState<NoteBoard | null>(demo ?? (fresh ? hit!.b : null));
+  const setBoard = useCallback((b: NoteBoard | null) => { notesCache.set(owner, { at: Date.now(), b }); setBoardRaw(b); }, [owner]);
+  const reload = useCallback(() => {
+    if (demo) return;
+    loadNoteBoard(owner).then(b => { if (b) notesCache.set(owner, { at: Date.now(), b }); else notesCache.delete(owner); setBoardRaw(b); }, () => setBoardRaw(null));
+  }, [owner, demo]);
   useEffect(() => {
-    reload();
+    const c = notesCache.get(owner);
+    if (!demo && c && Date.now() - c.at < 180_000) setBoardRaw(c.b); else reload();
     window.addEventListener(NOTE_BOARD_EVENT, reload);
     return () => window.removeEventListener(NOTE_BOARD_EVENT, reload);
-  }, [reload]);
+  }, [reload, owner, demo]);
   const on = !!board && !!board.shown && !board.locked && (isOwner || board.mode !== "off");
   return { board, setBoard, reload, on, count: board?.notes.length ?? 0, pending: isOwner ? board?.pending ?? 0 : 0 };
 }

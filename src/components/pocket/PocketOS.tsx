@@ -22,7 +22,7 @@ import type { ProfileCardData, ProPlayer } from "@/types";
 import type { WallState } from "@/hooks/useWall";
 import type { Resource } from "@/lib/resources";
 import type { PostAuthor } from "@/lib/wall";
-import { WALLPAPERS, appsFor, layoutOf, playerChangeNeedsPlan, cleanBestFriends, cleanPocket, isHouseWallpaper, mp3LookOf, mp3SkinOf, playerAllowed, resolvePocketLook,
+import { WALLPAPERS, appsFor, layoutOf, pocketPremiumChange, playerChangeNeedsPlan, cleanBestFriends, cleanPocket, isHouseWallpaper, mp3LookOf, mp3SkinOf, playerAllowed, resolvePocketLook,
   songLimits, themeOf, type Mp3Skin, type PocketApp, type PocketLook, type PocketPrefs } from "@/lib/pocket";
 import { myPremiumNow, myProNow } from "@/lib/pro";
 import { askPaywall, openPaywall } from "@/components/pro/Paywall";
@@ -173,12 +173,6 @@ export default function PocketOS(p: PocketOSProps) {
   const back = () => setStack(st => (st.length > 1 ? st.slice(0, -1) : st));
   const home = () => setStack(["home"]);
 
-  /** Free changes save at once; Premium ones save at once with the plan, else they become a try. */
-  const save = useCallback((patch: Pick<ProfileCardData, "pocket" | "commentsBox"> & PocketPatch, premium: boolean) => {
-    if (!p.onPatch) return;
-    if (!premium || myPremiumNow()) { p.onPatch(patch); if (trial && premium) setTrial(null); return; }
-    setTrial({ kind: "premium", patch: { pocket: patch.pocket ?? shown.pocket, commentsBox: "commentsBox" in patch ? patch.commentsBox : shown.commentsBox } });
-  }, [p, trial, shown.pocket, shown.commentsBox]);
   /** A free change while trying: only what this change touched is saved, over the SAVED card (never the tried theme,
    * icons or the style the try set aside), and the try keeps showing it too. */
   const saveFree = useCallback((patch: PocketPatch) => {
@@ -190,6 +184,21 @@ export default function PocketOS(p: PocketOSProps) {
     p.onPatch(real);
     setTrial(t => (t ? { ...t, patch: { ...t.patch, ...("pocket" in patch ? { pocket: patch.pocket } : {}), ...("commentsBox" in patch ? { commentsBox: patch.commentsBox } : {}) } } : t));
   }, [p, trial, shown.pocket, shown.commentsBox]);
+  /** Free changes save at once; Premium ones save at once with the plan, else they become a try. */
+  const save = useCallback((patch: Pick<ProfileCardData, "pocket" | "commentsBox"> & PocketPatch, premium: boolean) => {
+    if (!p.onPatch) return;
+    if (myPremiumNow()) { p.onPatch(patch); if (trial && premium) setTrial(null); return; }
+    if (!premium) {
+      if (!trial) { p.onPatch(patch); return; }
+      // Without the plan while trying (e.g. back to Dock): only the free part is saved, never what is being tried;
+      // when nothing paid is left in what is shown, the try ends.
+      saveFree(patch);
+      const next = { ...trial.patch, ...("pocket" in patch ? { pocket: patch.pocket } : {}), ...("commentsBox" in patch ? { commentsBox: patch.commentsBox } : {}) };
+      if (!pocketPremiumChange(p.card.pocket, next.pocket) && JSON.stringify(next.commentsBox ?? {}) === JSON.stringify(p.card.commentsBox ?? {})) setTrial(null);
+      return;
+    }
+    setTrial({ kind: "premium", patch: { pocket: patch.pocket ?? shown.pocket, commentsBox: "commentsBox" in patch ? patch.commentsBox : shown.commentsBox } });
+  }, [p, trial, shown.pocket, shown.commentsBox, saveFree]);
   const applyTrial = useCallback(async () => {
     if (!trial) return;
     const t = trial;

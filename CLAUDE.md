@@ -280,6 +280,16 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   temas, `orderFor` en `pocketOs.ts`; el Muro primero por defecto) dice qué widget va en cada uno. Lo de adentro es
   `WidgetBody` (`PocketThemes.tsx`), igual en todos los temas, y se adapta al tamaño del lugar. App nueva como widget =
   sumarla a `WIDGETS` + `WidgetBody`. Personalizar › «Ordenar el inicio»: tocar dos widgets (o arrastrar en la compu).
+- **Gratis prueba los temas**: elegir Mosaico/Kawaii/… muestra la barra de prueba; «Aplicar» abre el paywall. Volver a
+  Dock o cambiar algo gratis (fondo, orden) mientras prueba guarda solo lo gratis (`saveFree`).
+- **Dorso y paneles**: si el dorso está abierto y se abre Feed, Explorar, Pro, Widgets, Avisos, etc., el dorso se cierra
+  (efecto `anyPanelOpen` en CanvasBoard).
+- **Imágenes de boards en posts** (Fragmentos › pestaña «Boards»: los míos y los que sigo): el post guarda solo la
+  referencia `bd:<board>-<img>` en `comments.attach` (como los recursos de Fragmentos; nada se sube de nuevo). Migración
+  `20261217120000_board_attach.sql` (`board_src_ok`, `attach_ok`, `post_wall_v2`); sin aplicarla, publicar da `bad_attach`.
+  Si la dueña borra la imagen, el post muestra «Imagen borrada».
+- Consumo: favoritos (`useFavorite`) y Note it del dorso con caché de 3 min en el navegador; la imagen del board en el
+  Inicio es la copia a400.
 
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).

@@ -84,7 +84,8 @@ export default function PocketSettings({ card, saved, look, premium, trying, onS
   const free = (patch: Partial<PocketPrefs>) => onSaveFree({ pocket: setPocket(patch) });
   const paid = (patch: Partial<PocketPrefs>) => onSave({ pocket: setPocket(patch) }, true);
   // Going back to Dock takes a Premium key away: always allowed. The other themes are Premium (a try without the plan).
-  const pickLayout = (l: PocketLayout) => (l === "dock" ? onSave({ pocket: setPocket({ l: undefined }) }, false) : paid({ l }));
+  // Back to Dock also drops the themes' looks being tried (they don't show on Dock): what was saved stays.
+  const pickLayout = (l: PocketLayout) => (l === "dock" ? onSave({ pocket: setPocket({ l: undefined, os: cleanPocket(saved.pocket).os }) }, false) : paid({ l }));
   const osLook = layout === "dock" ? undefined : pocket.os?.[layout];
   const setOs = (patch: Partial<OsLook>) => {
     if (layout === "dock") return;

@@ -22,6 +22,10 @@ export type FavoriteState = {
 };
 
 const listeners = new Map<string, Set<(n: number, liked: boolean) => void>>();
+/** 2026-12-17: the same profile's heart is asked once every 3 min per page (the card's heart, the pocket's «favorito»,
+ * a card flipped again and again). Key: owner|viewer. */
+const cache = new Map<string, { at: number; n: number; liked: boolean }>();
+const TTL = 180_000;
 
 export function useFavorite(ownerUserId?: string): FavoriteState {
   const viewer = useViewerId();
@@ -31,18 +35,25 @@ export function useFavorite(ownerUserId?: string): FavoriteState {
   useEffect(() => {
     if (!ownerUserId) return;
     let alive = true;
-    const sb = createClient();
-    sb.rpc("favorite_counts", { targets: [ownerUserId] }).then(({ data }) => {
-      const row = Array.isArray(data) ? (data[0] as { n?: number } | undefined) : undefined;
-      if (alive) setCount(Number(row?.n ?? 0));
-    });
-    if (viewer && viewer !== ownerUserId) {
-      sb.from("favorites").select("id").eq("user_id", viewer).eq("target_user_id", ownerUserId).maybeSingle()
-        .then(({ data }) => { if (alive) setLiked(!!data); });
+    const key = `${ownerUserId}|${viewer ?? ""}`;
+    const hit = cache.get(key);
+    if (hit && Date.now() - hit.at < TTL) { setCount(hit.n); setLiked(hit.liked); }
+    else {
+      const sb = createClient();
+      const mine = viewer && viewer !== ownerUserId;
+      Promise.all([
+        sb.rpc("favorite_counts", { targets: [ownerUserId] }),
+        mine ? sb.from("favorites").select("id").eq("user_id", viewer).eq("target_user_id", ownerUserId).maybeSingle() : Promise.resolve({ data: null, error: null }),
+      ]).then(([{ data, error }, f]) => {
+        const row = Array.isArray(data) ? (data[0] as { n?: number } | undefined) : undefined;
+        const n = Number(row?.n ?? 0), l = !!f.data;
+        if (!error && !f.error) cache.set(key, { at: Date.now(), n, liked: l });
+        if (alive) { setCount(n); setLiked(l); }
+      }, () => {});
     }
     // Two hearts of the same profile on a page (card + the one by Compartir).
     const set = listeners.get(ownerUserId) ?? new Set();
-    const on = (n: number, l: boolean) => { setCount(n); setLiked(l); };
+    const on = (n: number, l: boolean) => { setCount(n); setLiked(l); cache.set(key, { at: Date.now(), n, liked: l }); };
     set.add(on);
     listeners.set(ownerUserId, set);
     return () => { alive = false; set.delete(on); };

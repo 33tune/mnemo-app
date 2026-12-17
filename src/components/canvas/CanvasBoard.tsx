@@ -1987,6 +1987,15 @@ export default function CanvasBoard({
     else if (k === "pro") setProOpen(true); else if (k === "widgets") setWidgetsOpen(true); else setVosOpen(true);
   };
   deskPanelRef.current = deskShell ? toggleDeskPanel : null;
+  // The back of the card floats over everything (WallPanel's z-index): any panel or window that opens turns the card
+  // back to its front, so the Feed, Explorar, Post… are on top and the card is as it was.
+  const anyPanelOpen = feedOpen || exploreOpen || proOpen || widgetsOpen || !!vosOpen || noticesOn || composeOpen || shareOpen || discordOpen || bugOpen
+    || (phoneEdit && (phoneTab === "social" || phoneTab === "pro"));
+  const panelWasOpen = useRef(anyPanelOpen);
+  useEffect(() => {
+    if (anyPanelOpen && !panelWasOpen.current && wallOpen) setWallClosing(true);
+    panelWasOpen.current = anyPanelOpen;
+  }, [anyPanelOpen, wallOpen]);
   /** Compu: back to Inicio (the room as visitors see it); nothing stays selected. */
   const goDeskHome = () => { setSelectedIds(new Set()); closeInspector(); setMenuOpen(false); setAddingText(false); setDeskHome(true); };
   const openDeskEditor = () => { closeDeskPanels(); if (wallOpen) setWallClosing(true); setDeskHome(false); };

@@ -198,7 +198,7 @@ export function WidgetBody({ id, d, w, h, t }: { id: PocketWidget; d: OsHomeData
     const next = t.live ? coverPic(d.board, 1) : null;
     return (
       <span style={fill}>
-        <BoardImg b={d.board} fallback={t.acc} size={w > 240 ? 960 : 400} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
+        <BoardImg b={d.board} fallback={t.acc} size={400} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
         {next && <img className="os-live" src={next} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />}
       </span>
     );
