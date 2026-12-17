@@ -7,10 +7,10 @@ Repo destino: `33tune/mnemo-app` (Next.js App Router + Supabase). Base: código 
 ## Overview
 El dorso sigue midiendo 380 × 600 y sigue girando igual (el botón del muro de la card no cambia). Cambia lo de adentro:
 1. **Temas de composición**: cada tema ordena el Inicio entero (dónde van los widgets, si hay dock, cómo son los íconos,
-   cómo se abre y se cierra una app). 8 temas (ronda 3): **Dock** (gratis, predeterminado), **Mosaico** (el favorito),
-   **Kawaii**, **Kawaii Noche**, **Ritmo**, **Grilla**, **Fotoblog** y **Aero** (Premium). **Todos tienen las mismas
-   funciones** (Muro, Amigos, MP3, MyBoard, Todas las apps, Favorito, lápiz y girar); ninguno agrega cosas propias ni
-   muestra su nombre. Dark y Ejecutivo se borraron; Clásico descartado; Carrusel en pausa (página «Ronda 1»).
+   cómo se abre y se cierra una app). 6 temas (ronda 4): **Dock** (gratis, predeterminado), **Mosaico**, **Kawaii** (claro u
+   oscuro), **Grilla** (negra), **Fotoblog** y **Aero** (Premium). **Todos tienen las mismas funciones** (Muro, Amigos,
+   MP3, MyBoard, Note it, Todas las apps, Favorito, lápiz y girar) **y las mismas opciones de Personalizar**. Borrados:
+   Dark, Ejecutivo, Ritmo, Kawaii Noche (= Kawaii oscuro). Clásico descartado; Carrusel en pausa (página «Ronda 1»).
 2. **MyBoard** reemplaza a **Fragmentos**: boards de imágenes con nombre e identidad, visita con «Suscribirme» y selector de
    imagen en el escritor del Feed.
 3. **Personalizar** = un **lápiz arriba a la derecha, al lado de girar**, en todos los temas, solo la dueña. Abre una hoja
@@ -35,9 +35,10 @@ opcional de los boards.
 ## Archivos
 | Archivo | Qué es |
 |---|---|
-| `Main.dc.html` | Sistema: principios, cómo se arma un Inicio (manifiesto → tema), tabla de los 8 temas, tamaños, movimiento. |
-| `TemaDock / TemaMosaico / TemaKawaii / TemaKawaiiNoche / TemaRitmo / TemaGrilla / TemaFotoblog / TemaAero.dc.html` | Cada tema: Inicio de la dueña, Inicio de una visita, una app abierta (celular), la compu y 4 combinaciones de personalización. Interactivos. |
-| `OsDock / OsMosaico / OsKawaii / OsKawaiiNoche / OsRitmo / OsGrilla / OsFotoblog / OsAero.dc.html` | El dorso de cada tema solo (380 × 600). Props `who` (owner/visitor), `app`, y `pal` / `wp` / `ico` (0–2: paleta, fondo, estilo de íconos). |
+| `Main.dc.html` | Sistema: principios, cómo se arma un Inicio (manifiesto → tema), tabla de los 6 temas, tamaños, movimiento. |
+| `TemaDock / TemaMosaico / TemaKawaii / TemaGrilla / TemaFotoblog / TemaAero.dc.html` | Cada tema: Inicio de la dueña, Inicio de una visita, una app abierta (celular), la compu y 4 combinaciones de personalización. Interactivos. |
+| `OsDock / OsMosaico / OsKawaii / OsGrilla / OsFotoblog / OsAero.dc.html` | El dorso de cada tema solo (380 × 600). Props comunes: `who`, `app` (incluye `notes`), `pal` (0–11), `custom` (#hex), `mode` (claro/oscuro), `wp` (0–2), `shape` (0–5), `fill` (0–5), `tint` (0–2), `notes` (on/off). |
+| `NoteItPocket.dc.html` | Note it dentro del dorso: el widget en cada tema, la pila de la dueña y de la visita, el editor. |
 | `PersonalizarTema.dc.html` | La hoja que abre el lápiz (props `theme`, `tab`, `plan`), con el dorso en vivo arriba. |
 | `PersonalizarTemas.dc.html` | El lápiz en cada tema: 5 ejemplos + tabla Gratis / Premium / Pro. |
 | `TemaClasico / TemaEscritorio / TemaCarrusel`, `OsClasico / OsEscritorio / OsCarrusel` | Ronda 1 (archivo): no implementar. |
@@ -81,7 +82,7 @@ Se mantiene «ocultar una app» que ya existe (`hidden`): ocultar no es acomodar
 Cada tema exporta su plantilla y un componente de Inicio. La plantilla:
 ```ts
 type ThemeTemplate = {
-  id: "dock" | "mosaico" | "aero" | "kawaii" | "dark" | "ejecutivo" | "fotoblog";
+  id: "dock" | "mosaico" | "kawaii" | "grilla" | "fotoblog" | "aero";
   plan: "free" | "premium";
   hero: "L";                       // 1 widget principal (Muro por defecto; Premium elige)
   widgetSlots: ("M" | "S")[];      // se llenan por prio con las apps que tienen ese tamaño
@@ -89,34 +90,39 @@ type ThemeTemplate = {
   overflow: "drawer" | "tilesEnd" | "bubbleMore" | "startMenu" | "moreLink" | "numberedRow" | "tableRow"; // lugar para apps nuevas
   nav: "dockZoom" | "slideRight" | "windowMax" | "pixelWindow" | "fade" | "slideUp" | "pageSwap";
   wallpapers: [string, string, string];  // 3 por tema (+ «Tu foto»)
-  palettes: [string, string, string];    // 3 por tema
-  iconStyles: [string, string, string];  // 3 por tema (Mosaico y Dock: no)
+  defaults: { pal: number; mode: "claro" | "oscuro"; shape: number; fill: number; tint: number }; // de fábrica
+  // colores e íconos: los mismos 12 colores + «Tu color», 6 formas, 6 rellenos y 3 tintes en todos (ver §3)
 };
 ```
 Un componente compartido `PocketShell` mantiene el estado (app abierta, pila, Esc/Atrás, botón «volver al frente»,
 `useWall` una sola vez) y le pasa al tema `{ apps, widgets, open(id), close() }`. **Las apps se renderizan una sola
-vez** (`AppBody` del prototipo = los componentes de hoy: `WallFeed`, Amigos, `PocketMp3`, MyBoard) dentro del marco que
+vez** (`AppBody` del prototipo = los componentes de hoy: `WallFeed`, Amigos, `PocketMp3`, MyBoard, Note it) dentro del marco que
 dibuja cada tema.
 
 | Tema | Inicio | Widgets | Apps fijas | Lugar para nuevas | Abrir / cerrar |
 |---|---|---|---|---|---|
-| Dock | principal L (Muro) + 2 M + dock | L, M, M | 4 + «Apps» | cajón «Apps» | crece desde el ícono, scale .6→1, 300 ms; cierra 160 ms |
-| Mosaico | «inicio» + grilla 4 col (84 px, gap 6) con scroll | 4×2, 2×2, 2×1, 1×1 | todas como mosaico | mosaico punteado (2×1 dueña, 1×1 visita) | translateX 48→0 + opacity, 300 ms |
-| Kawaii | columna de 5 íconos + ventana Muro + ventana Amigos + polaroid MyBoard + ventana MP3 + barra | ventanas fijas | 5 íconos | ícono «apps» + «todas las apps» | ventana en 6 pasos (`steps(6)`), 260 ms |
-| Kawaii Noche | igual que Kawaii (piel `noche`: estrellas, neón, líneas de monitor) | igual | igual | igual | igual |
-| Ritmo | Muro en píldora + círculo MyBoard 190 px que late + círculos Amigos / Todas las apps con anillo + barra MP3 | fijos | 4 | círculo «todas las apps» | panel que sube, 300 ms |
-| Grilla | grilla 3 col con bordes: MyBoard 2×2, MP3, Amigos, Muro ancho, fila índice | celdas fijas | 5 numeradas 01–05 | celda «05 todas» | se despliega en pasos (clip-path), 260 ms |
-| Fotoblog | cabecera + MyBoard (última foto) + MP3 + tabla de links + Amigos + comentarios, con scroll | cajas fijas | 5 links | link «Todas las apps» | reemplaza la página, 160 ms |
-| Aero | 4 ventanas tipo Vista (Muro, MyBoard, MP3, Amigos) sobre cielo/agua/aurora + barra de tareas | ventanas fijas | orbe + 4 accesos | orbe de inicio | ventana maximizada, scale .86→1, 260 ms |
+| Dock | Muro + MP3 y MyBoard + tira Note it + dock | L, M, M, tira | 4 + «Apps» | cajón «Apps» | crece desde el ícono, scale .6→1, 300 ms; cierra 160 ms |
+| Mosaico | «inicio» + grilla 4 col (84 px, gap 6) con scroll | 4×2, 2×2, 2×1 | todas como mosaico | mosaico punteado | translateX 48→0 + opacity, 300 ms |
+| Kawaii | columna de 6 íconos + ventanas Muro, Amigos, Note it, MP3 + polaroid MyBoard + barra | ventanas fijas | 6 íconos | ícono «apps» + «todas las apps» | ventana en 6 pasos (`steps(6)`), 260 ms |
+| Grilla | grilla 3 col con bordes: MyBoard 2×2, MP3, Amigos, Muro 2 col + Note it, fila índice | celdas fijas | 6 numeradas | celda «06 todas» | se despliega en pasos (clip-path), 260 ms |
+| Fotoblog | cabecera + MyBoard + MP3 + Note it + tabla de links + Amigos + comentarios, con scroll | cajas fijas | 6 links | link «Todas las apps» | reemplaza la página, 160 ms |
+| Aero | 5 ventanas tipo Vista (Muro, MyBoard, MP3, Amigos, Note it) + barra de tareas | ventanas fijas | orbe + 5 accesos | orbe de inicio | ventana maximizada, scale .86→1, 260 ms |
 
-Letras nuevas: Ubuntu → Calibri → Droid Sans (Aero), Nunito (Ritmo), Silkscreen + Verdana (Grilla), DotGothic16
-(Kawaii), Verdana del sistema (Fotoblog). Cargarlas solo cuando el tema está activo (ojo con el `@import` perdido de `globals.css`: ver pendientes de CLAUDE.md).
+Con Note it apagado, cada tema devuelve ese lugar a los demás (Dock: Muro más alto; Grilla: Muro a lo ancho; Aero: ventanas más altas).
+
+Letras nuevas: Ubuntu → Calibri → Droid Sans (Aero), Silkscreen + Verdana (Grilla), DotGothic16 (Kawaii), Verdana del
+sistema (Fotoblog). Cargarlas solo cuando el tema está activo (ojo con el `@import` perdido de `globals.css`: ver pendientes de CLAUDE.md).
 
 ### 3. Datos de look — `src/lib/pocket.ts`
-Se agrega `look.layout` (id del tema de composición) y `look.byLayout[layout] = { pal, wp, ico, photo? }` (lo elegido se
-guarda por tema: si vuelves a Aero, vuelve tu Aero), `look.hero` (Dock y Mosaico) y `look.player` (skin del MP3, aparte del tema). Lo
-demás (`wallpaper`, `accent`, `theme` claro/oscuro, `iconStyle`) ya existe y sigue igual. Los 9 temas de hoy pasan a ser
-combinaciones de composición + fondo (ver DECISIONES §2). «Todo apagado si falta el campo»: sin `layout` = Dock.
+Se agrega `look.layout` (id del tema) y `look.byLayout[layout] = { pal, custom?, mode, wp, photo?, shape, fill, tint }`
+(lo elegido se guarda por tema: si vuelves a Aero, vuelve tu Aero) y `look.player` (skin del MP3, aparte del tema).
+**Un solo cálculo de colores para todos los temas** (en el prototipo: el bloque «Look compartido» de cada `Os*.dc.html`):
+del color sale el tono (hsl) y cada tema arma sus tonos con él según claro/oscuro; `icon(id, tamaño)` devuelve forma,
+fondo, glifo y sombra de un ícono a partir de `shape`, `fill` y `tint` (con `tint` 0, cada app tiene su tono fijo:
+muro 335°, amigos 150°, mp3 30°, myboard 210°, note it 46°, apps 250°). Los 12 colores: Rosa #ff4f9a, Coral #ff6b4a,
+Naranja #ff9a1f, Amarillo #f5c518, Lima #8bd317, Verde #22b573, Turquesa #12b5b0, Celeste #2f9bf6, Azul #3d5afe,
+Violeta #8b5cf6, Rojo #e5383b, Grafito #7c8592. Note it: `look.notes` no hace falta, se usa `note_it_boards.shown`.
+«Todo apagado si falta el campo»: sin `layout` = Dock con sus valores de fábrica.
 
 ---
 
@@ -128,11 +134,11 @@ combinaciones de composición + fondo (ver DECISIONES §2). «Todo apagado si fa
 - **Lápiz (Personalizar)**: a la izquierda del giro, 44 × 44, solo la dueña. Cada tema lo dibuja a su manera, siempre ahí.
   Personalizar dejó de ser app y casillero (en Mosaico su 1×1 ahora muestra las visitas).
 - **Visita**: ve el tema del plan de la dueña, con sus colores y fondo. No ve el lápiz. «Favorito» va donde cada tema lo
-  pone (Mosaico: el 1×1; Kawaii: barra de abajo; Ritmo: píldora grande; Grilla: última fila; Fotoblog: la cabecera; Aero: barra de tareas).
+  pone (Dock: arriba; Mosaico: el 1×1; Kawaii: barra de abajo; Grilla: última fila; Fotoblog: tabla de links; Aero: barra de tareas).
 - **Badge rojo** `#D9201F` solo para «n nuevos» del muro.
 
 ### Apps abiertas
-Marco del tema + `AppBody`. Alto disponible del interior: Dock 540, Mosaico 472, Kawaii 440, Ritmo 486, Grilla 480, Fotoblog 470, Aero 480.
+Marco del tema + `AppBody`. Alto disponible del interior: Dock 540, Mosaico 472, Kawaii 440, Grilla 480, Fotoblog 470, Aero 480. Note it usa el mismo `AppBody` (`app: notes`).
 El interior hace scroll propio (`overscroll-behavior: contain`): la rueda no mueve la sala.
 
 ### MyBoard
@@ -171,9 +177,10 @@ Reproductor: iPod Classic, Windows Media Player, BlackBerry o Minimalista oscuro
 ## Planes (sin cambios)
 | | Gratis | Premium | Pro |
 |---|---|---|---|
-| Tema | Dock | 8 temas | 8 temas |
-| Fondo (3 + tu foto), color (3), modo | sí, en Dock | sí, en cada tema | sí |
-| Estilo de íconos (3 por tema), widget principal | — / Muro | todo | todo + MP3 de principal |
+| Tema | Dock | 6 temas | 6 temas |
+| Fondo (3 + tu foto), color (12 + el tuyo), modo | sí, en Dock | sí, en cada tema | sí |
+| Note it en el dorso | prueba de 3 días | prueba de 3 días | sí |
+| Íconos: forma, relleno y color | — | sí | sí |
 | Reproductor MP3 (skin) | — | — | sí |
 | MP3 | — | — | sí |
 | MyBoard ver y suscribirse | sí | sí | sí |
@@ -199,6 +206,7 @@ modo con `radiogroup`. Mínimo táctil 44 px. Texto ≥ 11,5 px. Contraste medid
 1. `pocketApps.ts` (manifiesto) + `PocketShell` con el tema Dock, sin cambiar las apps por dentro.
 2. MyBoard: base (DECISIONES §4), app, visita, suscripción; sacar Fragmentos (con OK, DECISIONES §3).
 3. Selector de imagen del Feed.
-4. Mosaico (el favorito), después Kawaii (+ Noche), Aero, Ritmo, Grilla y Fotoblog.
-5. Lápiz + `PersonalizarTema` + migración de los 9 temas viejos (DECISIONES §2).
+4. Mosaico (el favorito), después Kawaii, Aero, Grilla y Fotoblog.
+5. Note it dentro del dorso (DECISIONES §7) y el «Look compartido» (colores e íconos).
+6. Lápiz + `PersonalizarTema` + migración de los 9 temas viejos (DECISIONES §2).
 En cada paso: comparar contra el prototipo (captura lado a lado) antes de darlo por terminado.

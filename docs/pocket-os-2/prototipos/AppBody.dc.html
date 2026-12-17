@@ -90,6 +90,54 @@
 <p style="margin:4px 2px 0;font-size:12.5px;line-height:1.45;color:{{sub}}">Una app nueva aparece acá sola en todos los temas.</p>
 </sc-if>
 
+<sc-if value="{{isNotes}}" hint-placeholder-val="{{false}}">
+<sc-if value="{{nStack}}" hint-placeholder-val="{{true}}">
+<sc-if value="{{nHint}}" hint-placeholder-val="{{true}}"><p style="margin:0;padding:8px 12px;border-radius:12px;background:{{card}};box-shadow:inset 0 0 0 1px {{line}};font-size:12.5px;line-height:1.4;color:{{sub}}">{{nHintText}}</p></sc-if>
+<div style="position:relative;height:262px;flex:none">
+<span style="position:absolute;left:50%;top:14px;width:218px;height:218px;margin-left:-109px;background:#C6E4FF;transform:rotate(7deg);box-shadow:0 6px 14px rgba(0,0,0,.25)"></span>
+<span style="position:absolute;left:50%;top:12px;width:218px;height:218px;margin-left:-109px;background:#FFC9DE;transform:rotate(-6deg);box-shadow:0 6px 14px rgba(0,0,0,.25)"></span>
+<div style="position:absolute;left:50%;top:8px;width:226px;height:226px;margin-left:-113px;background:#FFEE8A;transform:rotate(-1.5deg);box-shadow:0 10px 22px rgba(0,0,0,.3);overflow:hidden">
+<span style="position:absolute;left:50%;top:-6px;width:70px;height:20px;margin-left:-35px;background:rgba(255,255,255,.55);transform:rotate(-3deg)"></span>
+<svg width="226" height="226" viewBox="0 0 600 600" aria-hidden="true" style="position:absolute;inset:0"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M150 330c-40-60 10-140 80-110 30-70 140-60 140 20 0 80-110 140-110 140s-70-20-110-50z" stroke="#ff2d55" stroke-width="18"/><path d="M380 150l40-40M420 190l55-10M400 120l10-55" stroke="#1c1b22" stroke-width="11"/><path d="M110 470c60-30 120 20 180-10s110-30 190 0" stroke="#2f86f6" stroke-width="11"/></g></svg>
+<span style="position:absolute;left:14px;right:14px;bottom:12px;font:600 14px/1.3 Geist,sans-serif;color:#2b2614">te quedó hermosa la sala</span>
+</div>
+</div>
+<div style="display:flex;align-items:center;gap:8px">
+<button type="button" aria-label="Anterior" style="width:44px;height:44px;border:0;border-radius:50%;background:{{card}};box-shadow:inset 0 0 0 1px {{line}};color:{{ink}};opacity:.45;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+<span style="flex:1;text-align:center;font-size:13px;line-height:1.35"><b>@kiwi</b> · hace 1 h<br><span style="color:{{sub}}">1 de 7</span></span>
+<button type="button" aria-label="Siguiente" style="width:44px;height:44px;border:0;border-radius:50%;background:{{card}};box-shadow:inset 0 0 0 1px {{line}};color:{{ink}};display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+</div>
+<sc-if value="{{owner}}" hint-placeholder-val="{{true}}">
+<div style="display:flex;gap:8px"><button type="button" style="flex:1;height:40px;border:0;border-radius:999px;background:{{card}};box-shadow:inset 0 0 0 1px {{line}};color:{{ink}};font:600 13.5px Geist,sans-serif">Aprobar</button><button type="button" style="flex:1;height:40px;border:0;border-radius:999px;background:rgba(217,32,31,.14);box-shadow:inset 0 0 0 1px rgba(217,32,31,.4);color:#ff6b6b;font:600 13.5px Geist,sans-serif">Quitar</button></div>
+<div role="tablist" aria-label="Quién puede pegar" style="display:flex;padding:3px;border-radius:999px;background:{{card}};box-shadow:inset 0 0 0 1px {{line}}"><button type="button" role="tab" aria-selected="false" style="flex:1;height:34px;border:0;border-radius:999px;background:none;color:{{sub}};font:600 12.5px Geist,sans-serif">Abiertas</button><button type="button" role="tab" aria-selected="true" style="flex:1;height:34px;border:0;border-radius:999px;background:{{accent}};color:#fff;font:600 12.5px Geist,sans-serif">Las reviso</button><button type="button" role="tab" aria-selected="false" style="flex:1;height:34px;border:0;border-radius:999px;background:none;color:{{sub}};font:600 12.5px Geist,sans-serif">Apagadas</button></div>
+</sc-if>
+<button type="button" style="height:46px;flex:none;border:0;border-radius:999px;background:linear-gradient(180deg,#fff,#E9E9EE);color:#121015;font:650 14px Geist,sans-serif;box-shadow:0 0 0 .5px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;gap:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>{{nCta}}</button>
+<sc-if value="{{visitor}}" hint-placeholder-val="{{false}}"><p style="margin:0 2px;font-size:12px;color:{{sub}};text-align:center">Dibuja o escribe (120 letras). Hasta 5 notitas por persona.</p></sc-if>
+</sc-if>
+<sc-if value="{{nWrite}}" hint-placeholder-val="{{false}}">
+<div style="align-self:center;position:relative;width:236px;height:236px;flex:none;background:#FFC9DE;box-shadow:0 10px 22px rgba(0,0,0,.3)">
+<svg width="236" height="236" viewBox="0 0 600 600" aria-hidden="true" style="position:absolute;inset:0"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M120 200c30-60 110-60 130 0 20-60 100-60 130 0 30 90-130 170-130 170S90 290 120 200z" stroke="#9b5cf6" stroke-width="18"/><path d="M90 470c80-40 170 30 250-10s120-20 170 10" stroke="#1c1b22" stroke-width="11"/></g></svg>
+<span style="position:absolute;left:14px;right:14px;bottom:12px;font:600 14px/1.3 Geist,sans-serif;color:#3a1424">vuelvo mañana<span style="display:inline-block;width:2px;height:15px;background:#3a1424;margin-left:1px;vertical-align:-2px"></span></span>
+</div>
+<div role="tablist" aria-label="Herramienta" style="display:flex;padding:3px;border-radius:999px;background:{{card}};box-shadow:inset 0 0 0 1px {{line}}">
+<sc-for list="{{nTools}}" as="t" hint-placeholder-count="3"><button type="button" role="tab" aria-selected="{{t.on}}" style="flex:1;height:36px;border:0;border-radius:999px;background:{{t.bg}};color:{{t.fg}};font:600 12.5px Geist,sans-serif;display:flex;align-items:center;justify-content:center;gap:5px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.d}}"/></svg>{{t.n}}</button></sc-for>
+</div>
+<div role="radiogroup" aria-label="Color" style="display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px">
+<sc-for list="{{nColors}}" as="c" hint-placeholder-count="10"><button type="button" role="radio" aria-checked="{{c.on}}" aria-label="{{c.c}}" style="aspect-ratio:1;border:0;border-radius:50%;background:{{c.c}};box-shadow:{{c.sh}}"></button></sc-for>
+</div>
+<div style="display:flex;align-items:center;gap:6px">
+<sc-for list="{{nSizes}}" as="z" hint-placeholder-count="4"><button type="button" aria-label="Grosor {{z.w}}" aria-pressed="{{z.on}}" style="width:40px;height:40px;border:0;border-radius:12px;background:{{z.bg}};box-shadow:inset 0 0 0 1px {{line}};display:flex;align-items:center;justify-content:center"><span style="width:{{z.px}};height:{{z.px}};border-radius:50%;background:{{ink}}"></span></button></sc-for>
+<span style="flex:1"></span>
+<button type="button" aria-label="Deshacer" style="width:40px;height:40px;border:0;border-radius:50%;background:{{card}};box-shadow:inset 0 0 0 1px {{line}};color:{{ink}};display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+<button type="button" aria-label="Borrar todo" style="width:40px;height:40px;border:0;border-radius:50%;background:{{card}};box-shadow:inset 0 0 0 1px {{line}};color:{{ink}};display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+</div>
+<div role="radiogroup" aria-label="Papel" style="display:flex;gap:8px;align-items:center"><span style="font-size:12.5px;color:{{sub}};margin-right:2px">Papel</span>
+<sc-for list="{{nPapers}}" as="q" hint-placeholder-count="6"><button type="button" role="radio" aria-checked="{{q.on}}" aria-label="{{q.n}}" style="width:30px;height:30px;border:0;border-radius:6px;background:{{q.bg}};box-shadow:{{q.sh}}"></button></sc-for>
+</div>
+<button type="button" style="height:46px;flex:none;border:0;border-radius:999px;background:linear-gradient(180deg,#fff,#E9E9EE);color:#121015;font:650 14px Geist,sans-serif;box-shadow:0 0 0 .5px rgba(0,0,0,.5)">Pegar en la pila</button>
+</sc-if>
+</sc-if>
+
 <sc-if value="{{isSettings}}" hint-placeholder-val="{{false}}">
 <sc-for list="{{opts}}" as="o" hint-placeholder-count="5">
 <div style="display:flex;align-items:center;gap:10px;padding:13px 14px;border-radius:12px;background:{{card}};box-shadow:inset 0 0 0 1px {{line}}"><span style="flex:1;font-size:14.5px;font-weight:550">{{o.k}}</span><span style="font-size:13px;color:{{sub}}">{{o.v}}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="color:{{sub}}"><path d="M9 5l7 7-7 7"/></svg></div>
@@ -97,7 +145,7 @@
 </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"app":{"editor":"enum","options":["wall","friends","mp3","board","apps","settings"],"default":"wall"},"tone":{"editor":"enum","options":["dark","light"],"default":"dark"},"who":{"editor":"enum","options":["owner","visitor"],"default":"owner"},"h":{"editor":"int","default":540},"accent":{"editor":"color","default":"#FF5C9A"},"bg":{"editor":"text","default":"#1A191E"},"$preview":{"width":380,"height":540}}'>
+<script type="text/x-dc" data-dc-script data-props='{"app":{"editor":"enum","options":["wall","friends","mp3","board","notes","apps","settings"],"default":"wall"},"notes":{"editor":"enum","options":["stack","write"],"default":"stack"},"tone":{"editor":"enum","options":["dark","light"],"default":"dark"},"who":{"editor":"enum","options":["owner","visitor"],"default":"owner"},"h":{"editor":"int","default":540},"accent":{"editor":"color","default":"#FF5C9A"},"bg":{"editor":"text","default":"#1A191E"},"$preview":{"width":380,"height":540}}'>
 class Component extends DCLogic {
 renderVals() {
 const app = this.props.app ?? 'wall', dark = (this.props.tone ?? 'dark') === 'dark', owner = (this.props.who ?? 'owner') === 'owner';
@@ -108,13 +156,21 @@ const apps = [
 {name:'Muro', d:D.wall, g:'linear-gradient(180deg,#FFB3D3,#E2367F)', border:'0'},
 {name:'Amigos', d:D.friends, g:'linear-gradient(180deg,#9EE6C0,#2E9A63)', border:'0'},
 {name:'MP3', d:D.mp3, g:'linear-gradient(180deg,#FFE7A0,#E8963A)', border:'0'},
-{name:'MyBoard', d:D.board, g:'linear-gradient(180deg,#8FD3FF,#2A7FD1)', border:'0'}];
+{name:'MyBoard', d:D.board, g:'linear-gradient(180deg,#8FD3FF,#2A7FD1)', border:'0'},
+{name:'Note it', d:'M5 4h14v10l-6 6H5zM13 20v-6h6', g:'linear-gradient(180deg,#FFF1A6,#E8B21A)', border:'0'}];
 if (owner) apps.push({name:'Personalizar', d:D.set, g:'linear-gradient(180deg,#E3D2FF,#8A6BE8)', border:'0'});
 apps.push({name:'Próxima app', d:D.plus, g:'transparent', border:'1.5px dashed ' + (dark ? 'rgba(255,255,255,.35)' : 'rgba(0,0,0,.3)')});
 return {
 h: this.props.h ?? 540, bg: this.props.bg ?? '#1A191E', accent: this.props.accent ?? '#FF5C9A',
 ink: dark ? '#F5F5F7' : '#17151C', sub: dark ? 'rgba(245,245,247,.66)' : 'rgba(23,21,28,.64)', card, line: dark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.06)',
-isWall: app === 'wall', isFriends: app === 'friends', isMp3: app === 'mp3', isBoard: app === 'board', isApps: app === 'apps', isSettings: app === 'settings',
+isWall: app === 'wall', isFriends: app === 'friends', isMp3: app === 'mp3', isBoard: app === 'board', isApps: app === 'apps', isSettings: app === 'settings', isNotes: app === 'notes', owner, visitor: !owner,
+nStack: (this.props.notes ?? 'stack') !== 'write', nWrite: (this.props.notes ?? 'stack') === 'write',
+nHint: owner, nHintText: '2 notitas esperan que las apruebes · Prueba gratis: te quedan 2 días',
+nCta: owner ? 'Pegar una notita' : 'Dejar una notita',
+nTools: [['Dibujar','M4 20l4-1 11-11-3-3L5 16z'],['Escribir','M5 6h14M12 6v13M9 19h6'],['Goma','M7 20h10M5 14l8-8 6 6-6 6H9z']].map(([n,d],k) => ({n, d, on: k === 1 ? 'true' : 'false', bg: k === 1 ? (dark ? '#F5F5F7' : '#17151C') : 'transparent', fg: k === 1 ? (dark ? '#121015' : '#fff') : (dark ? 'rgba(245,245,247,.7)' : 'rgba(23,21,28,.7)')})),
+nColors: ['#1c1b22','#ffffff','#ff2d55','#ff7a1a','#ffc82e','#34c759','#2f86f6','#9b5cf6','#ff5fa8','#8e5a2b'].map((c,k) => ({c, on: k === 7 ? 'true' : 'false', sh: k === 7 ? '0 0 0 2px ' + (dark ? '#121015' : '#fff') + ',0 0 0 4px ' + (dark ? '#F5F5F7' : '#17151C') : 'inset 0 0 0 1px rgba(0,0,0,.25)'})),
+nSizes: [3,6,11,18].map((w,k) => ({w, px: (4 + k * 4) + 'px', on: k === 2 ? 'true' : 'false', bg: k === 2 ? card : 'transparent'})),
+nPapers: [['Amarillo','#FFEE8A'],['Rosa','#FFC9DE'],['Celeste','#C6E4FF'],['Verde','#D2F5A6'],['Lila','#E2D2FF'],['Negro','#1E1D23']].map(([n,bg],k) => ({n, bg, on: k === 1 ? 'true' : 'false', sh: k === 1 ? '0 0 0 2px ' + (dark ? '#121015' : '#fff') + ',0 0 0 4px ' + (dark ? '#F5F5F7' : '#17151C') : 'inset 0 0 0 1px rgba(0,0,0,.2)'})),
 writeHint: owner ? 'Escribe en tu muro…' : 'Escribe en el muro de @luna…',
 posts: [
 {who:'@luna', av:A.pink, t:'2 min', tag:'FIJADO', text:'subí fotos nuevas al board «noche», pasen a ver', likes:24, rep:5},

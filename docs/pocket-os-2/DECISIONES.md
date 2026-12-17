@@ -7,24 +7,22 @@ Dorado solo para Premium/Pro. Rojo `#D9201F` solo para «n nuevos».
 ## Cerradas en el diseño
 1. **El tema compone, la dueña elige.** Nadie arrastra íconos ni widgets. La dueña elige tema, variante (3 por tema),
    widget principal e íconos. «Ocultar una app» (ya existe) se mantiene: no es acomodar.
-2. **8 temas de composición (ronda 3, 17/12)**: Dock (gratis, predeterminado), Mosaico, Kawaii, Kawaii Noche,
-   Ritmo, Grilla, Fotoblog y Aero (Premium). **Todos tienen las mismas funciones**: Muro (último post + «n nuevos»),
-   Amigos, MP3, MyBoard, «Todas las apps», Favorito para la visita, lápiz de Personalizar (dueña) y girar. Ningún tema
-   agrega cosas propias (nada de estadísticas, perfil, reloj, «.exe» ni líneas de estado) ni muestra su nombre.
-   Dark y Ejecutivo se borraron; Clásico descartado; Escritorio pasó a Aero (ventanas tipo Vista, letra Ubuntu /
-   Calibri / Droid Sans); Carrusel en pausa. Kawaii Noche es la piel «noche» de Kawaii; Ritmo es la variante de juego de
-   ritmo (círculos con anillo); Grilla es Fotolog con celdas. Todo con estilo de época, sin personajes, logos ni nombres
-   de terceros. Los 9 temas de hoy pasarían así: myLand → Dock · lumia → Mosaico · bb → Mosaico mono · Cyber Y2K →
-   Aero Aurora · Pastel → Kawaii · Mínimo retro → Grilla · Aero → Aero · Pixel → Kawaii íconos Pixel · Noche → Kawaii
-   Noche.
+2. **6 temas de composición (ronda 4, 17/12)**: Dock (gratis, predeterminado), Mosaico, Kawaii, Grilla, Fotoblog y
+   Aero (Premium). **Todos tienen las mismas funciones**: Muro (último post + «n nuevos»), Amigos, MP3, MyBoard,
+   **Note it**, «Todas las apps», Favorito para la visita, lápiz de Personalizar (dueña) y girar. Ningún tema agrega
+   cosas propias ni muestra su nombre. Borrados: Dark, Ejecutivo, Ritmo y Kawaii Noche (ahora es Kawaii en modo
+   oscuro). Clásico descartado; Escritorio pasó a Aero; Carrusel en pausa. Grilla es negra de fábrica. Los 9 temas de
+   hoy pasarían así: myLand → Dock · lumia → Mosaico · bb → Mosaico mono · Cyber Y2K → Aero oscuro · Pastel → Kawaii ·
+   Mínimo retro → Grilla claro · Aero → Aero · Pixel → Kawaii · Noche → Kawaii oscuro.
 3. **Las apps no cambian por dentro.** Muro, Amigos y MP3 se renderizan una vez y cada tema solo pone el marco.
 4. **Al girar se ve el Inicio** (como hoy). Botón «volver al frente» en el mismo lugar en todos los temas (arriba a la
-   derecha, 44 px). **Personalizar = lápiz a su izquierda**, solo la dueña, en todos los temas; ya no es app ni casillero.
-   Cada tema se personaliza con sus propios 3 fondos (+ tu foto), 3 paletas y 3 estilos de íconos; lo elegido se guarda
-   por tema. El **reproductor MP3 es aparte** del tema y sirve en todos (Pro).
-5. **Lugar para apps nuevas** = el acceso «Todas las apps» que tiene cada tema: Dock → cajón «Apps»; Mosaico →
-   mosaico punteado; Kawaii / Kawaii Noche → ícono «apps» + barra «todas las apps»; Ritmo → círculo «todas las apps»;
-   Grilla → celda «05 todas»; Fotoblog → link «Todas las apps»; Aero → orbe de la barra de tareas.
+   derecha, 44 px). **Personalizar = lápiz a su izquierda**, solo la dueña. **Las opciones son las mismas en todos los
+   temas y amplias**: modo claro/oscuro; 12 colores + «Tu color» (cualquier tono, de él salen todos los tonos del
+   tema); 3 fondos por tema + tu foto; íconos con 6 formas (cuadrado, redondeado, círculo, squircle, gota, hoja) ×
+   6 rellenos (suave, lleno, contorno, gel, vidrio, pixel) × 3 maneras de pintarlos (cada app el suyo, del color,
+   mono). Lo elegido se guarda por tema. El **reproductor MP3 es aparte** del tema y sirve en todos (Pro).
+5. **Lugar para apps nuevas** = el acceso «Todas las apps» de cada tema: Dock → cajón «Apps»; Mosaico → mosaico
+   punteado; Kawaii → ícono «apps» + barra; Grilla → celda «06 todas»; Fotoblog → link «Todas las apps»; Aero → orbe.
    Una app nueva = una entrada en `pocketApps.ts`.
 6. **Visita**: ve el tema del plan de la dueña, con sus colores. No ve el lápiz; «Favorito» va donde cada tema lo pone. MP3 solo si la dueña es Pro.
    MyBoard se oculta si la dueña no tiene boards.
@@ -54,7 +52,10 @@ Dorado solo para Premium/Pro. Rojo `#D9201F` solo para «n nuevos».
    created_at), `board_images` (id, board_id, owner, path, w, h, created_at), `board_subs` (user_id, board_id,
    created_at) y `comments.board_image_id` (los posts del muro y del Feed viven en `public.comments`). Para no confundirla con `note_it_boards`, conviene llamar `my_boards` a la tabla de boards. Archivos en Storage con el mismo flujo de miniaturas y moderación (revisar
    que el trigger `moderation_enqueue` los tome); la limpieza de archivos tiene que respetar `board_images`.
-6. **Ronda 3 (17/12)**: ¿Carrusel se borra o queda para más adelante? ¿Los 8 temas salen juntos o primero Mosaico +
-   Kawaii + Aero? ¿Va la conversión de los 9 temas viejos de §2 (sobre todo Mínimo retro → Grilla y Noche → Kawaii
-   Noche)? Fuentes nuevas a cargar solo con el tema: Ubuntu (Aero), Nunito (Ritmo), Silkscreen (Grilla), DotGothic16
-   (Kawaii).
+6. **Ronda 4 (17/12)**: ¿Carrusel se borra o queda para más adelante? ¿Los 6 temas salen juntos o primero Mosaico +
+   Kawaii + Aero? ¿Va la conversión de los 9 temas viejos de §2? Fuentes a cargar solo con el tema: Ubuntu (Aero),
+   Silkscreen (Grilla), DotGothic16 (Kawaii).
+7. **Note it dentro del Pocket**: el widget pasa al dorso y **deja de flotar sobre la sala** (se ignora `pos` y el
+   arrastre). Mismas tablas y RPC `note_it_*`, mismas reglas (verificadas, 5 por persona, 80 por sala, Abiertas / Las
+   reviso / Apagadas, prueba de 3 días y después Pro). El interruptor pasa de Widgets a Personalizar › Widgets. ¿Va
+   así, o la pila flotante de la sala queda además (las dos a la vez)?
