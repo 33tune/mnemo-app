@@ -11,7 +11,8 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { sessionUser } from "@/lib/supabase/sessionUser";
-import { PRO_BADGE, FOUNDER_BADGE, serialLabel, type ProTier } from "@/lib/proCore";
+import { PRO_BADGE, FOUNDER_BADGE, LIMITS, serialLabel, type ProTier } from "@/lib/proCore";
+import { PREMIUM_PUBLISH } from "@/lib/premiumCore";
 import { PADDLE_TOKEN, PRO_TRIAL_ON, priceLabel, loadPaddle, openCheckout } from "@/lib/paddle";
 import { buyPremium, proTrialFor, type BuyResult } from "@/lib/premiumBuy";
 import { loadMyPro } from "@/lib/pro";
@@ -91,6 +92,44 @@ function txt(lang: Lang) {
       : CREEM_ON ? (es ? "MODO DE PRUEBA de Creem: no se cobra ninguna tarjeta real" : "Creem TEST MODE: no real card is charged")
       : (es ? "Pagas con Paddle, nuestro revendedor oficial · + impuestos de tu país · 14 días de garantía" : "You pay through Paddle, our official reseller · + your country's taxes · 14-day guarantee"),
   };
+}
+
+/** Comparativa breve (2026-12-17): límites reales de las constantes; Gratis = cuentas nuevas (sin stickers ni imágenes). */
+type Cell = boolean | string | number;
+function Compare({ lang }: { lang: Lang }) {
+  const es = lang === "es";
+  const rows: [string, Cell, Cell, Cell][] = [
+    [es ? "Card, Feed, likes y muros" : "Card, Feed, likes and walls", true, true, true],
+    [es ? "Insignia verificada" : "Verified badge", false, true, true],
+    [es ? "Efectos de card" : "Card effects", false, true, true],
+    [es ? "Diseño de posts" : "Post design", false, true, true],
+    ["Stickers", 0, PREMIUM_PUBLISH.stickers, LIMITS.pro.stickers],
+    [es ? "Imágenes" : "Images", 0, PREMIUM_PUBLISH.images, LIMITS.pro.images],
+    [es ? "Música y mascotas" : "Music and pets", false, false, true],
+    [es ? "Cajas y blinkies en posts" : "Post boxes and blinkies", false, false, true],
+    [es ? "Más arriba en el Feed" : "Higher in the Feed", false, false, true],
+  ];
+  const cell = (c: Cell, k: number) => (
+    <td key={k} data-col={k}>{typeof c === "boolean"
+      ? (c ? <svg width="14" height="14" viewBox="0 0 16 16" aria-label={es ? "Sí" : "Yes"}><path d="M3.5 8.5l3 3 6-6.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        : <span className="p3-no" aria-label="No">–</span>)
+      : <b>{c}</b>}</td>
+  );
+  return (
+    <table className="p3-cmp">
+      <thead>
+        <tr>
+          <th scope="col"><span className="p3-sr">{es ? "Función" : "Feature"}</span></th>
+          <th scope="col" data-col={0}>{es ? "Gratis" : "Free"}</th>
+          <th scope="col" data-col={1}>Premium</th>
+          <th scope="col" data-col={2}>Pro</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(([name, ...cells]) => <tr key={name}><th scope="row">{name}</th>{cells.map(cell)}</tr>)}
+      </tbody>
+    </table>
+  );
 }
 
 const BADGE: Record<ProTier, string> = { pro: PRO_BADGE, founder: FOUNDER_BADGE };
@@ -285,7 +324,12 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
           </div>
         </section>
 
-        <section className="p3-win p3-win--faq" aria-labelledby="p3-faq-t">
+        <div className="p3-side">
+        <section className="p3-win" aria-labelledby="p3-cmp-t">
+          <div className="p3-win__bar"><span className="p3-win__title" id="p3-cmp-t">{lang === "es" ? "Qué incluye cada plan" : "What each plan includes"}</span></div>
+          <div className="p3-win__body p3-win__body--flush"><Compare lang={lang} /></div>
+        </section>
+        <section className="p3-win" aria-labelledby="p3-faq-t">
           <div className="p3-win__bar"><span className="p3-win__title" id="p3-faq-t">{t.faqTitle}</span></div>
           <div className="p3-win__body">
             <div className="p3-faq">
@@ -293,6 +337,7 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
             </div>
           </div>
         </section>
+        </div>
       </div>
 
       <footer className="p3-foot">
