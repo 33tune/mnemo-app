@@ -75,7 +75,11 @@ export default function PocketLive() {
     const ord = q.get("ord");
     if (ord) setCard(c => ({ ...c, pocket: { ...(c.pocket ?? {}), ord: ord.split(",") } } as ProfileCardData));
     const l = q.get("l");
-    if (l) setCard(c => ({ ...c, pocket: { ...(c.pocket ?? {}), l, ...(q.get("dk") || q.get("wp") ? { os: { [l]: { ...(q.get("dk") ? { dk: q.get("dk") === "1" } : {}), ...(q.get("wp") ? { wp: Number(q.get("wp")) } : {}) } } } : {}) } } as ProfileCardData));
+    if (l) setCard(c => ({ ...c, pocket: { ...(c.pocket ?? {}), l, ...(q.get("dk") || q.get("wp") || q.get("c") ? { os: { [l]: { ...(q.get("dk") ? { dk: q.get("dk") === "1" } : {}), ...(q.get("wp") ? { wp: Number(q.get("wp")) } : {}), ...(q.get("c") ? { c: `#${q.get("c")}` } : {}) } } } : {}) } } as ProfileCardData));
+    // Contrast checks: the Dock's own text color / background / forced light-dark (&ink=ffffff&bg=ffffff&th=dark).
+    if (q.get("ink") || q.get("bg") || q.get("th") || q.get("dwp")) setCard(c => ({ ...c,
+      commentsBox: { ...(c.commentsBox ?? {}), ...(q.get("ink") ? { color: `#${q.get("ink")}` } : {}), ...(q.get("bg") ? { bg: `#${q.get("bg")}`, bgMode: "own" } : {}) },
+      pocket: { ...(c.pocket ?? {}), ...(q.get("th") ? { th: q.get("th") } : {}), ...(q.get("dwp") ? { wp: q.get("dwp") } : {}) } } as ProfileCardData));
     if (q.get("notes") === "1") setDemoNotes(DEMO_NOTES);
     if (q.get("songs") === "1" || p === "pro") setCard(c => ({ ...c, proPlayer: { on: true, skin: "ipod", tracks: tracksNow() } }));
     const dev = { setPlan, card: () => card };

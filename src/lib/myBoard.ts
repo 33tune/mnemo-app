@@ -10,14 +10,14 @@
  * Images go through uploadToStorage: shrunk, s240 / a400 / a960 copies, and moderation (trigger on storage.objects).
  *
  * Nothing here loads until MyBoard is opened (one indexed read of one row).
- * Limits: 12 boards, 60 images each, 60 subscriptions (keeps the row small: ~60 KB at most).
+ * Limits (2026-12-18, user's call): 3 boards per Pro, 15 images each, 60 subscriptions (the row stays under ~15 KB).
  */
 import { createClient } from "@/lib/supabase/client";
 import { DIRECT_THUMBS, bucketName, variantUrl } from "@/lib/thumbVariants";
 import { isMissing } from "@/lib/thumbMissing";
 
-export const MAX_BOARDS = 12;
-export const MAX_IMAGES = 60;
+export const MAX_BOARDS = 3;
+export const MAX_IMAGES = 15;
 export const MAX_SUBS = 60;
 export const NAME_MAX = 40;
 
@@ -89,6 +89,14 @@ export function cleanMyBoard(raw: unknown): MyBoardData {
     if (subs.length >= MAX_SUBS) break;
   }
   return { v: 1, boards, subs };
+}
+
+/** How an open board lays out `n` pictures so they all fit at once (no «Ver más»): columns, and which cells are big
+ * (2 × 2) in a collage. 1–4 pictures: 2 columns; more: 3. Collage: the newest is big from 3 pictures, the 8th too
+ * from 8 (with 15 that is 7 rows of 3, full). */
+export function boardGrid(n: number, collage: boolean): { cols: 2 | 3; big: (i: number) => boolean } {
+  const cols = n <= 4 ? 2 : 3;
+  return { cols, big: i => collage && ((i === 0 && n >= 3) || (i === 7 && n >= 8)) };
 }
 
 /** Cover pictures of a board: the 3 newest. */

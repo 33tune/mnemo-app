@@ -1,5 +1,6 @@
 "use client";
 /** Pocket OS: small shared pieces (icons, colors, the look as CSS variables). Ported from the approved prototype. */
+import { readableOn } from "@/lib/wall";
 import React from "react";
 import { SHELL_ICON } from "@/components/os/shellLogic";
 import { getFontStyle } from "@/lib/fontList";
@@ -41,8 +42,21 @@ export function onColor(hex: string): string {
 }
 export const palColor = (look: PocketLook, pal: Pal, app: PocketApp) =>
   pal === "multi" || pal === "pastel" ? PALETTES[pal][app] : pal === "accent" ? look.accent : look.theme === "light" ? "#2a2830" : "#3a3940";
-/** --pk-c (the color) and --pk-on (readable text on it) for a tile or an icon. */
-export const cVars = (c: string): React.CSSProperties => ({ ["--pk-c" as string]: c, ["--pk-on" as string]: onColor(c) });
+/** `a` over `b` at `t` (0–1), both #rrggbb: what a see-through tile looks like, to pick its text. */
+function mixHex(a: string, b: string, t: number): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(a); if (!m) return b;
+  const x = parseInt(m[1], 16), y = parseInt(b.slice(1), 16);
+  const ch = (s: number) => Math.round(((x >> s) & 255) * t + ((y >> s) & 255) * (1 - t));
+  return `#${[16, 8, 0].map(s => ch(s).toString(16).padStart(2, "0")).join("")}`;
+}
+/** --pk-c (the color) and --pk-on (readable text on it) for a tile or an icon. Glass tiles mix the color with the
+ * theme's base, so they get their own text color (--pk-on-gd dark glass, --pk-on-gl light glass); --pk-c-dk is the
+ * color itself when it reads on a dark face (BlackBerry icons), else white. A black or white pick never melts in. */
+export const cVars = (c: string): React.CSSProperties => ({
+  ["--pk-c" as string]: c, ["--pk-on" as string]: onColor(c),
+  ["--pk-on-gd" as string]: onColor(mixHex(c, "#141218", 0.4)), ["--pk-on-gl" as string]: onColor(mixHex(c, "#ffffff", 0.7)),
+  ["--pk-c-dk" as string]: readableOn(c, "#23272d"),
+});
 
 /** House wallpapers are drawn by Pocket OS; "card" and "own" are the back's CardLayers (today's background). */
 export const wallCss = (look: PocketLook): string => (isHouseWallpaper(look.wallpaper) ? WALLPAPERS[look.wallpaper].css : "transparent");

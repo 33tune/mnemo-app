@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ACC, DEFAULT_ORDER, LAYOUTS, cleanOrder, cleanOs, cleanOsLook, hslHex, orderFor, resolveOs, swapOrder, toHsl } from "./pocketOs";
 import { appsFor, cleanPocket, layoutOf, pocketGate, pocketPremiumChange, stripPocketPremium } from "./pocket";
-import { MAX_BOARDS, MAX_IMAGES, cleanMyBoard, coverOf } from "./myBoard";
+import { MAX_BOARDS, MAX_IMAGES, boardGrid, cleanMyBoard, coverOf } from "./myBoard";
 
 test("a theme's look keeps known keys and safe values only", () => {
   assert.equal(cleanOsLook("mosaico", null), undefined);
@@ -100,4 +100,16 @@ test("the Inicio's order: free, clean, the Muro first by default, new widgets fi
   assert.deepEqual(orderFor("dock", ["notes"], ["wall", "notes"]), ["wall", "notes"], "a missing Muro goes back to its own place: first");
   assert.deepEqual(swapOrder(["wall", "board", "mp3"], "wall", "mp3"), ["mp3", "board", "wall"]);
   assert.deepEqual(swapOrder(["wall", "board"], "wall", "notes"), ["wall", "board"]);
+});
+
+test("MyBoard: 3 boards, 15 images, and every picture fits the open board", () => {
+  assert.equal(MAX_BOARDS, 3);
+  assert.equal(MAX_IMAGES, 15);
+  assert.equal(boardGrid(4, false).cols, 2);
+  assert.equal(boardGrid(15, false).cols, 3);
+  const g = boardGrid(15, true);
+  // 2 big (4 cells each) + 13 small = 21 cells = 7 full rows of 3
+  const cells = Array.from({ length: 15 }, (_, i) => (g.big(i) ? 4 : 1)).reduce((a, b) => a + b, 0);
+  assert.equal(cells % 3, 0);
+  assert.equal(boardGrid(2, true).big(0), false);
 });

@@ -5,7 +5,7 @@
  * Nothing loads until this app opens.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BOARD_COLORS, BOARD_FONTS, BOARD_PATTERNS, EMPTY, MAX_BOARDS, MAX_IMAGES, MAX_SUBS, NAME_MAX, boardPic, cleanMyBoard, coverOf,
+import { BOARD_COLORS, BOARD_FONTS, BOARD_PATTERNS, EMPTY, MAX_BOARDS, MAX_IMAGES, MAX_SUBS, NAME_MAX, boardGrid, boardPic, cleanMyBoard, coverOf,
   loadBoardsOf, loadMyBoard, newId, saveMyBoard, type Board, type MyBoardData } from "@/lib/myBoard";
 import { uploadToStorage } from "@/lib/storage";
 import { useMyPro } from "@/lib/pro";
@@ -215,12 +215,14 @@ function BoardView({ board: b, who, owner, canUpload, sub, onBack, onEdit, onCha
   // Newest first.
   const imgs = useMemo(() => b.imgs.slice().reverse(), [b.imgs]);
   const collage = b.lay === "collage";
+  const grid = boardGrid(imgs.length, collage);
   const upload = async (files: FileList | null) => {
     if (!files?.length) return;
     if (!canUpload) { openPaywall("myboard"); return; }
     setErr(null);
     const list = [...files].slice(0, Math.max(0, MAX_IMAGES - b.imgs.length));
     if (!list.length) { setErr(`Un board tiene hasta ${MAX_IMAGES} imágenes.`); return; }
+    if (list.length < files.length) setErr(`Un board tiene hasta ${MAX_IMAGES} imágenes: se suben las primeras ${list.length}.`);
     setBusy(list.length);
     for (const f of list) {
       try {
@@ -261,9 +263,9 @@ function BoardView({ board: b, who, owner, canUpload, sub, onBack, onEdit, onCha
         </div>
         {err && <p className="mb-empty" role="alert">{err}</p>}
         {!imgs.length && <p className="mb-empty">{owner ? (canUpload ? "Sube tus primeras imágenes con «Subir»." : "Con Pro subes imágenes a tus boards.") : "Este board todavía no tiene imágenes."}</p>}
-        <div className="mb-grid">
+        <div className="mb-grid" style={{ gridTemplateColumns: `repeat(${grid.cols}, minmax(0, 1fr))` }}>
           {imgs.slice(0, shown).map((m, i) => {
-            const big = collage && (i % 12 === 0 || i % 12 === 7);
+            const big = grid.big(i);
             return (
               <button key={m.id} type="button" className="mb-pic" style={big ? { gridColumn: "span 2", gridRow: "span 2" } : undefined}
                 onClick={() => setImg(i)} aria-label={`Imagen ${i + 1}`}>

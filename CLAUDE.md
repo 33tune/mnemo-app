@@ -276,6 +276,8 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - **MyBoard** (`src/lib/myBoard.ts`, `MyBoard.tsx`): boards de imágenes; crea y sube solo Pro (chequeo en el cliente),
   todos ven y se suscriben (con sesión y verificación). SIN migración: una fila `canvases` con `type = 'myboard'` por
   persona (la limpieza de archivos la respeta porque recorre todas las filas). Sin conteo de suscriptores.
+  Límites (2026-12-18): 3 boards por Pro, 15 imágenes cada uno (`MAX_BOARDS` / `MAX_IMAGES`); la grilla del board
+  abierto se ajusta a la cantidad para que entren todas (`boardGrid`).
 - **Orden del inicio (gratis)**: cada tema tiene lugares fijos de grande a chico; `card.pocket.ord` (uno para todos los
   temas, `orderFor` en `pocketOs.ts`; el Muro primero por defecto) dice qué widget va en cada uno. Lo de adentro es
   `WidgetBody` (`PocketThemes.tsx`), igual en todos los temas, y se adapta al tamaño del lugar. App nueva como widget =
@@ -288,6 +290,9 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   referencia `bd:<board>-<img>` en `comments.attach` (como los recursos de Fragmentos; nada se sube de nuevo). Migración
   `20261217120000_board_attach.sql` (`board_src_ok`, `attach_ok`, `post_wall_v2`); sin aplicarla, publicar da `bad_attach`.
   Si la dueña borra la imagen, el post muestra «Imagen borrada».
+- **Contraste**: un color de letra, un fondo propio o un acento negro/blanco que no se lee pasa a negro o blanco
+  (`readableOn`): tinta del Dock contra su fondo real (PocketOS), tiles de vidrio e íconos BlackBerry (`cVars`), acentos
+  usados como texto en Mosaico/Kawaii/Grilla y `--pk-accent` dentro de las apps.
 - Consumo: favoritos (`useFavorite`) y Note it del dorso con caché de 3 min en el navegador; la imagen del board en el
   Inicio es la copia a400.
 

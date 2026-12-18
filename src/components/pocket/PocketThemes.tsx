@@ -19,6 +19,7 @@ import type { Note } from "@/lib/noteIt";
 import { timeAgo } from "@/lib/comments";
 import { avatarSrc } from "@/lib/thumbImages";
 import { boardPic, coverOf, type Board } from "@/lib/myBoard";
+import { readableOn } from "@/lib/wall";
 import { hs, hslHex, isWidget, onAccent, toHsl, wallpaperNames, type OsApp, type OsLayout, type OsResolved, type PocketWidget } from "@/lib/pocketOs";
 import type { Music } from "./PocketMp3";
 import { NotePile } from "./PocketNotes";
@@ -263,7 +264,7 @@ export function mosaicoVars(r: OsResolved) {
   return {
     ink, bg, sub: dark || wp >= 2 ? "rgba(255,255,255,.62)" : "rgba(18,18,22,.6)", dash: dark || wp >= 2 ? "rgba(255,255,255,.28)" : "rgba(0,0,0,.25)",
     tr: ["0", "8px", "22px", "14px", "22px 22px 22px 6px", "22px 6px"][shape], acc: accHex, onAcc: onAccent(accHex),
-    bgApp: dark ? (wp === 1 ? hs(ah, S * 45, 10) : "#0B0B0D") : "#F2F2F4", titleInk: dark ? hs(ah, S * 80, 76) : accHex,
+    bgApp: dark ? (wp === 1 ? hs(ah, S * 45, 10) : "#0B0B0D") : "#F2F2F4", titleInk: dark ? hs(ah, S * 80, 76) : readableOn(accHex, "#F2F2F4"),
     gap: ["2px", "6px", "12px"][r.own.sep], live: r.own.vivos === 1,
     font: ["var(--font-sans),system-ui,sans-serif", "'Space Grotesk',system-ui,sans-serif", "Ubuntu,system-ui,sans-serif"][r.own.letra],
   };
@@ -350,7 +351,7 @@ export function kawaiiVars(r: OsResolved) {
   const { dark: night, ah, asat, grey, accHex, wp } = r, S = grey ? 0 : 1;
   const P = night
     ? { acc: hs(ah, S * Math.max(asat, 75), 66), bar: hs(ah, S * 50, 24), barInk: hs(ah, S * 90, 90), soft: hs(ah, S * 45, 15), paper: hs(ah, S * 50, 10), line: hs(ah, S * 90, 72), ink: hs(ah, S * 60, 94) }
-    : { acc: accHex, bar: hs(ah, S * 85, 77), barInk: "#fff", soft: hs(ah, S * 90, 94), paper: "#fff", line: hs(ah, S * 45, 30), ink: hs(ah, S * 45, 24) };
+    : { acc: readableOn(accHex, "#ffffff"), bar: hs(ah, S * 85, 77), barInk: "#fff", soft: hs(ah, S * 90, 94), paper: "#fff", line: hs(ah, S * 45, 30), ink: hs(ah, S * 45, 24) };
   const s = P.soft;
   const W = wp >= 3 ? PHOTO_VEIL : night ? [
     `radial-gradient(circle,#fff 0 1px,transparent 1.5px) 0 0 / 34px 30px,radial-gradient(circle,${P.line} 0 1px,transparent 1.5px) 17px 15px / 34px 30px,linear-gradient(180deg,${hs(ah, S * 50, 6)},${hs(ah, S * 50, 14)})`,
@@ -474,7 +475,7 @@ export function grillaVars(r: OsResolved) {
   const L = [1, 2, 3][r.own.linea];
   return {
     wall: W, acc: accHex, onAcc: onAccent(accHex), ink: dark ? "#ecebe8" : "#111", edge: dark ? hs(ah, S * 12, 28) : "#111", cell: dark ? hs(ah, S * 14, 7) : "#fbf9f4",
-    accInk: dark ? hs(ah, S * Math.max(asat, 70), 66) : accHex, L, cw: `${((360 - 4 * L) / 3).toFixed(1)}px`,
+    accInk: dark ? hs(ah, S * Math.max(asat, 70), 66) : readableOn(accHex, "#fbf9f4"), L, cw: `${((360 - 4 * L) / 3).toFixed(1)}px`,
     N: (k: number) => (r.own.numeros === 1 ? `0${k} ` : ""),
     pix: ["Silkscreen,monospace", "VT323,monospace", "'Space Mono',monospace"][r.own.letra],
   };
@@ -763,7 +764,7 @@ function Body({ r, panel, bg, children }: { r: OsResolved; panel: string; bg?: s
   return (
     <div className={`os-body ${light ? "pk-t-light" : "pk-t-dark"}`} style={{
       background: bg, ["--pk-ink" as string]: ink, ["--pk-ink2" as string]: `color-mix(in srgb, ${ink} 64%, transparent)`, ["--pk-panel" as string]: panel,
-      ["--pk-line" as string]: light ? "rgba(0,0,0,.1)" : "rgba(255,255,255,.12)", ["--pk-accent" as string]: r.accHex, color: ink,
+      ["--pk-line" as string]: light ? "rgba(0,0,0,.1)" : "rgba(255,255,255,.12)", ["--pk-accent" as string]: readableOn(r.accHex, light ? "#ffffff" : "#141416"), color: ink,
     }}>{children}</div>
   );
 }

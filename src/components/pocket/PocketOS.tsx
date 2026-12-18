@@ -21,7 +21,7 @@ import "@/styles/pocket-os.css";
 import type { ProfileCardData, ProPlayer } from "@/types";
 import type { WallState } from "@/hooks/useWall";
 import type { Resource } from "@/lib/resources";
-import type { PostAuthor } from "@/lib/wall";
+import { readableOn, type PostAuthor } from "@/lib/wall";
 import { WALLPAPERS, appsFor, layoutOf, pocketPremiumChange, playerChangeNeedsPlan, cleanBestFriends, cleanPocket, isHouseWallpaper, mp3LookOf, mp3SkinOf, playerAllowed, resolvePocketLook,
   songLimits, themeOf, type Mp3Skin, type PocketApp, type PocketLook, type PocketPrefs } from "@/lib/pocket";
 import { myPremiumNow, myProNow } from "@/lib/pro";
@@ -108,6 +108,15 @@ export default function PocketOS(p: PocketOSProps) {
     const themed = premiumRender && !!themeOf(prefs.t).look.theme;
     if (!prefs.th && !themed) l.theme = isHouseWallpaper(l.wallpaper) ? (WALLPAPERS[l.wallpaper].light ? "light" : "dark") : p.backLight ? "light" : "dark";
     if (!l.ink && !isHouseWallpaper(l.wallpaper) && !shown.commentsBox?.color && !prefs.th) l.ink = p.wallInk;
+    // The text never melts into the wallpaper: a text color (or a forced light/dark) that does not read on what is
+    // behind turns black or white. Behind = the house wallpaper, the owner's own color, or the card (light or dark);
+    // a strong dim darkens any of them.
+    const under = l.dim >= 50 ? "#18171c"
+      : isHouseWallpaper(l.wallpaper) ? (WALLPAPERS[l.wallpaper].light ? "#eef0f4" : "#0c0c10")
+      : l.wallpaper === "own" && /^#[0-9a-f]{6}$/i.test(p.wallBg) ? p.wallBg : p.backLight ? "#eeeeee" : "#151517";
+    const want = l.ink ?? (l.theme === "light" ? "#17151c" : "#F5F5F7");
+    const ok = readableOn(want, under);
+    if (ok !== want) l.ink = ok;
     return l;
   }, [shown, premiumRender, prefs, p.backLight, p.wallInk, os, photo]);
   const { onLook } = p;
