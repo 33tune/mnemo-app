@@ -127,8 +127,14 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - UI: `src/components/premium/` (`PremiumPaywall`, `GiftDialog`, `ProEndedNotice` = maqueta 7, `GiftRedeem` en
   `/regalo/[code]`, `PendingGiftBoot`), `src/lib/premiumBuy.ts` (checkout directo desde el paywall y espera a la base),
   `src/styles/premium.css`. `openPaywall(reason)`: razones Premium → paywall Premium; `gift` → regalar.
-- `/pro` (`ProPricing.tsx`, maqueta 4, oscuro): Gratis · Premium destacado · Pro, franja Fundador, tabla comparativa,
-  ES/EN, `?from=`. Métricas: `paywall_open` / `checkout_open` / `checkout_done` con `{ plan, from }`.
+- **Ventas v3 (2026-12-19, rama `claude/paywalls-zorrito`, sin mergear):** el v2 del 17/12 (tarjeta única sin
+  imágenes, checkout directo) bajó paywall→checkout de ~8% a ~4%. Ahora: paywall corto (`SaleWindow`: zorrito asomado,
+  etiqueta del plan, título, 3 beneficios con ícono, precio a la vista) cuyo botón va a **`/pro?from=&plan=&back=`**
+  (`proHref`); `/pro` (`ProPricing.tsx`) = título según el motivo, Premium y Pro lado a lado con compra en cada uno
+  (Pro sin Premium compra el bundle), barra fija en el celular, garantías, comparativa y preguntas. Mascota: 7 poses en
+  `public/mascot/fox-*.webp` (`Fox.tsx`, caché 1 semana). Ir a /pro = `paywall_close` con `how: "buy", to: "pro_page", v: 3`.
+  Vista previa: `/dev/ventas` (`?page=pro&from=…&plan=…`); capturas en `docs/monetizacion/capturas-v3/`.
+  Métricas: `paywall_open` / `checkout_open` / `checkout_done` con `{ plan, from }`.
 - Falta: insignia «Regalador» (segunda etapa); regalar Pro 1 mes (botón «Más adelante»). Prueba final = compra real del
   usuario, ver la insignia, reembolso desde Paddle, ver que se quita.
 

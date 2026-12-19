@@ -4,7 +4,7 @@
  *  ?r=<motivo>&s=bundle|premium|pro|needs|owned[&phone=1]   paywall
  *  ?kept=free|premium|exPro[&s=…]                            «Guardamos tus cosas»
  *  ?nudge=<motivo>                                            recordatorio
- *  ?page=pro&s=out|bundle|premium|pro|owned                   /pro con ese estado de cuenta
+ *  ?page=pro&s=out|bundle|premium|pro|owned[&from=<motivo>&plan=premium|pro&msg=premDone|proDone|failed|slow]  /pro
  */
 import React, { useEffect, useState } from "react";
 import { SaleWindow, type SalePreview } from "@/components/sales/SaleWindow";
@@ -33,9 +33,13 @@ export default function VentasPreview() {
   const [q, setQ] = useState<URLSearchParams | null>(null);
   useEffect(() => { setQ(new URLSearchParams(window.location.search)); }, []);
   if (!q) return null;
-  if (q.get("page") === "pro") return <ProPricing preview={PAGE[q.get("s") ?? "out"] ?? PAGE.out} />;
+  if (q.get("page") === "pro") {
+    const plan = q.get("plan");
+    return <ProPricing preview={{ ...(PAGE[q.get("s") ?? "out"] ?? PAGE.out), from: q.get("from") ?? undefined,
+      plan: plan === "pro" || plan === "premium" ? plan : undefined, msg: (q.get("msg") ?? "") as ProPagePreview["msg"] }} />;
+  }
   const phone = q.get("phone") === "1";
-  const st = { ...STATES[q.get("s") ?? "bundle"], phone, nums: { haveImages: 3, haveStickers: 3 } };
+  const st = { open: true, ...STATES[q.get("s") ?? "bundle"], phone, nums: { haveImages: 3, haveStickers: 3 } };
   const kept = q.get("kept");
   const nudge = q.get("nudge");
   const until = new Date(Date.now() + 3 * 86400000).toISOString();
