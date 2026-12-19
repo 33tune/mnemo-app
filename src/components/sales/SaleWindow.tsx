@@ -1,8 +1,10 @@
 "use client";
 /**
- * La ventana de venta (2026-12-17 v2; 2026-12-19 v3 con el zorrito): un solo componente para todos los paywalls.
- *  - Corta: el zorrito asomado arriba (la pose según el motivo), la etiqueta del plan, un título (lo que la persona quiso
- *    hacer), una línea, 3 beneficios con ícono (el que quiso usar primero), el precio a la vista y un botón.
+ * La ventana de venta (2026-12-17 v2; 2026-12-19 v4 «hoja de planes»): un solo componente para todos los paywalls.
+ *  - Una tarjeta de papel con borde de tinta, como las hojas de precios de los artistas: el zorrito apoyado sobre el
+ *    borde de arriba (la pose según el motivo; asomado, con las patitas colgando del borde), un sello con el plan, el
+ *    título con una palabra resaltada con marcador, 3 cosas tildadas a mano, el precio encerrado en un círculo con una
+ *    nota a mano y un botón gordo.
  *  - El botón lleva a /pro (?from=motivo&plan=premium|pro&back=la ruta actual), donde está el detalle y la compra. El
  *    editor guarda lo pendiente al salir (beforeunload/pagehide con sendBeacon).
  *  - El plan sale del estado real de la cuenta (pickOffer): sin Premium → Premium (con 30 días de Pro si hay bundle);
@@ -24,7 +26,7 @@ import { PRICE_USD, PRO_TRIAL_DAYS } from "@/lib/paddle";
 import { creemStatus } from "@/lib/creemBuy";
 import { rememberDismiss, type CloseHow } from "@/lib/paywallMemory";
 import { hereForBack, paywallCta, pickOffer, premiumPerks, proHref, proPerks, saleCopy, shortPerks, type SaleNums, type SalePlan, type SaleReason } from "./salesCopy";
-import { Fox, PerkIcon, type FoxPose } from "./Fox";
+import { Fox, HandCheck, Scribble, Sparkle, type FoxPose } from "./Fox";
 
 export const salePrices = (lang: Lang) => ({
   premium: usdLabel(PREMIUM_USD_SHOWN, lang),
@@ -60,12 +62,35 @@ export function useBundle(skip: boolean): boolean | null {
 export interface SalePreview { premium: boolean; pro: boolean; bundle: boolean; open?: boolean; phone?: boolean; nums?: Partial<SaleNums> }
 
 export function CloseGlyph() {
-  return <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden><path d="M2.5 2.5l7 7m0-7l-7 7" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" /></svg>;
+  return <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden><path d="M2.5 2.5l7 7m0-7l-7 7" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>;
 }
 
-/** El marco: ventana en la compu, hoja desde abajo en el celular, con el zorrito asomado por arriba. Esc y tocar afuera cierran. */
-export function SaleShell({ title, onClose, children, labelId, phone, fox, plan }: {
-  title: string; onClose: (how: CloseHow) => void; children: React.ReactNode; labelId: string; phone: boolean; fox?: FoxPose; plan?: SalePlan;
+/** Un título con las partes entre *asteriscos* resaltadas con marcador. */
+export function Marked({ text }: { text: string }) {
+  return <>{text.split("*").map((part, i) => (i % 2 ? <mark key={i} className="sh-mark">{part}</mark> : <React.Fragment key={i}>{part}</React.Fragment>))}</>;
+}
+
+/** El sello del plan (Premium lima, Pro rosa). */
+export function PlanStamp({ plan }: { plan: SalePlan }) {
+  return <span className={`sh-stamp sh-stamp--${plan}`}>{plan === "pro" ? "Pro" : "Premium"}</span>;
+}
+
+/** El precio encerrado en un círculo a mano, con el período y una nota con flechita. */
+export function HandPrice({ amount, per, note }: { amount: string; per: string; note?: string }) {
+  return (
+    <div className="sh-price">
+      <span className="sh-price__amt">{amount}<Scribble className="sh-price__ring" /></span>
+      <span className="sh-price__side">
+        <span className="sh-price__per">{per}</span>
+        {note && <span className="sh-note">{note}</span>}
+      </span>
+    </div>
+  );
+}
+
+/** La tarjeta de papel (compu centrada, celular abajo) con el zorrito sobre el borde. Esc y tocar afuera cierran. */
+export function SaleShell({ onClose, children, labelId, phone, fox, plan }: {
+  title?: string; onClose: (how: CloseHow) => void; children: React.ReactNode; labelId: string; phone: boolean; fox?: FoxPose; plan?: SalePlan;
 }) {
   const lang = useLang();
   useEffect(() => {
@@ -73,25 +98,17 @@ export function SaleShell({ title, onClose, children, labelId, phone, fox, plan 
     window.addEventListener("keydown", key, true);
     return () => window.removeEventListener("keydown", key, true);
   }, [onClose]);
+  const foxW = !fox ? 0 : fox === "peek" ? (phone ? 132 : 148) : fox === "sleep" ? (phone ? 132 : 146) : (phone ? 108 : 120);
   return (
     <div className="ml-sale" data-mnemo-ui="" data-export-skip="" data-no-i18n="" data-phone={phone ? "" : undefined} data-plan={plan} lang={lang}
       onMouseDown={e => { if (e.target === e.currentTarget) onClose("scrim"); }}>
-      <section role="dialog" aria-modal="true" aria-labelledby={labelId} className="ml-sale__win" data-fox={fox}>
-        {fox && <Fox pose={fox} width={fox === "peek" ? (phone ? 140 : 156) : (phone ? 118 : 132)} className="ml-sale__fox" eager />}
-        {phone && <span className="ml-sale__grab" aria-hidden />}
-        <div className="ml-sale__bar">
-          <span className="ml-sale__title">{title}</span>
-          <button type="button" className="ml-sale__x" onClick={() => onClose("x")} aria-label={lang === "es" ? "Cerrar" : "Close"}><CloseGlyph /></button>
-        </div>
-        <div className="ml-sale__body">{children}</div>
+      <section role="dialog" aria-modal="true" aria-labelledby={labelId} className="sh-card" data-fox={fox}>
+        {fox && <Fox pose={fox} width={foxW} className="sh-card__fox" eager />}
+        <button type="button" className="sh-x" onClick={() => onClose("x")} aria-label={lang === "es" ? "Cerrar" : "Close"}><CloseGlyph /></button>
+        <div className="sh-card__body">{children}</div>
       </section>
     </div>
   );
-}
-
-/** La etiqueta del plan (Premium verde, Pro rosa). */
-export function PlanTag({ plan }: { plan: SalePlan }) {
-  return <span className={`ml-sale__tag ml-sale__tag--${plan}`}>{plan === "pro" ? "myLand Pro" : "myLand Premium"}</span>;
 }
 
 export function SaleWindow({ reason, onClose, ask, preview }: {
@@ -109,17 +126,16 @@ export function SaleWindow({ reason, onClose, ask, preview }: {
   const bundle = preview ? preview.bundle : bundleLive;
   const open = preview?.open ?? premiumOpen();
   const offer = pickOffer(copy.plan, { open, premium, pro, bundle: !!bundle });
-  // Lo que se muestra: los beneficios del plan que pide el motivo; /pro decide qué se compra.
   const showPlan: SalePlan = copy.plan;
   const perks = shortPerks(showPlan === "pro" ? proPerks(lang, n) : premiumPerks(lang, n), copy.hl);
-  const { cta, price } = paywallCta(offer, lang, salePrices(lang));
+  const price = paywallCta(offer, lang, salePrices(lang));
   const opened = useRef(Date.now());
   const closedRef = useRef(false);
   const [going, setGoing] = useState(false);
 
   useEffect(() => {
     if (preview) return;
-    track("paywall_open", { plan: copy.plan, from: reason, offer, v: 3 });
+    track("paywall_open", { plan: copy.plan, from: reason, offer, v: 4 });
     // Solo la primera vez (la oferta puede cambiar cuando llega el bundle).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -128,7 +144,7 @@ export function SaleWindow({ reason, onClose, ask, preview }: {
   const close = useCallback((how: CloseHow) => {
     if (!closedRef.current && !preview) {
       closedRef.current = true;
-      track("paywall_close", { plan: copy.plan, from: reason, how, ms: Math.min(Date.now() - opened.current, 600_000), v: 3 });
+      track("paywall_close", { plan: copy.plan, from: reason, how, ms: Math.min(Date.now() - opened.current, 600_000), v: 4 });
       rememberDismiss(reason, how);
     }
     onClose();
@@ -137,7 +153,7 @@ export function SaleWindow({ reason, onClose, ask, preview }: {
   const go = () => {
     if (preview) return;
     closedRef.current = true;  // ir a /pro no es un rechazo
-    track("paywall_close", { plan: copy.plan, from: reason, how: "buy", to: "pro_page", ms: Date.now() - opened.current, v: 3 });
+    track("paywall_close", { plan: copy.plan, from: reason, how: "buy", to: "pro_page", ms: Date.now() - opened.current, v: 4 });
     setGoing(true);
     const plan: SalePlan = offer === "pro" || offer === "proNeedsPremium" ? "pro" : copy.plan;
     window.location.href = proHref(reason, plan, hereForBack());
@@ -147,33 +163,32 @@ export function SaleWindow({ reason, onClose, ask, preview }: {
   const fox: FoxPose = offer === "closed" ? "sleep" : owned ? "boba" : copy.fox;
 
   return (
-    <SaleShell title="myLand" onClose={close} labelId="ml-sale-title" phone={phone} fox={fox} plan={showPlan}>
-      {ask && <p className="ml-sale__ask">{ask}</p>}
-      <PlanTag plan={showPlan} />
-      <h2 id="ml-sale-title" className="ml-sale__h">{copy.title}</h2>
+    <SaleShell onClose={close} labelId="ml-sale-title" phone={phone} fox={fox} plan={showPlan}>
+      {ask && <p className="sh-ask">{ask}</p>}
+      <PlanStamp plan={showPlan} />
+      <h2 id="ml-sale-title" className="sh-title"><Marked text={copy.title} /></h2>
       {owned ? (
-        <p className="ml-sale__p">{offer === "closed" ? (es ? "Los pagos vuelven muy pronto." : "Payments are back very soon.")
+        <p className="sh-sub">{offer === "closed" ? (es ? "Los pagos vuelven muy pronto." : "Payments are back very soon.")
           : showPlan === "pro" ? (es ? "Ya tienes Pro: esto ya es tuyo." : "You already have Pro: this is yours.") : (es ? "Ya eres Premium: esto ya es tuyo." : "You're already Premium: this is yours.")}</p>
       ) : (
         <>
-          <p className="ml-sale__p">{copy.sub}</p>
-          <ul className="ml-sale__perks">
+          <p className="sh-sub">{copy.sub}</p>
+          <ul className="sh-list">
             {perks.map((p, i) => (
               <li key={p.key} data-hl={i === 0 && copy.hl ? "" : undefined}>
-                <span className="ml-sale__picon"><PerkIcon k={p.key} size={20} /></span>
-                <b>{p.text}</b>
-                <small>{p.sub}</small>
+                <HandCheck className="sh-list__check" />
+                <span><b>{p.text}</b><small>{p.sub}</small></span>
               </li>
             ))}
           </ul>
-          <button type="button" className={`ml-go ml-go--${offer === "pro" || offer === "proNeedsPremium" ? "pro" : "premium"}`} data-sale-go="" onClick={go} disabled={going}>
-            <span>{going ? (es ? "Abriendo…" : "Opening…") : cta}</span>
-            {!going && <PerkIcon k="arrow" size={18} />}
+          <HandPrice amount={price.amount} per={price.per} note={price.note} />
+          <button type="button" className={`sh-btn sh-btn--${offer === "pro" || offer === "proNeedsPremium" ? "pro" : "premium"}`} data-sale-go="" onClick={go} disabled={going}>
+            {!going && <Sparkle className="sh-btn__spark" />}
+            <span>{going ? (es ? "Abriendo…" : "Opening…") : price.cta}</span>
           </button>
-          <p className="ml-sale__price">{price}</p>
         </>
       )}
-      <button type="button" className="ml-sale__later" onClick={() => close("later")}>{owned ? (es ? "Cerrar" : "Close") : (es ? "Ahora no" : "Not now")}</button>
+      <button type="button" className="sh-later" onClick={() => close("later")}>{owned ? (es ? "cerrar" : "close") : (es ? "ahora no" : "not now")}</button>
     </SaleShell>
   );
 }

@@ -6,6 +6,9 @@
  *  - point: señala con estrella (Pro, el plan)  - music: de espaldas con nota (música)
  *  - boba: festeja con su bebida (compra lista) - sleep: dormido (cosas guardadas, pagos apagados)
  *  - dizzy: mareado (el pago no se pudo abrir)
+ * Cada archivo termina justo en su base (2026-12-19, v4): el borde de abajo del dibujo se apoya sobre una línea de la
+ * interfaz (el borde de una tarjeta, la línea de una sección). «peek» termina a la mitad de su repisa: esa repisa se
+ * funde con el borde de tinta de la tarjeta y las patitas quedan colgando del borde.
  * Decorativo: alt vacío. Una sola animación suave de entrada (sin bucles), apagada con prefers-reduced-motion.
  */
 import React from "react";
@@ -14,7 +17,7 @@ export type FoxPose = "peek" | "alert" | "point" | "music" | "boba" | "sleep" | 
 
 /** Tamaño real de cada archivo (para reservar el lugar y que no salte el diseño). */
 export const FOX_SIZE: Record<FoxPose, [number, number]> = {
-  peek: [354, 222], alert: [360, 310], point: [390, 317], music: [303, 303], boba: [330, 296], sleep: [369, 276], dizzy: [348, 296],
+  peek: [354, 206], alert: [360, 306], point: [390, 312], music: [303, 299], boba: [330, 292], sleep: [369, 272], dizzy: [348, 292],
 };
 
 export const foxSrc = (pose: FoxPose) => `/mascot/fox-${pose}.webp`;
@@ -52,4 +55,46 @@ export function PerkIcon({ k, size = 20 }: { k: string; size?: number }) {
     case "arrow": return <svg {...s}><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
     default: return <svg {...s}><circle cx="12" cy="12" r="8" /></svg>;
   }
+}
+
+/* ── Garabatos a mano (hoja de planes): pocos y con sentido ── */
+
+/** Círculo hecho a mano alrededor de un precio. */
+export function Scribble({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 200 90" preserveAspectRatio="none" aria-hidden>
+      <path d="M118 8C70 2 16 14 9 42c-6 26 46 42 102 40 52-2 84-16 80-38C187 20 140 8 92 11 62 13 40 20 30 27"
+        fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
+/** Flechita curva a mano (apunta abajo a la izquierda; se gira con CSS). */
+export function HandArrow({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 64 48" aria-hidden>
+      <path d="M58 6C44 6 26 12 18 36" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M9 27l8 12 11-8" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** Destellito de cuatro puntas. */
+export function Sparkle({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" aria-hidden>
+      <path d="M12 1.5c.9 5.4 3.6 8.4 10.5 10.5-6.9 2.1-9.6 5.1-10.5 10.5C11.1 17.1 8.4 14.1 1.5 12 8.4 9.9 11.1 6.9 12 1.5z"
+        fill="currentColor" stroke="#1B1320" strokeWidth="1.4" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** Casilla tildada a mano (lista de lo que incluye). */
+export function HandCheck({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" aria-hidden>
+      <path d="M4.2 5.1c4.6-.7 10.4-.8 15.3-.2.6 4.7.5 9.7-.1 14.6-4.8.6-10 .5-15 .1-.6-4.8-.7-9.6-.2-14.5z" fill="#fff" stroke="#1B1320" strokeWidth="1.8" strokeLinejoin="round" />
+      <path d="M7.5 12.4l3.2 3.4L17.6 7" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
 }

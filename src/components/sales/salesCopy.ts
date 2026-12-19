@@ -24,50 +24,52 @@ export interface SaleNums {
 
 export type PerkKey = "badge" | "fx" | "deco" | "posts" | "theme" | "room" | "music" | "pets" | "reach" | "postx" | "notes" | "studio";
 export interface Perk { key: PerkKey; text: string; sub?: string }
+/** title: las partes entre *asteriscos* van resaltadas con marcador (Marked); plainTitle() las quita. */
 export interface SaleCopy { plan: SalePlan; title: string; sub: string; hl?: PerkKey; fox: FoxPose }
+export const plainTitle = (t: string) => t.replace(/\*/g, "");
 
 export function saleCopy(reason: SaleReason | string, lang: Lang, n: SaleNums): SaleCopy {
   const es = lang === "es";
   const p = (plan: SalePlan, fox: FoxPose, hl: PerkKey | undefined, tEs: string, tEn: string, sEs: string, sEn: string): SaleCopy =>
     ({ plan, fox, hl, title: es ? tEs : tEn, sub: es ? sEs : sEn });
   switch (reason) {
-    case "badge": return p("premium", "alert", "badge", "Que se note que eres tú", "Let people know it's you",
+    case "badge": return p("premium", "alert", "badge", "Que se note que eres *tú*", "Let people know it's *you*",
       "La insignia verificada va al lado de tu @, en todos lados.", "The verified badge sits next to your @, everywhere.");
-    case "ad": return p("premium", "peek", undefined, "Tu card puede ser mucho más", "Your card can be so much more",
+    case "ad": return p("premium", "peek", undefined, "Tu card puede ser *mucho más*", "Your card can be *so much more*",
       "Efectos, stickers e insignia. Un solo pago, para siempre.", "Effects, stickers and a badge. One payment, forever.");
-    case "plans": return p("premium", "peek", undefined, "¡Tu card ya está publicada!", "Your card is live!",
+    case "plans": return p("premium", "peek", undefined, "¡Tu card ya está *publicada*!", "Your card is *live*!",
       "¿La hacemos brillar? Premium es un solo pago, para siempre.", "Want it to shine? Premium is one payment, forever.");
-    case "cardFx": return p("premium", "alert", "fx", "Haz que tu card brille", "Make your card shine",
+    case "cardFx": return p("premium", "alert", "fx", "Haz que tu card *brille*", "Make your card *shine*",
       "Holo, glitter, aura y animaciones, en tu card publicada.", "Holo, glitter, aura and animations on your live card.");
-    case "effects": return p("premium", "alert", "posts", "Letras que brillan y se mueven", "Letters that glow and move",
+    case "effects": return p("premium", "alert", "posts", "Letras que *brillan* y se mueven", "Letters that *glow* and move",
       "Tus posts con tu letra, tus colores y efectos.", "Your posts with your font, colors and effects.");
-    case "stickers": return p("premium", "alert", "deco", "Ponle stickers a tu card", "Put stickers on your card",
+    case "stickers": return p("premium", "alert", "deco", "Ponle *stickers* a tu card", "Put *stickers* on your card",
       "Decora tu card y el espacio que la rodea.", "Decorate your card and the space around it.");
-    case "images": return p("premium", "alert", "deco", "Decora alrededor de tu card", "Decorate around your card",
+    case "images": return p("premium", "alert", "deco", "*Decora* alrededor de tu card", "*Decorate* around your card",
       "Pon tus imágenes en tu sala y que todos las vean.", "Put your images in your room for everyone to see.");
-    case "postDesign": return p("premium", "alert", "posts", "Posts con tu estilo", "Posts in your style",
+    case "postDesign": return p("premium", "alert", "posts", "Posts con *tu estilo*", "Posts in *your style*",
       "Letra, color, globo y animación. Tu diseño queda guardado.", "Font, color, bubble and animation. Your design stays saved.");
-    case "publish": return p("premium", "alert", "fx", "Publica tu card tal como la armaste", "Publish your card just as you made it",
+    case "publish": return p("premium", "alert", "fx", "Publica tu card *tal como la armaste*", "Publish your card *just as you made it*",
       "Con Premium, todo lo que pusiste se ve en tu perfil.", "With Premium, everything you added shows on your profile.");
-    case "pocket": return p("premium", "alert", "theme", "Tu myLand con tu propio tema", "Your myLand with its own theme",
+    case "pocket": return p("premium", "alert", "theme", "Tu myLand con *tu propio tema*", "Your myLand with *its own theme*",
       "Temas e íconos para que tu espacio se vea como tú.", "Themes and icons so your space looks like you.");
-    case "music": return p("pro", "music", "music", "Que suene tu canción", "Play your song",
+    case "music": return p("pro", "music", "music", "Que suene *tu canción*", "Play *your song*",
       "Música en tu perfil con reproductor WMP, iPod o Cassette.", "Music on your profile with a WMP, iPod or Cassette player.");
-    case "pets": return p("pro", "point", "pets", "Una mascota para tu perfil", "A pet for your profile",
+    case "pets": return p("pro", "point", "pets", "Una *mascota* para tu perfil", "A *pet* for your profile",
       "Pasean por tu sala y por tus posts.", "They roam your room and your posts.");
-    case "notes": return p("pro", "peek", "notes", "Que te sigan dejando notitas", "Keep getting notes",
+    case "notes": return p("pro", "peek", "notes", "Que te sigan dejando *notitas*", "Keep getting *notes*",
       "Con Pro, Note it queda siempre activa.", "With Pro, Note it stays on for good.");
-    case "proImages": return p("pro", "point", "room", `Usaste tus ${n.haveImages} imágenes`, `You used your ${n.haveImages} images`,
+    case "proImages": return p("pro", "point", "room", `Usaste tus *${n.haveImages} imágenes*`, `You used your *${n.haveImages} images*`,
       `Con Pro te entran hasta ${n.proImages}.`, `With Pro up to ${n.proImages} fit.`);
-    case "proStickers": return p("pro", "point", "room", `Usaste tus ${n.haveStickers} stickers`, `You used your ${n.haveStickers} stickers`,
+    case "proStickers": return p("pro", "point", "room", `Usaste tus *${n.haveStickers} stickers*`, `You used your *${n.haveStickers} stickers*`,
       `Con Pro te entran hasta ${n.proStickers}.`, `With Pro up to ${n.proStickers} fit.`);
-    case "poster": return p("pro", "peek", "reach", "Que tus posts lleguen más lejos", "Take your posts further",
+    case "poster": return p("pro", "peek", "reach", "Que tus posts lleguen *más lejos*", "Take your posts *further*",
       "Con Pro tus posts salen más arriba en el Feed.", "With Pro your posts show higher in the Feed.");
-    case "decorator": return p("pro", "peek", "room", "Más lugar para decorar", "More room to decorate",
+    case "decorator": return p("pro", "peek", "room", "*Más lugar* para decorar", "*More room* to decorate",
       `Hasta ${n.proImages} imágenes y ${n.proStickers} stickers.`, `Up to ${n.proImages} images and ${n.proStickers} stickers.`);
-    case "general": return p("pro", "peek", undefined, "Destaca en myLand", "Stand out on myLand",
+    case "general": return p("pro", "peek", undefined, "*Destaca* en myLand", "*Stand out* on myLand",
       "Música, mascotas y más gente viendo tus posts.", "Music, pets and more people seeing your posts.");
-    default: return p("premium", "peek", undefined, "Tu card, a tu manera", "Your card, your way",
+    default: return p("premium", "peek", undefined, "Tu card, *a tu manera*", "Your card, *your way*",
       "Efectos, stickers e insignia. Un solo pago, para siempre.", "Effects, stickers and a badge. One payment, forever.");
   }
 }
@@ -119,20 +121,22 @@ export function pickOffer(plan: SalePlan, s: { open: boolean; premium: boolean; 
   return s.bundle ? "bundle" : "proNeedsPremium";
 }
 
-/** El botón principal de un paywall y la línea de precio de abajo (el precio se ve antes de ir a /pro). */
-export function paywallCta(o: SaleOffer, lang: Lang, p: { premium: string; pro: string; days: number }): { cta: string; price: string } {
+/** El botón de un paywall y el precio a la vista (cifra, período y una nota a mano), antes de ir a /pro. */
+export interface PaywallPrice { cta: string; amount: string; per: string; note: string }
+export function paywallCta(o: SaleOffer, lang: Lang, p: { premium: string; pro: string; days: number }): PaywallPrice {
   const es = lang === "es";
   const usd = (x: string) => (es ? `${x} USD` : `$${x}`);
+  const seePrem = es ? "Ver los planes" : "See the plans";
   switch (o) {
-    case "bundle": return { cta: es ? "Ver myLand Premium" : "See myLand Premium",
-      price: es ? `${usd(p.premium)} una sola vez · incluye ${p.days} días de Pro` : `${usd(p.premium)} once · includes ${p.days} days of Pro` };
-    case "premium": return { cta: es ? "Ver myLand Premium" : "See myLand Premium",
-      price: es ? `${usd(p.premium)} una sola vez · para siempre` : `${usd(p.premium)} once · forever` };
-    case "pro": return { cta: es ? "Ver myLand Pro" : "See myLand Pro",
-      price: es ? `${usd(p.pro)} al mes · cancelas cuando quieras` : `${usd(p.pro)} a month · cancel anytime` };
-    case "proNeedsPremium": return { cta: es ? "Ver myLand Pro" : "See myLand Pro",
-      price: es ? `Pro se suma a Premium (${usd(p.premium)} una vez)` : `Pro builds on Premium (${usd(p.premium)} once)` };
-    default: return { cta: "", price: "" };
+    case "bundle": return { cta: seePrem, amount: usd(p.premium), per: es ? "una sola vez" : "one time",
+      note: es ? `¡y ${p.days} días de Pro de regalo!` : `plus ${p.days} days of Pro free!` };
+    case "premium": return { cta: seePrem, amount: usd(p.premium), per: es ? "una sola vez" : "one time",
+      note: es ? "¡y es tuyo para siempre!" : "and it's yours forever!" };
+    case "pro": return { cta: es ? "Ver myLand Pro" : "See myLand Pro", amount: usd(p.pro), per: es ? "al mes" : "a month",
+      note: es ? "cancelas cuando quieras" : "cancel anytime" };
+    case "proNeedsPremium": return { cta: seePrem, amount: usd(p.premium), per: es ? "una sola vez" : "one time",
+      note: es ? "primero Premium, Pro después" : "Premium first, Pro later" };
+    default: return { cta: "", amount: "", per: "", note: "" };
   }
 }
 
