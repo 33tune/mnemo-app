@@ -109,6 +109,16 @@ export async function loadMyBoard(userId: string): Promise<MyBoardData | null> {
   if (error) return null;
   return cleanMyBoard(data?.data);
 }
+/** The same read, shared and kept 3 min in this tab: the room's MyBoard widget, its menu, the Inicio's widget and the
+ * post's image picker ask for the same row (one request instead of one each). A save updates it. */
+const shared = new Map<string, { at: number; p: Promise<MyBoardData | null> }>();
+export function loadMyBoardCached(userId: string): Promise<MyBoardData | null> {
+  const c = shared.get(userId);
+  if (c && Date.now() - c.at < 180_000) return c.p;
+  const p = loadMyBoard(userId).then(d => { if (!d) shared.delete(userId); return d; }, () => { shared.delete(userId); return null; });
+  shared.set(userId, { at: Date.now(), p });
+  return p;
+}
 /** Several people's boards at once (Suscripciones): one query. */
 export async function loadBoardsOf(userIds: string[]): Promise<Map<string, MyBoardData>> {
   const out = new Map<string, MyBoardData>();
@@ -123,6 +133,7 @@ export async function saveMyBoard(userId: string, d: MyBoardData): Promise<boole
   const { error } = await createClient().from("canvases").upsert(
     { user_id: userId, type: "myboard", name: "myboard", data: cleanMyBoard(d), updated_at: new Date().toISOString() },
     { onConflict: "user_id,type" });
+  if (!error) shared.set(userId, { at: Date.now(), p: Promise.resolve(cleanMyBoard(d)) });
   return !error;
 }
 

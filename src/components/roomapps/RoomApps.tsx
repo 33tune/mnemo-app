@@ -20,11 +20,11 @@ import { PocketSolo } from "@/components/pocket/PocketOS";
 import { NotePile, PocketNotesWindow, usePocketNotes } from "@/components/pocket/PocketNotes";
 import RetroPlayer from "@/components/pro/RetroPlayer";
 import { useWall } from "@/hooks/useWall";
-import { loadMyBoard, type Board } from "@/lib/myBoard";
-import { useFirstBoard } from "@/components/pocket/MyBoard";
+import { loadMyBoardCached, type Board } from "@/lib/myBoard";
 import { HANDLES, LIMITS, NOTE_BACKS, NOTE_TONES, PLAYER_SCALE, clampApp, patchApp, raiseApp, removeApp, resizeBox,
   type Box, type Handle, type NoteBack, type NoteTone, type RoomApp, type RoomAppId } from "@/lib/roomApps";
 import type { ProfileCardData, ProPlayer } from "@/types";
+import { SELECTION_Z_BOOST } from "@/lib/canvasZIndex";
 
 export const APP_LABEL: Record<RoomAppId, string> = { wall: "Muro", board: "MyBoard", friends: "Amigos", notes: "Note it" };
 export const TONE_CSS: Record<NoteTone, string> = { yellow: "#FFE98A", pink: "#FFC9DE", blue: "#C6E4FF", green: "#CFF5C4" };
@@ -85,49 +85,94 @@ export function AquaMenu({ x, y, title, groups, onClose }: { x: number; y: numbe
 interface ShellProps {
   id: string; label: string; box: Box; z: number; room: Box; scale: () => number;
   min: [number, number]; max: [number, number];
-  /** The owner in the editor (selection, handles, menu, drag). */
+  /** The owner in the editor (selection, handles, gear, drag). */
   own: boolean; pinned?: boolean; selected: boolean;
   /** Keep the proportion always (the player) and show only the corners. */
   ratio?: boolean;
   /** Owner: a cover over the content (the app isn't used while arranging it). The player keeps its buttons. */
   cover?: boolean;
-  onSelect: (at: { x: number; y: number } | null) => void;
+  onSelect: () => void;
+  /** The gear (or Enter): the widget's menu, at that screen point. */
+  onMenu: (at: { x: number; y: number }) => void;
   onCommit: (b: Box) => void;
-  children: (live: Box) => React.ReactNode;
+  children: (b: Box) => React.ReactNode;
 }
+/**
+ * Moving and resizing never re-render React: while the pointer is down only `transform` changes (translate3d for the
+ * place, scale for the size, one write per animation frame) and the outline is sized directly in the DOM. On release
+ * the new box is saved once; the transform goes away when the saved box arrives (no jump back).
+ */
 function Shell(p: ShellProps) {
-  const [live, setLive] = useState<{ b: Box; how: "move" | "size" } | null>(null);
-  const b = live?.b ?? p.box;
-  const press = (e: React.PointerEvent, h?: Handle) => {
+  const root = useRef<HTMLDivElement>(null);
+  const fx = useRef<HTMLDivElement>(null);
+  const ui = useRef<HTMLDivElement>(null);
+  const badge = useRef<HTMLSpanElement>(null);
+  const pending = useRef<number | null>(null);
+  const clear = () => {
+    const r = root.current;
+    if (pending.current) { clearTimeout(pending.current); pending.current = null; }
+    if (!r) return;
+    r.style.transform = ""; r.style.zIndex = ""; r.classList.remove("rw--move", "rw--size");
+    if (fx.current) fx.current.style.transform = "";
+    if (ui.current) { ui.current.style.width = ""; ui.current.style.height = ""; }
+  };
+  const { x, y, w, h } = p.box;
+  useLayoutEffect(() => { if (pending.current) clear(); }, [x, y, w, h]); // the saved box is here: drop the preview
+  useEffect(() => () => { if (pending.current) clearTimeout(pending.current); }, []);
+
+  const press = (e: React.PointerEvent, hd?: Handle) => {
     if (e.button !== 0 || !p.own) return;
     e.stopPropagation();
-    if ((e.target as Element).closest?.("button, a, input, textarea") === null || h) e.preventDefault();
+    if ((e.target as Element).closest?.("button, a, input, textarea") === null || hd) e.preventDefault();
     const sx = e.clientX, sy = e.clientY, k = p.scale() || 1, b0 = p.box;
-    let moved = false, last = b0;
+    let moved = false, last = b0, frame = 0;
+    const paint = () => {
+      frame = 0;
+      const r = root.current;
+      if (!r) return;
+      r.style.transform = `translate3d(${last.x - b0.x}px, ${last.y - b0.y}px, 0)`;
+      if (hd) {
+        if (fx.current) fx.current.style.transform = `scale(${last.w / b0.w}, ${last.h / b0.h})`;
+        if (ui.current) { ui.current.style.width = `${last.w}px`; ui.current.style.height = `${last.h}px`; }
+      }
+      if (badge.current) badge.current.textContent = hd ? `${last.w} × ${last.h}` : `${last.x}, ${last.y}`;
+    };
     const move = (ev: PointerEvent) => {
       if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 4) return;
       if (p.pinned) return;
-      moved = true;
+      if (!moved) {
+        moved = true;
+        const r = root.current;
+        if (r) { r.classList.add(hd ? "rw--size" : "rw--move"); r.style.zIndex = String(SELECTION_Z_BOOST + 400); }
+      }
       const dx = (ev.clientX - sx) / k, dy = (ev.clientY - sy) / k;
-      last = h
-        ? resizeBox(b0, h, dx, dy, p.min, p.max, p.room, p.ratio || ev.shiftKey)
+      last = hd
+        ? resizeBox(b0, hd, dx, dy, p.min, p.max, p.room, p.ratio || ev.shiftKey)
         : { ...b0, x: Math.round(Math.max(p.room.x, Math.min(p.room.x + p.room.w - b0.w, b0.x + dx))), y: Math.round(Math.max(p.room.y, Math.min(p.room.y + p.room.h - b0.h, b0.y + dy))) };
-      setLive({ b: last, how: h ? "size" : "move" });
+      if (!frame) frame = requestAnimationFrame(paint);
     };
-    const up = (ev: PointerEvent) => {
+    const up = () => {
       window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
-      setLive(null);
-      if (moved) { p.onCommit(last); return; }
-      if (!h) p.onSelect({ x: ev.clientX, y: ev.clientY });
+      if (frame) { cancelAnimationFrame(frame); paint(); }
+      if (!moved) { if (!hd) p.onSelect(); return; }
+      if (last.x === b0.x && last.y === b0.y && last.w === b0.w && last.h === b0.h) { clear(); return; }
+      // Keep the preview until the saved box comes back (or give up after a moment: e.g. the paywall said no).
+      pending.current = window.setTimeout(clear, 900);
+      p.onCommit(last);
     };
     window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+  };
+  const gearAt = () => {
+    const r = ui.current?.querySelector(".rw__gear")?.getBoundingClientRect() ?? root.current?.getBoundingClientRect();
+    return r ? { x: r.right - 4, y: r.bottom + 6 } : { x: 0, y: 0 };
   };
   const keys = (e: React.KeyboardEvent) => {
     if (!p.own || e.target !== e.currentTarget) return;
     if (e.key === "Enter" || e.key === " " || e.key === "ContextMenu") {
       e.preventDefault(); e.stopPropagation();
+      p.onSelect();
       const r = e.currentTarget.getBoundingClientRect();
-      p.onSelect({ x: r.left + 16, y: r.top + 16 });
+      p.onMenu({ x: r.left + 16, y: r.top + 16 });
       return;
     }
     const d = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, [number, number]>)[e.key];
@@ -136,24 +181,33 @@ function Shell(p: ShellProps) {
     const n = e.shiftKey ? 10 : 1;
     p.onCommit({ ...p.box, x: p.box.x + d[0] * n, y: p.box.y + d[1] * n });
   };
-  const handles = p.ratio ? HANDLES.filter(h => h.length === 2) : HANDLES;
+  const handles = p.ratio ? HANDLES.filter(hh => hh.length === 2) : HANDLES;
   return (
-    <div data-room-el="" data-rw-id={p.id} className={`rw${p.selected ? " rw--sel" : ""}${live ? ` rw--${live.how}` : ""}${p.own ? " rw--own" : ""}${p.pinned ? " rw--pin" : ""}`}
-      style={{ left: b.x, top: b.y, width: b.w, height: b.h, zIndex: p.selected || live ? 3700 : p.z }}
+    <div ref={root} data-room-el="" data-rw-id={p.id} className={`rw${p.selected ? " rw--sel" : ""}${p.own ? " rw--own" : ""}${p.pinned ? " rw--pin" : ""}`}
+      style={{ left: x, top: y, width: w, height: h, zIndex: p.selected ? SELECTION_Z_BOOST + 300 : p.z }}
       onPointerDown={p.own && !p.cover ? e => press(e) : e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()}
       onWheel={e => e.stopPropagation()} onKeyDown={keys}
       tabIndex={p.own ? 0 : undefined} role={p.own ? "button" : undefined} aria-haspopup={p.own ? "menu" : undefined}
       aria-label={p.own ? `${p.label}: opciones` : undefined}>
-      {p.children(b)}
-      {p.own && p.cover && <div className="rw__cover" onPointerDown={e => press(e)} aria-hidden="true" />}
-      {p.own && p.selected && (
-        <>
-          <span className="rw__frame" aria-hidden="true" />
-          {!p.pinned && handles.map(h => <span key={h} className={`rw__h rw__h--${h}`} onPointerDown={e => press(e, h)} aria-hidden="true" />)}
-          {p.pinned && <span className="rw__pin" aria-hidden="true"><Icon n="pin" s={12} w={2.4} /></span>}
-        </>
+      <div ref={fx} className="rw__fx">{p.children(p.box)}</div>
+      {p.own && p.cover && <div className={`rw__cover rw__cover--${p.id}`} onPointerDown={e => press(e)} aria-hidden="true" />}
+      {p.own && (
+        <div ref={ui} className="rw__ui">
+          {p.selected && (
+            <>
+              <span className="rw__frame" aria-hidden="true" />
+              {!p.pinned && handles.map(hh => <span key={hh} className={`rw__h rw__h--${hh}`} onPointerDown={e => press(e, hh)} aria-hidden="true" />)}
+              <button type="button" className="rw__gear" aria-label={`Opciones de ${p.label}`} title="Opciones" aria-haspopup="menu"
+                onPointerDown={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()}
+                onClick={e => { e.stopPropagation(); p.onMenu(gearAt()); }}>
+                <Icon n="settings" s={15} w={2} />
+              </button>
+              {p.pinned && <span className="rw__pin" aria-hidden="true"><Icon n="pin" s={12} w={2.4} /></span>}
+            </>
+          )}
+          <span ref={badge} className="rw__size" aria-hidden="true" data-no-i18n="" />
+        </div>
       )}
-      {live && <span className="rw__size" aria-hidden="true" data-no-i18n="">{live.how === "size" ? `${b.w} × ${b.h}` : `${b.x}, ${b.y}`}</span>}
     </div>
   );
 }
@@ -172,12 +226,9 @@ export function AppInside({ app, card, ownerUserId, ownerHandle, own, box, onOpe
   if (app.id === "board") return <BoardSolo app={app} card={card} ownerUserId={ownerUserId} ownerHandle={ownerHandle} />;
   return <PocketSolo app={app.id} card={card} ownerUserId={ownerUserId} ownerHandle={ownerHandle} ownerPremium />;
 }
-/** MyBoard opens on the chosen board's pictures (by default the first one with pictures; «list» = the list). */
+/** MyBoard: the gallery, on the chosen board (by default the first one with pictures). */
 function BoardSolo({ app, card, ownerUserId, ownerHandle }: { app: RoomApp; card: ProfileCardData; ownerUserId: string; ownerHandle: string }) {
-  const first = useFirstBoard(ownerUserId, !app.board);
-  const start = app.board === "list" ? undefined : app.board ?? first?.id;
-  if (!app.board && first === undefined) return null;
-  return <PocketSolo app="board" card={card} ownerUserId={ownerUserId} ownerHandle={ownerHandle} ownerPremium startBoard={start} />;
+  return <PocketSolo app="board" card={card} ownerUserId={ownerUserId} ownerHandle={ownerHandle} ownerPremium startBoard={app.board === "list" ? undefined : app.board} />;
 }
 
 export function NotesInside({ app, ownerUserId, own, box, onOpen, demo }: {
@@ -210,7 +261,7 @@ function useOwnerBoards(owner: string, on: boolean): Board[] | undefined {
     const c = boardsCache.get(owner);
     if (c && Date.now() - c.at < 180_000) { setList(c.list); return; }
     let live = true;
-    loadMyBoard(owner).then(d => { const l = d?.boards ?? []; boardsCache.set(owner, { at: Date.now(), list: l }); if (live) setList(l); }, () => { if (live) setList([]); });
+    loadMyBoardCached(owner).then(d => { const l = d?.boards ?? []; boardsCache.set(owner, { at: Date.now(), list: l }); if (live) setList(l); }, () => { if (live) setList([]); });
     return () => { live = false; };
   }, [owner, on]);
   return list;
@@ -232,8 +283,10 @@ export function useNaturalSize(ref: React.RefObject<HTMLElement | null>, key: st
 }
 
 // ── The layer in the room ────────────────────────────────────────────────────────────────────────────────────────
-export function RoomAppsLayer({ apps, card, ownerUserId, ownerHandle, own, room, scale, onChange, onOpen, player, onPlayer }: {
+export function RoomAppsLayer({ apps, card, ownerUserId, ownerHandle, own, room, scale, onChange, onOpen, player, onPlayer, z0 = 3400 }: {
   apps: RoomApp[]; card: ProfileCardData; ownerUserId: string; ownerHandle: string;
+  /** Stacking: the widgets sit just above the card, like it (an image brought to the front goes over them). */
+  z0?: number;
   /** The owner in the editor: select, move, resize and the menu. */
   own: boolean; room: Box;
   /** Screen px per room px (the room can be drawn smaller than 1:1). */
@@ -260,7 +313,8 @@ export function RoomAppsLayer({ apps, card, ownerUserId, ownerHandle, own, room,
     window.addEventListener("pointerdown", down, true);
     return () => window.removeEventListener("pointerdown", down, true);
   }, [sel]);
-  const select = (id: string, at: { x: number; y: number } | null) => { setSel(id); if (at) setMenu({ id, ...at }); };
+  const select = (id: string) => { setSel(id); setMenu(null); };
+  const openMenu = (id: string, at: { x: number; y: number }) => { setSel(id); setMenu({ id, ...at }); };
   const set = (id: RoomAppId, patch: Partial<Omit<RoomApp, "id">>) => onChange?.(patchApp(apps, id, patch, room));
 
   // The player's box: its natural size (measured) × scale.
@@ -297,8 +351,8 @@ export function RoomAppsLayer({ apps, card, ownerUserId, ownerHandle, own, room,
     const extra: MenuGroup[] = id === "board" ? [{
       head: "Qué muestra",
       items: boards === undefined ? [{ label: "Cargando…", disabled: true, onPick: () => {} }]
-        : [...boards.map((b, k) => ({ label: b.name, raw: true, on: mApp.board === b.id || (!mApp.board && k === boards.findIndex(x => x.imgs.length)), onPick: () => set(id, { board: b.id }) })),
-          { label: "La lista de boards", on: mApp.board === "list", onPick: () => set(id, { board: "list" }) }],
+        : [...boards.map((b, k) => ({ label: b.name, raw: true, on: mApp.board === b.id || ((!mApp.board || mApp.board === "list") && k === Math.max(0, boards.findIndex(x => x.imgs.length))), onPick: () => set(id, { board: b.id }) })),
+        ],
     }] : id === "notes" ? [
       { head: "Color de la notita", items: NOTE_TONES.map(t => ({ label: TONE_LABEL[t], on: (mApp.tone ?? "yellow") === t, onPick: () => set(id, { tone: t === "yellow" ? undefined : t }) })) },
       { head: "Fondo", items: NOTE_BACKS.map(k => ({ label: BACK_LABEL[k], on: (mApp.back ?? "card") === k, onPick: () => set(id, { back: k === "card" ? undefined : k }) })) },
@@ -319,23 +373,23 @@ export function RoomAppsLayer({ apps, card, ownerUserId, ownerHandle, own, room,
         const lim = LIMITS[a.id];
         const box = clampApp(a, room);
         return (
-          <Shell key={a.id} id={a.id} label={APP_LABEL[a.id]} box={box} z={3400 + i} room={room} scale={scale} min={lim.min} max={lim.max}
+          <Shell key={a.id} id={a.id} label={APP_LABEL[a.id]} box={box} z={z0 + i} room={room} scale={scale} min={lim.min} max={lim.max}
             own={own} pinned={a.pin} selected={sel === a.id} cover
-            onSelect={at => select(a.id, at)} onCommit={b => onChange?.(patchApp(apps, a.id, b, room))}>
-            {live => (
+            onSelect={() => select(a.id)} onMenu={at => openMenu(a.id, at)} onCommit={b => onChange?.(patchApp(apps, a.id, b, room))}>
+            {b => (
               <div className={`rw__body rw__body--${a.id}${a.id === "notes" ? ` rw__body--${a.back ?? "card"}` : ""}`}>
-                <AppInside app={a} card={card} ownerUserId={ownerUserId} ownerHandle={ownerHandle} own={own} box={live} onOpenNotes={() => setNotesOpen(true)} />
+                <AppInside app={a} card={card} ownerUserId={ownerUserId} ownerHandle={ownerHandle} own={own} box={b} onOpenNotes={() => setNotesOpen(true)} />
               </div>
             )}
           </Shell>
         );
       })}
       {player && (
-        <Shell id="player" label="Reproductor" box={pBox} z={3500} room={room} scale={scale}
+        <Shell id="player" label="Reproductor" box={pBox} z={z0 + apps.length} room={room} scale={scale}
           min={nat ? [Math.round(nat.w * PLAYER_SCALE[0]), Math.round(nat.h * PLAYER_SCALE[0])] : [1, 1]}
           max={nat ? [Math.round(nat.w * PLAYER_SCALE[1]), Math.round(nat.h * PLAYER_SCALE[1])] : [9999, 9999]}
           own={own && !!onPlayer} selected={sel === "player"} ratio
-          onSelect={at => select("player", at)}
+          onSelect={() => select("player")} onMenu={at => openMenu("player", at)}
           onCommit={b => {
             if (!onPlayer || !nat) return;
             const s = Math.round((b.w / nat.w) * 100) / 100;
@@ -343,8 +397,8 @@ export function RoomAppsLayer({ apps, card, ownerUserId, ownerHandle, own, room,
             if (s === 1) delete n.scale;
             onPlayer(n);
           }}>
-          {live => (
-            <div className="rw__player" style={{ transform: `scale(${nat ? live.w / nat.w : ps})` }}>
+          {() => (
+            <div className="rw__player" style={{ transform: `scale(${ps})` }}>
               <div ref={pref} className="rw__player-nat">
                 <RetroPlayer player={player} owner={ownerHandle} onCompact={onPlayer ? c => onPlayer({ ...player, compact: c }) : undefined} />
               </div>

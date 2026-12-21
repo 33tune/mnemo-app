@@ -5527,7 +5527,7 @@ export default function CanvasBoard({
       {/* ── Widgets en la sala (computer): the Pro retro player and the Pocket OS apps, with handles for the owner ── */}
       {(roomAppsShown.length > 0 || (roomPlayer && !mobileFit && !phoneEdit)) && visProfiles[0] && (
         <RoomAppsLayer apps={roomAppsShown} card={visProfiles[0]} ownerUserId={wallOwnerId || ""} ownerHandle={(userHandle || "").replace(/^@/, "")}
-          own={canEdit} room={roomBox(visProfiles[0])} scale={roomScale} onChange={canEdit ? saveRoomApps : undefined} onOpen={id => openWall("wall", id)}
+          own={canEdit} room={roomBox(visProfiles[0])} scale={roomScale} z0={(visProfiles[0].zIndex ?? 0) + (visProfiles[0].layer ?? 0) * 100 + 1} onChange={canEdit ? saveRoomApps : undefined} onOpen={id => openWall("wall", id)}
           player={roomPlayer && !mobileFit && !phoneEdit ? roomPlayer : null}
           onPlayer={canEdit ? next => updateProfile(visProfiles[0].id, { proPlayer: next }) : undefined} />
       )}

@@ -330,6 +330,13 @@ function MosaicoFrame({ r, title, onClose, onFlip, own, handle, children, solo }
   const v = mosaicoVars(r);
   return (
     <div className="os-app os-app--mos" style={{ background: v.bgApp, color: r.dark ? "#fff" : "#121216", fontFamily: v.font }}>
+      {solo ? (
+        <div className="os-solo-head" style={{ height: 34, flex: "none", padding: "0 12px", boxSizing: "border-box", display: "flex", alignItems: "center", gap: 8 }}>
+          <span style={{ fontSize: 20, fontWeight: 300, lineHeight: 1, color: v.titleInk }}>{title.toLowerCase()}</span>
+          <span style={{ flex: 1 }} />
+          <span className="os-solo-tag" style={{ font: "600 11px var(--font-mono),monospace", opacity: 0.62, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} data-no-i18n="">{tagOf(own, handle)}</span>
+        </div>
+      ) : (
       <div style={{ height: 104, flex: "none", padding: "8px 10px 0 6px", boxSizing: "border-box", display: "flex", flexDirection: "column" }}>
         <div style={{ display: "flex", alignItems: "center" }}>
           {solo ? <span style={{ width: 12, height: 44 }} /> : <button type="button" onClick={onClose} aria-label="Volver al inicio" style={{ ...btn, width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center" }}><Svg d={D.back} s={22} /></button>}
@@ -339,6 +346,7 @@ function MosaicoFrame({ r, title, onClose, onFlip, own, handle, children, solo }
         </div>
         <div style={{ fontSize: 38, fontWeight: 300, lineHeight: 1, paddingLeft: 10, color: v.titleInk }}>{title.toLowerCase()}</div>
       </div>
+      )}
       <Body r={r} panel={r.dark ? "rgba(255,255,255,.07)" : "rgba(255,255,255,.78)"}>{children}</Body>
     </div>
   );
@@ -451,7 +459,7 @@ function KawaiiFrame({ r, title, onClose, children, solo }: FrameProps) {
   const v = kawaiiVars(r);
   return (
     <div className="os-app os-app--kw" style={{ left: 8, right: 8, top: 60, bottom: 60, background: v.paper, boxShadow: `0 0 0 2px ${v.line},5px 5px 0 ${v.line}`, fontFamily: v.font, color: v.ink }}>
-      <div style={{ height: 40, flex: "none", background: v.bar, display: "flex", alignItems: "center", paddingLeft: 8, color: v.barInk, fontSize: 15 }}>
+      <div style={{ height: solo ? 26 : 40, flex: "none", background: v.bar, display: "flex", alignItems: "center", paddingLeft: 8, color: v.barInk, fontSize: solo ? 13 : 15 }}>
         <span style={{ flex: 1 }}>{title.toLowerCase()}</span>
         {!solo && <button type="button" onClick={onClose} aria-label="Cerrar" style={{ ...btn, width: 44, height: 40, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <span style={{ width: 26, height: 26, background: v.paper, boxShadow: `inset 0 0 0 2px ${v.line}`, color: v.line, display: "flex", alignItems: "center", justifyContent: "center" }}><Svg d={D.close} s={12} w={4} /></span>
@@ -547,9 +555,9 @@ function GrillaFrame({ r, title, onClose, children, solo }: FrameProps) {
   const v = grillaVars(r);
   return (
     <div className="os-app os-app--gr" style={{ left: 10, right: 10, top: 62, bottom: 10, border: `2px solid ${v.edge}`, background: v.cell, color: v.ink, fontFamily: "Verdana,Tahoma,Geneva,sans-serif" }}>
-      <div style={{ height: 44, flex: "none", display: "flex", alignItems: "center", borderBottom: `2px solid ${v.edge}` }}>
-        {solo ? <span aria-hidden="true" style={{ width: 16, height: 42, borderRight: `2px solid ${v.edge}`, background: v.acc }} /> : <button type="button" onClick={onClose} aria-label="Volver al inicio" style={{ ...btn, width: 44, height: 42, borderRight: `2px solid ${v.edge}`, background: v.acc, color: v.onAcc, display: "flex", alignItems: "center", justifyContent: "center" }}><Svg d={D.back} s={18} w={2.6} /></button>}
-        <span style={{ paddingLeft: 10, font: `14px ${v.pix}` }}>{title.toLowerCase()}</span>
+      <div style={{ height: solo ? 26 : 44, flex: "none", display: "flex", alignItems: "center", borderBottom: `2px solid ${v.edge}` }}>
+        {solo ? <span aria-hidden="true" style={{ width: 10, height: 24, borderRight: `2px solid ${v.edge}`, background: v.acc }} /> : <button type="button" onClick={onClose} aria-label="Volver al inicio" style={{ ...btn, width: 44, height: 42, borderRight: `2px solid ${v.edge}`, background: v.acc, color: v.onAcc, display: "flex", alignItems: "center", justifyContent: "center" }}><Svg d={D.back} s={18} w={2.6} /></button>}
+        <span style={{ paddingLeft: solo ? 8 : 10, font: `${solo ? 12 : 14}px ${v.pix}` }}>{title.toLowerCase()}</span>
       </div>
       <Body r={r} panel={r.dark ? "rgba(255,255,255,.06)" : "#fff"}>{children}</Body>
     </div>
@@ -635,9 +643,9 @@ export function FotoblogHome(d: OsHomeData) {
 function FotoblogFrame({ r, title, onClose, children, solo }: FrameProps) {
   const v = fotoblogVars(r);
   return (
-    <div className="os-app os-app--fb" style={{ top: 58, background: v.wall, padding: 8, fontFamily: v.font, color: v.txt }}>
+    <div className="os-app os-app--fb" style={{ top: 58, background: v.wall, padding: solo ? 5 : 8, fontFamily: v.font, color: v.txt }}>
       <div style={{ background: v.box, border: v.bd, flex: 1, minHeight: 0, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-        <div style={{ height: 44, flex: "none", background: v.band, color: v.bandInk, display: "flex", alignItems: "center", gap: 4, paddingRight: 8 }}>
+        <div style={{ height: solo ? 26 : 44, flex: "none", background: v.band, color: v.bandInk, display: "flex", alignItems: "center", gap: 4, paddingRight: 8, fontSize: solo ? 12 : undefined }}>
           {solo ? <span style={{ width: 10 }} /> : <button type="button" onClick={onClose} style={{ ...btn, height: 44, padding: "0 10px", font: "12.5px Verdana,sans-serif", color: v.bandInk, textDecoration: "underline" }}>« volver al perfil</button>}
           <span style={{ flex: 1 }} /><b>{title}</b>
         </div>
@@ -738,11 +746,11 @@ export function AeroHome(d: OsHomeData) {
 function AeroFrame({ r, title, onClose, children, solo }: FrameProps) {
   const v = aeroVars(r);
   return (
-    <div className="os-app os-app--av" style={{ left: 6, right: 6, top: 6, bottom: 62, borderRadius: 8, padding: "0 6px 6px", background: v.glass, fontFamily: v.font, color: v.paneInk,
+    <div className="os-app os-app--av" style={{ left: 6, right: 6, top: 6, bottom: 62, borderRadius: 8, padding: solo ? "0 4px 4px" : "0 6px 6px", background: v.glass, fontFamily: v.font, color: v.paneInk,
       backdropFilter: "blur(14px) saturate(140%)", WebkitBackdropFilter: "blur(14px) saturate(140%)",
       boxShadow: "0 0 0 1px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.55),0 14px 34px rgba(0,20,40,.5)" }}>
-      <div style={{ height: 40, flex: "none", display: "flex", alignItems: "center", paddingLeft: 6 }}>
-        <span style={{ flex: 1, fontSize: 15, color: v.tInk, textShadow: `0 0 8px ${v.tGlow},0 0 2px ${v.tGlow}` }}>{title}</span>
+      <div style={{ height: solo ? 26 : 40, flex: "none", display: "flex", alignItems: "center", paddingLeft: 6 }}>
+        <span style={{ flex: 1, fontSize: solo ? 13 : 15, color: v.tInk, textShadow: `0 0 8px ${v.tGlow},0 0 2px ${v.tGlow}` }}>{title}</span>
         {!solo && <span style={{ display: "flex", height: 22, borderRadius: "0 0 5px 5px", overflow: "hidden", boxShadow: "0 0 0 1px rgba(0,0,0,.5)", alignSelf: "flex-start" }}>
           <button type="button" onClick={onClose} aria-label="Minimizar" style={{ ...btn, width: 44, height: 22, background: GLASS_BTN, boxShadow: "inset -1px 0 0 rgba(0,0,0,.25)" }} />
           <button type="button" onClick={onClose} aria-label="Cerrar" style={{ ...btn, width: 52, height: 22, background: RED_BTN, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}><Svg d={D.close} s={11} w={4} /></button>

@@ -10,9 +10,15 @@
 .rw--move, .rw--move .rw__cover { cursor: grabbing; }
 .rw--own:focus-visible > .rw__frame, .rw--own:focus-visible:not(.rw--sel)::after { content: ""; position: absolute; inset: -4px; border-radius: 6px;
   box-shadow: 0 0 0 2px #2f8cff; pointer-events: none; }
-.rw__body { position: absolute; inset: 0; overflow: hidden; border-radius: 22px; isolation: isolate;
-  box-shadow: 0 22px 48px -16px rgba(0,0,0,.6), 0 2px 6px rgba(0,0,0,.18); transition: box-shadow .16s ease; }
-.rw--move .rw__body, .rw--size .rw__body { box-shadow: 0 30px 64px -18px rgba(0,0,0,.7), 0 2px 6px rgba(0,0,0,.2); }
+.rw__fx { position: absolute; inset: 0; transform-origin: 0 0; }
+/* While dragging only transform changes: own compositor layers, nothing else repaints. */
+.rw--move, .rw--size, .rw--size > .rw__fx { will-change: transform; }
+.rw--move .rw__body, .rw--size .rw__body { pointer-events: none; }
+.rw__ui { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.rw__ui > * { pointer-events: auto; }
+.rw__ui > .rw__frame, .rw__ui > .rw__size { pointer-events: none; }
+.rw__body { position: absolute; inset: 0; overflow: hidden; border-radius: 22px; isolation: isolate; container-type: size; container-name: rw;
+  box-shadow: 0 22px 48px -16px rgba(0,0,0,.6), 0 2px 6px rgba(0,0,0,.18); }
 /* The theme's own corners: square for Mosaico, Grilla and Fotoblog, a window for Aero, the drawn shadow of Kawaii. */
 .rw__body:has(> .pk-os--mosaico), .rw__body:has(> .pk-os--grilla), .rw__body:has(> .pk-os--fotoblog) { border-radius: 3px; }
 .rw__body:has(> .pk-os--aero) { border-radius: 10px; }
@@ -28,12 +34,21 @@
 .rw__h--e, .rw__h--w { width: 8px; height: 22px; margin: -11px 0 0 -4px; border-radius: 4px; cursor: ew-resize; }
 .rw__h--n { left: 50%; top: 0; } .rw__h--s { left: 50%; top: 100%; } .rw__h--e { left: 100%; top: 50%; } .rw__h--w { left: 0; top: 50%; }
 .rw__h::before { content: ""; position: absolute; inset: -8px; } /* a bigger target than it looks */
-.rw__size { position: absolute; left: 50%; top: calc(100% + 12px); z-index: 8; transform: translateX(-50%); padding: 5px 9px; border-radius: 7px;
+.rw__size { display: none; position: absolute; left: 50%; top: calc(100% + 12px); z-index: 8; transform: translateX(-50%); padding: 5px 9px; border-radius: 7px;
   font: 600 12px/1 var(--font-mono), ui-monospace, monospace; color: #fff; white-space: nowrap; pointer-events: none;
   background: rgba(18,18,22,.88); box-shadow: 0 4px 14px rgba(0,0,0,.35); }
-.rw__pin { position: absolute; right: -10px; top: -10px; z-index: 8; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%;
+.rw--move .rw__size, .rw--size .rw__size { display: block; }
+.rw__gear { position: absolute; right: 0; top: -40px; z-index: 8; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border: 0;
+  border-radius: 9px; cursor: pointer; color: #1b1d22; background: linear-gradient(180deg, #fff, #e4e6ea);
+  box-shadow: 0 0 0 1px rgba(0,0,0,.22), 0 4px 12px rgba(0,0,0,.35), inset 0 1px 0 #fff; }
+.rw__gear:hover { color: #fff; background: linear-gradient(180deg, #5a9cf0, #2a6de0); }
+.rw__gear:focus-visible { outline: 2px solid #2f8cff; outline-offset: 2px; }
+.rw--move .rw__gear, .rw--size .rw__gear { visibility: hidden; }
+.rw__pin { position: absolute; left: -10px; top: -10px; z-index: 8; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%;
   color: #fff; background: #2f8cff; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
-.rw:has(> .rw__body:empty) { pointer-events: none; }
+.rw:has(> .rw__fx > .rw__body:empty) { pointer-events: none; }
+/* Computer only: on a touch phone or tablet the room shows Pocket OS on the card's back instead. */
+@media (hover: none) and (pointer: coarse) { .rw { display: none !important; } }
 
 /* The app of the back, at the size of its box (pocket.css draws it at 380 × 600 on the back). */
 .pk-solo.pk-phone { width: 100%; height: 100%; border-radius: inherit; box-shadow: none; }
@@ -121,5 +136,68 @@
 .wg-ghost--out { transform: scale(1); opacity: 1; box-shadow: 0 0 0 2px #2f8cff, 0 24px 50px rgba(0,0,0,.5); }
 
 @media (prefers-reduced-motion: reduce) {
-  .ra-menu, .wg-ghost, .rw__body, .wg-card { transition: none; animation: none; }
+  .ra-menu, .wg-ghost, .wg-card { transition: none; animation: none; }
 }
+
+/* ── MyBoard en la sala: la galería (BoardGallery). Toma la tinta del tema (currentColor). ── */
+.bg-app { position: relative; flex: 1; min-height: 0; height: 100%; display: flex; flex-direction: column; overflow: hidden; color: inherit;
+  font: 500 13px/1.3 var(--font-sans), system-ui, sans-serif; container-type: inline-size; }
+.bg-bar { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 8px 6px; }
+.bg-tabs { flex: 1; min-width: 0; display: flex; gap: 2px; padding: 2px; border-radius: 999px;
+  background: color-mix(in srgb, currentColor 9%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 12%, transparent); }
+.bg-tabs button { flex: 1; min-width: 0; height: 26px; padding: 0 8px; border: 0; border-radius: 999px; background: none; color: inherit; opacity: .7; cursor: pointer;
+  font: 650 12px var(--font-sans), sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bg-tabs button[aria-selected="true"] { opacity: 1; color: #121015; background: linear-gradient(180deg, #fff, #ebebf0); box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.bg-bar .mb-sub { flex: none; height: 28px; padding: 0 11px; font-size: 12px; }
+.bg-strip { flex: none; display: flex; gap: 6px; padding: 0 8px 6px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+.bg-strip::-webkit-scrollbar { display: none; }
+.bg-chip { flex: none; display: flex; align-items: center; gap: 6px; max-width: 150px; height: 32px; padding: 0 10px 0 3px; border: 0; border-radius: 999px; cursor: pointer;
+  color: inherit; background: color-mix(in srgb, currentColor 8%, transparent); scroll-snap-align: start; font: 650 12px var(--font-sans), sans-serif; }
+.bg-chip[aria-selected="true"] { background: color-mix(in srgb, currentColor 20%, transparent); box-shadow: inset 0 0 0 1.5px currentColor; }
+.bg-chip__pic { width: 26px; height: 26px; flex: none; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: color-mix(in srgb, currentColor 12%, transparent); }
+.bg-chip__pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bg-chip__t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bg-meta { flex: none; display: flex; align-items: baseline; gap: 8px; padding: 0 10px 6px; min-width: 0; }
+.bg-meta b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.bg-meta span { flex: none; opacity: .6; font-size: 11.5px; }
+.bg-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 6px 6px; scrollbar-width: thin; }
+.bg-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.bg-grid--collage > .bg-pic:first-child { grid-column: span 2; grid-row: span 2; }
+.bg-pic { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 6px; overflow: hidden; cursor: zoom-in; background: color-mix(in srgb, currentColor 8%, transparent); }
+.bg-pic img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .2s ease, filter .2s ease; }
+.bg-pic:hover img { transform: scale(1.04); filter: brightness(1.06); }
+.bg-pic:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+.bg-skel { aspect-ratio: 1; border-radius: 6px; background: color-mix(in srgb, currentColor 10%, transparent); }
+.bg-empty { margin: 0; padding: 26px 12px; text-align: center; opacity: .7; font-size: 12.5px; }
+@container (min-width: 420px) { .bg-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .bg-grid--collage > .bg-pic:first-child { grid-column: span 2; } }
+@container (min-width: 620px) { .bg-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; } }
+@container (max-width: 300px) {
+  .bg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bg-bar .mb-sub { padding: 0 8px; font-size: 11px; }
+  .bg-chip { max-width: 110px; padding-right: 8px; }
+  .bg-meta { display: none; }
+}
+/* The viewer, inside a small widget: smaller bars and buttons. */
+.bg-app .mb-viewer__top { height: 40px; }
+.bg-app .mb-round { width: 34px; height: 34px; }
+.bg-app .mb-nav { margin-top: -17px; }
+.bg-app .mb-viewer__bar { display: none; }
+
+/* ── Inside a room widget: compact bars and an inside that adapts to the box (container "rw" = .rw__body) ── */
+.pk-solo .os-body .pk-appbar, .pk-solo--dock .pk-appbar { height: 32px; padding: 0 10px; gap: 7px; }
+.pk-solo--dock .pk-appbar__title { font-size: 14px; }
+.pk-solo--dock .pk-appbar__icon { width: 20px; height: 20px; }
+.pk-solo--dock .pk-appview { padding-top: 0; }
+/* Muro: tighter posts, the writer always whole (it shrinks before the posts do). */
+.rw__body--wall .pk-wallbody > div:first-child { padding: 4px 10px 6px !important; }
+.rw__body--wall .pk-wallbody > div:nth-child(2) { padding: 6px 8px 8px !important; }
+.rw__body--wall .pk-wallbody form { min-width: 0; }
+.rw__body--wall .pk-wallbody a[href^="/login"] { height: 36px !important; font-size: 13px !important; padding: 0 12px !important; }
+@container rw (max-width: 340px) {
+  .rw__body--wall .pk-wallbody > div:first-child { padding: 2px 6px 4px !important; }
+  .rw__body--wall .pk-wallbody > div:nth-child(2) { padding: 4px 6px 6px !important; }
+  .rw__body--wall .pk-wallbody button[aria-label="Adjuntar una imagen"] { width: 34px !important; height: 34px !important; }
+}
+/* Owner in the editor: the writer of the room's wall stays usable (the cover leaves it free). */
+.rw__cover--wall { bottom: 62px; }
+@container (max-width: 300px) { .bg-grid--collage > .bg-pic:first-child { grid-column: auto; grid-row: auto; } }

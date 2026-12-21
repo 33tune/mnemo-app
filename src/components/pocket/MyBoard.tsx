@@ -6,7 +6,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BOARD_COLORS, BOARD_FONTS, BOARD_PATTERNS, EMPTY, MAX_BOARDS, MAX_IMAGES, MAX_SUBS, NAME_MAX, boardGrid, boardPic, cleanMyBoard, coverOf,
-  loadBoardsOf, loadMyBoard, newId, saveMyBoard, type Board, type MyBoardData } from "@/lib/myBoard";
+  loadBoardsOf, loadMyBoardCached, newId, saveMyBoard, type Board, type MyBoardData } from "@/lib/myBoard";
 import { uploadToStorage } from "@/lib/storage";
 import { useMyPro } from "@/lib/pro";
 import { openPaywall } from "@/components/pro/Paywall";
@@ -31,7 +31,7 @@ function useMine(me: string | null | undefined) {
   useEffect(() => {
     if (!me) { setData(me === null ? EMPTY : null); return; }
     let live = true;
-    loadMyBoard(me).then(d => { if (!live) return; cur.current = d ?? EMPTY; setData(d ?? EMPTY); if (!d) setErr(true); }, () => { if (live) setErr(true); });
+    loadMyBoardCached(me).then(d => { if (!live) return; cur.current = d ?? EMPTY; setData(d ?? EMPTY); if (!d) setErr(true); }, () => { if (live) setErr(true); });
     return () => { live = false; };
   }, [me]);
   const update = useCallback((fn: (d: MyBoardData) => MyBoardData): boolean => {
@@ -60,7 +60,7 @@ export default function MyBoardApp({ ownerUserId, ownerHandle, own, startBoard }
   useEffect(() => {
     if (own) return;
     let live = true;
-    loadMyBoard(ownerUserId).then(d => { if (live) setOwnerData(d ?? EMPTY); }, () => { if (live) setOwnerData(EMPTY); });
+    loadMyBoardCached(ownerUserId).then(d => { if (live) setOwnerData(d ?? EMPTY); }, () => { if (live) setOwnerData(EMPTY); });
     return () => { live = false; };
   }, [own, ownerUserId]);
   const owner = own ? mine.data : ownerData;
@@ -205,7 +205,7 @@ function Cover({ b, who, onOpen }: { b: Board; who?: string; onOpen: () => void 
     </button>
   );
 }
-function SubButton({ on, onClick, big }: { on: boolean; onClick: () => void; big?: boolean }) {
+export function SubButton({ on, onClick, big }: { on: boolean; onClick: () => void; big?: boolean }) {
   return <button type="button" className={`mb-sub${on ? " mb-sub--on" : ""}${big ? " mb-sub--big" : ""}`} aria-pressed={on} onClick={onClick}>{on ? "Suscripto" : "Suscribirme"}</button>;
 }
 
@@ -295,7 +295,7 @@ function BoardView({ board: b, who, owner, canUpload, sub, onBack, onEdit, onCha
   );
 }
 
-function Viewer({ list, i, name, owner, others, onGo, onClose, onDelete, onMove }: {
+export function Viewer({ list, i, name, owner, others, onGo, onClose, onDelete, onMove }: {
   list: Board["imgs"]; i: number; name: string; owner: boolean; others: Board[];
   onGo: (i: number) => void; onClose: () => void; onDelete: (id: string) => void; onMove: (id: string, to: string) => void;
 }) {
@@ -406,7 +406,7 @@ export function useFirstBoard(ownerUserId: string, on: boolean) {
     const c = firstCache.get(ownerUserId);
     if (c && Date.now() - c.at < 180_000) { setB(c.b); return; }
     let live = true;
-    loadMyBoard(ownerUserId).then(d => {
+    loadMyBoardCached(ownerUserId).then(d => {
       const v = d?.boards.find(x => x.imgs.length) ?? d?.boards[0] ?? null;
       if (d) firstCache.set(ownerUserId, { at: Date.now(), b: v });
       if (live) setB(v);

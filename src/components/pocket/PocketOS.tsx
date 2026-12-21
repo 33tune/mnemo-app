@@ -42,6 +42,7 @@ import { useFirstBoard } from "./MyBoard";
 import type { NoteBoard } from "@/lib/noteIt";
 
 const MyBoardApp = dynamic(() => import("./MyBoard"), { ssr: false });
+const BoardGallery = dynamic(() => import("./BoardGallery"), { ssr: false });
 
 const PocketSettings = dynamic(() => import("./PocketSettings"), { ssr: false });
 
@@ -632,7 +633,7 @@ export function PocketSolo({ app, card, ownerUserId, ownerHandle, ownerPremium, 
     </div>
   )) : app === "friends"
     ? <FriendsApp look={look} owner={false} friends={friends} ownerUserId={ownerUserId} onSave={() => {}} />
-    : <MyBoardApp ownerUserId={ownerUserId} ownerHandle={ownerHandle} own={false} startBoard={startBoard} />;
+    : <BoardGallery ownerUserId={ownerUserId} ownerHandle={ownerHandle} start={startBoard} />;
   if (os) {
     const L = layout as OsLayout;
     const Frame = FRAMES[L];
@@ -648,9 +649,9 @@ export function PocketSolo({ app, card, ownerUserId, ownerHandle, ownerPremium, 
     <div className={`${phoneClass(look)} pk-phone--back pk-solo pk-solo--dock`} style={{ ...lookVars(look), ["--pk-wall" as string]: wall }} role="group" aria-label={`${SOLO_TITLE[app]} de @${ownerHandle}`}>
       <div className="pk-wallpaper" aria-hidden="true" />
       <div className="pk-screen">
-        {app === "friends" ? content : app === "board" ? <div className="pk-appview pk-appview--flush">{content}</div> : (
+        {app === "friends" ? content : (
           <div className="pk-appview">
-            <AppBar title="Muro" icon="wall" app="wall" look={look} />
+            <AppBar title={SOLO_TITLE[app]} icon={app === "board" ? "board" : "wall"} app={app} look={look} />
             {content}
           </div>
         )}

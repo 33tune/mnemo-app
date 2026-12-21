@@ -44,9 +44,10 @@ export default function RoomAppsLive() {
     pocket: l === "dock" ? { wp: q.get("wp") ?? "negro" } : { l, os: { [l]: { ...(q.get("dk") ? { dk: q.get("dk") === "1" } : {}), ...(q.get("c") ? { c: `#${q.get("c")}` } : {}) } } },
     proPlayer: { on: true, skin: (q.get("skin") as ProPlayer["skin"]) ?? "ipod", tracks: [] },
   } as unknown as ProfileCardData));
+  const small = q.get("small") === "1";
   const [apps, setApps] = useState<RoomApp[]>(() => q.get("empty") ? [] : [
-    { id: "wall", x: 640, y: 300, w: 400, h: 620 },
-    { id: "board", x: 1530, y: 300, w: 460, h: 440 },
+    small ? { id: "wall", x: 760, y: 420, w: 290, h: 360 } : { id: "wall", x: 640, y: 300, w: 400, h: 620 },
+    small ? { id: "board", x: 1530, y: 420, w: 280, h: 300 } : { id: "board", x: 1530, y: 300, w: 460, h: 440 },
     { id: "friends", x: 1530, y: 780, w: 380, h: 340 },
     { id: "notes", x: 380, y: 760, w: 230, h: 230 },
   ]);
@@ -75,7 +76,18 @@ export default function RoomAppsLive() {
           <div style={{ position: "absolute", left: card.x, top: card.y, width: card.w, height: card.h, borderRadius: 26, boxShadow: "0 30px 60px rgba(0,0,0,.5)",
             background: "linear-gradient(160deg,#ff9ec7,#8a6cff)" }} />
           <RoomAppsLayer apps={apps} card={card} ownerUserId={OWNER} ownerHandle="nico" own={!visit} room={room} scale={() => S}
-            onChange={setApps} onOpen={() => {}} player={card.proPlayer?.on ? card.proPlayer : null} onPlayer={visit ? undefined : onPlayer} />
+            onChange={setApps} onOpen={() => {}} player={card.proPlayer?.on ? card.proPlayer : null} onPlayer={visit ? undefined : onPlayer} z0={10} />
+          {/* ?deco=1: room decoration above the widgets (as an image brought to the front: z above them). A visitor's
+              decoration has pointer-events: none (shouldImageIgnorePointerEvents), so the wall and the board still scroll and click. */}
+          {q.get("deco") === "1" && apps.slice(0, 2).map((a, i) => (
+            <React.Fragment key={a.id}>
+              <span aria-hidden="true" style={{ position: "absolute", zIndex: 60, left: a.x + a.w / 2 - 70, top: a.y - 22, width: 140, height: 40, transform: `rotate(${i ? 4 : -5}deg)`,
+                background: "repeating-linear-gradient(45deg, rgba(255,214,232,.88) 0 10px, rgba(255,240,246,.88) 10px 20px)", boxShadow: "0 2px 6px rgba(0,0,0,.25)",
+                pointerEvents: visit ? "none" : undefined }} />
+              <img aria-hidden="true" alt="" src={i ? "/mascot/fox-boba.webp" : "/mascot/fox-peek.webp"} style={{ position: "absolute", zIndex: 61, width: i ? 150 : 130,
+                left: i ? a.x + a.w - 96 : a.x - 70, top: i ? a.y + a.h - 120 : a.y + a.h - 150, pointerEvents: visit ? "none" : undefined }} />
+            </React.Fragment>
+          ))}
         </div>
       </div>
       {panel && <WidgetsPanel mode="dock" top={14} right={14} bottom={14} roomApps={apps} onPlace={place} onRoomApps={setApps}

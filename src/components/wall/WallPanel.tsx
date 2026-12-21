@@ -130,15 +130,29 @@ export default function WallPanel(p: WallPanelProps) {
       // Phones: centered on the free screen (the same size and place on every card, mine included); computers: on the card.
       const phone = window.innerWidth < 700;
       const cx = r && !phone ? r.left + r.width / 2 : vw / 2, cy = r && !phone ? r.top + r.height / 2 : top0 + vh / 2;
-      setBox({
+      const n = {
         scale,
-        left: Math.max(12, Math.min(vw - width - 12, cx - width / 2)),
-        top: top0 + Math.max(16, Math.min(vh - height - 16, cy - top0 - height / 2)),
-      });
+        left: Math.round(Math.max(12, Math.min(vw - width - 12, cx - width / 2))),
+        top: Math.round(top0 + Math.max(16, Math.min(vh - height - 16, cy - top0 - height / 2))),
+      };
+      setBox(b => (b && b.left === n.left && b.top === n.top && b.scale === n.scale ? b : n));
     };
     place();
-    window.addEventListener("resize", place);
-    return () => window.removeEventListener("resize", place);
+    // The room behind can move after a side panel opens or closes (the editor re-centers it, sometimes animated): follow
+    // the card for a moment, and on any scroll, so the back never stays off the card (2026-12-21 bug: it stayed shifted
+    // left after closing a side menu). One read per frame, only while it settles.
+    let raf = 0, until = performance.now() + 900;
+    const follow = () => { place(); raf = performance.now() < until ? requestAnimationFrame(follow) : 0; };
+    raf = requestAnimationFrame(follow);
+    const later = () => { until = performance.now() + 300; if (!raf) raf = requestAnimationFrame(follow); };
+    window.addEventListener("resize", later);
+    const settled = (e: Event) => { if (!shell.current?.contains(e.target as Node)) later(); };
+    window.addEventListener("scroll", settled, true);
+    window.addEventListener("transitionend", settled, true);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", later); window.removeEventListener("scroll", settled, true); window.removeEventListener("transitionend", settled, true);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.right, p.bottom, p.top]);
 

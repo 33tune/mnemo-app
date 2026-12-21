@@ -314,6 +314,14 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   dueña en el editor = tocar selecciona (8 manijas, medida en vivo, Shift sin deformar, flechas mueven) y abre el menú
   Mac OS X (Abrir, qué board, color/fondo de Note it, modelo del reproductor, Fijar, Al frente, Tamaño original, Quitar).
   El muro de la sala se lee una vez sin canal de Realtime (`useWall(owner, open, live=false)`).
+- **Widgets en la sala v3 (2026-12-21)**: arrastrar y agrandar solo cambian `transform` en el DOM (sin re-render ni
+  escritura hasta soltar; `Shell` en `RoomApps.tsx`). Un clic selecciona; el engranaje abre el menú. Capa = la de la card
+  (`z0` = z de la card + 1): una imagen traída al frente queda encima, y la de una visita no tapa clics (sin link =
+  `pointer-events: none`). Ocultos en pantallas táctiles (CSS). Cabeceras compactas con `solo` en cada marco; adentro se
+  adapta con container queries. MyBoard en la sala = `BoardGallery.tsx` (pestañas «Mis Boards» / «Suscriptos», fila de
+  boards, grilla s240, visor a960). La fila MyBoard se lee con `loadMyBoardCached` (3 min, compartida). El selector de
+  imágenes del post (`AttachPicker`) = solo «Mis Boards» / «Suscriptos» (se quitaron Mi card / Mi sala / Reposteados).
+  El dorso sigue a la card si la sala se mueve (WallPanel: rAF ~0,9 s tras cambiar `right`, y en scroll/transitionend).
 - **Menú de Widgets = galería con vistas previas reales** (`WidgetsPanel.tsx`, CSS `wg-*` en `room-apps.css`): 2 columnas,
   cada tarjeta dibuja el componente real achicado (`Fit`) con «+» para agregar y arrastre a la sala (copia quieta del
   preview). Muro, MyBoard, Amigos, Reproductor, Note it (al ponerla en la sala se prende), Mascotas. Banco de prueba:
