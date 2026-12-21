@@ -1,5 +1,11 @@
 # Auditoría de monetización (2026-12-21, solo lectura)
 
+> **Decisiones del 2026-12-21 (mandan sobre lo de abajo):** se descartaron el checklist «Tu mes Pro», los avisos
+> del primer cobro (D-7 / D-3, mails, notificaciones), las ofertas después del primer like o favorito, la encuesta
+> al volver del checkout, la vista previa de la card en el paywall y la pantalla antes de cancelar. /pro es la
+> referencia; la compra directa sigue solo como experimento medido por compras e ingresos. Lo vigente está en
+> `IMPLEMENTATION_ROADMAP.md`.
+
 Datos de producción leídos con SELECT; código de `main` (ventas v4, en vivo desde el 2026-12-19 ~21:00 UTC).
 Amplía `auditoria-embudo.md` e `inventario-paywalls.md` (17/12): lo ya arreglado en v4 no se repite.
 

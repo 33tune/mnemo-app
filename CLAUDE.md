@@ -142,23 +142,25 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Falta: insignia «Regalador» (segunda etapa); regalar Pro 1 mes (botón «Más adelante»). Prueba final = compra real del
   usuario, ver la insignia, reembolso desde Paddle, ver que se quita.
 
-## Motor de conversión (2026-12-21, rama `claude/trusting-pasteur-69nebx`, sin mergear; plan en `docs/monetizacion/`)
+## Motor de conversión (2026-12-21, rama `claude/trusting-pasteur-69nebx`, sin mergear; plan en `docs/monetizacion/IMPLEMENTATION_ROADMAP.md`)
 - Lógica pura en `src/lib/conversion/core.ts` (tests), memoria por cuenta en `src/lib/conversion/store.ts`
-  (`ml_conv:<uid>`). `<ConversionHost>` (CanvasBoard) muestra UN momento por carga, nunca con otro diálogo abierto:
-  aviso de renovación de la prueba de Pro a 7 y 3 días (`RenewalNotice`), «¿Qué pasó con el pago?» al volver de un
-  checkout de Creem sin pagar (`CheckoutReturn`; `creemCheckout` marca el pendiente), «Tu mes Pro» (`TrialChecklist`:
-  música, mascota, caja de posts, Mis salas; 3 veces, 48 h entre cada una) y el momento de logro (primer favorito/like
-  de una cuenta sin Premium → paywall `love` con su card).
+  (`ml_conv:<uid>`). Meta = compras reales e ingresos; nada de urgencia falsa, encuestas ni recordatorios.
+- E1 `buy1` (mitad de las cuentas por hash del uid): «page» = el botón del paywall va a /pro (la REFERENCIA);
+  «direct» = abre el checkout de Premium desde la ventana, con lo que se cobra y la renovación de Pro escritos debajo.
+  `paywall_open/close`, `checkout_open` y `checkout_done` llevan `x`. Se decide por compras e ingresos por expuesto.
+- Pago pendiente (abrió el checkout de Creem y no pagó, 48 h; `creemCheckout` lo marca): una vez, aviso chico en la
+  esquina del editor con «Retomar» (`ConversionHost` › `PaymentNotice`) y cartel en /pro con «Retomar el pago» y ayuda
+  para tarjetas. Cobro de Pro fallido (`past_due`/`unpaid`): aviso chico «Arreglar» → /pro, cada 3 días como mucho.
+  Errores del checkout explicados (`checkoutError`). Evento `paywall_nudge` con `from: checkout | past_due`.
 - Prueba de Creem: Creem dice `active` y `trial` queda en true para siempre; la prueba = primer período (empieza el día
-  de `pro_members.since`). Cancelar en la prueba corta Pro en el momento (visto en la base): los textos lo dicen.
-- Paywall: E1 `buy1` (mitad de las cuentas por hash del uid) compra Premium directo desde la ventana, con lo que se
-  cobra escrito debajo; la otra mitad va a /pro. `paywall_open/close` llevan `x`. En cardFx/ad/plans/publish/love se ve
-  una copia de su card con holo (`CardPreview`). Anuncio automático a cuentas viejas sin Premium = paywall Premium «ad».
-- /pro: la prueba de Creem se ve como prueba; «Administrar» abre `CancelSheet` antes del portal; tras el bundle,
-  «Ir a probar Pro» vuelve a donde se abrió el checkout.
-- Eventos nuevos `renewal_notice`, `checkout_feedback`, `trial_step`, `cancel_flow`: migración
-  `20261221120000_track_conversion_events.sql` (escrita, SIN aplicar: sin ella se descartan). Vista previa en
-  `/dev/ventas` (`?conv=renewal7|renewal3|ret|trial`, `?cancel=trial|paid`, `&direct=1&card=1`).
+  de `pro_members.since`). Cancelar en la prueba corta Pro en el momento (visto en la base): /pro y la confirmación del
+  bundle lo dicen, con el precio y la renovación automática. «Administrar» va directo al portal.
+- Anuncio automático a cuentas viejas sin Premium = paywall Premium «ad». Sin migración: usa eventos que ya existen.
+  Vista previa en `/dev/ventas` (`?pay=resume|resumePro|pastDue`, `&direct=1`).
+- **Descartado por el usuario (no reintroducir sin pedido):** «Tu mes Pro» (checklist de la prueba), avisos del primer
+  cobro (D-7/D-3, mails, notificaciones), ofertas después del primer like/favorito, encuesta al volver del checkout,
+  copia de la card con holo en el paywall (el editor ya prueba el efecto real: `cardPreview.ts`), pantalla antes de
+  cancelar.
 
 ## Diseñar post (2026-12-09, rama `myland-os`)
 - Escritor (Feed, muro, Post del Dock): fila «DISEÑOS» (`src/components/post/DesignRow.tsx`: chips, «Ver todos», «Diseñar»)

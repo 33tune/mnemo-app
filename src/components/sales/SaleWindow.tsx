@@ -11,12 +11,11 @@
  *    con Premium → Pro.
  *  - Mide la apertura (paywall_open) y el cierre (paywall_close, con cómo y cuánto tardó; ir a /pro = how "buy",
  *    to "pro_page") y lo recuerda en el navegador (paywallMemory) para no insistir.
- *  - Motor de conversión (2026-12-21):
- *    · E1 «buy1»: con Creem, la mitad de las cuentas (fija por cuenta, conversion/store › buyArm) compra Premium directo
- *      desde acá (el botón abre el checkout; to "checkout"), con la renovación y los impuestos escritos debajo del
- *      precio. La otra mitad sigue yendo a /pro. paywall_open/close llevan x = "buy1:direct" | "buy1:page".
- *    · En los paywalls de la card (efectos, anuncio, publicar) se ve una copia chiquita de SU card con holo
- *      (CardPreview), al lado de los beneficios.
+ *  - Motor de conversión (2026-12-21), experimento E1 «buy1»: con Creem, la mitad de las cuentas (fija por cuenta,
+ *    conversion/store › buyArm) compra Premium directo desde acá (el botón abre el checkout; to "checkout"), con lo que
+ *    se cobra y cómo se cancela escrito debajo. La otra mitad va a /pro como siempre (la referencia). Se decide por
+ *    compras e ingresos: paywall_open/close y checkout_open/done llevan x = "buy1:page" | "buy1:direct".
+ *  - Si el pago no abre, se explica por qué (ya es Premium, sesión cerrada, red…: conversion/core › checkoutError).
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useLang } from "@/lib/i18n/useLang";
@@ -30,9 +29,9 @@ import { CREEM_ON, PREMIUM_USD_SHOWN } from "@/lib/payProvider";
 import { CREEM_TRIAL_DAYS, CREEM_USD, usdLabel } from "@/lib/creemCore";
 import { PRICE_USD, PRO_TRIAL_DAYS } from "@/lib/paddle";
 import { creemCheckout, creemStatus } from "@/lib/creemBuy";
-import { myUidNow } from "@/lib/pro";
+import { loadMyPro, myUidNow } from "@/lib/pro";
 import { buyArm } from "@/lib/conversion/store";
-import { CardPreview, cardOnScreen } from "./CardPreview";
+import { checkoutError } from "@/lib/conversion/core";
 import { rememberDismiss, type CloseHow } from "@/lib/paywallMemory";
 import { hereForBack, paywallCta, pickOffer, premiumPerks, proHref, proPerks, saleCopy, shortPerks, type SaleNums, type SalePlan, type SaleReason } from "./salesCopy";
 import { Fox, HandCheck, Scribble, Sparkle, type FoxPose } from "./Fox";
@@ -68,7 +67,7 @@ export function useBundle(skip: boolean): boolean | null {
   return CREEM_ON ? v : paddleTrial;
 }
 
-export interface SalePreview { premium: boolean; pro: boolean; bundle: boolean; open?: boolean; phone?: boolean; nums?: Partial<SaleNums>; direct?: boolean; card?: boolean }
+export interface SalePreview { premium: boolean; pro: boolean; bundle: boolean; open?: boolean; phone?: boolean; nums?: Partial<SaleNums>; direct?: boolean }
 
 export function CloseGlyph() {
   return <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden><path d="M2.5 2.5l7 7m0-7l-7 7" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>;
@@ -120,9 +119,6 @@ export function SaleShell({ onClose, children, labelId, phone, fox, plan }: {
   );
 }
 
-/** Paywalls donde se muestra la card propia con holo. */
-const CARD_PREVIEW = new Set<SaleReason>(["cardFx", "ad", "plans", "publish", "love"]);
-
 export function SaleWindow({ reason, onClose, ask, preview }: {
   reason: SaleReason; onClose: () => void; ask?: string; preview?: SalePreview; onBought?: () => void;
 }) {
@@ -144,19 +140,15 @@ export function SaleWindow({ reason, onClose, ask, preview }: {
   const opened = useRef(Date.now());
   const closedRef = useRef(false);
   const [going, setGoing] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   // E1: compra directa (solo Premium / bundle, con Creem; Pro y «primero Premium» siguen yendo a /pro).
   const arm = useRef(preview ? (preview.direct ? "direct" : "page") : buyArm(myUidNow())).current;
   const direct = arm === "direct" && (offer === "bundle" || offer === "premium");
   const x = CREEM_ON && !preview && myUidNow() ? `buy1:${arm}` : undefined;
-  const [showCard, setShowCard] = useState(false);
 
   useEffect(() => {
-    // La card ya está en el DOM cuando corren los efectos.
-    const card = (preview ? !!preview.card : true) && CARD_PREVIEW.has(reason) && !!cardOnScreen();
-    setShowCard(card);
     if (preview) return;
-    track("paywall_open", { plan: copy.plan, from: reason, offer, v: 4, x, card: card || undefined });
+    track("paywall_open", { plan: copy.plan, from: reason, offer, v: 4, x });
     // Solo la primera vez (la oferta puede cambiar cuando llega el bundle).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -184,9 +176,14 @@ export function SaleWindow({ reason, onClose, ask, preview }: {
     closedRef.current = true;  // ir a pagar o a /pro no es un rechazo
     if (direct) {
       track("paywall_close", { plan: copy.plan, from: reason, how: "buy", to: "checkout", ms: Date.now() - opened.current, v: 4, x });
-      setGoing(true); setFailed(false);
+      setGoing(true); setFailed(null);
       const r = await creemCheckout("premium", reason);
-      if (!r.ok) { setGoing(false); setFailed(true); }
+      if (r.ok) return;
+      setGoing(false);
+      const e = checkoutError((r as { error: string }).error, lang);
+      if (e.fix === "login") { window.location.href = `/login?mode=login&next=${encodeURIComponent(hereForBack() ?? "/dashboard")}`; return; }
+      if (e.fix === "owned") void loadMyPro(true);
+      setFailed(e.text);
       return;
     }
     track("paywall_close", { plan: copy.plan, from: reason, how: "buy", to: "pro_page", ms: Date.now() - opened.current, v: 4, x });
@@ -209,24 +206,21 @@ export function SaleWindow({ reason, onClose, ask, preview }: {
       ) : (
         <>
           <p className="sh-sub">{copy.sub}</p>
-          <div className="sh-perks" data-card={showCard ? "" : undefined}>
-            {showCard && <CardPreview width={phone ? 92 : 108} label={es ? "así se vería tu card" : "your card, like this"} />}
-            <ul className="sh-list">
-              {perks.map((p, i) => (
-                <li key={p.key} data-hl={i === 0 && copy.hl ? "" : undefined}>
-                  <HandCheck className="sh-list__check" />
-                  <span><b>{p.text}</b><small>{p.sub}</small></span>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <ul className="sh-list">
+            {perks.map((p, i) => (
+              <li key={p.key} data-hl={i === 0 && copy.hl ? "" : undefined}>
+                <HandCheck className="sh-list__check" />
+                <span><b>{p.text}</b><small>{p.sub}</small></span>
+              </li>
+            ))}
+          </ul>
           <HandPrice amount={price.amount} per={price.per} note={price.note} />
           <button type="button" className={`sh-btn sh-btn--${offer === "pro" || offer === "proNeedsPremium" ? "pro" : "premium"}`} data-sale-go="" onClick={() => { void go(); }} disabled={going}>
             {!going && <Sparkle className="sh-btn__spark" />}
             <span>{going ? (es ? "Abriendo el pago…" : "Opening checkout…") : direct ? (es ? "Obtener Premium" : "Get Premium") : price.cta}</span>
           </button>
           {direct && <DirectFine bundle={offer === "bundle"} amount={price.amount} toPage={toPage} />}
-          {failed && <p className="sh-err" role="alert">{es ? "No se pudo abrir el pago. Revisa tu conexión o " : "Couldn't open the checkout. Check your connection or "}<button type="button" className="sh-link" onClick={toPage}>{es ? "ve a los planes" : "go to the plans"}</button>.</p>}
+          {failed && <p className="sh-err" role="alert">{failed} <button type="button" className="sh-link" onClick={toPage}>{es ? "Ver los planes" : "See the plans"}</button></p>}
         </>
       )}
       <button type="button" className="sh-later" onClick={() => close("later")}>{owned ? (es ? "cerrar" : "close") : (es ? "ahora no" : "not now")}</button>
@@ -242,8 +236,8 @@ function DirectFine({ bundle, amount, toPage }: { bundle: boolean; amount: strin
   return (
     <p className="sh-fine">
       {bundle
-        ? (es ? `Hoy pagas ${amount} + impuestos, una vez. Pro es gratis ${p.days} días; después ${p.pro} USD al mes si no lo cancelas. Te avisamos antes.`
-          : `You pay ${amount} + tax today, once. Pro is free for ${p.days} days; then $${p.pro} a month unless you cancel. We'll remind you first.`)
+        ? (es ? `Hoy pagas ${amount} + impuestos, una vez. Pro es gratis ${p.days} días y después se renueva solo a ${p.pro} USD al mes, hasta que lo canceles desde Planes.`
+          : `You pay ${amount} + tax today, once. Pro is free for ${p.days} days, then renews automatically at $${p.pro} a month until you cancel it from Plans.`)
         : (es ? `Pago único de ${amount} + impuestos. No se renueva.` : `One payment of ${amount} + tax. It never renews.`)}
       {" "}<button type="button" className="sh-link" onClick={toPage}>{es ? "Ver los planes" : "See the plans"}</button>
     </p>

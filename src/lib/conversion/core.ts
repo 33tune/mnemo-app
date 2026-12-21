@@ -1,13 +1,16 @@
 /**
- * Motor de conversión (2026-12-21, docs/monetizacion/CONVERSION_STRATEGY.md). Lógica pura, sin red ni DOM: qué
- * momento de venta/retención le toca a esta persona en esta carga. La usan ConversionHost (navegador) y los tests.
+ * Motor de conversión (2026-12-21; recortado el mismo día a pedido del usuario). Lógica pura, sin red ni DOM: la usan
+ * PaymentNotice / SaleWindow / ProPricing (navegador) y los tests.
  *
- * Momentos, por prioridad (uno por carga como mucho, nunca con otro diálogo abierto):
- *  1. renewal  — aviso de renovación de la prueba de Pro, a 7 y a 3 días del primer cobro (una vez cada uno).
- *  2. ret      — volvió de un checkout sin pagar: «¿Qué pasó?» de un toque (una vez por checkout, hasta 48 h).
- *  3. trial    — «Tu mes Pro»: checklist de activación durante la prueba (hasta 3 veces, 48 h entre cada una,
- *                solo con pasos sin hacer y faltando más de 7 días).
- *  4. achieve  — momento de logro: alguien le dio favorito o like y todavía no es Premium (una vez por cuenta).
+ * Lo que hace el motor:
+ *  - E1 «buy1»: comprar Premium directo desde el paywall vs ir a /pro (referencia). Se mide en compras e ingresos
+ *    (checkout_done lleva la variante), no en aperturas de checkout.
+ *  - Pago pendiente: abrió el checkout y volvió sin pagar → una vez, un aviso chico para retomarlo (y en /pro, un
+ *    cartel con «Retomar el pago»). Nada de encuestas.
+ *  - Cobro fallido de Pro (past_due / unpaid): aviso chico para actualizar la tarjeta antes de perderlo.
+ *  - Errores del checkout explicados (ya es Premium, sin sesión, la red…) en vez de «no se pudo».
+ *  - La prueba de Pro detectada bien, para que /pro diga la verdad (hasta cuándo, qué se cobra, qué pasa si cancela).
+ * Lo que queda afuera a propósito: ver «No reintroducir» en CLAUDE.md.
  */
 
 export const DAY = 86_400_000;
@@ -28,11 +31,11 @@ export function variantOf<T extends string>(uid: string, exp: string, arms: read
   for (const [name, pct] of arms) { acc += pct; if (p < acc) return name; }
   return arms[arms.length - 1][0];
 }
-/** E1: el paywall Premium compra directo («direct») o lleva a /pro («page», como v4). */
-export const BUY_ARMS = [["direct", 50], ["page", 50]] as const;
+/** E1: «page» = el botón lleva a /pro (la referencia, v4); «direct» = abre el checkout de Premium desde el paywall. */
+export const BUY_ARMS = [["page", 50], ["direct", 50]] as const;
 export type BuyArm = (typeof BUY_ARMS)[number][0];
 
-/* ── La prueba de Pro (Premium → 30 días de Pro) ────────────────────────────────────────────── */
+/* ── Suscripciones: prueba y cobro fallido ──────────────────────────────────────────────────── */
 
 export interface SubLite {
   provider: "creem" | "paddle";
@@ -51,7 +54,6 @@ export interface TrialInfo { provider: "creem" | "paddle"; endsAt: number; daysL
  * ¿Está en la prueba gratis de Pro? Paddle lo dice (`trialing`). Creem no distingue el estado durante la prueba (dice
  * `active` y `trial` queda en true para siempre), pero la prueba es el primer período: empieza el día en que empezó el
  * Pro (`proSince`, ±2 días). Después del primer cobro el período empieza más tarde.
- * Una suscripción cancelada (`canceled`) ya no da Pro: no es prueba. `scheduled_cancel` = sigue hasta el final sin cobro.
  */
 export function trialFrom(subs: SubLite[], proSince: string | null, now: number): TrialInfo | null {
   for (const s of subs) {
@@ -71,128 +73,82 @@ export function trialFrom(subs: SubLite[], proSince: string | null, now: number)
   return null;
 }
 
-/* ── Pasos de «Tu mes Pro» ──────────────────────────────────────────────────────────────────── */
-
-export type StepKey = "pro" | "music" | "pet" | "box" | "room";
-export const STEP_KEYS: readonly StepKey[] = ["pro", "music", "pet", "box", "room"];
-export type Steps = Record<StepKey, boolean>;
-export interface StepInput {
-  player?: { on?: boolean } | null;
-  prefs?: { roomPets?: string[]; petsOff?: boolean; look?: { box?: unknown; boxId?: unknown }; plain?: boolean } | null;
-  presets: number;
-}
-export function stepsOf(i: StepInput): Steps {
-  const look = i.prefs?.look;
-  return {
-    pro: true,
-    music: i.player?.on === true,
-    pet: (i.prefs?.roomPets?.length ?? 0) > 0 && !i.prefs?.petsOff,
-    box: !!look && !!(look.box || look.boxId) && !i.prefs?.plain,
-    room: i.presets > 0,
-  };
-}
-export const stepsDone = (s: Steps) => STEP_KEYS.filter(k => s[k]).length;
+/** Un cobro de Pro que no pasó y todavía se puede arreglar (Creem: past_due / unpaid; Paddle: past_due). */
+export const pastDue = (subs: SubLite[]) => subs.some(s => s.status === "past_due" || (s.provider === "creem" && s.status === "unpaid"));
 
 /* ── Memoria (localStorage, por cuenta) ─────────────────────────────────────────────────────── */
 
+export interface Pending { at: number; plan: string; from: string }
 export interface ConvMem {
-  /** Avisos de renovación ya mostrados, por fin de prueba: { "<endsAt>": ["d7","d3"] }. */
-  ren: Record<string, string[]>;
-  /** Veces que salió «Tu mes Pro» (marcas de tiempo). */
-  trial: number[];
-  /** Checkout abierto y todavía sin respuesta: cuándo y qué plan. */
-  pend: { at: number; plan: string; from: string } | null;
-  /** El momento de logro ya salió (o la cuenta ya es Premium). */
-  ach: boolean;
-  /** Última vez que se buscó un favorito/like para el momento de logro. */
-  achAt: number;
+  /** Checkout abierto y todavía sin compra: cuándo y qué plan. */
+  pend: Pending | null;
+  /** El aviso del editor ya salió para este pendiente (su `at`). */
+  pendShown: number;
+  /** Última vez que salió el aviso de cobro fallido. */
+  dueAt: number;
 }
-export const EMPTY_CONV: ConvMem = { ren: {}, trial: [], pend: null, ach: false, achAt: 0 };
+export const emptyConv = (): ConvMem => ({ pend: null, pendShown: 0, dueAt: 0 });
 
 export function readConv(raw: string | null): ConvMem {
   try {
     const o = raw ? JSON.parse(raw) as Partial<ConvMem> : null;
-    if (!o || typeof o !== "object") return { ...EMPTY_CONV, ren: {}, trial: [] };
-    const ren: Record<string, string[]> = {};
-    if (o.ren && typeof o.ren === "object") for (const [k, v] of Object.entries(o.ren).slice(-4)) if (Array.isArray(v)) ren[k] = v.filter(x => typeof x === "string");
+    if (!o || typeof o !== "object") return emptyConv();
     const p = o.pend;
     return {
-      ren,
-      trial: Array.isArray(o.trial) ? o.trial.filter(n => typeof n === "number").slice(-5) : [],
-      pend: p && typeof p === "object" && typeof p.at === "number" ? { at: p.at, plan: String(p.plan ?? ""), from: String(p.from ?? "") } : null,
-      ach: o.ach === true,
-      achAt: typeof o.achAt === "number" ? o.achAt : 0,
+      pend: p && typeof p === "object" && typeof p.at === "number" ? { at: p.at, plan: String(p.plan ?? ""), from: String(p.from ?? "").slice(0, 32) } : null,
+      pendShown: typeof o.pendShown === "number" ? o.pendShown : 0,
+      dueAt: typeof o.dueAt === "number" ? o.dueAt : 0,
     };
-  } catch { return { ...EMPTY_CONV, ren: {}, trial: [] }; }
+  } catch { return emptyConv(); }
 }
 
-/* ── Qué momento toca ───────────────────────────────────────────────────────────────────────── */
+/* ── Pago pendiente ─────────────────────────────────────────────────────────────────────────── */
 
-export type Moment =
-  | { kind: "renewal"; stage: "d7" | "d3"; trial: TrialInfo }
-  | { kind: "ret"; plan: string; from: string }
-  | { kind: "trial"; trial: TrialInfo }
-  | { kind: "achieve" };
+/** Un pendiente sirve 48 h; después es otra visita, no una compra que quedó a medias. */
+export const PEND_MAX = 48 * HOUR;
+/** En el editor, no antes de 1 min (volver con «atrás» del navegador no es abandonar). */
+export const PEND_MIN_EDITOR = 60_000;
 
-export interface MomentInput {
-  now: number;
-  mem: ConvMem;
-  trial: TrialInfo | null;
-  steps: Steps | null;
-  premium: boolean;
-  pro: boolean;
-  /** Hay un favorito/like recibido que contar (lo busca el host solo si achieveCheckDue). */
-  gotLove: boolean;
+/** ¿Ya tiene lo que fue a comprar? (Premium, o Pro si fue por Pro.) */
+export const pendingOwned = (p: Pending, s: { premium: boolean; pro: boolean }) => (p.plan === "pro" ? s.pro : s.premium || s.pro);
+
+/** El pendiente vigente, o null (venció o ya lo tiene). */
+export function livePending(m: ConvMem, s: { premium: boolean; pro: boolean }, now: number): Pending | null {
+  const p = m.pend;
+  if (!p || now - p.at > PEND_MAX || now < p.at || pendingOwned(p, s)) return null;
+  return p;
 }
 
-export function renewalStage(t: TrialInfo, seen: string[]): "d7" | "d3" | null {
-  if (t.canceled) return null;
-  if (t.daysLeft <= 3 && !seen.includes("d3")) return "d3";
-  if (t.daysLeft <= 7 && t.daysLeft > 3 && !seen.includes("d7")) return "d7";
-  return null;
-}
-export const TRIAL_GAP = 48 * HOUR;
-export const TRIAL_CAP = 3;
-export function trialDue(t: TrialInfo, steps: Steps, shown: number[], now: number): boolean {
-  if (t.daysLeft <= 7 || stepsDone(steps) >= STEP_KEYS.length) return false;
-  if (shown.length >= TRIAL_CAP) return false;
-  const last = shown.length ? shown[shown.length - 1] : 0;
-  return now - last >= TRIAL_GAP;
-}
-export const RET_MIN = 60_000;
-export const RET_MAX = 48 * HOUR;
-export function retDue(pend: ConvMem["pend"], owned: boolean, now: number): boolean {
-  if (!pend || owned) return false;
-  const age = now - pend.at;
-  return age >= RET_MIN && age <= RET_MAX;
-}
-/** ¿Vale la pena consultar si recibió favoritos/likes? Solo sin Premium, una vez por día, hasta que salga. */
-export const achieveCheckDue = (mem: ConvMem, premium: boolean, pro: boolean, now: number) =>
-  !premium && !pro && !mem.ach && now - mem.achAt >= DAY;
+/* ── Qué aviso toca en el editor (uno por carga como mucho, chico y sin bloquear) ───────────── */
 
-export function decideMoment(i: MomentInput): Moment | null {
-  const { now, mem, trial } = i;
-  if (trial) {
-    const stage = renewalStage(trial, mem.ren[String(trial.endsAt)] ?? []);
-    if (stage) return { kind: "renewal", stage, trial };
-  }
-  if (retDue(mem.pend, i.premium && (mem.pend?.plan !== "pro" || i.pro), now)) return { kind: "ret", plan: mem.pend!.plan, from: mem.pend!.from };
-  if (trial && i.steps && trialDue(trial, i.steps, mem.trial, now)) return { kind: "trial", trial };
-  if (i.gotLove && !i.premium && !i.pro && !mem.ach) return { kind: "achieve" };
+export type Notice = { kind: "pastDue" } | { kind: "resume"; pend: Pending };
+export const DUE_GAP = 3 * DAY;
+
+export function decideNotice(i: { now: number; mem: ConvMem; premium: boolean; pro: boolean; pastDue: boolean }): Notice | null {
+  if (i.pastDue && i.now - i.mem.dueAt >= DUE_GAP) return { kind: "pastDue" };
+  const p = livePending(i.mem, i, i.now);
+  if (p && i.mem.pendShown !== p.at && i.now - p.at >= PEND_MIN_EDITOR) return { kind: "resume", pend: p };
   return null;
 }
 
-/** La memoria después de mostrar un momento. */
-export function afterShown(mem: ConvMem, m: Moment, now: number): ConvMem {
-  switch (m.kind) {
-    case "renewal": {
-      const k = String(m.trial.endsAt);
-      const seen = new Set(mem.ren[k] ?? []);
-      seen.add(m.stage); if (m.stage === "d3") seen.add("d7");
-      return { ...mem, ren: { ...mem.ren, [k]: [...seen] } };
-    }
-    case "ret": return { ...mem, pend: null };
-    case "trial": return { ...mem, trial: [...mem.trial, now].slice(-5) };
-    case "achieve": return { ...mem, ach: true };
+export function afterNotice(m: ConvMem, n: Notice, now: number): ConvMem {
+  return n.kind === "pastDue" ? { ...m, dueAt: now } : { ...m, pendShown: n.pend.at };
+}
+
+/* ── Errores del checkout, en palabras ──────────────────────────────────────────────────────── */
+
+export type CheckoutFix = "login" | "owned" | "reload" | "retry";
+/** Qué decir y qué hacer con cada error de /api/creem/checkout. */
+export function checkoutError(code: string, lang: "es" | "en"): { text: string; fix: CheckoutFix } {
+  const es = lang === "es";
+  switch (code) {
+    case "login": return { fix: "login", text: es ? "Tu sesión se cerró. Entra de nuevo para pagar." : "You're signed out. Log in again to pay." };
+    case "already_premium": return { fix: "owned", text: es ? "Ya eres Premium: no hace falta pagar de nuevo." : "You're already Premium: no need to pay again." };
+    case "already_pro": return { fix: "owned", text: es ? "Ya tienes Pro." : "You already have Pro." };
+    case "paddle_pro": return { fix: "owned", text: es ? "Tu Pro anterior sigue activo: puedes pasarte cuando termine." : "Your previous Pro is still active: you can switch when it ends." };
+    case "needs_premium": return { fix: "reload", text: es ? "Pro se suma a Premium: primero Premium." : "Pro builds on Premium: get Premium first." };
+    case "not_allowed": return { fix: "reload", text: es ? "Los pagos no están disponibles para esta cuenta todavía." : "Payments aren't available for this account yet." };
+    case "network": return { fix: "retry", text: es ? "Sin conexión. Revisa tu internet y prueba de nuevo." : "No connection. Check your internet and try again." };
+    default: return { fix: "retry", text: es ? "El pago no abrió esta vez. Prueba de nuevo en un momento." : "The checkout didn't open this time. Try again in a moment." };
   }
 }

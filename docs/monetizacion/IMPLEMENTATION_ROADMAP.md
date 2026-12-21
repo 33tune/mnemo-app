@@ -1,73 +1,53 @@
-# Roadmap de implementación (2026-12-21, nada empezado: espera aprobación)
+# Roadmap del motor de conversión (actualizado el 2026-12-21, con las decisiones del usuario)
 
-Orden por impacto/esfuerzo y por la fecha que no se mueve: **la semana del 11/01 vencen 30 pruebas de Pro**, así que
-lo que las protege tiene que estar en vivo el **4/01** (aviso D-7). Cada fase dice qué necesita OK especial.
+Objetivo: más compras reales e ingresos. Gratis → Premium (pago único) y Premium → Pro (mensual), trabajando el deseo
+de personalizar la card, el valor percibido, la fricción del pago y el momento de cada oferta. Sin urgencia falsa,
+encuestas, recordatorios ni pantallas que existan para sumar actividad.
 
-## Fase 0 · Medir (esta semana · 1 día)
-| Tarea | Toca | OK especial |
+## Decisiones definitivas (2026-12-21)
+- **/pro es la referencia.** La compra directa desde el paywall queda solo como experimento (E1) y se decide por
+  compras e ingresos, no por aperturas de checkout.
+- **Sin vista previa falsa en el paywall.** El editor ya muestra el efecto real sobre la card propia al pasar el
+  mouse («probar antes de elegir», `src/lib/cardPreview.ts`); una copia con un brillo genérico no agregaba nada.
+- **Sin ofertas después de un like o favorito.** Los momentos sociales no se interrumpen con ventas.
+- **Sin checklist de la prueba de Pro ni avisos del primer cobro** (ni en la app, ni por mail, ni notificaciones).
+  Queda la información contractual: precio, renovación automática y cómo cancelar, en el paywall, en /pro y en la
+  confirmación de la compra.
+- **Recuperación = resolver el pago, no preguntar.** Sin encuestas ni modales.
+
+## Hecho (rama `claude/trusting-pasteur-69nebx`, sin mergear)
+| Pieza | Dónde | Qué hace |
 |---|---|---|
-| ~~Aplicar `20261217120000_track_paywall_close.sql`~~ **Hecho el 2026-12-21 02:24 UTC** (con OK): `paywall_close` y `paywall_nudge` se guardan desde entonces; los anteriores se perdieron | Base (función `track`) | Hecho |
-| Migración con nombres nuevos en `track`: `pro_use`, `renewal_notice`, `cancel_flow`, `checkout_feedback`, `trial_step` | Base | **Sí** |
-| `/admin › Pagos`: MRR, pruebas por semana de vencimiento, prueba → pago, churn, ingresos por persona activa (SQL de solo lectura sobre `creem_*` y `paddle_subscriptions`) | Base (función nueva) + admin | **Sí** (función) |
-| Asignación de variantes por cuenta (`hash(user_id) % 100`) en el cliente, guardada en `props.x` | Código | No |
-| Actualizar CLAUDE.md (pagos = Creem, 4,99 bundle) | Docs | No |
+| Lógica pura + tests | `src/lib/conversion/core.ts` | Variantes A/B, prueba de Pro (Creem/Paddle), cobro fallido, pago pendiente, errores del checkout |
+| E1 compra directa | `SaleWindow.tsx`, `store.ts › buyArm` | 50/50 por cuenta: «page» (/pro, referencia) vs «direct» (abre el checkout de Premium). Debajo del botón: qué se cobra hoy, que Pro se renueva solo a 3,49/mes y que se cancela desde Planes |
+| Anuncio automático para no-Premium | `CanvasBoard.tsx` | Sin Premium no se puede comprar Pro solo: el anuncio a cuentas viejas sin Premium es el paywall Premium «ad» |
+| Retomar un pago pendiente | `ConversionHost.tsx` (editor), `ProPricing.tsx` (/pro) | Quien abrió el checkout y no pagó (48 h): una vez, un aviso chico en la esquina con «Retomar» (abre el mismo checkout); en /pro, un cartel con «Retomar el pago» y la ayuda para tarjetas (cobro en dólares, compras internacionales) |
+| Cobro de Pro fallido | `ConversionHost.tsx` | `past_due` / `unpaid`: aviso chico «No pudimos cobrar tu Pro · Arreglar» → /pro › Administrar. Cada 3 días como mucho |
+| Errores del checkout explicados | `core.ts › checkoutError` | Ya es Premium (relee el plan), sesión cerrada (lleva a entrar), red, etc., en vez de «no se pudo» |
+| /pro dice la verdad de la prueba | `ProPricing.tsx` | La prueba de Creem se ve como prueba (antes decía «Se renueva»), con «si la cancelas durante la prueba, Pro termina en ese momento y no se cobra nada»; «Administrar» va directo al portal |
+| Confirmación del bundle | `ProPricing.tsx` | «¡Ya eres Premium!» + hasta cuándo está incluido Pro y a cuánto se renueva; «Volver» lleva a donde se abrió el checkout |
+| Medición | `creemBuy.ts`, `ProPricing.tsx` | `checkout_open` y `checkout_done` llevan `x` (variante de E1); `checkout_done` lleva el motivo real del checkout |
 
-## Fase 1 · Proteger la prueba (antes del 4/01 · 3–4 días)
-| Tarea | Detalle | OK especial |
+No hace falta ninguna migración: todo se mide con eventos que ya existen (`paywall_open`, `paywall_close`,
+`paywall_nudge` con `from: checkout | past_due`, `checkout_open`, `checkout_done`).
+
+## E1 · cómo se lee
+- **Principal**: compras (`checkout_done`) por persona expuesta a un paywall Premium, por variante (`x`).
+- **Ingresos**: cobrado por variante (cruzar `checkout_done.user_id` con `creem_orders`).
+- **Guardas**: reembolsos y contracargos por variante; `checkout_open` solo como diagnóstico.
+- **Tamaño**: con ~0,4% de compra por persona expuesta, ver una mejora del 50% pide ~20 mil personas por grupo:
+  1,5–2 meses con el tráfico de diciembre. Sin diferencia clara, queda /pro (la referencia, más simple).
+
+## Pendiente (propuestas, cada una con OK del usuario)
+| Propuesta | Por qué | OK |
 |---|---|---|
-| RPC `my_trial()` | Fecha de fin de prueba y estado (Creem y Paddle), para el cliente | **Sí** (base) |
-| "Tu mes Pro" | Checklist de 4 (música, mascota, post con caja, guardar sala) para quien está en prueba, en Widgets/Estudio y como tarjeta tras pagar. Evento `trial_step` | No |
-| Aviso de renovación D-7 y D-3 | Tarjeta in-app con fecha, precio, lo que usó, [Seguir] [Cancelar → portal]. Evento `renewal_notice`. **Llega a las 30 pruebas actuales** | No |
-| Pantalla de cancelación | 1 paso antes del portal: qué conserva, qué queda guardado. Evento `cancel_flow` | No |
-| Guardar lo de Pro 90 días | `pro_locked.until` = 90 días en `creem_lapse_tick` y `premium_lapse_tick`; texto de `KeptNotice` | **Sí** (base) |
-| Revisar mails de Creem y Paddle | Si mandan aviso de renovación de prueba y en qué idioma (lo hace el usuario en sus paneles) | — |
-
-**Métricas de la fase**: % de pruebas con ≥2 pasos del checklist; prueba → pago de la cohorte del 11/01 (sin grupo de
-control: es la línea de base); contracargos y reembolsos (meta: 0); cancelaciones antes del cobro.
-
-## Fase 2 · Convertir mejor (enero · experimentos)
-| # | Experimento | Grupos | Métrica principal | Guardas | Tamaño / duración |
-|---|---|---|---|---|---|
-| E1 | **Compra directa en el paywall Premium** ("Obtener Premium · 4,99" + "Ver planes") vs. v4 (solo "Ver planes" → /pro) | 50/50 por cuenta | `checkout_open` por persona expuesta | compras por expuesto, reembolsos | ~2.500 por grupo (3% → 4,5%): ~7 días |
-| E2 | **Paywall con su card** (vista previa del efecto/sticker) vs. paywall actual, en `cardFx`/`stickers`/`images` | 50/50 | `checkout_open` por persona expuesta en esos orígenes | compras, tiempo en paywall | ~750 por grupo para ver 3% → 6%: ~8–10 días |
-| E3 | **Sin anuncio `general` para no-Premium** + tarjeta de logro (primer like/favorito) | 80 nuevo / 20 actual | compras por persona activa | retención D7, cierres | 14 días; decidir por compras totales y D7 |
-
-Reglas: una sola prueba por superficie a la vez (E1 y E2 pueden convivir si E2 hereda el botón ganador o se cruza
-en 2×2); 7 días completos mínimo; ganador solo con z ≥ 2 en la principal y sin daño en las guardas; si no hay
-diferencia, queda la versión más simple.
-
-Además, sin A/B (bajo riesgo): total aproximado con impuestos y aviso de tarjeta en /pro y paywalls; encuesta de 1
-toque al volver de un checkout sin pagar (`checkout_feedback`).
-
-## Fase 3 · Oferta (febrero · necesita Creem y decisión del usuario)
-- A/B prueba de 30 días **sin renovación automática** vs. actual (cuentas nuevas; métrica: Pro pago a 90 días).
-- Plan anual de Pro solo para quien pagó ≥1 mes.
-- Medios de pago locales, si `checkout_feedback` muestra rechazos de tarjeta como motivo principal.
-- Recibo de valor mensual de Pro (vistas extra, visitas con música), con umbral mínimo.
-- Vitrina de Pro con perfiles reales (con permiso) y botón PRO visible en celular (pendiente del rediseño).
-
-## Eventos (lo mínimo)
-| Evento | Props | Estado |
-|---|---|---|
-| `paywall_open` | plan, from, v, x | existe |
-| `paywall_close` | plan, from, how, ms, v, x | existe (desde 2026-12-21) |
-| `paywall_nudge` | from, action | existe (desde 2026-12-21) |
-| `checkout_open` / `checkout_done` | plan, from, x | existe |
-| `checkout_feedback` | reason: card, price, later, other | nuevo |
-| `trial_step` | step, day | nuevo |
-| `pro_use` | feature (music, pets, box, blinkies, rooms, notes), 1 por día y función | nuevo |
-| `renewal_notice` | d (7, 3), action (show, keep, cancel) | nuevo |
-| `cancel_flow` | action (open, confirm, keep) | nuevo |
-Compras, renovaciones, cancelaciones y reembolsos: de `creem_orders`, `creem_subscriptions`, `paddle_subscriptions`
-(fuente de verdad), no de eventos.
+| Guardar lo de Pro 90 días al vencer (hoy 3) | Volver a Pro recupera la sala tal cual; hoy se pierde a los 3 días | Base |
+| Medios de pago locales / otra pasarela | Si los «Retomar» y los cobros fallidos muestran muchas tarjetas rechazadas | Pagos |
+| Plan anual de Pro para quien ya pagó ≥1 mes | Más ingreso por persona sin bajar el precio | Pagos |
 
 ## Definiciones
 - **MRR** = suscripciones pagas activas (no en prueba) × precio neto (3,49 Pro; Paddle según `price_id`).
 - **Prueba → pago** = pruebas cuyo `period_end` pasó y que tuvieron un cobro posterior / pruebas vencidas.
 - **Churn mensual** = suscripciones pagas que terminaron en el mes / activas al inicio del mes.
-- **Ingresos por persona activa** = cobrado neto en 7 días / personas con algún evento en 7 días.
-
-## Dependencias
-Fase 0 → todo lo demás (sin `paywall_close` y variantes no se puede leer un experimento). Fase 1 depende de
-`my_trial()`. E2 depende de poder renderizar la card dentro del paywall (`ProfileCard` con `effects` parchados, sin
-guardar). Fase 3 depende de Creem (producto sin renovación, plan anual) y de tu decisión.
+- Compras, renovaciones, cancelaciones y reembolsos: de `creem_orders`, `creem_subscriptions`, `paddle_subscriptions`
+  (fuente de verdad), no de eventos.

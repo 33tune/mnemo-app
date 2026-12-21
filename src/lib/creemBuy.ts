@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { NO_STATUS, readStatus, type CreemPlan, type CreemStatus } from "./creemCore";
 import { CREEM_LIVE } from "./payProvider";
 import { track } from "./track";
-import { markCheckout } from "./conversion/store";
+import { buyArm, markCheckout } from "./conversion/store";
 import { myUidNow } from "./pro";
 
 export async function creemStatus(): Promise<CreemStatus> {
@@ -23,9 +23,10 @@ export async function creemCheckout(plan: CreemPlan, from: string): Promise<{ ok
     });
     const j = await r.json().catch(() => ({})) as { url?: string; error?: string };
     if (!r.ok || !j.url) return { ok: false, error: j.error ?? `http_${r.status}` };
-    track("checkout_open", { plan, from, provider: CREEM_LIVE ? "creem" : "creem_test" });
-    // Motor de conversión: si vuelve sin pagar, una pregunta de un toque (ConversionHost).
     const uid = myUidNow() ?? (await createClient().auth.getSession().then(x => x.data.session?.user.id ?? null, () => null));
+    // x = la variante del experimento de compra (E1) de esta cuenta: las compras se comparan por variante.
+    track("checkout_open", { plan, from, provider: CREEM_LIVE ? "creem" : "creem_test", x: uid ? `buy1:${buyArm(uid)}` : undefined });
+    // Motor de conversión: queda pendiente; si vuelve sin pagar, puede retomarlo con un toque (ConversionHost, /pro).
     markCheckout(uid, plan, from);
     window.location.href = j.url;
     return { ok: true };

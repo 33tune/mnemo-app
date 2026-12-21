@@ -1473,8 +1473,9 @@ export default function CanvasBoard({
   // Se cerró un paywall automático en esta carga: el de los planes (al terminar la card) espera a otra entrada.
   const newsShownRef = useRef(false);
   const closeNews = useCallback(() => { newsShownRef.current = true; setNewsOpen(false); }, []);
-  /** Ya salió un paywall automático en esta carga (el motor de conversión no le suma otro). */
-  const autoShownNow = useCallback(() => newsShownRef.current, []);
+  /** Salió el aviso de pago (ConversionHost): el recordatorio de paywalls no se suma en esta carga. */
+  const payNoticeRef = useRef(false);
+  const markPayNotice = useCallback(() => { payNoticeRef.current = true; }, []);
   const endTour = () => { try { localStorage.setItem(TOUR_KEY, "1"); } catch { /* ignore */ } setTourStep(null); };
 
   // ── Elementos visibles (en space/space_mobile, solo isPublic:true) ──────────
@@ -1733,7 +1734,7 @@ export default function CanvasBoard({
   const nudgeTried = useRef(false);
   useEffect(() => {
     if (publishState !== "success" || nudgeTried.current || !canEdit || myPro !== null) return;
-    if (newsOpen || plansOpen || plansWanted || lockedRow || firstPostOpen || tourOn || shareOpen || readyOpen || newsShownRef.current) return;
+    if (newsOpen || plansOpen || plansWanted || lockedRow || firstPostOpen || tourOn || shareOpen || readyOpen || newsShownRef.current || payNoticeRef.current) return;
     nudgeTried.current = true;
     const r = nudgeDue();
     if (!r || !NUDGE_TO_PAYWALL[r] || (nudgePlan(r) === "premium" && myPremiumNow())) return;
@@ -6262,15 +6263,12 @@ export default function CanvasBoard({
 
       {nudge && myPro === null && !plansOpen && !newsOpen && <RecoveryNudge reason={nudge} onClose={() => setNudge(null)} />}
 
-      {/* ── Motor de conversión (2026-12-21): aviso de renovación, «¿qué pasó con el pago?», Tu mes Pro, logro ── */}
+      {/* ── Motor de conversión (2026-12-21): retomar un pago pendiente o arreglar un cobro de Pro que falló ── */}
       {canEdit && (
         <ConversionHost uid={currentUserId ?? null}
-          ready={authResolved && !isLoading && !!visProfiles[0] && cardDone && (railShown || deskHome || phoneEdit)}
-          busy={newsOpen || plansOpen || plansWanted || !!lockedRow || firstPostOpen || tourOn || shareOpen || readyOpen || !!nudge || discordOpen || composeOpen || (phoneEdit && phoneTab !== "inicio" && phoneTab !== "editar")}
-          autoShown={autoShownNow}
-          player={visProfiles[0]?.proPlayer}
-          onOpenWidgets={() => { if (phoneEdit) { goPhoneTab("inicio"); setWidgetsOpen(true); } else toggleDeskPanel("widgets", true); }}
-          onOpenRooms={() => { setProTab("salas"); openPro(); }} />
+          ready={authResolved && !isLoading && !!visProfiles[0] && (railShown || deskHome || phoneEdit)}
+          busy={newsOpen || plansOpen || plansWanted || !!lockedRow || firstPostOpen || tourOn || shareOpen || readyOpen || !!nudge || discordOpen || composeOpen}
+          onShown={markPayNotice} />
       )}
 
       {plansOpen && myPro === null && (

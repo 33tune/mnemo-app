@@ -13,9 +13,11 @@
  *    con la compra del plan destacado cuando su botón no está en pantalla.
  *  - Sellos de garantía, «la letra chica» (comparativa) y preguntas.
  * La compra no cambió: el webhook da el plan; esta página abre el checkout y espera a que la base lo diga.
- * 2026-12-21 (motor de conversión): la prueba de Pro de Creem se ve como prueba (antes decía «Se renueva»);
- * «Administrar» abre primero <CancelSheet> (qué pasa de verdad si cancela); después de comprar el bundle, el botón
- * vuelve a donde estaba con «Ir a probar Pro» (allá sale «Tu mes Pro»).
+ * 2026-12-21 (motor de conversión):
+ *  - La prueba de Pro de Creem se ve como prueba (antes decía «Se renueva»), con lo que pasa si se cancela en la prueba.
+ *  - Un pago que quedó sin terminar se puede retomar desde un cartel arriba de los planes, con la ayuda para tarjetas.
+ *  - Si el pago no abre, se dice por qué (conversion/core › checkoutError).
+ *  - Después de pagar, «Volver» lleva a donde se abrió el checkout; la compra se registra con su motivo y la variante de E1.
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
@@ -38,10 +40,9 @@ import { CloseGlyph, saleNums, salePrices } from "@/components/sales/SaleWindow"
 import { pickOffer, plainTitle, premiumPerks, proPerks, safeBack, saleCopy, type Perk, type PerkKey, type SalePlan } from "@/components/sales/salesCopy";
 import { Fox, HandArrow, HandCheck, PerkIcon, Sparkle, type FoxPose } from "@/components/sales/Fox";
 import { HandPrice, Marked } from "@/components/sales/SaleWindow";
-import { CancelSheet } from "@/components/sales/CancelSheet";
 import { loadMyTrial } from "@/components/sales/ConversionHost";
-import { checkoutBack, clearCheckout } from "@/lib/conversion/store";
-import type { TrialInfo } from "@/lib/conversion/core";
+import { buyArm, checkoutBack, clearCheckout, loadConv } from "@/lib/conversion/store";
+import { checkoutError, livePending, type Pending, type TrialInfo } from "@/lib/conversion/core";
 
 type Me = { tier: ProTier; serial: number | null; until: string | null; source: string } | null;
 type SubRow = { tier: ProTier; status: string; period_end: string | null; cancel_at: string | null; cancel_url: string | null; update_url: string | null };
@@ -99,6 +100,11 @@ function txt(lang: Lang) {
     pastDue: es ? "No pudimos cobrar la renovación. Actualiza tu tarjeta para no perder Pro." : "We couldn't charge your renewal. Update your card to keep Pro.",
     renews: (d: string) => (es ? `Se renueva el ${d}.` : `Renews on ${d}.`),
     trialing: (d: string) => (es ? `Prueba hasta el ${d}. Después, ${usd(p.pro)} al mes si no lo cancelas.` : `Trial until ${d}. Then ${usd(p.pro)} a month unless you cancel.`),
+    trialCancel: (keep: boolean) => (es ? `Si la cancelas durante la prueba, Pro termina en ese momento y no se cobra nada.${keep ? " Premium queda." : ""}` : `If you cancel during the trial, Pro ends right then and nothing is charged.${keep ? " Premium stays." : ""}`),
+    pendPrem: es ? "Tu pago de Premium quedó sin terminar." : "Your Premium payment didn't finish.",
+    pendPro: es ? "Tu pago de Pro quedó sin terminar." : "Your Pro payment didn't finish.",
+    pendHelp: es ? "Si la tarjeta no pasó: el cobro es en dólares, así que tiene que tener habilitadas las compras internacionales y en línea. También puedes probar con otra." : "If your card was declined: the charge is in US dollars, so it needs international and online purchases enabled. You can also try another card.",
+    resume: es ? "Retomar el pago" : "Resume payment",
     manual: es ? "Activado a mano." : "Activated manually.",
     manage: es ? "Administrar" : "Manage", card: es ? "Cambiar tarjeta" : "Update card", cancel: es ? "Cancelar" : "Cancel",
     activating: es ? "¡Gracias! Activando tu plan…" : "Thank you! Activating your plan…",
@@ -222,10 +228,12 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
   const [gifting, setGifting] = useState(false);
   const [trialOk, setTrialOk] = useState(!!preview?.bundle);
   const [trial, setTrial] = useState<TrialInfo | null>(null);
-  const [cancelOpen, setCancelOpen] = useState(false);
-  const [portalBusy, setPortalBusy] = useState(false);
   /** Compró el bundle: Premium y la prueba de Pro empezaron juntos. */
   const [bundleDone, setBundleDone] = useState(false);
+  /** Un checkout de Creem que se abrió y no terminó en compra (para retomarlo). */
+  const [pend, setPend] = useState<Pending | null>(null);
+  /** Por qué no abrió el pago, en palabras. */
+  const [errText, setErrText] = useState<string | null>(null);
   const [q, setQ] = useState<{ from: string; plan: SalePlan | null; back: string | null }>({ from: preview?.from ?? "pro_page", plan: preview?.plan ?? null, back: null });
   const from = useRef(q.from);
   from.current = q.from;
@@ -245,6 +253,8 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
     setPremium(!!pr.data && !(pr.data as { revoked_at: string | null }).revoked_at);
     setSubs((s.data as SubRow[] | null) ?? []);
     setTrial(active ? await loadMyTrial(u.id).catch(() => null) : null);
+    const isPremNow = !!pr.data && !(pr.data as { revoked_at: string | null }).revoked_at;
+    setPend(CREEM_ON ? livePending(loadConv(u.id), { premium: isPremNow, pro: !!active }, Date.now()) : null);
     // Creem: trialOk = puede comprar el bundle (Premium + 30 días de Pro en un checkout).
     setTrialOk(CREEM_ON ? (await creemStatus()).bundle_ok : await proTrialFor(u.id).catch(() => false));
     return active;
@@ -281,9 +291,12 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
           setWaiting(false);
           setMsg(back === "premium" ? "premDone" : "proDone");
           setBundleDone(back === "premium" && st.pro);
+          // El motivo real de la compra es el del checkout (la vuelta de Creem llega sin ?from=).
+          const paidFrom = loadConv(user.id).pend?.from || from.current;
           clearCheckout(user.id);
+          setPend(null);
           void loadMyPro(true);
-          track("checkout_done", { plan: back, from: from.current, provider: CREEM_LIVE ? "creem" : "creem_test" });
+          track("checkout_done", { plan: back, from: paidFrom, provider: CREEM_LIVE ? "creem" : "creem_test", x: `buy1:${buyArm(user.id)}` });
           return;
         }
       }
@@ -303,12 +316,27 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
     setMsg("slow");
   }, [refresh]);
 
+  const showCheckoutError = (code: string) => {
+    const e = checkoutError(code, lang);
+    if (e.fix === "login") { login(); return; }
+    if (e.fix === "owned" && user) { void loadMyPro(true); void refresh(user); }
+    setErrText(e.text);
+    setMsg("failed");
+  };
+
   const login = () => { window.location.href = `/login?mode=login&next=${encodeURIComponent(window.location.pathname + window.location.search)}`; };
 
   const buyPrem = async () => {
     if (preview) return;
     if (!user) { login(); return; }
-    setMsg(""); setBusy("premium");
+    setMsg(""); setErrText(null); setBusy("premium");
+    if (CREEM_ON) {
+      const r = await creemCheckout("premium", from.current);
+      if (r.ok) return;
+      setBusy(null);
+      showCheckoutError((r as { error: string }).error);
+      return;
+    }
     const r: BuyResult = await buyPremium({ from: from.current, lang, onPaid: () => { setBusy(null); setWaiting(true); } });
     setBusy(null); setWaiting(false);
     if (r.kind === "premium") { setPremium(true); setMsg("premDone"); void loadMyPro(true); void refresh(user); }
@@ -321,8 +349,9 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
     if (!user) { login(); return; }
     setMsg(""); setBusy(tier);
     if (CREEM_ON) {
+      setErrText(null);
       const r = await creemCheckout("pro", from.current);
-      if (!r.ok) { setBusy(null); setMsg("failed"); }
+      if (!r.ok) { setBusy(null); showCheckoutError((r as { error: string }).error); }
       return;
     }
     const trial = tier === "pro" && trialOk;
@@ -349,7 +378,12 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
   const busyLabel = waiting ? t.activating : busy ? t.opening : null;
   const loading = user === undefined;
   const homeHref = q.back ?? (msg === "premDone" || msg === "proDone" ? checkoutBack() : null) ?? (user ? "/dashboard" : "/");
-  const openPortal = () => { setPortalBusy(true); void creemPortal().then(ok => { if (!ok) { setPortalBusy(false); setMsg("failed"); } }); };
+  /** Retomar el pago pendiente: el mismo plan, desde acá. */
+  const resume = () => {
+    if (!pend) return;
+    from.current = "resume";
+    if (pend.plan === "pro" && isPrem) void buy("pro"); else void buyPrem();
+  };
 
   // Lo que la persona quiso hacer (si vino de un paywall): título, pose y beneficio a marcar.
   const n = saleNums();
@@ -418,10 +452,12 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
     </article>
   );
 
+  // Después del bundle: la confirmación con las condiciones de la prueba (fecha, precio, cómo cancelar), una sola vez.
+  const trialEnd = trial ? fmtDate(new Date(trial.endsAt).toISOString(), lang) : null;
   const done = bundleDone
-    ? [es ? "¡Ya eres *Premium*, y Pro es tuyo 30 días!" : "You're *Premium*, and Pro is yours for 30 days!",
-      es ? "Tu insignia y tus efectos ya se ven en tu card. Prueba la música, una mascota y las cajas de los posts: te avisamos antes de que termine la prueba."
-        : "Your badge and effects already show on your card. Try music, a pet and post boxes: we'll remind you before the trial ends."] as const
+    ? [t.premDone[0],
+      es ? `Tu insignia y tus efectos ya se ven en tu card. Pro está incluido${trialEnd ? ` hasta el ${trialEnd}` : ` ${prices.days} días`}; después se renueva a ${t.usd(prices.pro)} al mes hasta que lo canceles desde esta página.`
+        : `Your badge and effects already show on your card. Pro is included${trialEnd ? ` until ${trialEnd}` : ` for ${prices.days} days`}; then it renews at ${t.usd(prices.pro)} a month until you cancel it from this page.`] as const
     : msg === "premDone" || msg === "proDone" ? t[msg] : null;
 
   // Celular: la barra fija con la compra sale solo cuando el botón del plan destacado no está en pantalla.
@@ -456,7 +492,7 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
               <>
                 <h1 id="pp-h1" className="pp-h1"><Marked text={done[0]} /></h1>
                 <p className="pp-lead">{done[1]}</p>
-                <a className="sh-btn sh-btn--premium pp-hero__go" href={homeHref}><Sparkle className="sh-btn__spark" /><span>{bundleDone ? (es ? "Ir a probar Pro" : "Go try Pro") : q.back || checkoutBack() ? t.back : t.myCard}</span></a>
+                <a className="sh-btn sh-btn--premium pp-hero__go" href={homeHref}><Sparkle className="sh-btn__spark" /><span>{q.back || checkoutBack() ? t.back : t.myCard}</span></a>
               </>
             ) : me ? (
               <>
@@ -466,23 +502,18 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
                   <img src={BADGE[me.tier]} alt="" width={30} height={30} />
                   <div>
                     <strong>{me.tier === "founder" ? "myLand Fundador" : "myLand Pro"}</strong>
-                    {trial && !trial.canceled ? <span>{t.trialing(fmtDate(new Date(trial.endsAt).toISOString(), lang))}</span>
+                    {trial && !trial.canceled ? <span>{t.trialing(fmtDate(new Date(trial.endsAt).toISOString(), lang))}{trial.provider === "creem" ? ` ${t.trialCancel(premium)}` : ""}</span>
                       : live?.status === "trialing" && !live.cancel_at ? <span>{t.trialing(fmtDate(live.period_end, lang))}</span>
                       : live?.cancel_at ? <span>{t.ends(fmtDate(live.cancel_at, lang), premium)}</span>
                       : live?.status === "past_due" ? <span>{t.pastDue}</span>
                       : live?.period_end ? <span>{t.renews(fmtDate(live.period_end, lang))}</span>
                       : me.source === "manual" ? <span>{t.manual}</span> : null}
                   </div>
-                  {live && CREEM_ON && <button type="button" className="pp-btn" aria-expanded={cancelOpen}
-                    onClick={() => { if (live.cancel_at) openPortal(); else setCancelOpen(o => !o); }}>{t.manage}</button>}
+                  {live && CREEM_ON && <button type="button" className="pp-btn" onClick={() => { void creemPortal().then(ok => { if (!ok) setMsg("failed"); }); }}>{t.manage}</button>}
                   {live && !CREEM_ON && live.update_url && <a className="pp-btn" href={live.update_url} target="_blank" rel="noopener noreferrer">{t.card}</a>}
                   {live && !CREEM_ON && live.cancel_url && !live.cancel_at && <a className="pp-btn" href={live.cancel_url} target="_blank" rel="noopener noreferrer">{t.cancel}</a>}
                 </div>
-                {cancelOpen && live && CREEM_ON && (
-                  <CancelSheet lang={lang} trial={trial && !trial.canceled ? trial : null} renewsOn={live.period_end ? fmtDate(live.period_end, lang) : null}
-                    keepsPremium={premium} busy={portalBusy}
-                    onKeep={() => setCancelOpen(false)} onManage={openPortal} />
-                )}
+
               </>
             ) : (
               <>
@@ -502,7 +533,16 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
         </section>
 
         {waiting && <div className="pp-status pp-status--wide" role="status"><span className="pp-spin" aria-hidden /><div><strong>{t.activating}</strong></div></div>}
-        {(msg === "slow" || msg === "failed") && <div className="pp-status pp-status--wide pp-status--warn" role="alert">{t[msg]}</div>}
+        {(msg === "slow" || msg === "failed") && <div className="pp-status pp-status--wide pp-status--warn" role="alert">{msg === "failed" && errText ? errText : t[msg]}</div>}
+        {pend && !done && !waiting && msg !== "slow" && (
+          <div className="pp-status pp-status--wide pp-resume" role="status">
+            <div>
+              <strong>{pend.plan === "pro" && isPrem ? t.pendPro : t.pendPrem}</strong>
+              <span>{t.pendHelp}</span>
+            </div>
+            <button type="button" className="pp-btn" onClick={resume} disabled={!!busy}>{busy ? t.opening : t.resume}</button>
+          </div>
+        )}
 
         <div className="pp-plans" data-first={featured}>
           {premCard}

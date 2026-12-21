@@ -1,5 +1,11 @@
 # Estrategia del motor de conversión (2026-12-21, propuesta para aprobar)
 
+> **Decisiones del 2026-12-21 (mandan sobre lo de abajo):** se descartaron el checklist «Tu mes Pro», los avisos
+> del primer cobro (D-7 / D-3, mails, notificaciones), las ofertas después del primer like o favorito, la encuesta
+> al volver del checkout, la vista previa de la card en el paywall y la pantalla antes de cancelar. /pro es la
+> referencia; la compra directa sigue solo como experimento medido por compras e ingresos. Lo vigente está en
+> `IMPLEMENTATION_ROADMAP.md`.
+
 Base: `MONETIZATION_AUDIT.md` (qué pasa) y `RESEARCH_AND_OPPORTUNITIES.md` (por qué). No cambia precios, Creem ni la
 base: lo que necesite eso queda marcado y va al roadmap con OK aparte.
 

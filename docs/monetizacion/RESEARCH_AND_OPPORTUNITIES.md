@@ -1,5 +1,11 @@
 # Investigación y oportunidades (2026-12-21)
 
+> **Decisiones del 2026-12-21 (mandan sobre lo de abajo):** se descartaron el checklist «Tu mes Pro», los avisos
+> del primer cobro (D-7 / D-3, mails, notificaciones), las ofertas después del primer like o favorito, la encuesta
+> al volver del checkout, la vista previa de la card en el paywall y la pantalla antes de cancelar. /pro es la
+> referencia; la compra directa sigue solo como experimento medido por compras e ingresos. Lo vigente está en
+> `IMPLEMENTATION_ROADMAP.md`.
+
 No repite `investigacion.md` (17/12, ~60 fuentes con links): la usa como base y suma lo que faltaba (propiedad
 psicológica, señales de identidad, bienes virtuales, hábito, prueba inversa). Etiquetas: **[Exp]** experimento o
 estudio revisado · **[Caso]** dato de una empresa · **[Bench]** benchmark de proveedor (correlación, no causa) ·

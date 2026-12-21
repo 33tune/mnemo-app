@@ -14,7 +14,7 @@ import type { FoxPose } from "./Fox";
 export type SalePlan = "premium" | "pro";
 export type SaleReason =
   | "premium" | "ad" | "plans" | "effects" | "cardFx" | "stickers" | "images" | "postDesign" | "badge" | "publish" | "pocket"
-  | "music" | "pets" | "notes" | "proImages" | "proStickers" | "poster" | "decorator" | "general" | "love";
+  | "music" | "pets" | "notes" | "proImages" | "proStickers" | "poster" | "decorator" | "general";
 
 export interface SaleNums {
   premImages: number; premStickers: number; premDesigns: number;
@@ -37,8 +37,6 @@ export function saleCopy(reason: SaleReason | string, lang: Lang, n: SaleNums): 
       "La insignia verificada va al lado de tu @, en todos lados.", "The verified badge sits next to your @, everywhere.");
     case "ad": return p("premium", "peek", undefined, "Tu card puede ser *mucho más*", "Your card can be *so much more*",
       "Efectos, stickers e insignia. Un solo pago, para siempre.", "Effects, stickers and a badge. One payment, forever.");
-    case "love": return p("premium", "boba", "fx", "Tu card *gusta*", "People *like* your card",
-      "Hazla brillar todavía más: efectos, stickers e insignia. Un solo pago, para siempre.", "Make it shine even more: effects, stickers and a badge. One payment, forever.");
     case "plans": return p("premium", "peek", undefined, "¡Tu card ya está *publicada*!", "Your card is *live*!",
       "¿La hacemos brillar? Premium es un solo pago, para siempre.", "Want it to shine? Premium is one payment, forever.");
     case "cardFx": return p("premium", "alert", "fx", "Haz que tu card *brille*", "Make your card *shine*",
