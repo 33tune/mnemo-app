@@ -39,6 +39,7 @@ import { trackRender } from "@/lib/perfDebug";
 import EditorTour, { TOUR_KEY, type TourStep } from "./EditorTour";
 import NewsDialog, { CatchUpSkip, proAdCounted, proAdDue, premiumCatchUpDue, premiumCatchUpSeen } from "./NewsDialog";
 import DiscordNews, { discordNewsDue } from "./DiscordNews";
+import UpdateNews, { updateNewsDue } from "./UpdateNews";
 import { StudioTopBar } from "@/components/os/studio/StudioTopBar";
 import { StudioDock } from "@/components/os/studio/StudioDock";
 import { StudioPill, type PillRect } from "@/components/os/studio/StudioPill";
@@ -1224,6 +1225,8 @@ export default function CanvasBoard({
   const [newsOpen, setNewsOpen] = useState(false);
   // Comunidad en Discord (2026-12-03): once per browser for everyone (own room or any profile); that visit no other news.
   const [discordOpen, setDiscordOpen] = useState(false);
+  // Novedades de Pocket OS 2 (2026-12-21): once per browser, own room, someone who already used myLand; instead of the Pro ad.
+  const [updateOpen, setUpdateOpen] = useState(false);
   useEffect(() => {
     if (!discordNewsDue()) return;
     const t = window.setTimeout(() => setDiscordOpen(true), 1200);
@@ -1472,10 +1475,12 @@ export default function CanvasBoard({
     // card is known (below): only someone with a finished card gets them.
     if (phoneEdit) return;
     try {
-      if (!localStorage.getItem(TOUR_KEY)) setTourStep("card");
+      const toured = !!localStorage.getItem(TOUR_KEY);
+      if (!toured) setTourStep("card");
       // Anuncio Pro (2026-12-01): first entry and every third one after, only for non-Pro (render gate below);
       // it waits while the tour runs.
       if (discordNewsDue()) { /* the Discord invitation shows instead */ }
+      else if (toured && updateNewsDue()) setUpdateOpen(true);
       else if (proAdDue() || premiumCatchUpDue()) setNewsOpen(true);
     } catch { /* storage blocked: no tour, no news */ }
   }, [authResolved, canEdit]);
@@ -1592,9 +1597,11 @@ export default function CanvasBoard({
   useEffect(() => {
     if (!phoneEdit || isLoading || phoneTabDecided.current || !visProfiles.length) return;
     phoneTabDecided.current = true;
-    if (!wantsEditor() && cardIsFinished(visProfiles[0], { images, texts, wallpaper } as unknown as CanvasState)) setPhoneTab("inicio");
+    const finished = cardIsFinished(visProfiles[0], { images, texts, wallpaper } as unknown as CanvasState);
+    if (!wantsEditor() && finished) setPhoneTab("inicio");
     // Anuncio Pro: on phones too (every third entry).
     if (discordNewsDue()) { /* the Discord invitation shows instead */ }
+    else if (finished && updateNewsDue()) setUpdateOpen(true);
     else if (proAdDue() || premiumCatchUpDue()) setNewsOpen(true);
   }, [phoneEdit, isLoading, visProfiles, images, texts, wallpaper]);
   // Compu (MyLand OS, Etapa 2): the same rule — a finished card opens on Inicio, an unfinished one in the editor.
@@ -6360,6 +6367,9 @@ export default function CanvasBoard({
 
       {/* ── Novedades (once per browser, NewsDialog.tsx) ── */}
       {discordOpen && !tourOn && !(phoneEdit && isLoading) && !shareOpen && <DiscordNews onClose={() => setDiscordOpen(false)} />}
+      {updateOpen && canEdit && !discordOpen && !tourOn && !(phoneEdit && isLoading) && !shareOpen && (
+        <UpdateNews phone={!!phoneEdit} onClose={() => setUpdateOpen(false)} onOpenBack={visProfiles[0] && wallOn ? () => openWall("settings") : undefined} />
+      )}
       {newsOpen && myPro === null && !lockedRow && (railShown || deskHome || (phoneEdit && !isLoading)) && !tourOn && (
         // Cuenta nueva sin Premium: el paywall de Premium (2026-12-16). Las demás: el anuncio Pro de siempre, solo si
         // tocaba por la cuenta (la entrada extra de premiumCatchUpDue es solo para las cuentas nuevas).

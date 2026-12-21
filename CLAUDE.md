@@ -346,6 +346,14 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - **Celular sin widgets de sala (2026-12-21, pedido del usuario)**: ni botón/menú de Widgets, ni reproductor flotante, ni
   mascotas de sala, ni Note it en la sala (editor y perfil público). En el celular los widgets son las apps del dorso:
   «Widgets» del Estudio abre Personalizar › Widgets (`pocketSettingsAtWidgets`). La compu sigue igual.
+- **Contraste del dorso (2026-12-21)**: el claro/oscuro de las cajas (`look.theme` → `--pk-panel`) sigue a la letra final
+  (`useOsLook`): letra clara = cajas oscuras. En los temas, Personalizar y el MP3 eligen la letra contra lo que hay detrás
+  (negro, o la card con «Tu foto»); antes Aero/Mosaico en modo claro daban letra negra sobre negro. Banco: `/dev/pocket-real`
+  (`?l=aero&dark=0&c=%23000000`, `?l=dock&th=light&bg=%23000000`, `?news=desk|phone`).
+- **Aviso «Lo nuevo en myLand» (2026-12-21)**: `UpdateNews.tsx`, una vez por navegador (`mnemo_news_2026_12_21_pocket2`),
+  solo la dueña en su sala y si ya usaba myLand (compu: hizo el tour; celular: card terminada); en esa entrada no sale el
+  anuncio Pro; Discord va antes. 4 puntos (temas, MyBoard/Reposts, stickers desde MyBoard, widgets en la sala o «en el
+  celular, todo en el dorso»); «Ver mi dorso» abre Personalizar.
 - **Stickers e imágenes desde MyBoard (2026-12-21)**: Tarjeta › Stickers (compu: «Desde MyBoard»; celular: «MyBoard» en el
   Estudio) y Agregar › «Desde MyBoard» / «Imagen desde MyBoard» (sala) abren la hoja de MyBoard (`BoardPickSheet` en
   `Fragments.tsx`: Reposts + mis boards / Suscriptos). `src/lib/boardPick.ts`: lo de MI carpeta del bucket se usa tal cual

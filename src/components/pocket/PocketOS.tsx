@@ -93,7 +93,11 @@ export function useOsLook(shown: ProfileCardData, premiumRender: boolean, backLi
     const l = resolvePocketLook(shown, premiumRender);
     if (os) {
       // The theme draws its own wallpaper; the back's layers show the card only for «Tu foto».
-      return { ...l, wallpaper: photo ? "card" : "negro", fx: photo ? "card" : "none", dim: 0, theme: os.dark ? "dark" : "light", accent: os.accHex, ink: undefined } as PocketLook;
+      // Contraste (2026-12-21): Personalizar y el MP3 se dibujan sobre ese fondo (negro, o la card con «Tu foto»): la letra
+      // se elige contra lo que hay detrás y el claro/oscuro de las cajas la sigue (antes, modo claro = letra negra sobre negro).
+      const under = photo ? (backLight ? "#eeeeee" : "#151517") : "#000000";
+      const ink = readableOn(os.dark ? "#F5F5F7" : "#17151c", under);
+      return { ...l, wallpaper: photo ? "card" : "negro", fx: photo ? "card" : "none", dim: 0, theme: isLightHex(ink) ? "dark" : "light", accent: os.accHex, ink: undefined } as PocketLook;
     }
     // Light or dark by the wallpaper when nothing chose it (today's back adapts its text to the card's background).
     const themed = premiumRender && !!themeOf(prefs.t).look.theme;
@@ -108,6 +112,10 @@ export function useOsLook(shown: ProfileCardData, premiumRender: boolean, backLi
     const want = l.ink ?? (l.theme === "light" ? "#17151c" : "#F5F5F7");
     const ok = readableOn(want, under);
     if (ok !== want) l.ink = ok;
+    // The panels follow the ink (2026-12-21): light ink = dark panels and vice versa, so a text forced white on a black
+    // wallpaper never sits on a white box (Personalizar, «Ordenar el inicio», the tabs).
+    const fin = l.ink ?? want;
+    if (/^#[0-9a-f]{6}$/i.test(fin)) l.theme = isLightHex(fin) ? "dark" : "light";
     return l;
   }, [shown, premiumRender, prefs, backLight, wallInk, os, photo]);
   return { prefs, layout, os, photo, look };
