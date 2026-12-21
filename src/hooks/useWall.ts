@@ -75,7 +75,8 @@ export async function togglePostRepost(id: string): Promise<{ reposted: boolean;
   return row ? { reposted: !!row.reposted, n: Number(row.n) } : null;
 }
 
-export function useWall(owner: string | undefined, open: boolean): WallState {
+/** `live = false` (widgets de la sala): sin canal de Realtime; la página se lee una vez. */
+export function useWall(owner: string | undefined, open: boolean, live = true): WallState {
   const viewer = useViewerId();
   const [posts, setPosts] = useState<WallPost[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -110,7 +111,7 @@ export function useWall(owner: string | undefined, open: boolean): WallState {
   const openThreads = useRef<string[]>([]);
   openThreads.current = Object.keys(replies);
   useEffect(() => {
-    if (!open || !owner) return;
+    if (!open || !owner || !live) return;
     const sb = createClient();
     const ch = sb.channel(`wall-${owner}-${Math.random().toString(36).slice(2, 8)}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "comments", filter: `profile_user_id=eq.${owner}` }, payload => {
@@ -120,7 +121,7 @@ export function useWall(owner: string | undefined, open: boolean): WallState {
       })
       .subscribe();
     return () => { sb.removeChannel(ch); };
-  }, [open, owner, reload, loadReplies]);
+  }, [open, owner, live, reload, loadReplies]);
 
   const loadMore = useCallback(() => {
     const last = posts[posts.length - 1];

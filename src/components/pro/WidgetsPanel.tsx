@@ -4,14 +4,16 @@
  * and the room pets — out of Estudio Pro, in their own menu next to Explorar · Feed. Everyone can open it and see them;
  * only Pro / Founder can turn them on.
  */
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { TileFace } from "@/components/roomapps/RoomApps";
-import { Icon, type IconName } from "@/components/pocket/pocketUi";
-import { isRoomApp, type RoomApp, type RoomAppId, type TileSize } from "@/lib/roomApps";
+import "@/styles/room-apps.css";
+import { AppInside, useNaturalSize } from "@/components/roomapps/RoomApps";
+import RetroPlayer from "./RetroPlayer";
+import { Icon } from "@/components/pocket/pocketUi";
+import { isRoomApp, type RoomApp, type RoomAppId } from "@/lib/roomApps";
 import { useDragWindow } from "@/lib/useDragWindow";
 import { useMyPro, saveMyProPrefs, limitsOf, roomPetsOf, type ProPrefs } from "@/lib/pro";
-import type { ProPlayer } from "@/types";
+import type { ProfileCardData, ProPlayer } from "@/types";
 import { PETS, MAX_ROOM_PETS } from "@/lib/pets";
 import { CloseGlyph } from "@/components/gf/GfThemeButton";
 import { PlayerSection } from "./ProPanel";
@@ -78,29 +80,73 @@ function Locked({ children, locked, reason }: { children: React.ReactNode; locke
   );
 }
 
-/** Las celdas de la grilla: las apps de la sala, las mascotas y el reproductor clásico. */
-type Cell = RoomAppId | "pets" | "player";
-const CELLS: { id: Cell; size: TileSize; label: string }[] = [
-  { id: "wall", size: "w", label: "Muro" }, { id: "board", size: "m", label: "MyBoard" }, { id: "friends", size: "m", label: "Amigos" },
-  { id: "mp3", size: "m", label: "MP3" }, { id: "notes", size: "s", label: "Note it" }, { id: "pets", size: "s", label: "Mascotas" },
-  { id: "player", size: "s", label: "Clásico" },
+/** La galería: cada widget con su vista previa real (el mismo componente que va a la sala, achicado y quieto). */
+type Item = RoomAppId | "player" | "pets";
+const ITEMS: { id: Item; name: string; desc: string; room?: true }[] = [
+  { id: "wall", name: "Muro", desc: "Tus posts. Quien visita lee, da like y te escribe ahí mismo.", room: true },
+  { id: "board", name: "MyBoard", desc: "Tus boards de imágenes, con su visor.", room: true },
+  { id: "friends", name: "Amigos", desc: "Tus mejores amigos: un toque lleva a su perfil.", room: true },
+  { id: "player", name: "Reproductor", desc: "iPod, WMP o Cassette con tus canciones." },
+  { id: "notes", name: "Note it", desc: "La pila de notitas que te dejan.", room: true },
+  { id: "pets", name: "Mascotas", desc: "Caminan por tu sala y van a donde tocas." },
 ];
-const CELL_ICON: Record<Cell, IconName> = { wall: "wall", board: "board", friends: "friends", mp3: "mp3", notes: "notes", pets: "heart", player: "play" };
-const SIZE_NAME: Record<TileSize, string> = { s: "Chico", m: "Mediano", w: "Ancho" };
+/** The size each preview is drawn at before it is scaled into its card (the apps reflow to it). */
+const PREVIEW: Record<RoomAppId, [number, number]> = { wall: [300, 400], board: [320, 360], friends: [300, 330], notes: [230, 230] };
 
-export default function WidgetsPanel({ mode, top, right, bottom, onClose, player, onPlayer, onUploadSong, roomApps, onPlace, onRoomApps }: {
+/** Scales its child (drawn at w × h) to fit the stage, centered. */
+function Fit({ w, h, children }: { w: number; h: number; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [k, setK] = useState(0.5);
+  useLayoutEffect(() => {
+    const st = ref.current?.parentElement;
+    if (!st) return;
+    const fit = () => setK(Math.min(1, (st.clientWidth - 22) / w, (st.clientHeight - 22) / h));
+    fit();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(fit) : null;
+    ro?.observe(st);
+    return () => ro?.disconnect();
+  }, [w, h]);
+  return <div ref={ref} className="wg-fit" aria-hidden="true" style={{ width: w, height: h, transform: `translate(-50%,-50%) scale(${k})` }}>{children}</div>;
+}
+function PlayerPreview({ player, owner }: { player: ProPlayer; owner: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const nat = useNaturalSize(ref, `${player.skin}${player.compact ? 1 : 0}`);
+  return (
+    <Fit w={nat?.w ?? 290} h={nat?.h ?? 200}>
+      <div ref={ref} style={{ display: "inline-block" }}><RetroPlayer player={player} owner={owner} /></div>
+    </Fit>
+  );
+}
+function PetsPreview({ ids }: { ids: string[] }) {
+  const list = (ids.length ? ids : PETS.slice(0, 3).map(p => p.id)).map(id => PETS.find(p => p.id === id)).filter((p): p is (typeof PETS)[number] => !!p);
+  return (
+    <div className="wg-pets" aria-hidden="true">
+      {list.map(pet => (
+        <span key={pet.id} className="wg-pet" style={{ background: `url(${pet.sheet}) 0 ${-pet.anims.idle.row * 64}px / ${pet.cols * 64}px auto no-repeat` }} />
+      ))}
+    </div>
+  );
+}
+
+export default function WidgetsPanel({ mode, top, right, bottom, onClose, player, onPlayer, onUploadSong, roomApps, onPlace, onRoomApps, card, ownerUserId, ownerHandle }: {
   mode: "dock" | "screen"; top?: number; right?: number; bottom?: number; onClose?: () => void;
   player?: ProPlayer; onPlayer?: (next: ProPlayer | undefined) => void; onUploadSong?: (file: File) => Promise<{ src: string; title: string } | null>;
   /** Widgets en la sala (solo compu): las apps puestas, ponerlas (donde se soltó, o al lado de la card) y cambiarlas. */
   roomApps?: RoomApp[]; onPlace?: (id: RoomAppId, at?: { x: number; y: number }) => void; onRoomApps?: (next: RoomApp[]) => void;
+  /** For the real previews: my card and who I am. */
+  card?: ProfileCardData; ownerUserId?: string; ownerHandle?: string;
 }) {
   const pro = useMyPro();
+  const me = useViewerId();
   const [prefs, setPrefs] = useState<ProPrefs>(pro?.prefs ?? {});
   const [saved, setSaved] = useState<"idle" | "saving" | "done" | "error">("idle");
-  const [sel, setSel] = useState<Cell>("wall");
-  const [ghost, setGhost] = useState<{ id: Cell; x: number; y: number; out: boolean } | null>(null);
+  const dock = mode === "dock";
+  const roomOk = dock && !!onPlace;
+  const [sel, setSel] = useState<Item>(roomOk ? "wall" : "player");
+  const [ghost, setGhost] = useState<{ id: Item; x: number; y: number; out: boolean; node: Node } | null>(null);
   const timer = useRef<number | null>(null);
   const panelRef = useRef<HTMLElement | null>(null);
+  const detailRef = useRef<HTMLDivElement>(null);
   useEffect(() => { if (pro) setPrefs(pro.prefs); }, [pro]);
   useEffect(() => () => { if (timer.current) window.clearTimeout(timer.current); }, []);
   const change = (next: ProPrefs) => {
@@ -108,7 +154,6 @@ export default function WidgetsPanel({ mode, top, right, bottom, onClose, player
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = window.setTimeout(async () => { setSaved((await saveMyProPrefs(next)) ? "done" : "error"); }, 500);
   };
-  const dock = mode === "dock";
   const drag = useDragWindow(dock);
   const shell: React.CSSProperties = dock
     ? { position: "fixed", top: top ?? 14, right: right ?? 14, bottom: bottom ?? 14, width: `min(${WIDGETS_DOCK_W}px, calc(100vw - 28px))`, borderRadius: 26, zIndex: 2147481050 }
@@ -118,36 +163,64 @@ export default function WidgetsPanel({ mode, top, right, bottom, onClose, player
   const lim = limitsOf(pro?.tier ?? "pro");
   const pets = roomPetsOf(prefs);
   const pl: ProPlayer = player ?? { on: false, skin: "wmp", tracks: [] };
-  const roomOk = dock && !!onPlace;
-  const placed = (id: Cell) => isRoomApp(id) && !!roomApps?.some(a => a.id === id);
-  const isOn = (id: Cell) => (isRoomApp(id) ? placed(id) : id === "pets" ? !prefs.petsOff && pets.length > 0 : pl.on);
+  const items = ITEMS.filter(i => roomOk || !i.room || i.id === "notes");
+  const placed = (id: Item) => isRoomApp(id) && !!roomApps?.some(a => a.id === id);
+  const isOn = (id: Item) => (isRoomApp(id) ? placed(id) : id === "pets" ? !prefs.petsOff && pets.length > 0 : pl.on);
   const petsOn = () => { if (locked) { openPaywall("pets"); return; } change({ ...prefs, petsOff: undefined, roomPet: undefined, roomPets: pets.length ? pets : [PETS[0].id] }); };
-  const place = (id: Cell, at?: { x: number; y: number }) => {
+  const reasonOf = (id: Item): PaywallReason => (id === "player" ? "music" : id === "pets" ? "pets" : "roomWidgets");
+  const place = (id: Item, at?: { x: number; y: number }) => {
+    if (locked) { openPaywall(reasonOf(id)); return; }
     if (id === "pets") { petsOn(); return; }
-    if (id === "player") { if (locked) openPaywall("music"); else onPlayer?.({ ...pl, on: true }); return; }
-    if (locked) { openPaywall("roomWidgets"); return; }
+    if (id === "player") { onPlayer?.({ ...pl, on: true }); return; }
+    if (!roomOk) return;
     onPlace?.(id, at);
+    // Note it in the room is the same Note it: placing it turns it on when it was off.
+    if (id === "notes" && me) loadNoteBoard(me).then(b => { if (b && !b.shown && !b.locked) return setNoteShown(true).then(() => noteBoardChanged()); }, () => {});
   };
+  const remove = (id: Item) => {
+    if (isRoomApp(id)) onRoomApps?.((roomApps ?? []).filter(a => a.id !== id));
+    else if (id === "player") onPlayer?.({ ...pl, on: false });
+    else change({ ...prefs, petsOff: true });
+  };
+  const pick = (id: Item) => { setSel(id); window.setTimeout(() => detailRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 30); };
 
-  /** Arrastrar una celda a la sala (compu): un fantasma sigue al puntero; soltado fuera del menú, se pone ahí. */
-  const cellDown = (id: Cell, e: React.PointerEvent) => {
+  /** Drag a card's preview to the room (computer): a still copy of it follows the pointer; dropped outside the panel,
+   * the widget goes there. */
+  const stageDown = (id: Item, e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
+    const canDrag = roomOk && id !== "pets";
     const sx = e.clientX, sy = e.clientY;
+    const node = e.currentTarget.cloneNode(true);
     let moving = false;
     const outside = (x: number, y: number) => { const r = panelRef.current?.getBoundingClientRect(); return !r || x < r.left || x > r.right || y < r.top || y > r.bottom; };
     const move = (ev: PointerEvent) => {
-      if (!roomOk || id === "player") return;
+      if (!canDrag) return;
       if (!moving && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
       moving = true;
-      setGhost({ id, x: ev.clientX, y: ev.clientY, out: outside(ev.clientX, ev.clientY) });
+      setGhost({ id, x: ev.clientX, y: ev.clientY, out: outside(ev.clientX, ev.clientY), node });
     };
     const up = (ev: PointerEvent) => {
       window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
       setGhost(null);
-      if (!moving) { setSel(id); return; }
-      if (outside(ev.clientX, ev.clientY)) place(id, { x: ev.clientX, y: ev.clientY });
+      if (!moving) { pick(id); return; }
+      if (outside(ev.clientX, ev.clientY)) place(id, id === "player" ? undefined : { x: ev.clientX, y: ev.clientY });
     };
     window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+  };
+
+  const preview = (id: Item) => {
+    if (id === "player") return <PlayerPreview player={{ ...pl, compact: false }} owner={ownerHandle ?? ""} />;
+    if (id === "pets") return <PetsPreview ids={pets} />;
+    if (!card || !ownerUserId) return null;
+    const [w, h] = PREVIEW[id];
+    const app = (roomApps ?? []).find(a => a.id === id) ?? { id, x: 0, y: 0, w, h };
+    return (
+      <Fit w={w} h={h}>
+        <div className={`rw__body rw__body--${id}${id === "notes" ? ` rw__body--${app.back ?? "card"}` : ""}`}>
+          <AppInside app={app} card={card} ownerUserId={ownerUserId} ownerHandle={ownerHandle ?? ""} own box={{ w, h }} />
+        </div>
+      </Fit>
+    );
   };
 
   /** Cada widget con su interruptor para ponerlo y sacarlo de la sala. */
@@ -156,9 +229,7 @@ export default function WidgetsPanel({ mode, top, right, bottom, onClose, player
       <MlSwitch checked={on && !locked} disabled={!locked && !onChange} onChange={v => (locked ? openPaywall(reason) : onChange?.(v))} label={title} description={note} />
     </div>
   );
-  const cur = isRoomApp(sel) ? roomApps?.find(a => a.id === sel) : undefined;
-  const setSize = (s: TileSize) => { if (cur && onRoomApps) onRoomApps((roomApps ?? []).map(a => (a.id === cur.id ? { ...a, size: s } : a))); };
-  const ghostCell = ghost && CELLS.find(c => c.id === ghost.id);
+  const selItem = ITEMS.find(i => i.id === sel)!;
 
   return (
     <section ref={el => { panelRef.current = el; (drag.ref as React.MutableRefObject<HTMLElement | null>).current = el; }} id={WIDGETS_PANEL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Widgets" className="gf-win ml-glasswin"
@@ -170,85 +241,90 @@ export default function WidgetsPanel({ mode, top, right, bottom, onClose, player
         {onClose && <button type="button" className="ml-btn ml-btn--primary ml-pro__done" onClick={onClose} aria-label="Cerrar Widgets" title="Cerrar">Listo</button>}
       </div>
       <div style={{ flex: 1, overflowY: "auto", padding: `14px ${dock ? 16 : 12}px 28px`, overscrollBehavior: "contain", display: "grid", gap: 14, alignContent: "start" }}>
-        <p style={{ margin: "0 2px", font: `500 12.5px/1.45 ${font}`, color: "var(--gf-ink2)" }}>
-          {roomOk ? "Arrastra un widget a tu sala, o tócalo para ver sus opciones." : dock ? "Abre tu sala en el editor para ponerlos." : "Los widgets de la sala se ponen desde la compu. Aquí eliges Note it, la música y las mascotas."}
+        <p className="wg-intro">
+          {roomOk ? "Arrastra un widget a tu sala o tócale el +. En la sala, agrándalo desde las esquinas y tócalo para sus opciones." : dock ? "Abre tu sala en el editor para ponerlos." : "El Muro, MyBoard y Amigos se ponen en la sala desde la compu. Aquí eliges Note it, la música y las mascotas."}
         </p>
-        <div className="ra-grid" role="listbox" aria-label="Widgets" style={{ ["--ra-u" as string]: dock ? "84px" : "calc((100vw - 54px) / 4)" }}>
-          {CELLS.map(c => (
-            <button key={c.id} type="button" role="option" aria-selected={sel === c.id} aria-pressed={sel === c.id} className={`ra-cell ra-cell--${c.size}`}
-              aria-label={`${c.label}${isOn(c.id) ? (isRoomApp(c.id) ? ", en tu sala" : ", activo") : ""}`}
-              onPointerDown={e => cellDown(c.id, e)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSel(c.id); } }}>
-              <TileFace id={c.id} size={c.size} label={c.label} preview>
-                <span className="ra-mini"><Icon n={CELL_ICON[c.id]} s={c.size === "s" ? 28 : 40} w={1.9} /></span>
-              </TileFace>
-              {locked && c.id !== "notes" ? <span className="ra-cell__state ra-cell__state--lock" aria-hidden="true"><Icon n="lock" s={11} w={2.4} /></span>
-                : isOn(c.id) && <span className="ra-cell__state" aria-hidden="true">{c.size === "s" ? <Icon n="check" s={11} w={2.8} /> : isRoomApp(c.id) ? "En tu sala" : "Activo"}</span>}
-            </button>
-          ))}
+        <div className="wg-grid" role="listbox" aria-label="Widgets">
+          {items.map(it => {
+            const on = isOn(it.id);
+            const lockedHere = locked && it.id !== "notes";
+            return (
+              <div key={it.id} role="option" aria-selected={sel === it.id} tabIndex={0} className={`wg-card${roomOk && it.id !== "pets" ? " wg-card--grab" : ""}`}
+                aria-label={`${it.name}${on ? (isRoomApp(it.id) ? ", en tu sala" : ", activo") : ""}`}
+                onKeyDown={e => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); pick(it.id); } }}>
+                <div className="wg-stage" onPointerDown={e => stageDown(it.id, e)}>{preview(it.id)}</div>
+                <button type="button" className={`wg-add${on ? " wg-add--on" : ""}`} aria-label={on ? `Quitar ${it.name}` : `Agregar ${it.name}`} title={on ? "Quitar" : "Agregar"}
+                  onClick={() => (on ? remove(it.id) : place(it.id))}>
+                  <Icon n={on ? "check" : "plus"} s={15} w={2.8} />
+                </button>
+                {lockedHere ? <span className="wg-tag wg-tag--pro"><Icon n="lock" s={10} w={2.6} />Pro</span> : on && isRoomApp(it.id) ? <span className="wg-tag">En tu sala</span> : null}
+                <span className="wg-meta" onClick={() => pick(it.id)}>
+                  <span className="wg-name">{it.name}</span>
+                  <span className="wg-desc">{it.desc}</span>
+                </span>
+              </div>
+            );
+          })}
         </div>
 
-        {isRoomApp(sel) && (
-          <div className="gf-group ra-detail">
-            <b style={{ font: `700 15px ${font}`, color: "var(--gf-ink)" }}>{`${CELLS.find(c => c.id === sel)?.label ?? ""} en tu sala`}</b>
-            <p style={{ margin: 0, font: `500 12.5px/1.45 ${font}`, color: "var(--gf-ink2)" }}>
-              {sel === "notes" ? "La pila de notitas, para que te dejen una sin dar vuelta tu card." : sel === "mp3" ? "Tus canciones con play y siguiente; usa la lista del reproductor (Clásico)." : "Quien la toca la abre en el dorso de tu card."}
-              {" "}Tócalo en la sala para moverlo, fijarlo, cambiarle el tamaño o quitarlo.
-            </p>
-            {!roomOk ? null : locked ? (
-              <div><button type="button" className="ml-btn ml-btn--primary ml-btn--sm" onClick={() => openPaywall("roomWidgets")}>Hazte Pro para ponerlo</button></div>
-            ) : cur ? (
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-                <span className="ra-sizes" role="group" aria-label="Tamaño">
-                  {(["s", "m", "w"] as TileSize[]).map(s => <button key={s} type="button" aria-pressed={cur.size === s} onClick={() => setSize(s)}>{SIZE_NAME[s]}</button>)}
-                </span>
-                <button type="button" className="ml-btn ml-btn--sm" onClick={() => onRoomApps?.((roomApps ?? []).filter(a => a.id !== cur.id))}>Quitar de la sala</button>
+        <div ref={detailRef} style={{ display: "grid", gap: 14 }}>
+          {isRoomApp(sel) && (sel !== "notes" || roomOk) && (
+            <div className="gf-group wg-detail">
+              <div className="wg-detail__head">
+                <b>{selItem.name}</b>
+                {!roomOk ? null : locked ? (
+                  <button type="button" className="ml-btn ml-btn--primary ml-btn--sm" onClick={() => openPaywall("roomWidgets")}>Hazte Pro para ponerlo</button>
+                ) : placed(sel) ? (
+                  <button type="button" className="ml-btn ml-btn--sm" onClick={() => remove(sel)}>Quitar de la sala</button>
+                ) : (
+                  <button type="button" className="ml-btn ml-btn--primary ml-btn--sm" onClick={() => place(sel)}>Agregar a la sala</button>
+                )}
               </div>
-            ) : (
-              <div><button type="button" className="ml-btn ml-btn--primary ml-btn--sm" onClick={() => place(sel)}>Poner en la sala</button></div>
-            )}
-          </div>
-        )}
-        {sel === "notes" && <NoteItSection />}
-        {sel === "player" && (
-          <div className="gf-group" style={{ padding: 14 }}>
-            <Head title="Reproductor clásico" on={pl.on} note="WMP, iPod o Cassette en tu sala, con tus canciones. El MP3 usa esta misma lista."
-              onChange={onPlayer ? v => onPlayer({ ...pl, on: v }) : undefined} reason="music" />
-            <Locked locked={locked} reason="music">
-              {onPlayer ? (
-                <PlayerSection player={pl} onPlayer={onPlayer} onUploadSong={onUploadSong} maxSongs={lim.songs} songMb={lim.songMb} />
-              ) : <p style={{ margin: 0, font: `500 13px ${font}`, color: "var(--gf-ink2)" }}>Ábrelo desde el editor de tu sala para cambiarlo.</p>}
-            </Locked>
-          </div>
-        )}
-        {sel === "pets" && (
-          <div className="gf-group" style={{ padding: 14 }}>
-            <Head title="Mascotas en tu sala" on={!prefs.petsOff && pets.length > 0} note={`Hasta ${MAX_ROOM_PETS}. Caminan por tu sala y van a donde tocas.`}
-              onChange={v => change({ ...prefs, petsOff: v ? undefined : true, roomPet: undefined, roomPets: v && pets.length === 0 ? [PETS[0].id] : pets })} reason="pets" />
-            <Locked locked={locked} reason="pets">
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                {PETS.map(pet => {
-                  const on = pets.includes(pet.id);
-                  const full = !on && pets.length >= MAX_ROOM_PETS;
-                  return (
-                    <Tile key={pet.id} on={on} label={pet.label}
-                      onClick={() => { if (full || locked) return; change({ ...prefs, petsOff: undefined, roomPet: undefined, roomPets: on ? pets.filter(k => k !== pet.id) : [...pets, pet.id] }); }}>
-                      <span aria-hidden style={{ width: 32, height: 32, display: "block", opacity: full ? 0.35 : 1, imageRendering: "pixelated",
-                        background: `url(${pet.sheet}) 0 ${-pet.anims.idle.row * 32}px / ${pet.cols * 32}px auto no-repeat` }} />
-                    </Tile>
-                  );
-                })}
-              </div>
-            </Locked>
-            <p style={{ margin: "8px 0 0", font: `500 12px/1.45 ${font}`, color: "var(--gf-ink3)" }}>Las mascotas de tus posts siguen en Estudio Pro › Mascota.</p>
-          </div>
-        )}
+              <p>
+                {sel === "board" ? "En la sala, tócalo para elegir qué board muestra." : sel === "notes" ? "En la sala, tócalo para elegir el color de la notita y el fondo." : sel === "friends" ? "Los eliges en el dorso de tu card (Amigos › Editar)." : "Las visitas lo usan como en tu dorso."}
+                {" "}Se agranda desde las esquinas y los bordes, y lo fijas para que no se mueva.
+              </p>
+            </div>
+          )}
+          {sel === "notes" && <NoteItSection />}
+          {sel === "player" && (
+            <div className="gf-group" style={{ padding: 14 }}>
+              <Head title="Reproductor en tu sala" on={pl.on} note="WMP, iPod o Cassette con tus canciones. En la sala lo agrandas desde las esquinas."
+                onChange={onPlayer ? v => onPlayer({ ...pl, on: v }) : undefined} reason="music" />
+              <Locked locked={locked} reason="music">
+                {onPlayer ? (
+                  <PlayerSection player={pl} onPlayer={onPlayer} onUploadSong={onUploadSong} maxSongs={lim.songs} songMb={lim.songMb} />
+                ) : <p style={{ margin: 0, font: `500 13px ${font}`, color: "var(--gf-ink2)" }}>Ábrelo desde el editor de tu sala para cambiarlo.</p>}
+              </Locked>
+            </div>
+          )}
+          {sel === "pets" && (
+            <div className="gf-group" style={{ padding: 14 }}>
+              <Head title="Mascotas en tu sala" on={!prefs.petsOff && pets.length > 0} note={`Hasta ${MAX_ROOM_PETS}. Caminan por tu sala y van a donde tocas.`}
+                onChange={v => change({ ...prefs, petsOff: v ? undefined : true, roomPet: undefined, roomPets: v && pets.length === 0 ? [PETS[0].id] : pets })} reason="pets" />
+              <Locked locked={locked} reason="pets">
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                  {PETS.map(pet => {
+                    const on = pets.includes(pet.id);
+                    const full = !on && pets.length >= MAX_ROOM_PETS;
+                    return (
+                      <Tile key={pet.id} on={on} label={pet.label}
+                        onClick={() => { if (full || locked) return; change({ ...prefs, petsOff: undefined, roomPet: undefined, roomPets: on ? pets.filter(k => k !== pet.id) : [...pets, pet.id] }); }}>
+                        <span aria-hidden style={{ width: 32, height: 32, display: "block", opacity: full ? 0.35 : 1, imageRendering: "pixelated",
+                          background: `url(${pet.sheet}) 0 ${-pet.anims.idle.row * 32}px / ${pet.cols * 32}px auto no-repeat` }} />
+                      </Tile>
+                    );
+                  })}
+                </div>
+              </Locked>
+              <p style={{ margin: "8px 0 0", font: `500 12px/1.45 ${font}`, color: "var(--gf-ink3)" }}>Las mascotas de tus posts siguen en Estudio Pro › Mascota.</p>
+            </div>
+          )}
+        </div>
       </div>
-      {ghost && ghostCell && typeof document !== "undefined" && createPortal(
-        <div className={`ra-ghost${ghost.out ? " ra-ghost--out" : ""}`} style={{ left: ghost.x, top: ghost.y, width: ghostCell.size === "w" ? 300 : ghostCell.size === "m" ? 150 : 76, height: ghostCell.size === "s" ? 76 : 150, borderRadius: 18 }}>
-          <TileFace id={ghostCell.id} size={ghostCell.size} label={ghostCell.label}>
-            <span className="ra-mini"><Icon n={CELL_ICON[ghostCell.id]} s={ghostCell.size === "s" ? 28 : 40} w={1.9} /></span>
-          </TileFace>
-        </div>,
+      {ghost && typeof document !== "undefined" && createPortal(
+        <div className={`wg-ghost${ghost.out ? " wg-ghost--out" : ""}`} style={{ left: ghost.x, top: ghost.y }}
+          ref={el => { if (el && !el.firstChild) el.appendChild(ghost.node); }} />,
         document.body,
       )}
     </section>

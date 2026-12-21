@@ -114,21 +114,41 @@ test("MyBoard: 3 boards, 15 images, and every picture fits the open board", () =
   assert.equal(boardGrid(2, true).big(0), false);
 });
 
-test("Widgets en la sala: clean, place inside the room, one per app, free spot", async () => {
-  const { cleanRoomApps, placeApp, patchApp, removeApp, freeSpot, tilePx, roomAppsValue } = await import("./roomApps");
+test("Widgets en la sala: clean (free sizes, legacy tiles, no MP3), place inside the room, free spot", async () => {
+  const { cleanRoomApps, placeApp, patchApp, removeApp, freeSpot, roomAppsValue, LIMITS } = await import("./roomApps");
   assert.equal(cleanRoomApps("x"), undefined);
-  const c = cleanRoomApps([{ id: "wall", x: 10, y: 20, size: "w" }, { id: "wall", x: 0, y: 0 }, { id: "nope", x: 1, y: 1 }, { id: "notes", x: 5, y: "a" }, { id: "board", x: 1.6, y: 2, pin: true, size: "zz" }]);
-  assert.deepEqual(c, [{ id: "wall", x: 10, y: 20, size: "w" }, { id: "board", x: 2, y: 2, size: "m", pin: true }]);
+  const c = cleanRoomApps([{ id: "wall", x: 10, y: 20, w: 9999, h: 10 }, { id: "wall", x: 0, y: 0 }, { id: "mp3", x: 1, y: 1 }, { id: "notes", x: 5, y: "a" },
+    { id: "board", x: 1.6, y: 2, pin: true, size: "m", board: "abc123" }, { id: "notes", x: 3, y: 3, tone: "pink", back: "zz" }]);
+  assert.deepEqual(c, [
+    { id: "wall", x: 10, y: 20, w: LIMITS.wall.max[0], h: LIMITS.wall.min[1] },
+    { id: "board", x: 2, y: 2, w: 312, h: 312, pin: true, board: "abc123" },
+    { id: "notes", x: 3, y: 3, w: LIMITS.notes.def[0], h: LIMITS.notes.def[1], tone: "pink" },
+  ]);
   const room = { x: 0, y: 0, w: 2560, h: 1440 };
-  const p = placeApp(c, "notes", 5, 5, room);
-  assert.deepEqual(p.find(a => a.id === "notes"), { id: "notes", x: 0, y: 0, size: "s" });
+  const p = placeApp(c, "friends", 5, 5, room);
+  assert.deepEqual(p.find(a => a.id === "friends"), { id: "friends", x: 0, y: 0, w: LIMITS.friends.def[0], h: LIMITS.friends.def[1] });
   const far = placeApp(p, "wall", 99999, 99999, room);
   const w = far.find(a => a.id === "wall")!;
-  assert.equal(w.x, 2560 - tilePx("w").w);
+  assert.equal(w.x, 2560 - w.w);
   assert.equal(far.filter(a => a.id === "wall").length, 1);
   assert.equal(patchApp(far, "board", { pin: false }).find(a => a.id === "board")!.pin, undefined);
-  assert.equal(roomAppsValue(removeApp(removeApp(removeApp(far, "wall"), "board"), "notes")), undefined);
+  assert.equal(patchApp(far, "board", { board: undefined }).find(a => a.id === "board")!.board, undefined);
+  assert.equal(roomAppsValue(["wall", "board", "notes", "friends"].reduce((l, id) => removeApp(l, id as "wall"), far)), undefined);
   const card = { x: 1100, y: 440, w: 360, h: 560 };
   const s = freeSpot([], "board", card, room);
-  assert.ok(s.x - tilePx("m").w / 2 >= card.x + card.w, "to the right of the card");
+  assert.ok(s.x - LIMITS.board.def[0] / 2 >= card.x + card.w, "to the right of the card");
+});
+
+test("Widgets en la sala: resizing from a handle keeps the other side, the limits and the room", async () => {
+  const { resizeBox } = await import("./roomApps");
+  const room = { x: 0, y: 0, w: 2560, h: 1440 };
+  const b = { x: 100, y: 100, w: 400, h: 300 };
+  assert.deepEqual(resizeBox(b, "se", 50, 20, [200, 200], [800, 800], room), { x: 100, y: 100, w: 450, h: 320 });
+  assert.deepEqual(resizeBox(b, "nw", 50, 20, [200, 200], [800, 800], room), { x: 150, y: 120, w: 350, h: 280 });
+  assert.deepEqual(resizeBox(b, "w", 999, 0, [200, 200], [800, 800], room), { x: 300, y: 100, w: 200, h: 300 }, "never under the minimum");
+  assert.deepEqual(resizeBox(b, "e", 9999, 0, [200, 200], [800, 800], room), { x: 100, y: 100, w: 800, h: 300 }, "never over the maximum");
+  assert.equal(resizeBox({ x: 2300, y: 100, w: 200, h: 200 }, "e", 500, 0, [100, 100], [800, 800], room).w, 260, "stops at the room's wall");
+  const r = resizeBox(b, "se", 200, 0, [100, 100], [2000, 2000], room, true);
+  assert.equal(Math.round((r.w / r.h) * 100), Math.round((400 / 300) * 100), "Shift / the player keep the proportion");
+  assert.deepEqual(resizeBox(b, "nw", 0, 0, [200, 200], [800, 800], room, true), b);
 });

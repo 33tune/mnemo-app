@@ -1,40 +1,86 @@
 "use client";
-import React, { useRef, useState } from "react";
+/**
+ * Banco de prueba de los widgets de la sala (v2) con los componentes de producción: una sala de 2560 × 1440 a escala,
+ * una card, la capa real (apps de Pocket OS, Note it y el reproductor, con manijas y menú) y el panel real de Widgets.
+ * No escribe nada: los cambios quedan en esta página. Las apps leen el contenido PÚBLICO de la cuenta `?owner=` (como
+ * cualquier visita) si el servidor tiene las variables de Supabase.
+ *   ?l=mosaico|kawaii|grilla|fotoblog|aero|dock  &dk=0|1  &c=ff5c9a (acento)  &visit=1  &empty=1  &panel=0  &s=0.5 (escala)
+ */
+import React, { useEffect, useRef, useState } from "react";
 import { RoomAppsLayer } from "@/components/roomapps/RoomApps";
 import WidgetsPanel from "@/components/pro/WidgetsPanel";
+import { PaywallHost } from "@/components/pro/Paywall";
+import { _devSeedNotes } from "@/components/pocket/PocketNotes";
+import { _devSetMyPlan, loadMyPro } from "@/lib/pro";
 import { freeSpot, placeApp, type RoomApp, type RoomAppId } from "@/lib/roomApps";
 import { roomBox } from "@/lib/roomBounds";
-import type { ProfileCardData } from "@/types";
+import type { NoteBoard } from "@/lib/noteIt";
+import type { ProfileCardData, ProPlayer } from "@/types";
 
-const CARD = { id: "c1", x: 1000, y: 420, w: 360, h: 560 } as unknown as ProfileCardData;
-const OWNER = "00000000-0000-4000-8000-000000000000";
+const OWNER = "4bb24f77-55e9-4527-bf54-5483f7269228"; // @nico (público)
+const FRIENDS = ["8693d285-1fdf-43d7-a5a5-2ce35deaaacd", "55ade8a8-a304-41f0-ba4a-75f9f9d5d2d8", "109ee870-e37d-4bb4-a92d-6b2899ca2784",
+  "c38e118b-70c6-4738-b021-9ab6c4b7765c", "193b54cb-df93-48e6-afc7-5bca4ebed7f0", "be5676d0-b45b-4a2c-8214-cd9589c9292c"];
+const NOTES: NoteBoard = { mode: "open", shown: true, pending: 0, notes: [
+  { id: "n1", author: "a1", handle: "kiwi", paper: "pink", body: "te quedó hermosa la sala", strokes: [], tilt: -2, approved: true, at: new Date().toISOString() },
+  { id: "n2", author: "a2", handle: "mora", paper: "blue", body: "hola!", strokes: [], tilt: 3, approved: true, at: new Date().toISOString() },
+  { id: "n3", author: "a3", handle: "toto", paper: "yellow", body: "", strokes: [], tilt: 1, approved: true, at: new Date().toISOString() },
+] } as unknown as NoteBoard;
+function silentWav(sec = 6): string {
+  const rate = 8000, n = rate * sec, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+  const w = (o: number, s: string) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, "RIFF"); v.setUint32(4, 36 + n, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, "data"); v.setUint32(40, n, true);
+  for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+  return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+}
 
-/** A room of 2560 × 1440 drawn at 0.5, a fake card, the real tiles and the real Widgets menu (placing works here). */
 export default function RoomAppsLive() {
-  const q = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
-  const [apps, setApps] = useState<RoomApp[]>(() => q?.get("empty") ? [] : [
-    { id: "wall", x: 1420, y: 420, size: "w" }, { id: "board", x: 1420, y: 742, size: "m" }, { id: "notes", x: 1744, y: 742, size: "s" },
-    { id: "mp3", x: 640, y: 420, size: "m", pin: true }, { id: "friends", x: 640, y: 742, size: "m" },
+  const [ready, setReady] = useState(false);
+  const [q] = useState(() => new URLSearchParams(typeof window !== "undefined" ? window.location.search : ""));
+  const l = q.get("l") ?? "mosaico";
+  const [card, setCard] = useState<ProfileCardData>(() => ({
+    id: "c1", handle: "nico", name: "nico", photo: "", x: 1100, y: 440, w: 360, h: 560,
+    commentsBox: { font: "DM Sans", accent: "#C6FF3A" }, bestFriends: FRIENDS,
+    pocket: l === "dock" ? { wp: q.get("wp") ?? "negro" } : { l, os: { [l]: { ...(q.get("dk") ? { dk: q.get("dk") === "1" } : {}), ...(q.get("c") ? { c: `#${q.get("c")}` } : {}) } } },
+    proPlayer: { on: true, skin: (q.get("skin") as ProPlayer["skin"]) ?? "ipod", tracks: [] },
+  } as unknown as ProfileCardData));
+  const [apps, setApps] = useState<RoomApp[]>(() => q.get("empty") ? [] : [
+    { id: "wall", x: 640, y: 300, w: 400, h: 620 },
+    { id: "board", x: 1530, y: 300, w: 460, h: 440 },
+    { id: "friends", x: 1530, y: 780, w: 380, h: 340 },
+    { id: "notes", x: 380, y: 760, w: 230, h: 230 },
   ]);
-  const [opened, setOpened] = useState<string>("");
   const wrap = useRef<HTMLDivElement>(null);
-  const S = 0.5, room = roomBox(CARD as unknown as { x: number; y: number; w: number; h: number });
+  useEffect(() => {
+    _devSeedNotes(OWNER, NOTES);
+    const song = silentWav();
+    setCard(c => ({ ...c, proPlayer: { ...c.proPlayer!, x: 2050, y: 330, tracks: [{ src: song + "#1", title: "Brillitos 2004" }, { src: song + "#2", title: "Nubes de cromo" }] } }));
+    loadMyPro().finally(() => { _devSetMyPlan("founder", true); setReady(true); });
+  }, []);
+  if (!ready) return null;
+  const S = Number(q.get("s") ?? 0.5), room = roomBox(card as unknown as { x: number; y: number; w: number; h: number });
+  const visit = q.get("visit") === "1", panel = q.get("panel") !== "0" && !visit;
   const place = (id: RoomAppId, at?: { x: number; y: number }) => {
     const r = wrap.current?.getBoundingClientRect();
-    const p = at && r ? { x: (at.x - r.left) / S, y: (at.y - r.top) / S } : freeSpot(apps, id, CARD as never, room);
+    const p = at && r ? { x: (at.x - r.left) / S, y: (at.y - r.top) / S } : freeSpot(apps, id, card, room);
     setApps(placeApp(apps, id, p.x, p.y, room));
   };
+  const onPlayer = (next: ProPlayer | undefined) => setCard(c => ({ ...c, proPlayer: next }));
   return (
-    <div style={{ minHeight: "100vh", background: "linear-gradient(#cfd8e3,#9fb0c4)", fontFamily: "system-ui" }}>
-      <div style={{ position: "absolute", left: 20, top: 20, width: 2560 * S, height: 1440 * S, overflow: "hidden", borderRadius: 12, boxShadow: "0 0 0 1px rgba(0,0,0,.2)" }}>
+    <div style={{ minHeight: "100vh", background: "#15161a", fontFamily: "system-ui" }}>
+      <div style={{ position: "absolute", left: 16, top: 16, width: room.w * S, height: room.h * S, overflow: "hidden", borderRadius: 14, boxShadow: "0 0 0 1px rgba(255,255,255,.1)" }}>
         <div ref={wrap} data-testid="room" style={{ position: "absolute", left: -room.x * S, top: -room.y * S, width: 4000, height: 3000, transform: `scale(${S})`, transformOrigin: "0 0" }}>
-          <div style={{ position: "absolute", left: room.x, top: room.y, width: room.w, height: room.h, background: "radial-gradient(circle at 50% 40%,#f4efe6,#d9cfbf)" }} />
-          <div style={{ position: "absolute", left: CARD.x, top: CARD.y, width: CARD.w, height: CARD.h, borderRadius: 28, background: "linear-gradient(160deg,#ff9ec7,#8a6cff)", boxShadow: "0 20px 40px rgba(0,0,0,.25)" }} />
-          <RoomAppsLayer apps={apps} card={CARD} ownerUserId={OWNER} own={q?.get("visit") !== "1"} room={room} scale={() => S} onChange={setApps} onOpen={id => setOpened(id)} />
+          <div style={{ position: "absolute", left: room.x, top: room.y, width: room.w, height: room.h,
+            background: "radial-gradient(60% 70% at 50% 45%, #3b2d52 0%, #1d1830 55%, #0e0c16 100%)" }} />
+          <div style={{ position: "absolute", left: card.x, top: card.y, width: card.w, height: card.h, borderRadius: 26, boxShadow: "0 30px 60px rgba(0,0,0,.5)",
+            background: "linear-gradient(160deg,#ff9ec7,#8a6cff)" }} />
+          <RoomAppsLayer apps={apps} card={card} ownerUserId={OWNER} ownerHandle="nico" own={!visit} room={room} scale={() => S}
+            onChange={setApps} onOpen={() => {}} player={card.proPlayer?.on ? card.proPlayer : null} onPlayer={visit ? undefined : onPlayer} />
         </div>
       </div>
-      <p data-testid="opened" style={{ position: "absolute", left: 20, top: 1440 * S + 30 }}>{opened ? `Abrir en el dorso: ${opened}` : ""}</p>
-      <WidgetsPanel mode="dock" top={14} right={14} bottom={14} roomApps={apps} onPlace={place} onRoomApps={setApps} />
+      {panel && <WidgetsPanel mode="dock" top={14} right={14} bottom={14} roomApps={apps} onPlace={place} onRoomApps={setApps}
+        player={card.proPlayer} onPlayer={onPlayer} card={card} ownerUserId={OWNER} ownerHandle="nico" />}
+      <PaywallHost />
     </div>
   );
 }

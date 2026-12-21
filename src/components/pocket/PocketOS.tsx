@@ -21,7 +21,7 @@ import "@/styles/pocket-os.css";
 import type { ProfileCardData, ProPlayer } from "@/types";
 import type { WallState } from "@/hooks/useWall";
 import type { Resource } from "@/lib/resources";
-import { readableOn, type PostAuthor } from "@/lib/wall";
+import { readableOn, resolveWallLook, type PostAuthor } from "@/lib/wall";
 import { WALLPAPERS, appsFor, layoutOf, pocketPremiumChange, playerChangeNeedsPlan, cleanBestFriends, cleanPocket, isHouseWallpaper, mp3LookOf, mp3SkinOf, playerAllowed, resolvePocketLook,
   songLimits, themeOf, type Mp3Skin, type PocketApp, type PocketLook, type PocketPrefs } from "@/lib/pocket";
 import { myPremiumNow, myProNow } from "@/lib/pro";
@@ -33,7 +33,7 @@ import { WallBody, Avatar } from "@/components/wall/WallParts";
 import { ResourcesTab } from "@/components/wall/Resources";
 import { timeAgo } from "@/lib/comments";
 import Mp3App, { type Music, type PlayerCfg, type Song } from "./PocketMp3";
-import { Icon, cVars, palColor, lookVars, phoneClass, type IconName } from "./pocketUi";
+import { Icon, cVars, palColor, lookVars, phoneClass, wallCss, type IconName } from "./pocketUi";
 import { DEFAULT_ORDER, WIDGETS, orderFor, resolveOs, swapOrder, type OsLayout, type PocketWidget } from "@/lib/pocketOs";
 import { useFavorite } from "@/hooks/useFavorite";
 import { FRAMES, HOMES, SlotCover, WidgetBody, frameInkOf, useThemeFonts, type Arrange, type OsHomeData } from "./PocketThemes";
@@ -80,18 +80,10 @@ export interface PocketOSProps {
   demoNotes?: NoteBoard;
 }
 
-/** What the owner is trying without the plan. Never saved; «Aplicar» asks the paywall. */
-type Trial = { kind: "premium"; patch: Pick<ProfileCardData, "pocket" | "commentsBox"> } | null;
 
-export default function PocketOS(p: PocketOSProps) {
-  const editable = p.own && !!p.onPatch;
-  const [stack, setStack] = useState<Screen[]>(() => (p.startApp ? ["home", p.startApp] : ["home"]));
-  const screen = stack[stack.length - 1];
-  const [trial, setTrial] = useState<Trial>(null);
-  const shown: ProfileCardData = trial ? { ...p.card, ...trial.patch } : p.card;
+/** The look Pocket OS draws for a card (theme, wallpaper, ink that reads), shared by the back and the room's widgets. */
+export function useOsLook(shown: ProfileCardData, premiumRender: boolean, backLight: boolean, wallInk: string, wallBg: string) {
   const prefs = useMemo(() => cleanPocket(shown.pocket), [shown.pocket]);
-  // Only an entitled owner (or the owner trying) sees a theme / icons; a visit, only if the owner's plan has them.
-  const premiumRender = p.ownerPremium || !!trial;
   // Pocket OS 2: the theme (Dock = today's pocket). A visit sees it only with the owner's Premium.
   const layout = layoutOf(prefs, premiumRender);
   const os = useMemo(() => (layout === "dock" ? null : resolveOs(layout, prefs.os?.[layout])), [layout, prefs.os]);
@@ -106,19 +98,34 @@ export default function PocketOS(p: PocketOSProps) {
     }
     // Light or dark by the wallpaper when nothing chose it (today's back adapts its text to the card's background).
     const themed = premiumRender && !!themeOf(prefs.t).look.theme;
-    if (!prefs.th && !themed) l.theme = isHouseWallpaper(l.wallpaper) ? (WALLPAPERS[l.wallpaper].light ? "light" : "dark") : p.backLight ? "light" : "dark";
-    if (!l.ink && !isHouseWallpaper(l.wallpaper) && !shown.commentsBox?.color && !prefs.th) l.ink = p.wallInk;
+    if (!prefs.th && !themed) l.theme = isHouseWallpaper(l.wallpaper) ? (WALLPAPERS[l.wallpaper].light ? "light" : "dark") : backLight ? "light" : "dark";
+    if (!l.ink && !isHouseWallpaper(l.wallpaper) && !shown.commentsBox?.color && !prefs.th) l.ink = wallInk;
     // The text never melts into the wallpaper: a text color (or a forced light/dark) that does not read on what is
     // behind turns black or white. Behind = the house wallpaper, the owner's own color, or the card (light or dark);
     // a strong dim darkens any of them.
     const under = l.dim >= 50 ? "#18171c"
       : isHouseWallpaper(l.wallpaper) ? (WALLPAPERS[l.wallpaper].light ? "#eef0f4" : "#0c0c10")
-      : l.wallpaper === "own" && /^#[0-9a-f]{6}$/i.test(p.wallBg) ? p.wallBg : p.backLight ? "#eeeeee" : "#151517";
+      : l.wallpaper === "own" && /^#[0-9a-f]{6}$/i.test(wallBg) ? wallBg : backLight ? "#eeeeee" : "#151517";
     const want = l.ink ?? (l.theme === "light" ? "#17151c" : "#F5F5F7");
     const ok = readableOn(want, under);
     if (ok !== want) l.ink = ok;
     return l;
-  }, [shown, premiumRender, prefs, p.backLight, p.wallInk, os, photo]);
+  }, [shown, premiumRender, prefs, backLight, wallInk, os, photo]);
+  return { prefs, layout, os, photo, look };
+}
+
+/** What the owner is trying without the plan. Never saved; «Aplicar» asks the paywall. */
+type Trial = { kind: "premium"; patch: Pick<ProfileCardData, "pocket" | "commentsBox"> } | null;
+
+export default function PocketOS(p: PocketOSProps) {
+  const editable = p.own && !!p.onPatch;
+  const [stack, setStack] = useState<Screen[]>(() => (p.startApp ? ["home", p.startApp] : ["home"]));
+  const screen = stack[stack.length - 1];
+  const [trial, setTrial] = useState<Trial>(null);
+  const shown: ProfileCardData = trial ? { ...p.card, ...trial.patch } : p.card;
+  // Only an entitled owner (or the owner trying) sees a theme / icons; a visit, only if the owner's plan has them.
+  const premiumRender = p.ownerPremium || !!trial;
+  const { prefs, layout, os, photo, look } = useOsLook(shown, premiumRender, p.backLight, p.wallInk, p.wallBg);
   const { onLook } = p;
   useEffect(() => { onLook?.(look, !!trial); }, [look, trial, onLook]);
 
@@ -596,6 +603,58 @@ function AppBar({ title, icon, app, look, right }: { title: string; icon: IconNa
       <span className="pk-appbar__icon"><Icon n={icon} s={16} w={2} /></span>
       <h2 className="pk-appbar__title">{title}</h2>
       {right}
+    </div>
+  );
+}
+
+// ── Una sola app, suelta (widgets de la sala, 2026-12-21) ─────────────────────────────────────────────────────────
+export type SoloApp = "wall" | "friends" | "board";
+const SOLO_TITLE: Record<SoloApp, string> = { wall: "Muro", friends: "Amigos", board: "MyBoard" };
+const isLightHex = (c: string) => /^#[0-9a-f]{6}$/i.test(c) && readableOn("#17151c", c) === "#17151c";
+/**
+ * La app real del dorso (Muro, Amigos, MyBoard), con el tema de Pocket OS de la dueña, del tamaño de su caja: en un
+ * tema nuevo, su marco (Mosaico, Kawaii, Grilla, Fotoblog, Aero); en Dock, la barra de la app sobre su fondo. Lo de
+ * adentro es el mismo componente que el dorso (no se copia nada). `w` = el muro (useWall de quien la dibuja).
+ */
+export function PocketSolo({ app, card, ownerUserId, ownerHandle, ownerPremium, w, startBoard }: {
+  app: SoloApp; card: ProfileCardData; ownerUserId: string; ownerHandle: string; ownerPremium: boolean;
+  w?: WallState; startBoard?: string;
+}) {
+  const wl = resolveWallLook(card);
+  const wallInk = readableOn(wl.color, wl.bg);
+  const { layout, os, look } = useOsLook(card, ownerPremium, isLightHex(wl.bg), wallInk, wl.bg);
+  const friends = useFriends(app === "friends" ? cleanBestFriends(card.bestFriends, ownerUserId) : []);
+  const appInk = os ? frameInkOf(layout as OsLayout, os) : look.ink ?? wallInk;
+  const content = app === "wall" ? (w && (
+    <div className="pk-wallbody">
+      <WallBody w={w} ink={appInk} accent={look.accent} wallBg={wl.bg} ownerHandle={ownerHandle}
+        loginHref={`/login?next=${typeof location !== "undefined" ? encodeURIComponent(location.pathname + "?muro=1") : "/"}`} />
+    </div>
+  )) : app === "friends"
+    ? <FriendsApp look={look} owner={false} friends={friends} ownerUserId={ownerUserId} onSave={() => {}} />
+    : <MyBoardApp ownerUserId={ownerUserId} ownerHandle={ownerHandle} own={false} startBoard={startBoard} />;
+  if (os) {
+    const L = layout as OsLayout;
+    const Frame = FRAMES[L];
+    return (
+      <div className={`${phoneClass(look)} pk-os pk-os--${L} pk-solo`} style={lookVars(look)} role="group" aria-label={`${SOLO_TITLE[app]} de @${ownerHandle}`}>
+        <Frame r={os} title={SOLO_TITLE[app]} own={false} handle={ownerHandle} onClose={() => {}} onFlip={() => {}} solo>{content}</Frame>
+      </div>
+    );
+  }
+  // Dock: su fondo; «la card» (el fondo de la card que el dorso dibuja debajo) es aquí el color de la card.
+  const wall = wallCss(look) === "transparent" ? (wl.bgImage ? `url("${wl.bgImage}") center / cover, ${wl.bg}` : wl.bg) : wallCss(look);
+  return (
+    <div className={`${phoneClass(look)} pk-phone--back pk-solo pk-solo--dock`} style={{ ...lookVars(look), ["--pk-wall" as string]: wall }} role="group" aria-label={`${SOLO_TITLE[app]} de @${ownerHandle}`}>
+      <div className="pk-wallpaper" aria-hidden="true" />
+      <div className="pk-screen">
+        {app === "friends" ? content : app === "board" ? <div className="pk-appview pk-appview--flush">{content}</div> : (
+          <div className="pk-appview">
+            <AppBar title="Muro" icon="wall" app="wall" look={look} />
+            {content}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

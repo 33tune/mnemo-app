@@ -1,176 +1,51 @@
 "use client";
 /**
- * Widgets en la sala (2026-12-21): los tiles de las apps de Pocket OS puestos en la sala de la compu (src/lib/roomApps.ts).
+ * Widgets en la sala (2026-12-21, v2; src/lib/roomApps.ts). Cada widget es la app REAL, no un dibujo:
+ *  - Muro, MyBoard y Amigos = las mismas apps del dorso (PocketSolo) con el tema de Pocket OS de la dueña.
+ *  - Note it = la misma pila y la misma ventana de notitas del dorso.
+ *  - Reproductor = el RetroPlayer de siempre (card.proPlayer); las manijas cambian su `scale`.
  *
- * Cada tile se dibuja en coordenadas de la sala, con el look de myLand (brillo, relieve y textura de iOS 6 / Mac OS X)
- * y lo de adentro de la app, liviano: lo que ya está en la card (amigos, canciones) o una lectura con caché de 3 min
- * en el navegador (los 3 últimos posts del muro, la tapa del primer board, las notitas). Nada se lee si la app no
- * está puesta.
+ * Visita: usa cada widget como en el dorso (lee y escribe en el muro, abre boards, toca un amigo, deja una notita, da
+ * play). Dueña en el editor: tocar selecciona (manijas en esquinas y bordes, medida en vivo, Shift = sin deformar) y
+ * abre el menú (Abrir, Fijar, Al frente, Tamaño original, las opciones de cada uno, Quitar); arrastrar mueve.
  *
- * Visita: tocar el tile abre esa app en el dorso de la card. Dueña (editor): arrastrar lo mueve (si no está fijo);
- * tocarlo abre su menú propio (Abrir, Fijar / Soltar, Tamaño, Configurar, Quitar de la sala).
+ * Consumo: el muro se lee una vez por visita (sin canal en vivo); boards, amigos y notitas usan las mismas lecturas con
+ * caché de 3 min que el dorso. Nada se lee si el widget no está puesto.
  */
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import "@/styles/room-apps.css";
 import { Icon } from "@/components/pocket/pocketUi";
-import { useFriends } from "@/components/pocket/PocketOS";
-import { NotePile, usePocketNotes } from "@/components/pocket/PocketNotes";
+import { PocketSolo } from "@/components/pocket/PocketOS";
+import { NotePile, PocketNotesWindow, usePocketNotes } from "@/components/pocket/PocketNotes";
+import RetroPlayer from "@/components/pro/RetroPlayer";
+import { useWall } from "@/hooks/useWall";
+import { loadMyBoard, type Board } from "@/lib/myBoard";
 import { useFirstBoard } from "@/components/pocket/MyBoard";
-import { Avatar } from "@/components/wall/WallParts";
-import { boardPic } from "@/lib/myBoard";
-import { cleanBestFriends } from "@/lib/pocket";
-import { apiJson } from "@/lib/api/direct";
-import { roomAudio, useRoomAudio } from "@/lib/roomAudio";
-import { tilePx, type Box, type RoomApp, type RoomAppId, type TileSize } from "@/lib/roomApps";
-import type { WallPost } from "@/lib/wall";
-import type { ProfileCardData } from "@/types";
+import { HANDLES, LIMITS, NOTE_BACKS, NOTE_TONES, PLAYER_SCALE, clampApp, patchApp, raiseApp, removeApp, resizeBox,
+  type Box, type Handle, type NoteBack, type NoteTone, type RoomApp, type RoomAppId } from "@/lib/roomApps";
+import type { ProfileCardData, ProPlayer } from "@/types";
 
-export const APP_LABEL: Record<RoomAppId, string> = { wall: "Muro", board: "MyBoard", friends: "Amigos", notes: "Note it", mp3: "MP3" };
-export const APP_ICON: Record<RoomAppId, "wall" | "board" | "friends" | "notes" | "mp3"> = { wall: "wall", board: "board", friends: "friends", notes: "notes", mp3: "mp3" };
-const SIZE_LABEL: Record<TileSize, string> = { s: "Chico", m: "Mediano", w: "Ancho" };
+export const APP_LABEL: Record<RoomAppId, string> = { wall: "Muro", board: "MyBoard", friends: "Amigos", notes: "Note it" };
+export const TONE_CSS: Record<NoteTone, string> = { yellow: "#FFE98A", pink: "#FFC9DE", blue: "#C6E4FF", green: "#CFF5C4" };
+const TONE_LABEL: Record<NoteTone, string> = { yellow: "Amarillo", pink: "Rosa", blue: "Celeste", green: "Verde" };
+const BACK_LABEL: Record<NoteBack, string> = { none: "Sin fondo", cork: "Corcho", card: "Tarjeta" };
+const SKIN_LABEL: [ProPlayer["skin"], string][] = [["ipod", "iPod"], ["wmp", "WMP 2003"], ["cassette", "Cassette"]];
 
-// ── The wall's last posts: one read per owner every 3 minutes (no live channel in the room) ───────────────────────
-const wallCache = new Map<string, { at: number; posts: WallPost[] }>();
-function useLastPosts(owner: string, on: boolean): WallPost[] | undefined {
-  const hit = wallCache.get(owner);
-  const [posts, setPosts] = useState<WallPost[] | undefined>(hit && Date.now() - hit.at < 180_000 ? hit.posts : undefined);
-  useEffect(() => {
-    if (!on || !owner) return;
-    const c = wallCache.get(owner);
-    if (c && Date.now() - c.at < 180_000) { setPosts(c.posts); return; }
-    let live = true;
-    apiJson<{ posts: WallPost[] }>(`/api/wall?owner=${encodeURIComponent(owner)}`).then(d => {
-      const list = (d?.posts ?? []).slice(0, 3);
-      if (d) wallCache.set(owner, { at: Date.now(), posts: list });
-      if (live) setPosts(list);
-    }, () => { if (live) setPosts([]); });
-    return () => { live = false; };
-  }, [owner, on]);
-  return posts;
-}
-
-// ── Inside each tile ─────────────────────────────────────────────────────────────────────────────────────────────
-function WallInside({ owner, size }: { owner: string; size: TileSize }) {
-  const posts = useLastPosts(owner, true);
-  if (size === "s") return <BigIcon id="wall" />;
-  if (!posts) return <div className="ra-screen ra-screen--load" />;
-  if (!posts.length) return <div className="ra-screen ra-empty">Todavía no hay posts</div>;
-  return (
-    <div className="ra-screen ra-posts">
-      {posts.slice(0, size === "w" ? 3 : 2).map(p => (
-        <div key={p.id} className="ra-post">
-          <b data-no-i18n="">@{p.author.handle}</b>
-          <span data-no-i18n="">{p.body}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-function BoardInside({ owner, size }: { owner: string; size: TileSize }) {
-  const b = useFirstBoard(owner, true);
-  const n = size === "s" ? 1 : size === "m" ? 4 : 6;
-  const imgs = b ? b.imgs.slice(-n).reverse() : [];
-  if (b === undefined) return <div className="ra-screen ra-screen--load" />;
-  if (!imgs.length) return size === "s" ? <BigIcon id="board" /> : <div className="ra-screen ra-empty">{b ? "Este board no tiene imágenes." : "Todavía no hay boards"}</div>;
-  return (
-    <div className={`ra-screen ra-pics ra-pics--${size}`}>
-      {imgs.map(m => <img key={m.id} src={boardPic(m.src, size === "w" ? 400 : 240)} alt="" loading="lazy" draggable={false} />)}
-    </div>
-  );
-}
-function FriendsInside({ card, owner, size }: { card: ProfileCardData; owner: string; size: TileSize }) {
-  const { list } = useFriends(cleanBestFriends(card.bestFriends, owner));
-  if (size === "s") return <BigIcon id="friends" badge={list.length || undefined} />;
-  if (!list.length) return <div className="ra-screen ra-empty">Todavía no eligió amigos</div>;
-  const n = size === "m" ? 6 : 9;
-  return (
-    <div className={`ra-screen ra-friends ra-friends--${size}`}>
-      {list.slice(0, n).map(f => (
-        <span key={f.id} className="ra-friend"><Avatar a={f} size={size === "w" ? 52 : 44} round /><em data-no-i18n="">@{f.handle}</em></span>
-      ))}
-    </div>
-  );
-}
-function NotesInside({ owner, own, size }: { owner: string; own: boolean; size: TileSize }) {
-  const n = usePocketNotes(owner, own);
-  const s = size === "s" ? 70 : size === "m" ? 130 : 140;
-  const { w, h } = tilePx(size);
-  if (!n.on) return own ? <div className="ra-screen ra-empty">Préndela en Widgets › Note it</div> : <BigIcon id="notes" />;
-  return (
-    <div className="ra-notes">
-      <NotePile notes={n.board?.notes ?? []} x={Math.round((w - s) / 2)} y={Math.round((h - 34 - s) / 2)} s={s} count={n.count || undefined} />
-    </div>
-  );
-}
-function Mp3Inside({ card, size }: { card: ProfileCardData; size: TileSize }) {
-  const a = useRoomAudio();
-  const tracks = (card.proPlayer?.tracks ?? []).filter(t => t.src);
-  // The same songs as the room player and the dorso's MP3 (one audio for the page).
-  useEffect(() => {
-    if (!tracks.length) return;
-    roomAudio.setTracks(tracks, { loop: card.proPlayer?.loop, shuffle: card.proPlayer?.shuffle });
-    return roomAudio.retain();
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- the list's identity changes with the card
-  }, [tracks.map(t => t.src + t.title).join("|")]);
-  const cur = a.tracks[a.i];
-  if (!tracks.length) return size === "s" ? <BigIcon id="mp3" /> : <div className="ra-screen ra-empty">Sin canciones</div>;
-  const btn = (e: React.MouseEvent | React.PointerEvent) => { e.stopPropagation(); };
-  return (
-    <div className={`ra-mp3 ra-mp3--${size}`}>
-      {size !== "s" && (
-        <div className="ra-lcd">
-          <b data-no-i18n="">{cur?.title ?? tracks[0].title}</b>
-          {cur?.artist && <span data-no-i18n="">{cur.artist}</span>}
-          <i style={{ width: `${a.dur ? Math.min(100, (a.t / a.dur) * 100) : 0}%` }} />
-        </div>
-      )}
-      <div className="ra-mp3__btns" onPointerDown={btn} onClick={btn}>
-        {size !== "s" && <button type="button" className="ra-orb ra-orb--sm" aria-label="Canción anterior" onClick={() => roomAudio.go(-1)}><Icon n="back" s={14} w={2.6} /></button>}
-        <button type="button" className="ra-orb" aria-label={a.playing ? "Pausar" : "Reproducir"} onClick={() => roomAudio.toggle()}>
-          <Icon n={a.playing ? "pause" : "play"} s={18} fill />
-        </button>
-        {size !== "s" && <button type="button" className="ra-orb ra-orb--sm" aria-label="Canción siguiente" onClick={() => roomAudio.go(1)}><Icon n="next" s={14} w={2.6} /></button>}
-      </div>
-    </div>
-  );
-}
-function BigIcon({ id, badge }: { id: RoomAppId; badge?: number }) {
-  return (
-    <span className="ra-bigicon" aria-hidden="true">
-      <Icon n={APP_ICON[id]} s={46} w={1.8} />
-      {!!badge && <em>{badge}</em>}
-    </span>
-  );
-}
-
-/** The tile itself (also used, without data, by the Widgets menu). */
-export function TileFace({ id, size, children, label, pinned, preview }: {
-  id: RoomAppId | "pets" | "player"; size: TileSize; children?: React.ReactNode; label: string; pinned?: boolean; preview?: boolean;
-}) {
-  return (
-    <span className={`ra-face ra-face--${id} ra-face--${size}${preview ? " ra-face--preview" : ""}`}>
-      <span className="ra-face__body">{children}</span>
-      <span className="ra-face__bar">
-        <span className="ra-face__label" data-no-i18n="">{label}</span>
-        {pinned && <span className="ra-face__pin" title="Fijo"><Icon n="pin" s={12} w={2.2} /></span>}
-      </span>
-    </span>
-  );
-}
-
-// ── The context menu (Mac OS X: a white translucent menu, blue highlighted row) ─────────────────────────────────
-export interface MenuAction { label: string; onPick: () => void; danger?: boolean; on?: boolean; disabled?: boolean }
-export function AquaMenu({ x, y, title, groups, onClose }: { x: number; y: number; title?: string; groups: MenuAction[][]; onClose: () => void }) {
+// ── The context menu (Mac OS X: white translucent, blue highlighted row) ───────────────────────────────────────
+export interface MenuAction { label: string; onPick: () => void; danger?: boolean; on?: boolean; disabled?: boolean; raw?: boolean }
+export interface MenuGroup { head?: string; items: MenuAction[] }
+export function AquaMenu({ x, y, title, groups, onClose }: { x: number; y: number; title?: string; groups: MenuGroup[]; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ x, y });
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current;
-    if (el) {
-      const r = el.getBoundingClientRect();
-      setPos({ x: Math.max(8, Math.min(x, window.innerWidth - r.width - 8)), y: Math.max(8, Math.min(y, window.innerHeight - r.height - 8)) });
-      el.querySelector<HTMLButtonElement>("button:not([disabled])")?.focus();
-    }
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    setPos({ x: Math.max(8, Math.min(x, window.innerWidth - r.width - 8)), y: Math.max(8, Math.min(y, window.innerHeight - r.height - 8)) });
+  }, [x, y, groups.length]);
+  useEffect(() => {
+    ref.current?.querySelector<HTMLButtonElement>("button:not([disabled])")?.focus({ preventScroll: true });
     const down = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) onClose(); };
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") { e.stopPropagation(); onClose(); return; }
@@ -183,18 +58,20 @@ export function AquaMenu({ x, y, title, groups, onClose }: { x: number; y: numbe
     window.addEventListener("pointerdown", down, true);
     window.addEventListener("keydown", key, true);
     return () => { window.removeEventListener("pointerdown", down, true); window.removeEventListener("keydown", key, true); };
-  }, [x, y, onClose]);
+  }, [onClose]);
   return createPortal(
-    <div ref={ref} className="ra-menu" role="menu" aria-label={title} data-mnemo-ui="" data-export-skip="" style={{ left: pos.x, top: pos.y }}
-      onPointerDown={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()}>
-      {title && <div className="ra-menu__title" data-no-i18n="">{title}</div>}
-      {groups.filter(g => g.length).map((g, i) => (
+    <div ref={ref} className="ra-menu" role="menu" aria-label={title} data-mnemo-ui="" data-export-skip="" data-rw-menu="" style={{ left: pos.x, top: pos.y }}
+      onPointerDown={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()} onWheel={e => e.stopPropagation()}>
+      {title && <div className="ra-menu__title">{title}</div>}
+      {groups.filter(g => g.items.length).map((g, i) => (
         <React.Fragment key={i}>
           {i > 0 && <hr />}
-          {g.map(a => (
+          {g.head && <div className="ra-menu__head">{g.head}</div>}
+          {g.items.map(a => (
             <button key={a.label} type="button" role={a.on === undefined ? "menuitem" : "menuitemradio"} aria-checked={a.on} disabled={a.disabled}
               className={`ra-menu__item${a.danger ? " ra-menu__item--danger" : ""}`} onClick={() => { a.onPick(); onClose(); }}>
-              <span className="ra-menu__check" aria-hidden="true">{a.on ? <Icon n="check" s={12} w={2.6} /> : null}</span>{a.label}
+              <span className="ra-menu__check" aria-hidden="true">{a.on ? <Icon n="check" s={12} w={2.6} /> : null}</span>
+              <span className="ra-menu__label" data-no-i18n={a.raw ? "" : undefined}>{a.label}</span>
             </button>
           ))}
         </React.Fragment>
@@ -204,86 +81,284 @@ export function AquaMenu({ x, y, title, groups, onClose }: { x: number; y: numbe
   );
 }
 
+// ── The shell: where a widget sits, its selection, handles and drag ─────────────────────────────────────────────
+interface ShellProps {
+  id: string; label: string; box: Box; z: number; room: Box; scale: () => number;
+  min: [number, number]; max: [number, number];
+  /** The owner in the editor (selection, handles, menu, drag). */
+  own: boolean; pinned?: boolean; selected: boolean;
+  /** Keep the proportion always (the player) and show only the corners. */
+  ratio?: boolean;
+  /** Owner: a cover over the content (the app isn't used while arranging it). The player keeps its buttons. */
+  cover?: boolean;
+  onSelect: (at: { x: number; y: number } | null) => void;
+  onCommit: (b: Box) => void;
+  children: (live: Box) => React.ReactNode;
+}
+function Shell(p: ShellProps) {
+  const [live, setLive] = useState<{ b: Box; how: "move" | "size" } | null>(null);
+  const b = live?.b ?? p.box;
+  const press = (e: React.PointerEvent, h?: Handle) => {
+    if (e.button !== 0 || !p.own) return;
+    e.stopPropagation();
+    if ((e.target as Element).closest?.("button, a, input, textarea") === null || h) e.preventDefault();
+    const sx = e.clientX, sy = e.clientY, k = p.scale() || 1, b0 = p.box;
+    let moved = false, last = b0;
+    const move = (ev: PointerEvent) => {
+      if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 4) return;
+      if (p.pinned) return;
+      moved = true;
+      const dx = (ev.clientX - sx) / k, dy = (ev.clientY - sy) / k;
+      last = h
+        ? resizeBox(b0, h, dx, dy, p.min, p.max, p.room, p.ratio || ev.shiftKey)
+        : { ...b0, x: Math.round(Math.max(p.room.x, Math.min(p.room.x + p.room.w - b0.w, b0.x + dx))), y: Math.round(Math.max(p.room.y, Math.min(p.room.y + p.room.h - b0.h, b0.y + dy))) };
+      setLive({ b: last, how: h ? "size" : "move" });
+    };
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
+      setLive(null);
+      if (moved) { p.onCommit(last); return; }
+      if (!h) p.onSelect({ x: ev.clientX, y: ev.clientY });
+    };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+  };
+  const keys = (e: React.KeyboardEvent) => {
+    if (!p.own || e.target !== e.currentTarget) return;
+    if (e.key === "Enter" || e.key === " " || e.key === "ContextMenu") {
+      e.preventDefault(); e.stopPropagation();
+      const r = e.currentTarget.getBoundingClientRect();
+      p.onSelect({ x: r.left + 16, y: r.top + 16 });
+      return;
+    }
+    const d = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, [number, number]>)[e.key];
+    if (!d || p.pinned) return;
+    e.preventDefault(); e.stopPropagation();
+    const n = e.shiftKey ? 10 : 1;
+    p.onCommit({ ...p.box, x: p.box.x + d[0] * n, y: p.box.y + d[1] * n });
+  };
+  const handles = p.ratio ? HANDLES.filter(h => h.length === 2) : HANDLES;
+  return (
+    <div data-room-el="" data-rw-id={p.id} className={`rw${p.selected ? " rw--sel" : ""}${live ? ` rw--${live.how}` : ""}${p.own ? " rw--own" : ""}${p.pinned ? " rw--pin" : ""}`}
+      style={{ left: b.x, top: b.y, width: b.w, height: b.h, zIndex: p.selected || live ? 3700 : p.z }}
+      onPointerDown={p.own && !p.cover ? e => press(e) : e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()}
+      onWheel={e => e.stopPropagation()} onKeyDown={keys}
+      tabIndex={p.own ? 0 : undefined} role={p.own ? "button" : undefined} aria-haspopup={p.own ? "menu" : undefined}
+      aria-label={p.own ? `${p.label}: opciones` : undefined}>
+      {p.children(b)}
+      {p.own && p.cover && <div className="rw__cover" onPointerDown={e => press(e)} aria-hidden="true" />}
+      {p.own && p.selected && (
+        <>
+          <span className="rw__frame" aria-hidden="true" />
+          {!p.pinned && handles.map(h => <span key={h} className={`rw__h rw__h--${h}`} onPointerDown={e => press(e, h)} aria-hidden="true" />)}
+          {p.pinned && <span className="rw__pin" aria-hidden="true"><Icon n="pin" s={12} w={2.4} /></span>}
+        </>
+      )}
+      {live && <span className="rw__size" aria-hidden="true" data-no-i18n="">{live.how === "size" ? `${b.w} × ${b.h}` : `${b.x}, ${b.y}`}</span>}
+    </div>
+  );
+}
+
+// ── Each widget's inside ─────────────────────────────────────────────────────────────────────────────────────────
+function WallSolo(p: { card: ProfileCardData; ownerUserId: string; ownerHandle: string }) {
+  const w = useWall(p.ownerUserId, true, false);
+  return <PocketSolo app="wall" w={w} card={p.card} ownerUserId={p.ownerUserId} ownerHandle={p.ownerHandle} ownerPremium />;
+}
+/** What a widget shows inside its box (also the Widgets gallery's previews). */
+export function AppInside({ app, card, ownerUserId, ownerHandle, own, box, onOpenNotes }: {
+  app: RoomApp; card: ProfileCardData; ownerUserId: string; ownerHandle: string; own: boolean; box: { w: number; h: number }; onOpenNotes?: () => void;
+}) {
+  if (app.id === "wall") return <WallSolo card={card} ownerUserId={ownerUserId} ownerHandle={ownerHandle} />;
+  if (app.id === "notes") return <NotesInside app={app} ownerUserId={ownerUserId} own={own} box={box} onOpen={onOpenNotes} />;
+  if (app.id === "board") return <BoardSolo app={app} card={card} ownerUserId={ownerUserId} ownerHandle={ownerHandle} />;
+  return <PocketSolo app={app.id} card={card} ownerUserId={ownerUserId} ownerHandle={ownerHandle} ownerPremium />;
+}
+/** MyBoard opens on the chosen board's pictures (by default the first one with pictures; «list» = the list). */
+function BoardSolo({ app, card, ownerUserId, ownerHandle }: { app: RoomApp; card: ProfileCardData; ownerUserId: string; ownerHandle: string }) {
+  const first = useFirstBoard(ownerUserId, !app.board);
+  const start = app.board === "list" ? undefined : app.board ?? first?.id;
+  if (!app.board && first === undefined) return null;
+  return <PocketSolo app="board" card={card} ownerUserId={ownerUserId} ownerHandle={ownerHandle} ownerPremium startBoard={start} />;
+}
+
+export function NotesInside({ app, ownerUserId, own, box, onOpen, demo }: {
+  app: Pick<RoomApp, "tone" | "back">; ownerUserId: string; own: boolean; box: { w: number; h: number }; onOpen?: () => void;
+  demo?: Parameters<typeof usePocketNotes>[2];
+}) {
+  const n = usePocketNotes(ownerUserId, own, demo);
+  const back = app.back ?? "card";
+  const pad = back === "none" ? 0.14 : 0.21;
+  const s = Math.round(Math.min(box.w, box.h) * (1 - pad * 2));
+  const off = !n.on;
+  if (off && !own) return null;
+  return (
+    <button type="button" className={`rw-notes rw-notes--${back}${off ? " rw-notes--off" : ""}`} onClick={onOpen} disabled={!onOpen || off}
+      aria-label={off ? "Note it está apagado" : `Note it: ${n.count} notitas. Abrir`} tabIndex={own ? -1 : undefined}>
+      <NotePile notes={n.board?.notes ?? []} x={Math.round((box.w - s) / 2)} y={Math.round((box.h - s) / 2 + s * 0.02)} s={s}
+        count={n.count || undefined} blank={TONE_CSS[app.tone ?? "yellow"]} />
+      {off && own && <span className="rw-notes__off">Note it está apagado: préndelo en Widgets</span>}
+    </button>
+  );
+}
+
+/** The owner's boards, for «Board que muestra» (one read, kept 3 min). */
+const boardsCache = new Map<string, { at: number; list: Board[] }>();
+function useOwnerBoards(owner: string, on: boolean): Board[] | undefined {
+  const hit = boardsCache.get(owner);
+  const [list, setList] = useState<Board[] | undefined>(hit && Date.now() - hit.at < 180_000 ? hit.list : undefined);
+  useEffect(() => {
+    if (!on) return;
+    const c = boardsCache.get(owner);
+    if (c && Date.now() - c.at < 180_000) { setList(c.list); return; }
+    let live = true;
+    loadMyBoard(owner).then(d => { const l = d?.boards ?? []; boardsCache.set(owner, { at: Date.now(), list: l }); if (live) setList(l); }, () => { if (live) setList([]); });
+    return () => { live = false; };
+  }, [owner, on]);
+  return list;
+}
+
+/** The natural (unscaled) size of an element, kept up to date. */
+export function useNaturalSize(ref: React.RefObject<HTMLElement | null>, key: string) {
+  const [nat, setNat] = useState<{ w: number; h: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const read = () => { const w = el.offsetWidth, h = el.offsetHeight; if (w && h) setNat(n => (n && n.w === w && n.h === h ? n : { w, h })); };
+    read();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(read) : null;
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, [ref, key]);
+  return nat;
+}
+
 // ── The layer in the room ────────────────────────────────────────────────────────────────────────────────────────
-export function RoomAppsLayer({ apps, card, ownerUserId, own, room, scale, onChange, onOpen }: {
-  apps: RoomApp[]; card: ProfileCardData; ownerUserId: string;
-  /** The owner in the editor: move and the menu. */
+export function RoomAppsLayer({ apps, card, ownerUserId, ownerHandle, own, room, scale, onChange, onOpen, player, onPlayer }: {
+  apps: RoomApp[]; card: ProfileCardData; ownerUserId: string; ownerHandle: string;
+  /** The owner in the editor: select, move, resize and the menu. */
   own: boolean; room: Box;
   /** Screen px per room px (the room can be drawn smaller than 1:1). */
   scale: () => number;
   onChange?: (next: RoomApp[]) => void;
-  /** Open the app on the back of the card. */
-  onOpen: (id: RoomAppId) => void;
+  /** Open an app on the back of the card (the big version). */
+  onOpen: (id: "wall" | "board" | "friends" | "mp3") => void;
+  /** The room's player (null = not shown) and how to save it. */
+  player: ProPlayer | null; onPlayer?: (next: ProPlayer) => void;
 }) {
-  const [drag, setDrag] = useState<{ id: RoomAppId; x: number; y: number } | null>(null);
-  const [menu, setMenu] = useState<{ id: RoomAppId; x: number; y: number } | null>(null);
-  const down = (a: RoomApp, e: React.PointerEvent) => {
-    if (e.button !== 0) return;
-    e.stopPropagation();
-    const sx = e.clientX, sy = e.clientY, k = scale() || 1;
-    let moved = false, last = { x: a.x, y: a.y };
-    const { w, h } = tilePx(a.size);
-    const move = (ev: PointerEvent) => {
-      if (!own || a.pin) return;
-      if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return;
-      moved = true;
-      last = {
-        x: Math.round(Math.max(room.x, Math.min(room.x + room.w - w, a.x + (ev.clientX - sx) / k))),
-        y: Math.round(Math.max(room.y, Math.min(room.y + room.h - h, a.y + (ev.clientY - sy) / k))),
+  const [sel, setSel] = useState<string | null>(null);
+  const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const hasNotes = apps.some(a => a.id === "notes");
+  const boards = useOwnerBoards(ownerUserId, own && menu?.id === "board");
+  // A click anywhere else lets the selection go.
+  useEffect(() => {
+    if (!sel) return;
+    const down = (e: PointerEvent) => {
+      const t = e.target as Element | null;
+      if (t?.closest?.(`[data-rw-id="${sel}"], [data-rw-menu]`)) return;
+      setSel(null);
+    };
+    window.addEventListener("pointerdown", down, true);
+    return () => window.removeEventListener("pointerdown", down, true);
+  }, [sel]);
+  const select = (id: string, at: { x: number; y: number } | null) => { setSel(id); if (at) setMenu({ id, ...at }); };
+  const set = (id: RoomAppId, patch: Partial<Omit<RoomApp, "id">>) => onChange?.(patchApp(apps, id, patch, room));
+
+  // The player's box: its natural size (measured) × scale.
+  const pref = useRef<HTMLDivElement>(null);
+  const nat = useNaturalSize(pref, player ? `${player.skin}${player.compact ? 1 : 0}` : "");
+  const ps = player?.scale ?? 1;
+  const px = player?.x ?? card.x + card.w + 40, py = player?.y ?? card.y;
+  const pBox: Box = { x: px, y: py, w: nat ? Math.round(nat.w * ps) : 1, h: nat ? Math.round(nat.h * ps) : 1 };
+
+  const m = menu;
+  const mApp = m && apps.find(a => a.id === m.id);
+  const groups = (): { title: string; groups: MenuGroup[] } | null => {
+    if (!m) return null;
+    if (m.id === "player") {
+      if (!player || !onPlayer) return null;
+      return {
+        title: "Reproductor",
+        groups: [
+          { items: [{ label: "Canciones y estilo", onPick: () => onOpen("mp3") }] },
+          { head: "Modelo", items: SKIN_LABEL.map(([k, label]) => ({ label, raw: true, on: player.skin === k && !player.compact, onPick: () => onPlayer({ ...player, skin: k, compact: false }) })) },
+          { items: [{ label: "Barra compacta", on: !!player.compact, onPick: () => onPlayer({ ...player, compact: !player.compact }) }] },
+          { items: [{ label: "Tamaño original", disabled: ps === 1, onPick: () => { const n = { ...player }; delete n.scale; onPlayer(n); } }] },
+          { items: [{ label: "Quitar de la sala", danger: true, onPick: () => { onPlayer({ ...player, on: false }); setSel(null); } }] },
+        ],
       };
-      setDrag({ id: a.id, ...last });
+    }
+    if (!mApp) return null;
+    const id = mApp.id;
+    const arrange: MenuGroup = { items: [
+      { label: mApp.pin ? "Soltar" : "Fijar en su lugar", onPick: () => set(id, { pin: !mApp.pin }) },
+      { label: "Traer al frente", disabled: apps[apps.length - 1]?.id === id, onPick: () => onChange?.(raiseApp(apps, id)) },
+      { label: "Tamaño original", disabled: mApp.w === LIMITS[id].def[0] && mApp.h === LIMITS[id].def[1], onPick: () => set(id, { w: LIMITS[id].def[0], h: LIMITS[id].def[1] }) },
+    ] };
+    const extra: MenuGroup[] = id === "board" ? [{
+      head: "Qué muestra",
+      items: boards === undefined ? [{ label: "Cargando…", disabled: true, onPick: () => {} }]
+        : [...boards.map((b, k) => ({ label: b.name, raw: true, on: mApp.board === b.id || (!mApp.board && k === boards.findIndex(x => x.imgs.length)), onPick: () => set(id, { board: b.id }) })),
+          { label: "La lista de boards", on: mApp.board === "list", onPick: () => set(id, { board: "list" }) }],
+    }] : id === "notes" ? [
+      { head: "Color de la notita", items: NOTE_TONES.map(t => ({ label: TONE_LABEL[t], on: (mApp.tone ?? "yellow") === t, onPick: () => set(id, { tone: t === "yellow" ? undefined : t }) })) },
+      { head: "Fondo", items: NOTE_BACKS.map(k => ({ label: BACK_LABEL[k], on: (mApp.back ?? "card") === k, onPick: () => set(id, { back: k === "card" ? undefined : k }) })) },
+    ] : [];
+    const openItem: MenuAction = id === "notes"
+      ? { label: "Abrir Note it", onPick: () => setNotesOpen(true) }
+      : { label: id === "friends" ? "Abrir y editar amigos" : id === "board" ? "Abrir MyBoard" : "Abrir el muro", onPick: () => onOpen(id) };
+    return {
+      title: APP_LABEL[id],
+      groups: [{ items: [openItem] }, ...extra, arrange, { items: [{ label: "Quitar de la sala", danger: true, onPick: () => { onChange?.(removeApp(apps, id)); setSel(null); } }] }],
     };
-    const up = (ev: PointerEvent) => {
-      window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
-      setDrag(null);
-      if (moved) { onChange?.(apps.map(x => (x.id === a.id ? { ...x, ...last } : x))); return; }
-      if (own) setMenu({ id: a.id, x: ev.clientX, y: ev.clientY });
-      else onOpen(a.id);
-    };
-    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
   };
-  const m = menu && apps.find(a => a.id === menu.id);
-  const set = (id: RoomAppId, patch: Partial<RoomApp>) => onChange?.(apps.map(x => {
-    if (x.id !== id) return x;
-    const n = { ...x, ...patch };
-    if (!n.pin) delete n.pin;
-    const { w, h } = tilePx(n.size);
-    return { ...n, x: Math.round(Math.max(room.x, Math.min(room.x + room.w - w, n.x))), y: Math.round(Math.max(room.y, Math.min(room.y + room.h - h, n.y))) };
-  }));
+  const g = groups();
+
   return (
     <>
-      {apps.map(a => {
-        const p = drag?.id === a.id ? drag : a;
-        const { w, h } = tilePx(a.size);
-        const inside = a.id === "wall" ? <WallInside owner={ownerUserId} size={a.size} />
-          : a.id === "board" ? <BoardInside owner={ownerUserId} size={a.size} />
-          : a.id === "friends" ? <FriendsInside card={card} owner={ownerUserId} size={a.size} />
-          : a.id === "notes" ? <NotesInside owner={ownerUserId} own={own} size={a.size} />
-          : <Mp3Inside card={card} size={a.size} />;
+      {apps.map((a, i) => {
+        const lim = LIMITS[a.id];
+        const box = clampApp(a, room);
         return (
-          <div key={a.id} data-room-el="" data-room-app={a.id} className={`ra-tile${drag?.id === a.id ? " ra-tile--drag" : ""}${own && !a.pin ? " ra-tile--movable" : ""}`}
-            role="button" tabIndex={0} aria-haspopup={own ? "menu" : undefined}
-            aria-label={own ? `${APP_LABEL[a.id]}: opciones` : `Abrir ${APP_LABEL[a.id]}`}
-            style={{ left: p.x, top: p.y, width: w, height: h }}
-            onPointerDown={e => down(a, e)} onMouseDown={e => e.stopPropagation()}
-            onKeyDown={e => {
-              if (e.key !== "Enter" && e.key !== " ") return;
-              e.preventDefault(); e.stopPropagation();
-              if (own) { const r = e.currentTarget.getBoundingClientRect(); setMenu({ id: a.id, x: r.left + 12, y: r.top + 12 }); } else onOpen(a.id);
-            }}>
-            <TileFace id={a.id} size={a.size} label={APP_LABEL[a.id]} pinned={own && a.pin}>{inside}</TileFace>
-          </div>
+          <Shell key={a.id} id={a.id} label={APP_LABEL[a.id]} box={box} z={3400 + i} room={room} scale={scale} min={lim.min} max={lim.max}
+            own={own} pinned={a.pin} selected={sel === a.id} cover
+            onSelect={at => select(a.id, at)} onCommit={b => onChange?.(patchApp(apps, a.id, b, room))}>
+            {live => (
+              <div className={`rw__body rw__body--${a.id}${a.id === "notes" ? ` rw__body--${a.back ?? "card"}` : ""}`}>
+                <AppInside app={a} card={card} ownerUserId={ownerUserId} ownerHandle={ownerHandle} own={own} box={live} onOpenNotes={() => setNotesOpen(true)} />
+              </div>
+            )}
+          </Shell>
         );
       })}
-      {m && menu && (
-        <AquaMenu x={menu.x} y={menu.y} title={APP_LABEL[m.id]} onClose={() => setMenu(null)} groups={[
-          [{ label: "Abrir", onPick: () => onOpen(m.id) }],
-          [{ label: m.pin ? "Soltar (se puede mover)" : "Fijar en su lugar", onPick: () => set(m.id, { pin: !m.pin }) }],
-          (["s", "m", "w"] as TileSize[]).map(s => ({ label: `${SIZE_LABEL[s]} ${s === "s" ? "1×1" : s === "m" ? "2×2" : "4×2"}`, on: m.size === s, onPick: () => set(m.id, { size: s }) })),
-          [{ label: "Configurar", onPick: () => onOpen(m.id) }],
-          [{ label: "Quitar de la sala", danger: true, onPick: () => onChange?.(apps.filter(x => x.id !== m.id)) }],
-        ]} />
+      {player && (
+        <Shell id="player" label="Reproductor" box={pBox} z={3500} room={room} scale={scale}
+          min={nat ? [Math.round(nat.w * PLAYER_SCALE[0]), Math.round(nat.h * PLAYER_SCALE[0])] : [1, 1]}
+          max={nat ? [Math.round(nat.w * PLAYER_SCALE[1]), Math.round(nat.h * PLAYER_SCALE[1])] : [9999, 9999]}
+          own={own && !!onPlayer} selected={sel === "player"} ratio
+          onSelect={at => select("player", at)}
+          onCommit={b => {
+            if (!onPlayer || !nat) return;
+            const s = Math.round((b.w / nat.w) * 100) / 100;
+            const n: ProPlayer = { ...player, x: b.x, y: b.y, scale: s };
+            if (s === 1) delete n.scale;
+            onPlayer(n);
+          }}>
+          {live => (
+            <div className="rw__player" style={{ transform: `scale(${nat ? live.w / nat.w : ps})` }}>
+              <div ref={pref} className="rw__player-nat">
+                <RetroPlayer player={player} owner={ownerHandle} onCompact={onPlayer ? c => onPlayer({ ...player, compact: c }) : undefined} />
+              </div>
+            </div>
+          )}
+        </Shell>
       )}
+      {g && m && <AquaMenu x={m.x} y={m.y} title={g.title} groups={g.groups} onClose={() => setMenu(null)} />}
+      {notesOpen && hasNotes && <NotesWindow ownerUserId={ownerUserId} ownerHandle={ownerHandle} own={own} onClose={() => setNotesOpen(false)} />}
     </>
   );
+}
+function NotesWindow({ ownerUserId, ownerHandle, own, onClose }: { ownerUserId: string; ownerHandle: string; own: boolean; onClose: () => void }) {
+  const notes = usePocketNotes(ownerUserId, own);
+  if (typeof document === "undefined") return null;
+  return createPortal(<PocketNotesWindow notes={notes} owner={ownerUserId} ownerHandle={ownerHandle} isOwner={own} onClose={onClose} />, document.body);
 }

@@ -13,6 +13,8 @@ import { loadNoteBoard, NOTE_BOARD_EVENT, type Note, type NoteBoard } from "@/li
 /** 2026-12-17: one read per owner every 3 min (flipping a card again doesn't ask again); a change (NOTE_BOARD_EVENT,
  * the owner's own actions) reads at once. */
 const notesCache = new Map<string, { at: number; b: NoteBoard | null }>();
+/** Dev testbeds only: a board for an owner without the database (the hooks read it as a fresh cache hit). */
+export const _devSeedNotes = (owner: string, b: NoteBoard) => { notesCache.set(owner, { at: Date.now() + 1e12, b }); };
 export function usePocketNotes(owner: string, isOwner: boolean, demo?: NoteBoard) {
   const hit = notesCache.get(owner);
   const fresh = !!hit && Date.now() - hit.at < 180_000;
@@ -34,7 +36,9 @@ export function usePocketNotes(owner: string, isOwner: boolean, demo?: NoteBoard
 
 /** The pile, as in the design canvas (gen/sticky.py): 3 papers turned, the front one with the drawing and the text,
  * a piece of tape and, if asked, the count. Real notes when there are; blank papers otherwise. */
-export function NotePile({ notes, x, y, s, edge, count }: { notes: Note[]; x: number; y: number; s: number; edge?: string; count?: number }) {
+export function NotePile({ notes, x, y, s, edge, count, blank }: { notes: Note[]; x: number; y: number; s: number; edge?: string; count?: number;
+  /** Color de la notita de arriba cuando no hay ninguna (widget de la sala). */
+  blank?: string }) {
   const ol = edge ? `,0 0 0 2px ${edge}` : "";
   const sh = `0 6px 14px rgba(0,0,0,.28)${ol}`, sh2 = `0 3px 8px rgba(0,0,0,.2)${ol}`;
   const [a, b, c] = notes;
@@ -47,7 +51,7 @@ export function NotePile({ notes, x, y, s, edge, count }: { notes: Note[]; x: nu
       {back(b, "#FFC9DE", x - Math.round(s * 0.08), y + Math.round(s * 0.08), -10)}
       {a
         ? <NotePaper paper={a.paper} body={a.body} strokes={a.strokes} size={s} style={{ position: "absolute", left: x, top: y, transform: "rotate(-2deg)", boxShadow: sh }} />
-        : <span className="pk-pile__blank" style={{ left: x, top: y, width: s, height: s, boxShadow: sh, fontSize: Math.max(9, Math.round(s * 0.1)) }}>
+        : <span className="pk-pile__blank" style={{ left: x, top: y, width: s, height: s, boxShadow: sh, fontSize: Math.max(9, Math.round(s * 0.1)), ...(blank ? { background: blank } : {}) }}>
             <svg width={Math.round(s * 0.3)} height={Math.round(s * 0.3)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
             deja una notita
           </span>}

@@ -1,34 +1,52 @@
 /**
- * Widgets en la sala (2026-12-21, pedido del usuario): las apps de Pocket OS (Muro, MyBoard, Amigos, Note it, MP3)
- * también se pueden poner sueltas en la sala de la compu, como tiles de una grilla tipo Lumia (1×1, 2×2, 4×2) con
- * el look iOS 6 / Mac OS X de myLand. El dorso de la card sigue igual: el tile abre la misma app en el dorso.
+ * Widgets en la sala (2026-12-21, v2): las apps de Pocket OS (Muro, MyBoard, Amigos, Note it) se ponen sueltas en la
+ * sala de la compu como ventanas reales, con el tema de Pocket OS de la dueña, y se agrandan o achican libremente desde
+ * las esquinas y los bordes (como la card en el editor). El reproductor NO es una de estas: es el de siempre
+ * (`card.proPlayer`), con las mismas manijas (cambian su `scale`).
  *
- * Datos: `card.roomApps` (se guarda con la card, como `proPlayer`); una entrada por app, en coordenadas de la sala.
- * Sin migración. Poner o mover uno es de Pro (el editor abre el SaleWindow); una visita los ve solo si la base dice
- * que la dueña es Pro (`ownerPro`, igual que el reproductor), así que un JSON editado a mano no muestra nada.
- * Solo compu: en el celular la sala no se dibuja entera y los widgets viven en el dorso.
+ * Datos: `card.roomApps` (se guarda con la card, como `proPlayer`); una entrada por app, en px de la sala. Sin
+ * migración. Poner, mover o agrandar es de Pro (el editor abre el SaleWindow); una visita los ve solo si la base dice
+ * que la dueña es Pro, así que un JSON editado a mano no muestra nada.
+ * Solo compu: en el celular la sala no se dibuja entera y las apps viven en el dorso.
  */
-import type { PocketWidget } from "@/lib/pocketOs";
 
-export type RoomAppId = PocketWidget;
-export const ROOM_APP_IDS: readonly RoomAppId[] = ["wall", "board", "friends", "notes", "mp3"];
-/** s = 1×1, m = 2×2, w = 4×2 (las tres medidas de un tile de Lumia). */
-export type TileSize = "s" | "m" | "w";
-export const TILE_SIZES: readonly TileSize[] = ["s", "m", "w"];
-export interface RoomApp { id: RoomAppId; x: number; y: number; size: TileSize; pin?: boolean }
+export type RoomAppId = "wall" | "board" | "friends" | "notes";
+export const ROOM_APP_IDS: readonly RoomAppId[] = ["wall", "board", "friends", "notes"];
+/** Color de la notita de arriba cuando la pila está vacía (y de la cinta). */
+export type NoteTone = "yellow" | "pink" | "blue" | "green";
+export const NOTE_TONES: readonly NoteTone[] = ["yellow", "pink", "blue", "green"];
+/** Lo que hay detrás de la pila de Note it. */
+export type NoteBack = "none" | "cork" | "card";
+export const NOTE_BACKS: readonly NoteBack[] = ["none", "cork", "card"];
 
-/** Medida de un tile en la sala (px de la sala): unidad 150, separación 12. */
-export const TILE_UNIT = 150;
-export const TILE_GAP = 12;
-export function tilePx(size: TileSize): { w: number; h: number } {
-  const u = TILE_UNIT, g = TILE_GAP;
-  return size === "s" ? { w: u, h: u } : size === "m" ? { w: 2 * u + g, h: 2 * u + g } : { w: 4 * u + 3 * g, h: 2 * u + g };
+export interface RoomApp {
+  id: RoomAppId; x: number; y: number; w: number; h: number;
+  /** Fijo: no se mueve ni se agranda por accidente. */
+  pin?: boolean;
+  /** MyBoard: el board que muestra (id), o "list" (la lista); sin él, el primero con imágenes. */
+  board?: string;
+  /** Note it. */
+  tone?: NoteTone; back?: NoteBack;
 }
-/** El tamaño con el que cada app llega a la sala (el Muro, ancho: entran los posts). */
-export const DEFAULT_SIZE: Record<RoomAppId, TileSize> = { wall: "w", board: "m", friends: "m", notes: "s", mp3: "m" };
-export const isRoomApp = (v: unknown): v is RoomAppId => typeof v === "string" && (ROOM_APP_IDS as readonly string[]).includes(v);
 
+export interface Box { x: number; y: number; w: number; h: number }
+export interface Limits { min: [number, number]; max: [number, number]; def: [number, number] }
+/** Medidas de cada app en px de la sala: la más chica en la que se usa bien, la más grande que tiene sentido y con la
+ * que llega. El Muro, alto (entran posts); MyBoard, casi cuadrado; Note it, cuadrado. */
+export const LIMITS: Record<RoomAppId, Limits> = {
+  wall: { min: [280, 320], max: [760, 1000], def: [380, 540] },
+  board: { min: [260, 280], max: [900, 900], def: [420, 480] },
+  friends: { min: [240, 240], max: [720, 640], def: [340, 400] },
+  notes: { min: [150, 150], max: [520, 520], def: [260, 260] },
+};
+/** El reproductor: su `scale` (las manijas lo agrandan sin deformarlo). */
+export const PLAYER_SCALE: [number, number] = [0.6, 1.8];
+
+export const isRoomApp = (v: unknown): v is RoomAppId => typeof v === "string" && (ROOM_APP_IDS as readonly string[]).includes(v);
 const num = (v: unknown) => (typeof v === "number" && isFinite(v) ? Math.round(Math.max(-20000, Math.min(20000, v))) : null);
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+/** La primera versión (del mismo día, sin mergear) guardaba tamaños fijos de grilla: se leen como medidas. */
+const LEGACY: Record<string, [number, number]> = { s: [150, 150], m: [312, 312], w: [636, 312] };
 
 /** Solo lo conocido, una vez cada app (lo escribe el navegador de la dueña: nunca se confía). */
 export function cleanRoomApps(raw: unknown): RoomApp[] | undefined {
@@ -40,53 +58,100 @@ export function cleanRoomApps(raw: unknown): RoomApp[] | undefined {
     if (!isRoomApp(o.id) || out.some(a => a.id === o.id)) continue;
     const x = num(o.x), y = num(o.y);
     if (x === null || y === null) continue;
-    const size = TILE_SIZES.includes(o.size as TileSize) ? (o.size as TileSize) : DEFAULT_SIZE[o.id];
-    out.push({ id: o.id, x, y, size, ...(o.pin === true ? { pin: true } : {}) });
+    const lim = LIMITS[o.id];
+    const legacy = typeof o.size === "string" ? LEGACY[o.size] : undefined;
+    const w = num(o.w) ?? legacy?.[0] ?? lim.def[0], h = num(o.h) ?? legacy?.[1] ?? lim.def[1];
+    const a: RoomApp = { id: o.id, x, y, w: clamp(w, lim.min[0], lim.max[0]), h: clamp(h, lim.min[1], lim.max[1]) };
+    if (o.pin === true) a.pin = true;
+    if (o.id === "board" && typeof o.board === "string" && (o.board === "list" || /^[a-z0-9]{4,24}$/i.test(o.board))) a.board = o.board;
+    if (o.id === "notes") {
+      if (NOTE_TONES.includes(o.tone as NoteTone)) a.tone = o.tone as NoteTone;
+      if (NOTE_BACKS.includes(o.back as NoteBack)) a.back = o.back as NoteBack;
+    }
+    out.push(a);
   }
   return out.length ? out : undefined;
 }
 
-export interface Box { x: number; y: number; w: number; h: number }
-/** El tile entero adentro de la sala. */
-export function clampTile(a: RoomApp, room: Box): RoomApp {
-  const { w, h } = tilePx(a.size);
-  return { ...a, x: Math.round(Math.max(room.x, Math.min(room.x + room.w - w, a.x))), y: Math.round(Math.max(room.y, Math.min(room.y + room.h - h, a.y))) };
+/** La app entera adentro de la sala y con medidas posibles. */
+export function clampApp(a: RoomApp, room: Box): RoomApp {
+  const lim = LIMITS[a.id];
+  const w = Math.round(clamp(a.w, lim.min[0], Math.min(lim.max[0], room.w))), h = Math.round(clamp(a.h, lim.min[1], Math.min(lim.max[1], room.h)));
+  return { ...a, w, h, x: Math.round(clamp(a.x, room.x, room.x + room.w - w)), y: Math.round(clamp(a.y, room.y, room.y + room.h - h)) };
 }
-/** Poner (o mover) una app: queda centrada donde se soltó, adentro de la sala. */
-export function placeApp(list: readonly RoomApp[] | undefined, id: RoomAppId, cx: number, cy: number, room: Box, size?: TileSize): RoomApp[] {
+/** Poner (o mover) una app: queda centrada donde se soltó, adentro de la sala, con su medida (o la de fábrica). */
+export function placeApp(list: readonly RoomApp[] | undefined, id: RoomAppId, cx: number, cy: number, room: Box): RoomApp[] {
   const cur = list?.find(a => a.id === id);
-  const s = size ?? cur?.size ?? DEFAULT_SIZE[id];
-  const { w, h } = tilePx(s);
-  const next = clampTile({ id, x: cx - w / 2, y: cy - h / 2, size: s, ...(cur?.pin ? { pin: true } : {}) }, room);
+  const [w, h] = cur ? [cur.w, cur.h] : LIMITS[id].def;
+  const next = clampApp({ ...(cur ?? { id }), id, w, h, x: cx - w / 2, y: cy - h / 2 } as RoomApp, room);
   return [...(list ?? []).filter(a => a.id !== id), next];
 }
 export function patchApp(list: readonly RoomApp[] | undefined, id: RoomAppId, patch: Partial<Omit<RoomApp, "id">>, room?: Box): RoomApp[] {
   return (list ?? []).map(a => {
     if (a.id !== id) return a;
-    const n = { ...a, ...patch };
-    if (patch.pin === false) delete n.pin;
-    return room ? clampTile(n, room) : n;
+    const n: RoomApp = { ...a, ...patch };
+    (Object.keys(n) as (keyof RoomApp)[]).forEach(k => { if (n[k] === undefined || n[k] === false) delete n[k]; });
+    return room ? clampApp(n, room) : n;
   });
 }
 export const removeApp = (list: readonly RoomApp[] | undefined, id: RoomAppId): RoomApp[] => (list ?? []).filter(a => a.id !== id);
+/** Al frente = última de la lista (se dibujan en orden). */
+export const raiseApp = (list: readonly RoomApp[], id: RoomAppId): RoomApp[] => {
+  const a = list.find(x => x.id === id);
+  return a && list[list.length - 1] !== a ? [...list.filter(x => x !== a), a] : [...list];
+};
 /** Lo que se guarda: undefined cuando no queda ninguna (la card no carga un campo vacío). */
 export const roomAppsValue = (list: readonly RoomApp[]): RoomApp[] | undefined => (list.length ? [...list] : undefined);
 
-/** Un lugar libre cerca de la card para «Poner en la sala» sin arrastrar: a la derecha, después abajo, después a la
- * izquierda, en columnas de la grilla, sin pisar otro tile. */
-export function freeSpot(list: readonly RoomApp[] | undefined, id: RoomAppId, card: Box, room: Box, size?: TileSize): { x: number; y: number } {
-  const s = size ?? DEFAULT_SIZE[id];
-  const { w, h } = tilePx(s);
-  const others = (list ?? []).filter(a => a.id !== id).map(a => ({ ...tilePx(a.size), x: a.x, y: a.y }));
-  const hits = (x: number, y: number) => [...others, { x: card.x, y: card.y, w: card.w, h: card.h }]
-    .some(b => x < b.x + b.w + TILE_GAP && x + w + TILE_GAP > b.x && y < b.y + b.h + TILE_GAP && y + h + TILE_GAP > b.y);
-  const step = TILE_UNIT + TILE_GAP;
-  const cols = [card.x + card.w + 48, card.x - w - 48, card.x + card.w + 48 + 2 * step, card.x - w - 48 - 2 * step];
+// ── Agrandar / achicar desde una manija (como la card en el editor) ─────────────────────────────────────────────
+export type Handle = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
+export const HANDLES: readonly Handle[] = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
+/**
+ * La caja después de arrastrar la manija `h` dx, dy (px de la sala). El borde opuesto queda quieto; con `ratio` (Shift,
+ * o el reproductor) mantiene la proporción. Nunca más chica que `min` ni más grande que `max`, ni afuera de la sala.
+ */
+export function resizeBox(b: Box, h: Handle, dx: number, dy: number, min: [number, number], max: [number, number], room: Box, ratio = false): Box {
+  const east = h.includes("e"), west = h.includes("w"), south = h.includes("s"), north = h.includes("n");
+  // El borde que se mueve no pasa la sala: el máximo se achica a lo que hay hasta la pared.
+  const maxW = Math.min(max[0], east ? room.x + room.w - b.x : west ? b.x + b.w - room.x : max[0]);
+  const maxH = Math.min(max[1], south ? room.y + room.h - b.y : north ? b.y + b.h - room.y : max[1]);
+  let w = b.w + (east ? dx : west ? -dx : 0);
+  let hh = b.h + (south ? dy : north ? -dy : 0);
+  if (ratio) {
+    const r = b.w / b.h;
+    // Manda el lado que más se movió; en un borde solo, el otro lado lo sigue.
+    if (!east && !west) w = hh * r;
+    else if (!north && !south) hh = w / r;
+    else if (Math.abs(w - b.w) / b.w >= Math.abs(hh - b.h) / b.h) hh = w / r; else w = hh * r;
+    w = Math.max(1, w); hh = Math.max(1, hh);
+    // Adentro de [min, max] sin deformar: lo que pide el mínimo, salvo que no entre (la pared manda).
+    const lo = Math.max(min[0] / w, min[1] / hh), hi = Math.min(maxW / w, maxH / hh);
+    const f = Math.min(Math.max(1, lo), Math.max(0, hi));
+    w *= f; hh *= f;
+  } else {
+    w = clamp(w, min[0], Math.max(min[0], maxW));
+    hh = clamp(hh, min[1], Math.max(min[1], maxH));
+  }
+  w = Math.round(w); hh = Math.round(hh);
+  // En una esquina con proporción y un borde solo, el lado que sigue crece hacia los dos costados.
+  const x = west ? b.x + b.w - w : east ? b.x : ratio && (north || south) && !east && !west ? Math.round(b.x + (b.w - w) / 2) : b.x;
+  const y = north ? b.y + b.h - hh : south ? b.y : ratio && (east || west) && !north && !south ? Math.round(b.y + (b.h - hh) / 2) : b.y;
+  return { x, y, w, h: hh };
+}
+
+/** Un lugar libre cerca de la card para «Agregar» sin arrastrar: a la derecha, después a la izquierda, bajando, sin
+ * pisar otra app ni la card. Devuelve el centro. */
+export function freeSpot(list: readonly RoomApp[] | undefined, id: RoomAppId, card: Box, room: Box, extra: Box[] = []): { x: number; y: number } {
+  const [w, h] = list?.find(a => a.id === id) ? [list.find(a => a.id === id)!.w, list.find(a => a.id === id)!.h] : LIMITS[id].def;
+  const gap = 28;
+  const others: Box[] = [...(list ?? []).filter(a => a.id !== id), card, ...extra];
+  const hits = (x: number, y: number) => others.some(b => x < b.x + b.w + gap && x + w + gap > b.x && y < b.y + b.h + gap && y + h + gap > b.y);
+  const cols = [card.x + card.w + 56, card.x - w - 56, card.x + card.w + 56 + 420, card.x - w - 56 - 420];
   for (const x0 of cols) {
-    for (let y = card.y; y + h <= room.y + room.h; y += step) {
-      const p = clampTile({ id, x: x0, y, size: s }, room);
+    for (let y = Math.max(room.y, card.y - 120); y + h <= room.y + room.h; y += 40) {
+      const p = clampApp({ id, x: x0, y, w, h }, room);
       if (!hits(p.x, p.y)) return { x: p.x + w / 2, y: p.y + h / 2 };
     }
   }
-  return { x: card.x + card.w + 48 + w / 2, y: card.y + h / 2 };
+  return { x: card.x + card.w + 56 + w / 2, y: card.y + h / 2 };
 }

@@ -45,7 +45,11 @@ function useMine(me: string | null | undefined) {
   return { data, update, err };
 }
 
-export default function MyBoardApp({ ownerUserId, ownerHandle, own }: { ownerUserId: string; ownerHandle: string; own: boolean }) {
+export default function MyBoardApp({ ownerUserId, ownerHandle, own, startBoard }: {
+  ownerUserId: string; ownerHandle: string; own: boolean;
+  /** Widget de la sala: abre directo este board (id) en vez de la lista. */
+  startBoard?: string;
+}) {
   const viewer = useViewerId();
   const ver = useVerified();
   const pro = useMyPro();
@@ -61,7 +65,8 @@ export default function MyBoardApp({ ownerUserId, ownerHandle, own }: { ownerUse
   }, [own, ownerUserId]);
   const owner = own ? mine.data : ownerData;
   const [tab, setTab] = useState<"mine" | "subs">("mine");
-  const [view, setView] = useState<View>({ k: "list" });
+  const [view, setView] = useState<View>(() => (startBoard ? { k: "board", ref: { u: ownerUserId, b: startBoard } } : { k: "list" }));
+  useEffect(() => { if (startBoard) setView({ k: "board", ref: { u: ownerUserId, b: startBoard } }); }, [startBoard, ownerUserId]);
   const subs = mine.data?.subs ?? [];
   // The boards I'm subscribed to (owner's Suscripciones tab): loaded when the tab opens.
   const [others, setOthers] = useState<{ map: Map<string, MyBoardData>; who: Map<string, string> } | null>(null);
@@ -106,6 +111,7 @@ export default function MyBoardApp({ ownerUserId, ownerHandle, own }: { ownerUse
   }
   if (view.k === "board") {
     const b = boardOf(view.ref);
+    if (!b && !owner) return <Shell head="MyBoard"><div className="mb-scroll" aria-busy="true" /></Shell>;
     if (!b) return <Shell head="MyBoard" onBack={() => setView({ k: "list" })}><p className="mb-empty">Este board ya no está.</p></Shell>;
     const mineBoard = own && view.ref.u === ownerUserId;
     return <BoardView board={b} who={whoOf(view.ref.u)} owner={mineBoard} canUpload={mineBoard && canCreate}
