@@ -276,7 +276,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - `loadMyPro()` relee al cambiar de sesión (una cuenta nueva sin recargar quedaba sin paywalls). Cuentas nuevas sin
   Premium: una vez «¿Todavía no tienes Premium?» y después el paywall Premium en vez del anuncio Pro.
 
-## Pocket OS 2 (2026-12-17, rama de prueba `claude/pensive-curie-6e4c8f`, sin mergear)
+## Pocket OS 2 (2026-12-17; en `main` desde el 2026-12-21)
 - Diseño: `docs/pocket-os-2/`. 6 temas del dorso: Dock (el pocket de antes, gratis; sus estilos rápidos `t` e íconos
   siguen Premium) + Mosaico, Kawaii, Grilla, Fotoblog, Aero (Premium: `pocket.l` y `pocket.os[tema]`, en
   `POCKET_PREMIUM_KEYS`). Lógica en `src/lib/pocketOs.ts`; Inicios y marcos en `PocketThemes.tsx`; CSS `pocket-os.css`.
@@ -298,7 +298,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   (efecto `anyPanelOpen` en CanvasBoard).
 - **Imágenes de boards en posts** (Fragmentos › pestaña «Boards»: los míos y los que sigo): el post guarda solo la
   referencia `bd:<board>-<img>` en `comments.attach` (como los recursos de Fragmentos; nada se sube de nuevo). Migración
-  `20261217120000_board_attach.sql` (`board_src_ok`, `attach_ok`, `post_wall_v2`); sin aplicarla, publicar da `bad_attach`.
+  `20261217120000_board_attach.sql` (`board_src_ok`, `attach_ok`, `post_wall_v2`), aplicada el 2026-12-21.
   Si la dueña borra la imagen, el post muestra «Imagen borrada».
 - **Contraste**: un color de letra, un fondo propio o un acento negro/blanco que no se lee pasa a negro o blanco
   (`readableOn`): tinta del Dock contra su fondo real (PocketOS), tiles de vidrio e íconos BlackBerry (`cVars`), acentos
