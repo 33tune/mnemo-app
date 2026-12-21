@@ -11,7 +11,7 @@
  *  - Si abrió el checkout, ese cierre no cuenta como rechazo.
  */
 
-export const AUTO_REASONS = ["ad", "plans", "poster", "decorator", "general"] as const;
+export const AUTO_REASONS = ["ad", "plans", "poster", "decorator", "general", "love"] as const;
 export type CloseHow = "x" | "later" | "scrim" | "esc" | "buy";
 
 export interface Dismiss { r: string; at: number; auto: boolean }

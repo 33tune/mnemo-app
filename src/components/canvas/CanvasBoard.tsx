@@ -70,6 +70,7 @@ import { PremiumPaywall, ProEndedNotice } from "@/components/premium/PremiumPayw
 import { loadMyLocked, lockExtras, clearMyLocked, type LockedRow } from "@/lib/proLocked";
 import { PaywallHost, openPaywall, LockedNotice, type ProSegment, type PaywallReason } from "@/components/pro/Paywall";
 import { RecoveryNudge, NUDGE_TO_PAYWALL, nudgePlan } from "@/components/sales/RecoveryNudge";
+import { ConversionHost } from "@/components/sales/ConversionHost";
 import { nudgeDue } from "@/lib/paywallMemory";
 import { NoteIt } from "@/components/noteit/NoteIt";
 import { useUiFlags } from "@/lib/uiFlags";
@@ -1472,6 +1473,8 @@ export default function CanvasBoard({
   // Se cerró un paywall automático en esta carga: el de los planes (al terminar la card) espera a otra entrada.
   const newsShownRef = useRef(false);
   const closeNews = useCallback(() => { newsShownRef.current = true; setNewsOpen(false); }, []);
+  /** Ya salió un paywall automático en esta carga (el motor de conversión no le suma otro). */
+  const autoShownNow = useCallback(() => newsShownRef.current, []);
   const endTour = () => { try { localStorage.setItem(TOUR_KEY, "1"); } catch { /* ignore */ } setTourStep(null); };
 
   // ── Elementos visibles (en space/space_mobile, solo isPublic:true) ──────────
@@ -6249,14 +6252,29 @@ export default function CanvasBoard({
         premiumLockedForMe()
           ? <PremiumPaywall reason="ad" ask="¿Todavía no tienes Premium?" onClose={() => { premiumCatchUpSeen(); closeNews(); }} />
           : proAdCounted()
-            ? <NewsDialog segment={adSegment} onClose={() => { premiumCatchUpSeen(); closeNews(); }} onOpenFragments={visProfiles[0] && wallOn ? () => openWall("resources") : undefined} />
+            // Motor de conversión (2026-12-21): sin Premium no se puede comprar Pro solo, así que el anuncio es el de
+            // Premium (con su card y los 30 días de Pro). El anuncio Pro queda para quien ya es Premium.
+            ? (myPremiumNow()
+              ? <NewsDialog segment={adSegment} onClose={() => { premiumCatchUpSeen(); closeNews(); }} onOpenFragments={visProfiles[0] && wallOn ? () => openWall("resources") : undefined} />
+              : <PremiumPaywall reason="ad" onClose={() => { premiumCatchUpSeen(); closeNews(); }} />)
             : <CatchUpSkip onDone={() => { premiumCatchUpSeen(); closeNews(); }} />
       )}
 
       {nudge && myPro === null && !plansOpen && !newsOpen && <RecoveryNudge reason={nudge} onClose={() => setNudge(null)} />}
 
+      {/* ── Motor de conversión (2026-12-21): aviso de renovación, «¿qué pasó con el pago?», Tu mes Pro, logro ── */}
+      {canEdit && (
+        <ConversionHost uid={currentUserId ?? null}
+          ready={authResolved && !isLoading && !!visProfiles[0] && cardDone && (railShown || deskHome || phoneEdit)}
+          busy={newsOpen || plansOpen || plansWanted || !!lockedRow || firstPostOpen || tourOn || shareOpen || readyOpen || !!nudge || discordOpen || composeOpen || (phoneEdit && phoneTab !== "inicio" && phoneTab !== "editar")}
+          autoShown={autoShownNow}
+          player={visProfiles[0]?.proPlayer}
+          onOpenWidgets={() => { if (phoneEdit) { goPhoneTab("inicio"); setWidgetsOpen(true); } else toggleDeskPanel("widgets", true); }}
+          onOpenRooms={() => { setProTab("salas"); openPro(); }} />
+      )}
+
       {plansOpen && myPro === null && (
-        <PremiumPaywall reason="plans" compare ask="¡Tu card ya está publicada! Mira lo que suma cada plan." onClose={() => setPlansOpen(false)} />
+        <PremiumPaywall reason="plans" compare ask="¡Tu card ya está publicada! Mira lo que suma cada plan." onClose={() => { newsShownRef.current = true; setPlansOpen(false); }} />
       )}
 
       {/* ── SpaceMusic global player ── */}

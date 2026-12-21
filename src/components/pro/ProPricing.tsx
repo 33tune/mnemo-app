@@ -13,6 +13,9 @@
  *    con la compra del plan destacado cuando su botón no está en pantalla.
  *  - Sellos de garantía, «la letra chica» (comparativa) y preguntas.
  * La compra no cambió: el webhook da el plan; esta página abre el checkout y espera a que la base lo diga.
+ * 2026-12-21 (motor de conversión): la prueba de Pro de Creem se ve como prueba (antes decía «Se renueva»);
+ * «Administrar» abre primero <CancelSheet> (qué pasa de verdad si cancela); después de comprar el bundle, el botón
+ * vuelve a donde estaba con «Ir a probar Pro» (allá sale «Tu mes Pro»).
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
@@ -35,6 +38,10 @@ import { CloseGlyph, saleNums, salePrices } from "@/components/sales/SaleWindow"
 import { pickOffer, plainTitle, premiumPerks, proPerks, safeBack, saleCopy, type Perk, type PerkKey, type SalePlan } from "@/components/sales/salesCopy";
 import { Fox, HandArrow, HandCheck, PerkIcon, Sparkle, type FoxPose } from "@/components/sales/Fox";
 import { HandPrice, Marked } from "@/components/sales/SaleWindow";
+import { CancelSheet } from "@/components/sales/CancelSheet";
+import { loadMyTrial } from "@/components/sales/ConversionHost";
+import { checkoutBack, clearCheckout } from "@/lib/conversion/store";
+import type { TrialInfo } from "@/lib/conversion/core";
 
 type Me = { tier: ProTier; serial: number | null; until: string | null; source: string } | null;
 type SubRow = { tier: ProTier; status: string; period_end: string | null; cancel_at: string | null; cancel_url: string | null; update_url: string | null };
@@ -214,6 +221,11 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
   const [msg, setMsg] = useState<"" | "slow" | "failed" | "premDone" | "proDone">(preview?.msg ?? "");
   const [gifting, setGifting] = useState(false);
   const [trialOk, setTrialOk] = useState(!!preview?.bundle);
+  const [trial, setTrial] = useState<TrialInfo | null>(null);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [portalBusy, setPortalBusy] = useState(false);
+  /** Compró el bundle: Premium y la prueba de Pro empezaron juntos. */
+  const [bundleDone, setBundleDone] = useState(false);
   const [q, setQ] = useState<{ from: string; plan: SalePlan | null; back: string | null }>({ from: preview?.from ?? "pro_page", plan: preview?.plan ?? null, back: null });
   const from = useRef(q.from);
   from.current = q.from;
@@ -232,6 +244,7 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
     setMe(active);
     setPremium(!!pr.data && !(pr.data as { revoked_at: string | null }).revoked_at);
     setSubs((s.data as SubRow[] | null) ?? []);
+    setTrial(active ? await loadMyTrial(u.id).catch(() => null) : null);
     // Creem: trialOk = puede comprar el bundle (Premium + 30 días de Pro en un checkout).
     setTrialOk(CREEM_ON ? (await creemStatus()).bundle_ok : await proTrialFor(u.id).catch(() => false));
     return active;
@@ -267,6 +280,8 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
           if (!alive) return;
           setWaiting(false);
           setMsg(back === "premium" ? "premDone" : "proDone");
+          setBundleDone(back === "premium" && st.pro);
+          clearCheckout(user.id);
           void loadMyPro(true);
           track("checkout_done", { plan: back, from: from.current, provider: CREEM_LIVE ? "creem" : "creem_test" });
           return;
@@ -333,7 +348,8 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
   const offer = pickOffer("pro", { open, premium: isPrem, pro: isPro, bundle: trialShown });
   const busyLabel = waiting ? t.activating : busy ? t.opening : null;
   const loading = user === undefined;
-  const homeHref = q.back ?? (user ? "/dashboard" : "/");
+  const homeHref = q.back ?? (msg === "premDone" || msg === "proDone" ? checkoutBack() : null) ?? (user ? "/dashboard" : "/");
+  const openPortal = () => { setPortalBusy(true); void creemPortal().then(ok => { if (!ok) { setPortalBusy(false); setMsg("failed"); } }); };
 
   // Lo que la persona quiso hacer (si vino de un paywall): título, pose y beneficio a marcar.
   const n = saleNums();
@@ -402,7 +418,11 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
     </article>
   );
 
-  const done = msg === "premDone" || msg === "proDone" ? t[msg] : null;
+  const done = bundleDone
+    ? [es ? "¡Ya eres *Premium*, y Pro es tuyo 30 días!" : "You're *Premium*, and Pro is yours for 30 days!",
+      es ? "Tu insignia y tus efectos ya se ven en tu card. Prueba la música, una mascota y las cajas de los posts: te avisamos antes de que termine la prueba."
+        : "Your badge and effects already show on your card. Try music, a pet and post boxes: we'll remind you before the trial ends."] as const
+    : msg === "premDone" || msg === "proDone" ? t[msg] : null;
 
   // Celular: la barra fija con la compra sale solo cuando el botón del plan destacado no está en pantalla.
   const [footSeen, setFootSeen] = useState(false);
@@ -436,7 +456,7 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
               <>
                 <h1 id="pp-h1" className="pp-h1"><Marked text={done[0]} /></h1>
                 <p className="pp-lead">{done[1]}</p>
-                <a className="sh-btn sh-btn--premium pp-hero__go" href={homeHref}><Sparkle className="sh-btn__spark" /><span>{q.back ? t.back : t.myCard}</span></a>
+                <a className="sh-btn sh-btn--premium pp-hero__go" href={homeHref}><Sparkle className="sh-btn__spark" /><span>{bundleDone ? (es ? "Ir a probar Pro" : "Go try Pro") : q.back || checkoutBack() ? t.back : t.myCard}</span></a>
               </>
             ) : me ? (
               <>
@@ -446,16 +466,23 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
                   <img src={BADGE[me.tier]} alt="" width={30} height={30} />
                   <div>
                     <strong>{me.tier === "founder" ? "myLand Fundador" : "myLand Pro"}</strong>
-                    {live?.status === "trialing" && !live.cancel_at ? <span>{t.trialing(fmtDate(live.period_end, lang))}</span>
+                    {trial && !trial.canceled ? <span>{t.trialing(fmtDate(new Date(trial.endsAt).toISOString(), lang))}</span>
+                      : live?.status === "trialing" && !live.cancel_at ? <span>{t.trialing(fmtDate(live.period_end, lang))}</span>
                       : live?.cancel_at ? <span>{t.ends(fmtDate(live.cancel_at, lang), premium)}</span>
                       : live?.status === "past_due" ? <span>{t.pastDue}</span>
                       : live?.period_end ? <span>{t.renews(fmtDate(live.period_end, lang))}</span>
                       : me.source === "manual" ? <span>{t.manual}</span> : null}
                   </div>
-                  {live && CREEM_ON && <button type="button" className="pp-btn" onClick={() => { void creemPortal().then(ok => { if (!ok) setMsg("failed"); }); }}>{t.manage}</button>}
+                  {live && CREEM_ON && <button type="button" className="pp-btn" aria-expanded={cancelOpen}
+                    onClick={() => { if (live.cancel_at) openPortal(); else setCancelOpen(o => !o); }}>{t.manage}</button>}
                   {live && !CREEM_ON && live.update_url && <a className="pp-btn" href={live.update_url} target="_blank" rel="noopener noreferrer">{t.card}</a>}
                   {live && !CREEM_ON && live.cancel_url && !live.cancel_at && <a className="pp-btn" href={live.cancel_url} target="_blank" rel="noopener noreferrer">{t.cancel}</a>}
                 </div>
+                {cancelOpen && live && CREEM_ON && (
+                  <CancelSheet lang={lang} trial={trial && !trial.canceled ? trial : null} renewsOn={live.period_end ? fmtDate(live.period_end, lang) : null}
+                    keepsPremium={premium} busy={portalBusy}
+                    onKeep={() => setCancelOpen(false)} onManage={openPortal} />
+                )}
               </>
             ) : (
               <>

@@ -142,6 +142,24 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Falta: insignia «Regalador» (segunda etapa); regalar Pro 1 mes (botón «Más adelante»). Prueba final = compra real del
   usuario, ver la insignia, reembolso desde Paddle, ver que se quita.
 
+## Motor de conversión (2026-12-21, rama `claude/trusting-pasteur-69nebx`, sin mergear; plan en `docs/monetizacion/`)
+- Lógica pura en `src/lib/conversion/core.ts` (tests), memoria por cuenta en `src/lib/conversion/store.ts`
+  (`ml_conv:<uid>`). `<ConversionHost>` (CanvasBoard) muestra UN momento por carga, nunca con otro diálogo abierto:
+  aviso de renovación de la prueba de Pro a 7 y 3 días (`RenewalNotice`), «¿Qué pasó con el pago?» al volver de un
+  checkout de Creem sin pagar (`CheckoutReturn`; `creemCheckout` marca el pendiente), «Tu mes Pro» (`TrialChecklist`:
+  música, mascota, caja de posts, Mis salas; 3 veces, 48 h entre cada una) y el momento de logro (primer favorito/like
+  de una cuenta sin Premium → paywall `love` con su card).
+- Prueba de Creem: Creem dice `active` y `trial` queda en true para siempre; la prueba = primer período (empieza el día
+  de `pro_members.since`). Cancelar en la prueba corta Pro en el momento (visto en la base): los textos lo dicen.
+- Paywall: E1 `buy1` (mitad de las cuentas por hash del uid) compra Premium directo desde la ventana, con lo que se
+  cobra escrito debajo; la otra mitad va a /pro. `paywall_open/close` llevan `x`. En cardFx/ad/plans/publish/love se ve
+  una copia de su card con holo (`CardPreview`). Anuncio automático a cuentas viejas sin Premium = paywall Premium «ad».
+- /pro: la prueba de Creem se ve como prueba; «Administrar» abre `CancelSheet` antes del portal; tras el bundle,
+  «Ir a probar Pro» vuelve a donde se abrió el checkout.
+- Eventos nuevos `renewal_notice`, `checkout_feedback`, `trial_step`, `cancel_flow`: migración
+  `20261221120000_track_conversion_events.sql` (escrita, SIN aplicar: sin ella se descartan). Vista previa en
+  `/dev/ventas` (`?conv=renewal7|renewal3|ret|trial`, `?cancel=trial|paid`, `&direct=1&card=1`).
+
 ## Diseñar post (2026-12-09, rama `myland-os`)
 - Escritor (Feed, muro, Post del Dock): fila «DISEÑOS» (`src/components/post/DesignRow.tsx`: chips, «Ver todos», «Diseñar»)
   en vez de «Diseño ▾» y «Aa» (las respuestas siguen con «Aa»). «Diseñar» abre `PostDesigner.tsx` (ventana en la compu,

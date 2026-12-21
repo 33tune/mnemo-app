@@ -7,6 +7,8 @@ import { createClient } from "@/lib/supabase/client";
 import { NO_STATUS, readStatus, type CreemPlan, type CreemStatus } from "./creemCore";
 import { CREEM_LIVE } from "./payProvider";
 import { track } from "./track";
+import { markCheckout } from "./conversion/store";
+import { myUidNow } from "./pro";
 
 export async function creemStatus(): Promise<CreemStatus> {
   const { data, error } = await createClient().rpc(CREEM_LIVE ? "creem_status" : "creem_test_status");
@@ -22,6 +24,9 @@ export async function creemCheckout(plan: CreemPlan, from: string): Promise<{ ok
     const j = await r.json().catch(() => ({})) as { url?: string; error?: string };
     if (!r.ok || !j.url) return { ok: false, error: j.error ?? `http_${r.status}` };
     track("checkout_open", { plan, from, provider: CREEM_LIVE ? "creem" : "creem_test" });
+    // Motor de conversión: si vuelve sin pagar, una pregunta de un toque (ConversionHost).
+    const uid = myUidNow() ?? (await createClient().auth.getSession().then(x => x.data.session?.user.id ?? null, () => null));
+    markCheckout(uid, plan, from);
     window.location.href = j.url;
     return { ok: true };
   } catch {

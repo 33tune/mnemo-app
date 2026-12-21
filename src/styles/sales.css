@@ -293,3 +293,55 @@
   .ml-sale[data-phone] .sh-price__side { max-width: 150px }
   .ml-sale[data-phone] .sh-note { font-size: 18px }
 }
+
+/* ── Motor de conversión (2026-12-21) ───────────────────────────────────── */
+/* Beneficios con la card propia al lado (CardPreview). */
+.sh-perks[data-card] { display: flex; align-items: center; gap: 14px; margin: 0 0 18px }
+.sh-perks[data-card] .sh-list { flex: 1; min-width: 0; margin: 0; gap: 8px }
+.sh-perks[data-card] .sh-list small { display: none }
+.sh-prev { flex: none; margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; transform: rotate(-2.5deg) }
+.sh-prev__card { position: relative; overflow: hidden; border: 2.5px solid var(--ink); border-radius: 10px; box-shadow: 3px 3px 0 var(--ink); background: var(--paper-2) }
+.sh-prev__holo { position: absolute; inset: 0; z-index: 2; pointer-events: none; mix-blend-mode: color-dodge; opacity: .55;
+  background: linear-gradient(115deg, transparent 20%, #ff7ac6 32%, #ffe66b 42%, #7cf2c9 52%, #7aa8ff 62%, #c98bff 72%, transparent 84%) 0 0 / 260% 260%;
+  animation: sh-holo 2.2s ease-in-out 2 alternate both }
+@keyframes sh-holo { from { background-position: 100% 100% } to { background-position: 0 0 } }
+.sh-prev__cap { font: 700 16px/1 var(--f-hand); color: var(--violet); white-space: nowrap }
+/* Compra directa: la letra chica de lo que se cobra, debajo del botón. */
+.sh-fine { margin: 10px 2px 0; font: 500 12px/1.4 var(--f-body); color: var(--ink-3); text-wrap: pretty }
+.sh-link { padding: 0; border: 0; background: none; cursor: pointer; font: inherit; font-weight: 700; color: var(--violet); text-decoration: underline; text-underline-offset: 2px }
+.sh-err { margin: 10px 0 0; font: 600 13px/1.35 var(--f-body); color: #C0245F }
+@media (prefers-reduced-motion: reduce) { .sh-prev__holo { animation: none } }
+/* Volvió de un checkout sin pagar: motivos de un toque. */
+.sh-why { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0 0 12px }
+.sh-chip { min-height: 40px; padding: 8px 14px; border: 2px solid var(--ink); border-radius: 999px; background: var(--paper-2); cursor: pointer;
+  font: 650 14px/1.2 var(--f-body); color: var(--ink); box-shadow: 2px 2px 0 var(--ink); transition: transform 120ms ease, box-shadow 120ms ease }
+.sh-chip:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink) }
+.sh-chip:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink) }
+.sh-chip:focus-visible { outline: 3px solid var(--violet); outline-offset: 2px }
+a.sh-btn { text-decoration: none; color: var(--ink) }
+/* Aviso de renovación: lo que usó este mes, a mano. */
+.sh-ren__used { display: block; margin: -4px auto 16px; max-width: 30ch; font-size: 18px; transform: rotate(-1.5deg) }
+/* Tu mes Pro: pasos tildados y atajos. */
+.sh-steps { display: grid; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; text-align: left }
+.sh-steps li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 2px solid var(--ink); border-radius: 12px; background: var(--paper-2) }
+.sh-steps li[data-done] { background: var(--lime-3); border-style: dashed }
+.sh-steps__mark { flex: none; display: grid; place-items: center; width: 24px; height: 24px }
+.sh-steps__dot { width: 16px; height: 16px; border: 2.5px solid var(--ink-3); border-radius: 50% }
+.sh-steps__t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px }
+.sh-steps__t b { font: 750 14.5px/1.2 var(--f-body); color: var(--ink) }
+.sh-steps__t small { font: 500 12.5px/1.25 var(--f-body); color: var(--ink-3) }
+.sh-steps li[data-done] .sh-steps__t b { text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: var(--violet) }
+.sh-steps__go { flex: none; min-height: 34px; padding: 6px 12px; border: 2px solid var(--ink); border-radius: 9px; background: var(--pink); color: #fff; cursor: pointer;
+  font: 800 13px/1 var(--f-display); box-shadow: 2px 2px 0 var(--ink) }
+.sh-steps__go:active { transform: translate(2px, 2px); box-shadow: none }
+.sh-steps__go:focus-visible { outline: 3px solid var(--violet); outline-offset: 2px }
+/* /pro: antes de cancelar (CancelSheet). */
+.pp-cancel { margin: 14px 0 0; padding: 14px 16px; border: 2.5px solid var(--ink); border-radius: 14px; background: var(--paper-2); box-shadow: 4px 4px 0 var(--ink); text-align: left }
+.pp-cancel h3 { margin: 0 0 6px; font: 800 19px/1.15 var(--f-display); color: var(--ink) }
+.pp-cancel p { margin: 0 0 10px; font: 500 14px/1.45 var(--f-body); color: var(--ink-2) }
+.pp-cancel ul { margin: 0 0 12px; padding-left: 18px; font: 500 13.5px/1.45 var(--f-body); color: var(--ink-2) }
+.pp-cancel__row { display: flex; flex-wrap: wrap; gap: 8px }
+.pp-cancel__why { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px }
+.pp-cancel__why .sh-chip { min-height: 34px; font-size: 13px; padding: 6px 12px }
+.pp-cancel__why .sh-chip[aria-pressed="true"] { background: var(--lime) }
+@media (prefers-reduced-motion: reduce) { .sh-chip, .sh-steps__go { transition: none } }
