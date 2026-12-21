@@ -145,12 +145,20 @@
 .mb-visit div { display: flex; flex-direction: column; gap: 2px; } .mb-visit span { font-size: 12.5px; color: rgba(245,242,250,.65); }
 .mb-empty { margin: 14px 4px; font-size: 13px; color: rgba(245,242,250,.65); text-align: center; line-height: 1.4; }
 .mb-scroll--flush > .mb-empty { margin: 14px 16px; }
-.mb-covers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
+.mb-covers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; }
+/* Álbumes chicos (2026-12-21): portada cuadrada, nombre corto; la letra del board se achica a la portada. */
+.mb-covers .mb-cover { border-radius: 10px; }
+.mb-covers .mb-cover__pics { grid-template-rows: none; aspect-ratio: 1; grid-template-rows: 1fr 1fr; padding: 1px; gap: 1px; }
+.mb-covers .mb-cover__band { padding: 4px 6px 5px; }
+.mb-covers .mb-cover__band > span:first-child { font-size: 12.5px !important; line-height: 1.2 !important; }
+.mb-covers .mb-cover__meta { font-size: 10px; }
+.mb-covers .mb-sub { height: 24px; font-size: 11px; padding: 0 8px; }
+.mb-covers .mb-new { min-height: 0; aspect-ratio: .8; font-size: 12px; }
 .mb-cover-wrap { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .mb-cover { width: 100%; border: 0; padding: 0; cursor: pointer; border-radius: 14px; overflow: hidden; color: #fff; text-align: left; display: flex; flex-direction: column;
   box-shadow: 0 6px 16px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.12); transition: transform 140ms ease; }
 .mb-cover:active { transform: scale(.97); }
-.mb-cover--skel { height: 150px; cursor: default; background: rgba(255,255,255,.08); animation: mb-skel 1.2s ease-in-out infinite alternate; }
+.mb-cover--skel { aspect-ratio: .8; cursor: default; background: rgba(255,255,255,.08); animation: mb-skel 1.2s ease-in-out infinite alternate; }
 @keyframes mb-skel { to { opacity: .55; } }
 .mb-cover--auto { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.28); }
 .mb-cover--auto .mb-cover__meta { display: flex; align-items: center; gap: 3px; white-space: nowrap; overflow: hidden; }

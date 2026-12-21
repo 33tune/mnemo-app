@@ -23,7 +23,7 @@ import { NotePile, PocketNotesWindow, usePocketNotes } from "@/components/pocket
 import { useWall } from "@/hooks/useWall";
 import { loadMyBoardCached, type Board } from "@/lib/myBoard";
 import { HANDLES, LIMITS, NOTE_BACKS, NOTE_TONES, PLAYER_SCALE, clampApp, patchApp, raiseApp, removeApp, resizeBox,
-  type Box, type Handle, type NoteBack, type NoteTone, type RoomApp, type RoomAppId, type WidgetKey, widgetLayers, widgetPaintZ } from "@/lib/roomApps";
+  type Box, type Handle, type NoteBack, type NoteTone, type RoomApp, type RoomAppId, type WidgetKey, insideOf, widgetLayers, widgetPaintZ } from "@/lib/roomApps";
 import type { ProfileCardData, ProPlayer } from "@/types";
 import { SELECTION_Z_BOOST } from "@/lib/canvasZIndex";
 
@@ -394,11 +394,16 @@ export function RoomAppsLayer({ apps, card, ownerUserId, ownerHandle, own, room,
           <Shell key={a.id} id={a.id} label={APP_LABEL[a.id]} box={box} z={zs.get(a.id) ?? 1} room={room} scale={scale} min={lim.min} max={lim.max}
             own={own} pinned={a.pin} selected={sel === a.id} using={using === a.id} cover
             onSelect={() => select(a.id)} onUse={() => useIt(a.id)} onMenu={at => openMenu(a.id, at)} onCommit={b => onChange?.(patchApp(apps, a.id, b, room))}>
-            {b => (
-              <div className={`rw__body rw__body--${a.id}${a.id === "notes" ? ` rw__body--${a.back ?? "card"}` : ""}`}>
-                <AppInside app={a} card={card} ownerUserId={ownerUserId} ownerHandle={ownerHandle} own={own} box={b} onOpenNotes={() => setNotesOpen(true)} />
-              </div>
-            )}
+            {b => {
+              const io = insideOf(a.id, b.w, b.h);
+              return (
+                <div className="rw__zoom" style={{ width: io.w, height: io.h, transform: io.k < 1 ? `scale(${io.k})` : undefined }}>
+                  <div className={`rw__body rw__body--${a.id}${a.id === "notes" ? ` rw__body--${a.back ?? "card"}` : ""}`}>
+                    <AppInside app={a} card={card} ownerUserId={ownerUserId} ownerHandle={ownerHandle} own={own} box={{ w: io.w, h: io.h }} onOpenNotes={() => setNotesOpen(true)} />
+                  </div>
+                </div>
+              );
+            }}
           </Shell>
         );
       })}

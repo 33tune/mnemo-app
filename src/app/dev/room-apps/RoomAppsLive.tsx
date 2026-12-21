@@ -5,7 +5,7 @@
  * No escribe nada: los cambios quedan en esta página. Las apps leen el contenido PÚBLICO de la cuenta `?owner=` (como
  * cualquier visita) si el servidor tiene las variables de Supabase.
  *   ?l=mosaico|kawaii|grilla|fotoblog|aero|dock  &dk=0|1  &c=ff5c9a (acento)  &visit=1  &empty=1  &panel=0  &s=0.5 (escala)
- *   &deco=1 (imágenes decorativas encima de los widgets)  &layers=1 (el panel Capas real, con imágenes, card y widgets)
+ *   &tiny=1 (widgets chiquitos: se achican enteros, como la card)  &deco=1 (imágenes decorativas encima de los widgets)  &layers=1 (el panel Capas real, con imágenes, card y widgets)
  */
 import React, { useEffect, useRef, useState } from "react";
 import { RoomAppsLayer } from "@/components/roomapps/RoomApps";
@@ -48,7 +48,11 @@ export default function RoomAppsLive() {
     proPlayer: { on: true, skin: (q.get("skin") as ProPlayer["skin"]) ?? "ipod", tracks: [] },
   } as unknown as ProfileCardData));
   const small = q.get("small") === "1";
-  const [apps, setApps] = useState<RoomApp[]>(() => q.get("empty") ? [] : [
+  const tiny = q.get("tiny") === "1";
+  const [apps, setApps] = useState<RoomApp[]>(() => q.get("empty") ? [] : tiny ? [
+    { id: "wall", x: 860, y: 520, w: 190, h: 220 }, { id: "board", x: 1500, y: 470, w: 180, h: 190 },
+    { id: "friends", x: 1500, y: 700, w: 140, h: 140 }, { id: "notes", x: 940, y: 780, w: 90, h: 90 },
+  ] : [
     small ? { id: "wall", x: 760, y: 420, w: 290, h: 360 } : { id: "wall", x: 640, y: 300, w: 400, h: 620 },
     small ? { id: "board", x: 1530, y: 420, w: 280, h: 300 } : { id: "board", x: 1530, y: 300, w: 460, h: 440 },
     { id: "friends", x: 1530, y: 780, w: 380, h: 340 },
@@ -65,7 +69,7 @@ export default function RoomAppsLive() {
   useEffect(() => {
     _devSeedNotes(OWNER, NOTES);
     const song = silentWav();
-    setCard(c => ({ ...c, proPlayer: { ...c.proPlayer!, x: 2050, y: 330, tracks: [{ src: song + "#1", title: "Brillitos 2004" }, { src: song + "#2", title: "Nubes de cromo" }] } }));
+    setCard(c => ({ ...c, proPlayer: { ...c.proPlayer!, x: tiny ? 1700 : 2050, y: tiny ? 470 : 330, ...(tiny ? { scale: 0.4 } : {}), tracks: [{ src: song + "#1", title: "Brillitos 2004" }, { src: song + "#2", title: "Nubes de cromo" }] } }));
     loadMyPro().finally(() => { _devSetMyPlan("founder", true); setReady(true); });
   }, []);
   if (!ready) return null;

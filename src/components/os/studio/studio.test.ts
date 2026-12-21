@@ -50,8 +50,8 @@ test("Dock: siete apps de la Card, una del Muro (Personalizar celular); Versione
   assert.deepEqual(STUDIO_APPS.card.map(a => a.label), ["Mi card", "Textos", "Foto", "Links", "Stickers", "Diseño", "Efectos"]);
   assert.deepEqual(STUDIO_APPS.muro.map(a => a.label), ["Personalizar"]);
   assert.ok(STUDIO_APPS.muro[0].pocket);
-  assert.deepEqual(studioApps("sala", false).map(a => a.label), ["Fondo", "Música", "Mascotas"]);
-  assert.deepEqual(studioApps("sala", true).map(a => a.label), ["Fondo", "Música", "Mascotas", "Versiones"]);
+  assert.deepEqual(studioApps("sala", false).map(a => a.label), ["Fondo", "Música", "Widgets"]);
+  assert.deepEqual(studioApps("sala", true).map(a => a.label), ["Fondo", "Música", "Widgets", "Versiones"]);
 });
 
 test("las pastillas abren pestañas que existen", () => {

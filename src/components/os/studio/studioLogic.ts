@@ -29,6 +29,7 @@ export const STUDIO_ICON = {
   btn: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9 12h6M12 9l3 3-3 3",
   room: "M3 5h18v12H3zM8 21h8M12 17v4",
   music: "M9 18V6l11-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
+  widgets: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   pet: "M5 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9.5 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM14.5 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM19 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM12 11c-3 0-6 4-6 7a2 2 0 0 0 2 2c1.5 0 2.5-1 4-1s2.5 1 4 1a2 2 0 0 0 2-2c0-3-3-7-6-7z",
   versions: "M4 8h12v12H4zM8 4h12v12",
 } as const;
@@ -103,7 +104,7 @@ export const STUDIO_APPS: Record<StudioScope, readonly StudioApp[]> = {
   sala: [
     { id: "roomBg", label: "Fondo", icon: "room", title: "Fondo de la sala", tabs: [], sala: "room" },
     { id: "roomMusic", label: "Música", icon: "music", title: "Música de la sala", tabs: [], sala: "room" },
-    { id: "roomPets", label: "Mascotas", icon: "pet", title: "Mascotas", tabs: [], sala: "pets" },
+    { id: "roomPets", label: "Widgets", icon: "widgets", title: "Widgets", tabs: [], sala: "pets" },
     { id: "roomVersions", label: "Versiones", icon: "versions", title: "Mis salas", tabs: [], sala: "versions", needsWidgets: true },
   ],
 };

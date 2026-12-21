@@ -327,8 +327,13 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
     board. Álbum automático **«Reposts»** (gratis y Pro, primero en Mis Boards): `loadRepostsCached` (`reposts_of`, 60,
     3 min) en `myBoard.ts`, id `_reposts` (nunca se guarda ni se suscribe). El menú del widget: «Todos los álbumes» o un board fijo.
   - **La app Fragmentos del dorso se quitó** (sus reposts = álbum Reposts); `?muro=recursos` y «Ver sus boards» abren
-    MyBoard. El id `frags` queda en el tipo para datos viejos. El selector de imágenes del post volvió a sus pestañas
-    (Mi card · Mi sala · Reposteados · Boards) y Boards tiene adentro «Mis Boards» / «Suscriptos».
+    MyBoard. El id `frags` queda en el tipo para datos viejos. **El selector de imágenes del post = solo MyBoard**
+    (pedido del usuario): «Mis Boards» (Reposts primero + mis boards) / «Suscriptos». Una imagen de Reposts se adjunta
+    con su clave de recurso (`st:`/`im:` de su dueño, `BoardImg.ref`); la de un board, `bd:<board>-<img>`.
+    Álbumes en grilla chica (3 columnas en el dorso, ~86 px en el widget).
+  - **Achicar como la card**: mínimos mucho más chicos (`LIMITS`); por debajo de `BASE` la app se dibuja a ese tamaño
+    y se achica entera con zoom parejo (`insideOf`, `.rw__zoom`). Reproductor hasta `scale` 0,25. Banco: `?tiny=1`.
+  - Editar › Sala: el botón que abría Widgets se llamaba «Mascotas»; ahora «Widgets».
   - **Capas**: cada widget (y el reproductor) es una fila de Capas con su `zIndex`/`layer` (en `roomApps[]` y en
     `proPlayer`), pintado en `zIndex + layer × 100` como las imágenes (`widgetLayers` en `roomApps.ts`; sin datos = justo
     encima de la card, como antes). Ids `rw:<app>`; `applyLayerPatches` manda los de widgets a la card en el mismo paso

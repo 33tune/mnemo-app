@@ -37,13 +37,22 @@ export interface Limits { min: [number, number]; max: [number, number]; def: [nu
 /** Medidas de cada app en px de la sala: la más chica en la que se usa bien, la más grande que tiene sentido y con la
  * que llega. El Muro, alto (entran posts); MyBoard, casi cuadrado; Note it, cuadrado. */
 export const LIMITS: Record<RoomAppId, Limits> = {
-  wall: { min: [280, 320], max: [760, 1000], def: [380, 540] },
-  board: { min: [260, 280], max: [900, 900], def: [420, 480] },
-  friends: { min: [240, 240], max: [720, 640], def: [340, 400] },
-  notes: { min: [150, 150], max: [520, 520], def: [260, 260] },
+  wall: { min: [140, 160], max: [760, 1000], def: [380, 540] },
+  board: { min: [130, 140], max: [900, 900], def: [420, 480] },
+  friends: { min: [110, 110], max: [720, 640], def: [340, 400] },
+  notes: { min: [70, 70], max: [520, 520], def: [260, 260] },
 };
+/** Como la card (2026-12-21, pedido del usuario): por debajo de este tamaño la app no se aprieta, se dibuja a este
+ * tamaño y se achica entera (zoom parejo), así un widget puede quedar chiquito y se sigue viendo igual. */
+export const BASE: Record<RoomAppId, [number, number]> = { wall: [280, 320], board: [260, 280], friends: [320, 300], notes: [150, 150] };
+/** El zoom del contenido de una caja `w` × `h` (1 = tamaño real) y la medida en la que se dibuja por dentro. */
+export function insideOf(id: RoomAppId, w: number, h: number): { k: number; w: number; h: number } {
+  const [bw, bh] = BASE[id];
+  const k = Math.min(1, w / bw, h / bh);
+  return { k, w: Math.round(w / k), h: Math.round(h / k) };
+}
 /** El reproductor: su `scale` (las manijas lo agrandan sin deformarlo). */
-export const PLAYER_SCALE: [number, number] = [0.6, 1.8];
+export const PLAYER_SCALE: [number, number] = [0.25, 1.8];
 
 export const isRoomApp = (v: unknown): v is RoomAppId => typeof v === "string" && (ROOM_APP_IDS as readonly string[]).includes(v);
 const num = (v: unknown) => (typeof v === "number" && isFinite(v) ? Math.round(Math.max(-20000, Math.min(20000, v))) : null);

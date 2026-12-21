@@ -152,9 +152,7 @@
 .rw .mb-scroll--flush { padding: 0 0 12px; }
 .rw .mb-tabs { margin-bottom: 10px; }
 .rw .mb-tabs button { height: 26px; font-size: 12px; }
-.rw .mb-covers { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px 8px; }
-@container rw (min-width: 520px) { .rw .mb-covers { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
-@container rw (max-width: 250px) { .rw .mb-covers { grid-template-columns: 1fr; } .rw .mb-cover__pics { grid-template-rows: 40px 40px; } }
+.rw .mb-covers { grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 8px 6px; }
 .rw .mb-sub { height: 26px; font-size: 11.5px; }
 .rw .mb-board__head { padding: 10px 12px; }
 .rw .mb-viewer__top { height: 40px; }
@@ -187,3 +185,7 @@
 .rw__usetag { position: absolute; left: 50%; top: -30px; transform: translateX(-50%); z-index: 8; pointer-events: none; white-space: nowrap;
   height: 22px; padding: 0 10px; border-radius: 11px; display: inline-flex; align-items: center; background: #1f7a43; color: #fff;
   font: 650 11.5px var(--font-sans), system-ui, sans-serif; box-shadow: 0 4px 12px rgba(0,0,0,.25); }
+
+/* Como la card: por debajo de su tamaño cómodo la app se dibuja entera y se achica (insideOf en roomApps.ts). */
+.rw__zoom { position: absolute; left: 0; top: 0; transform-origin: 0 0; display: flex; }
+.rw__zoom > .rw__body { flex: 1; min-width: 0; min-height: 0; }

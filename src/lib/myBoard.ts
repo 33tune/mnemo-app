@@ -21,7 +21,9 @@ export const MAX_IMAGES = 15;
 export const MAX_SUBS = 60;
 export const NAME_MAX = 40;
 
-export interface BoardImg { id: string; src: string; w?: number; h?: number; at: number }
+export interface BoardImg { id: string; src: string; w?: number; h?: number; at: number;
+  /** Solo en el álbum Reposts: de quién es y su clave de recurso (st:/im:), para adjuntarla en un post como siempre. */
+  ref?: { o: string; k: string } }
 export interface Board {
   id: string; name: string;
   /** Color 0–7, pattern 0–5, font 0–2 (BOARD_COLORS / BOARD_PATTERNS / BOARD_FONTS). */
@@ -136,7 +138,7 @@ export function loadRepostsCached(userId: string): Promise<Board> {
     const rows = ((data ?? []) as { owner_id: string; rkey: string; src: string }[])
       .filter(r => r.owner_id !== userId && /^(st|im):/.test(r.rkey) && okSrc(r.src));
     // reposts_of llega del más nuevo al más viejo; un board guarda del más viejo al más nuevo.
-    return repostsBoard(rows.reverse().map((r, i) => ({ id: `r${i}`, src: r.src, at: 0 })));
+    return repostsBoard(rows.reverse().map((r, i) => ({ id: `r${i}`, src: r.src, at: 0, ref: { o: r.owner_id, k: r.rkey } })));
   }, () => { repostShared.delete(userId); return repostsBoard([]); });
   repostShared.set(userId, { at: Date.now(), p });
   return p;
