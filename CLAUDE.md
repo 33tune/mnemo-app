@@ -351,9 +351,12 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   (negro, o la card con «Tu foto»); antes Aero/Mosaico en modo claro daban letra negra sobre negro. Banco: `/dev/pocket-real`
   (`?l=aero&dark=0&c=%23000000`, `?l=dock&th=light&bg=%23000000`, `?news=desk|phone`).
 - **Aviso «Lo nuevo en myLand» (2026-12-21)**: `UpdateNews.tsx`, una vez por navegador (`mnemo_news_2026_12_21_pocket2`),
-  solo la dueña en su sala y si ya usaba myLand (compu: hizo el tour; celular: card terminada); en esa entrada no sale el
-  anuncio Pro; Discord va antes. 4 puntos (temas, MyBoard/Reposts, stickers desde MyBoard, widgets en la sala o «en el
+  a toda cuenta que entra a su sala (pedido del usuario); en esa entrada no sale el anuncio Pro ni la invitación a Discord
+  (queda para otra visita). 4 puntos (temas, MyBoard/Reposts, stickers desde MyBoard, widgets en la sala o «en el
   celular, todo en el dorso»); «Ver mi dorso» abre Personalizar.
+  **Paywall después de curiosear**: ~2,5 min en la página (una vez por navegador, `mnemo_paywall_2026_12_21_pocket2`; espera
+  si hay otra ventana o panel abierto, `paywallBusyRef`): sin Premium → `openPaywall("pocket")`; Premium sin Pro → `roomWidgets`
+  (compu) / `myboard` (celular); Pro no ve nada.
 - **Stickers e imágenes desde MyBoard (2026-12-21)**: Tarjeta › Stickers (compu: «Desde MyBoard»; celular: «MyBoard» en el
   Estudio) y Agregar › «Desde MyBoard» / «Imagen desde MyBoard» (sala) abren la hoja de MyBoard (`BoardPickSheet` en
   `Fragments.tsx`: Reposts + mis boards / Suscriptos). `src/lib/boardPick.ts`: lo de MI carpeta del bucket se usa tal cual

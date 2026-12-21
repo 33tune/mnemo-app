@@ -1227,8 +1227,26 @@ export default function CanvasBoard({
   const [discordOpen, setDiscordOpen] = useState(false);
   // Novedades de Pocket OS 2 (2026-12-21): once per browser, own room, someone who already used myLand; instead of the Pro ad.
   const [updateOpen, setUpdateOpen] = useState(false);
+  // …y un rato después (2026-12-21, pedido del usuario), una vez por navegador: el paywall a quien no tiene el plan, después
+  // de curiosear las novedades. Sin Premium = Premium (temas del dorso); Premium sin Pro = Pro (widgets / MyBoard).
+  // Espera ~2,5 min en la página; si hay otra ventana abierta, vuelve a probar a los 30 s.
+  const paywallBusyRef = useRef(false);
   useEffect(() => {
-    if (!discordNewsDue()) return;
+    if (!canEdit || !authResolved) return;
+    const KEY = "mnemo_paywall_2026_12_21_pocket2";
+    try { if (localStorage.getItem(KEY)) return; } catch { return; }
+    let t = 0;
+    const fire = () => {
+      if (document.hidden || paywallBusyRef.current) { t = window.setTimeout(fire, 30_000); return; }
+      if (myProNow()) { try { localStorage.setItem(KEY, "1"); } catch { /* blocked */ } return; }
+      try { localStorage.setItem(KEY, "1"); } catch { /* blocked */ }
+      openPaywall(!myPremiumNow() ? "pocket" : phoneEdit ? "myboard" : "roomWidgets");
+    };
+    t = window.setTimeout(fire, 150_000);
+    return () => window.clearTimeout(t);
+  }, [canEdit, authResolved, phoneEdit]);
+  useEffect(() => {
+    if (!discordNewsDue() || (canEdit && updateNewsDue())) return;
     const t = window.setTimeout(() => setDiscordOpen(true), 1200);
     return () => window.clearTimeout(t);
   }, []);
@@ -1475,12 +1493,12 @@ export default function CanvasBoard({
     // card is known (below): only someone with a finished card gets them.
     if (phoneEdit) return;
     try {
-      const toured = !!localStorage.getItem(TOUR_KEY);
-      if (!toured) setTourStep("card");
+      if (!localStorage.getItem(TOUR_KEY)) setTourStep("card");
       // Anuncio Pro (2026-12-01): first entry and every third one after, only for non-Pro (render gate below);
       // it waits while the tour runs.
-      if (discordNewsDue()) { /* the Discord invitation shows instead */ }
-      else if (toured && updateNewsDue()) setUpdateOpen(true);
+      // Novedades (2026-12-21): to everyone who enters their own room, whatever else; the Pro ad waits for another visit.
+      if (updateNewsDue()) setUpdateOpen(true);
+      else if (discordNewsDue()) { /* the Discord invitation shows instead */ }
       else if (proAdDue() || premiumCatchUpDue()) setNewsOpen(true);
     } catch { /* storage blocked: no tour, no news */ }
   }, [authResolved, canEdit]);
@@ -1600,8 +1618,8 @@ export default function CanvasBoard({
     const finished = cardIsFinished(visProfiles[0], { images, texts, wallpaper } as unknown as CanvasState);
     if (!wantsEditor() && finished) setPhoneTab("inicio");
     // Anuncio Pro: on phones too (every third entry).
-    if (discordNewsDue()) { /* the Discord invitation shows instead */ }
-    else if (finished && updateNewsDue()) setUpdateOpen(true);
+    if (updateNewsDue()) setUpdateOpen(true);
+    else if (discordNewsDue()) { /* the Discord invitation shows instead */ }
     else if (proAdDue() || premiumCatchUpDue()) setNewsOpen(true);
   }, [phoneEdit, isLoading, visProfiles, images, texts, wallpaper]);
   // Compu (MyLand OS, Etapa 2): the same rule — a finished card opens on Inicio, an unfinished one in the editor.
@@ -2060,6 +2078,9 @@ export default function CanvasBoard({
   // back to its front, so the Feed, Explorar, Post… are on top and the card is as it was.
   const anyPanelOpen = feedOpen || exploreOpen || proOpen || widgetsOpen || !!vosOpen || noticesOn || composeOpen || shareOpen || discordOpen || bugOpen
     || (phoneEdit && (phoneTab === "social" || phoneTab === "pro"));
+  // The timed paywall waits while something else is on screen (a window, a panel, the guide, another notice).
+  paywallBusyRef.current = composeOpen || shareOpen || discordOpen || bugOpen || updateOpen || newsOpen || plansOpen || tourOn || readyOpen
+    || !!lockedRow || firstPostOpen;
   const panelWasOpen = useRef(anyPanelOpen);
   useEffect(() => {
     if (anyPanelOpen && !panelWasOpen.current && wallOpen) setWallClosing(true);
