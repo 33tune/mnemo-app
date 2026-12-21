@@ -31,6 +31,10 @@ import type { usePocketNotes } from "./PocketNotes";
 import { noteBoardChanged, setNoteMode, setNoteShown, trialDaysLeft, type NoteMode } from "@/lib/noteIt";
 import { openPaywall } from "@/components/pro/Paywall";
 
+let startAtWidgets = false;
+/** The next Personalizar opens on «Widgets». */
+export function pocketSettingsAtWidgets() { startAtWidgets = true; }
+
 type SetTab = "temas" | "fondo" | "mosaicos" | "iconos" | "interfaz" | "widgets" | "visitas";
 const SET_TABS: { id: SetTab; label: string; premium?: boolean }[] = [
   { id: "temas", label: "Estilos rápidos", premium: true }, { id: "fondo", label: "Fondo" }, { id: "mosaicos", label: "Mosaicos" },
@@ -61,8 +65,10 @@ export default function PocketSettings({ card, saved, look, premium, trying, onS
   preview: React.ReactNode;
   notes: ReturnType<typeof usePocketNotes>;
 }) {
-  const [tab, setTab] = useState<SetTab>("temas");
-  const [osTab, setOsTab] = useState<OsTab>("estilo");
+  // Celular (2026-12-21): «Widgets» del Estudio abre esta pestaña (en el celular los widgets son las apps del dorso).
+  const [atWidgets] = useState(() => { const w = startAtWidgets; startAtWidgets = false; return w; });
+  const [tab, setTab] = useState<SetTab>(atWidgets ? "widgets" : "temas");
+  const [osTab, setOsTab] = useState<OsTab>(atWidgets ? "widgets" : "estilo");
   const pocket = cleanPocket(card.pocket);
   const layout: PocketLayout = pocket.l ?? "dock";
   const box = card.commentsBox ?? {};

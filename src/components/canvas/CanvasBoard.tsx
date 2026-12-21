@@ -74,11 +74,12 @@ import { PaywallHost, openPaywall, LockedNotice, type ProSegment, type PaywallRe
 import { RecoveryNudge, NUDGE_TO_PAYWALL, nudgePlan } from "@/components/sales/RecoveryNudge";
 import { nudgeDue } from "@/lib/paywallMemory";
 import { useUiFlags } from "@/lib/uiFlags";
-import WidgetsPanel, { WidgetsButton } from "@/components/pro/WidgetsPanel";
+import WidgetsPanel from "@/components/pro/WidgetsPanel";
+import { pocketSettingsAtWidgets } from "@/components/pocket/PocketSettings";
 import { RoomAppsLayer } from "@/components/roomapps/RoomApps";
 import { cleanRoomApps, freeSpot, placeApp, roomAppsValue, widgetLayerId, widgetLayers, widgetOfLayerId, type RoomApp, type RoomAppId } from "@/lib/roomApps";
 import { useProOf } from "@/components/pro/ProBits";
-import RetroPlayer, { PAUSE_ROOM_MUSIC } from "@/components/pro/RetroPlayer";
+import { PAUSE_ROOM_MUSIC } from "@/components/pro/RetroPlayer";
 import { OPEN_PRO_STUDIO } from "@/components/pro/DesignPicker";
 import { OPEN_POST_DESIGNER } from "@/lib/postDesign";
 import ProPanel from "@/components/pro/ProPanel";
@@ -4443,7 +4444,8 @@ export default function CanvasBoard({
   function onStudioApp(a: StudioApp) {
     if (studioWin?.app === a.id) { setStudioWin(null); return; }
     if (a.sala === "room") { setStudioWin(null); setStudioSel(null); setPhoneSheetOpen(true); openRoom(); return; }
-    if (a.sala === "pets" && uiFlags?.widgets) { goPhoneTab("inicio"); setWidgetsOpen(true); return; }
+    // Celular: «Widgets» = Personalizar › Widgets del dorso (no hay widgets de sala en el celular).
+    if (a.sala === "pets" && uiFlags?.widgets) { pocketSettingsAtWidgets(); openPocketSettings(); return; }
     if (a.sala === "pets" || a.sala === "versions") { setProTab(a.sala === "pets" ? "mascota" : "salas"); openPro(); return; }
     if (a.pocket) { openPocketSettings(); return; }
     openStudioWin({ app: a.id, tab: a.tabs[0]?.id ?? a.id });
@@ -5136,13 +5138,9 @@ export default function CanvasBoard({
         const bottomBar = phoneHome ? PHONE_DOCK_H + 70 : phonePublic ? (currentUserId ? PHONE_DOCK_H + 10 : 84) : deskHome || (!canEdit && currentUserId) ? DESK_DOCK_H + 24 : 78;
         return (<>
           {/* Note it (2026-12-17): ya no flota sobre la sala; vive en el dorso de la card (Pocket OS 2, PocketNotes.tsx). */}
-          {roomPet && !busy && (phoneHome || phonePublic || desktop) && roomPets.map((k, i) => <Pet key={k + i} kind={k} scale={phoneHome || phonePublic ? 0.75 : 1} bottom={bottomBar} />)}
-          {roomPlayer && !busy && (phoneHome || (phonePublic && roomPlayer.tracks.length > 0)) && (
-            <div data-export-skip="" style={{ position: "fixed", left: "50%", transform: "translateX(-50%)", zIndex: 2147480950,
-              ...(roomPlayer.phone === "top" ? { top: "calc(52px + env(safe-area-inset-top, 0px))" } : { bottom: bottomBar + (roomPet ? 40 : 4) }) }}>
-              <RetroPlayer player={roomPlayer} owner={(userHandle || "").replace(/^@/, "")} fixedCompact />
-            </div>
-          )}
+          {/* Celular (2026-12-21, pedido del usuario): sin widgets de sala (ni mascotas, ni reproductor flotante, ni Note it):
+              en el celular los widgets son las apps del dorso de la card. */}
+          {roomPet && !busy && desktop && roomPets.map((k, i) => <Pet key={k + i} kind={k} scale={1} bottom={bottomBar} />)}
         </>);
       })()}
       {/* MyLand OS (Etapa 2): Inicio's three glass actions (Copiar link · Compartir · Nota). The notices bell moved to
@@ -5163,15 +5161,6 @@ export default function CanvasBoard({
       )}
       {phoneEdit && phoneTab === "pro" && (
         <ProPanel mode="screen" bottom={PHONE_DOCK_H} initialTab={proTab} player={visProfiles[0]?.proPlayer} widgetsOn={!!uiFlags?.widgets} presets={{ save: saveRoomPreset, apply: applyRoomPreset }}
-          onPlayer={next => { if (visProfiles[0]) updateProfile(visProfiles[0].id, { proPlayer: next }); }} onUploadSong={uploadSong} />
-      )}
-      {phoneEdit && uiFlags?.widgets && phoneTab === "inicio" && !shareOpen && !wallOpen && !isLoading && !widgetsOpen && (
-        <div style={{ position: "fixed", top: "calc(env(safe-area-inset-top, 0px) + 100px)", left: 14, zIndex: 2147481100 }}>
-          <WidgetsButton compact open={widgetsOpen} onToggle={() => setWidgetsOpen(true)} />
-        </div>
-      )}
-      {phoneEdit && widgetsOpen && phoneTab === "inicio" && (
-        <WidgetsPanel mode="screen" bottom={PHONE_DOCK_H} onClose={() => setWidgetsOpen(false)} player={visProfiles[0]?.proPlayer}
           onPlayer={next => { if (visProfiles[0]) updateProfile(visProfiles[0].id, { proPlayer: next }); }} onUploadSong={uploadSong} />
       )}
       {phoneEdit && phoneTab !== "editar" && !shareOpen && !isLoading && !wallOpen && (

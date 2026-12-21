@@ -343,6 +343,9 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   - **Reproductor = el MP3 del dorso** (`PocketMp3Solo`: iPod, WMP, BlackBerry, Minimal, mismo motor de audio), pantalla
     380×600 a `scale` (0,8 sin dato); el menú «Modelo» = los 4 del dorso. Ya no se usa `RetroPlayer` en la sala.
   - Banco: `/dev/room-apps?deco=1&layers=1` = imágenes decorativas + el panel Capas real.
+- **Celular sin widgets de sala (2026-12-21, pedido del usuario)**: ni botón/menú de Widgets, ni reproductor flotante, ni
+  mascotas de sala, ni Note it en la sala (editor y perfil público). En el celular los widgets son las apps del dorso:
+  «Widgets» del Estudio abre Personalizar › Widgets (`pocketSettingsAtWidgets`). La compu sigue igual.
 - **Stickers e imágenes desde MyBoard (2026-12-21)**: Tarjeta › Stickers (compu: «Desde MyBoard»; celular: «MyBoard» en el
   Estudio) y Agregar › «Desde MyBoard» / «Imagen desde MyBoard» (sala) abren la hoja de MyBoard (`BoardPickSheet` en
   `Fragments.tsx`: Reposts + mis boards / Suscriptos). `src/lib/boardPick.ts`: lo de MI carpeta del bucket se usa tal cual
