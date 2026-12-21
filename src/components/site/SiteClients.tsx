@@ -15,6 +15,7 @@ import { track, trackOnce } from "@/lib/track";
 const LandingPage = dynamic(() => import("./LandingPage"), { ssr: false });
 const AuthPage = dynamic(() => import("./AuthPage"), { ssr: false });
 import CrearPage from "./CrearPage";
+import { LandingPlans } from "./LandingPlans";
 
 // The design's display faces (Archivo with its width axis, Unbounded, Funnel
 // Display, Bricolage Grotesque — the landing's and the auth page's "Tipografía").
@@ -48,7 +49,7 @@ export function LandingClient() {
   return (
     <>
       <Fonts />
-      <LandingPage checkHandle={checkHandle} navigate={(url: string) => {
+      <LandingPage checkHandle={checkHandle} plans={<LandingPlans />} navigate={(url: string) => {
         if (url.includes("from=claim")) track("claim_click");
         router.push(url);
       }} />

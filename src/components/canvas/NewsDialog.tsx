@@ -10,12 +10,13 @@ import { autoPaywallAllowed } from "@/lib/paywallMemory";
 
 /** Kept for the old "seen once" flag (CanvasBoard still marks it when closed). */
 export const NEWS_KEY = "mnemo_news_2026_12_01_pro";
-const COUNT_KEY = "mnemo_pro_ad_n";
+// 2026-12-19 (ventas v4): cuenta desde cero, así la próxima entrada de cada uno muestra el anuncio nuevo.
+const COUNT_KEY = "mnemo_pro_ad_n_v4";
 
 /** 2026-12-16: entre el 9 y el 16/12 una cuenta nueva podía no ver ningún paywall (el plan quedaba leído sin sesión).
  * Una vez por navegador, el anuncio sale en la próxima entrada aunque no toque por la cuenta de 1 de cada 3; a una
  * cuenta nueva sin Premium le sale el paywall de Premium («¿Todavía no tienes Premium?»). */
-const CATCHUP_KEY = "mnemo_premium_catchup_2026_12_16";
+const CATCHUP_KEY = "mnemo_premium_catchup_2026_12_19";
 export function premiumCatchUpDue(): boolean {
   try { return !localStorage.getItem(CATCHUP_KEY) && autoPaywallAllowed(); } catch { return false; }
 }

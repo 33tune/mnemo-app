@@ -39,3 +39,23 @@ test("diseño de posts e insignia", () => {
   assert.equal(showsBadge(true, null), true);
   assert.equal(showsBadge(false, "pro"), true);
 });
+
+test("galería comunitaria: solo URLs de canvas-assets/community/ del proyecto, sin salirse de la carpeta", async () => {
+  const { isCommunityAsset, communityRoom } = await import("./premiumCore");
+  const B = "https://x.supabase.co";
+  const dir = `${B}/storage/v1/object/public/canvas-assets/community/`;
+  assert.equal(isCommunityAsset(`${dir}stickers/star.webp`, B), true);
+  assert.equal(isCommunityAsset(`${dir}../u1/collage.png`, B), false);
+  assert.equal(isCommunityAsset(`${dir}a/%2e%2e/b.png`, B), false);
+  assert.equal(isCommunityAsset(`${dir}a.png?x=1`, B), false);
+  assert.equal(isCommunityAsset(`${B}/storage/v1/object/public/canvas-assets/u1/collage.png`, B), false);
+  assert.equal(isCommunityAsset(`https://otro.co/storage/v1/object/public/canvas-assets/community/a.png`, B), false);
+  assert.equal(isCommunityAsset(undefined, B), false);
+  // Apagada: no hay lugar. Prendida: 1 y 1, y lo ya usado descuenta.
+  assert.deepEqual(communityRoom([], false, B), { images: 0, stickers: 0 });
+  assert.deepEqual(communityRoom([], true, B), { images: 1, stickers: 1 });
+  assert.deepEqual(communityRoom([
+    { elementType: "image", src: `${dir}fondo.webp` },
+    { elementType: "profile", stickers: [{ src: `${B}/storage/v1/object/public/canvas-assets/u1/mio.png` }] },
+  ], true, B), { images: 0, stickers: 1 });
+});

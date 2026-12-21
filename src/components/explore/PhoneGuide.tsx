@@ -6,7 +6,10 @@
  * are done (copy your link / share), and a one-time note that the whole room
  * is edited in the desktop version (PC or Mac).
  */
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { PremiumBadge } from "@/components/premium/PremiumBits";
+import { openPaywall } from "@/components/pro/Paywall";
+import { myPremiumNow, myProNow } from "@/lib/pro";
 import type { ProfileCardData } from "@/types";
 import type { ObjectId } from "@/lib/inspectorObjects";
 
@@ -70,16 +73,43 @@ const btn = (primary: boolean): React.CSSProperties => ({ width: "100%", height:
   background: primary ? ACC : "rgba(255,255,255,.08)", color: "#fff", font: `800 15px ${font}`, display: "flex", alignItems: "center", justifyContent: "center", gap: 10, cursor: "pointer" });
 
 /** The first time the 4 steps are done: a small celebration + share. */
+/**
+ * 2026-12-21: a free account (no Premium, no Pro) that copies its link sees a small notice on top, which blocks nothing
+ * and leaves after 9 s: «Ver» opens the Premium paywall ("share"). The link is copied all the same.
+ */
+function ShareHint({ onSee, onClose }: { onSee: () => void; onClose: () => void }) {
+  useEffect(() => { const t = window.setTimeout(onClose, 9000); return () => window.clearTimeout(t); }, [onClose]);
+  return (
+    <aside role="status" data-mnemo-ui="" data-export-skip=""
+      style={{ position: "fixed", zIndex: 2147481300, left: 12, right: 12, top: "calc(14px + env(safe-area-inset-top, 0px))", maxWidth: 520, margin: "0 auto",
+        display: "flex", alignItems: "center", gap: 10, padding: "10px 10px 10px 12px", borderRadius: 16, background: "rgba(23,19,31,.96)", color: INK,
+        boxShadow: "0 0 0 1px rgba(205,238,62,.45), 0 12px 30px rgba(0,0,0,.5)", font: `600 13.5px/1.3 ${font}`, animation: "mn-hint-down .3s cubic-bezier(.2,.9,.3,1.2) both" }}>
+      <PremiumBadge size={26} title={null} />
+      <span style={{ flex: 1 }}>Dale brillo holo e insignia verificada antes de compartir tu link</span>
+      <button type="button" onClick={onSee}
+        style={{ flex: "none", height: 32, padding: "0 14px", border: 0, borderRadius: 999, background: "#CDEE3E", color: "#1B1320", font: `800 13px ${font}`, cursor: "pointer" }}>Ver</button>
+      <button type="button" onClick={onClose} aria-label="Cerrar"
+        style={{ flex: "none", width: 28, height: 28, border: 0, borderRadius: "50%", background: "rgba(255,255,255,.08)", color: "#fff", display: "grid", placeItems: "center", cursor: "pointer" }}>
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden><path d="M2.5 2.5l7 7m0-7l-7 7" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
+      </button>
+    </aside>
+  );
+}
+
 export function CardReadySheet({ handle, onShare, onClose }: { handle: string; onShare?: () => void; onClose: () => void }) {
   const [copied, setCopied] = useState(false);
+  const [hint, setHint] = useState(false);
   const url = `https://www.myland.lol/${handle}`;
   const copy = async () => {
     try { await navigator.clipboard.writeText(url); } catch { /* the link is on screen anyway */ }
     setCopied(true);
+    if (!myPremiumNow() && !myProNow()?.tier) setHint(true);
   };
   return (
     <>
       <style>{`@keyframes mn-confetti{0%{transform:translateY(-20vh) rotate(0)}100%{transform:translateY(105vh) rotate(720deg)}}
+        @keyframes mn-hint-down{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+        @media (prefers-reduced-motion: reduce){[role=status][data-mnemo-ui]{animation:none!important}}
         @media (prefers-reduced-motion: reduce){[data-confetti]{display:none}}`}</style>
       <div aria-hidden data-confetti="" style={{ position: "fixed", inset: 0, zIndex: 2147481210, pointerEvents: "none", overflow: "hidden" }}>
         {Array.from({ length: 28 }, (_, i) => (
@@ -90,10 +120,11 @@ export function CardReadySheet({ handle, onShare, onClose }: { handle: string; o
       <Sheet label="Tu card está lista" onClose={onClose}>
         <div style={{ textAlign: "center", font: `800 24px ${font}` }}>¡Tu card está lista!</div>
         <div style={{ textAlign: "center", color: "rgba(246,243,248,.6)", margin: "6px 0 18px" }}>myland.lol/{handle}</div>
-        <button type="button" style={btn(true)} onClick={copy}>{copied ? "¡Copiado! Pegalo en tu bio" : "Copiar link para tu bio"}</button>
+        <button type="button" style={btn(true)} onClick={copy}>{copied ? "¡Copiado! Pégalo en tu bio" : "Copiar link para tu bio"}</button>
         {onShare && <button type="button" style={{ ...btn(false), marginTop: 10 }} onClick={() => { onClose(); onShare(); }}>Subir como historia</button>}
         <button type="button" onClick={onClose} style={{ width: "100%", marginTop: 12, border: "none", background: "transparent", color: "rgba(246,243,248,.6)", font: `600 14px ${font}`, cursor: "pointer" }}>Seguir decorando</button>
       </Sheet>
+      {hint && <ShareHint onClose={() => setHint(false)} onSee={() => { setHint(false); openPaywall("share"); }} />}
     </>
   );
 }

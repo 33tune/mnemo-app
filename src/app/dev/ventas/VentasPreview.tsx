@@ -4,7 +4,8 @@
  *  ?r=<motivo>&s=bundle|premium|pro|needs|owned[&phone=1]   paywall
  *  ?kept=free|premium|exPro[&s=…]                            «Guardamos tus cosas»
  *  ?nudge=<motivo>                                            recordatorio
- *  ?page=pro&s=out|bundle|premium|pro|owned                   /pro con ese estado de cuenta
+ *  ?page=pro&s=out|bundle|premium|pro|owned[&from=<motivo>&plan=premium|pro&msg=premDone|proDone|failed|slow]  /pro
+ *  ?share=1                                                   «¡Tu card está lista!» + aviso al copiar el link (cuenta gratis)
  */
 import React, { useEffect, useState } from "react";
 import { SaleWindow, type SalePreview } from "@/components/sales/SaleWindow";
@@ -12,6 +13,8 @@ import { KeptNotice } from "@/components/sales/KeptNotice";
 import { RecoveryNudge } from "@/components/sales/RecoveryNudge";
 import { ProPricing, type ProPagePreview } from "@/components/pro/ProPricing";
 import type { SaleReason } from "@/components/sales/salesCopy";
+import { CardReadySheet } from "@/components/explore/PhoneGuide";
+import { PaywallHost } from "@/components/pro/Paywall";
 
 const STATES: Record<string, Omit<SalePreview, "phone">> = {
   bundle: { premium: false, pro: false, bundle: true },
@@ -33,9 +36,16 @@ export default function VentasPreview() {
   const [q, setQ] = useState<URLSearchParams | null>(null);
   useEffect(() => { setQ(new URLSearchParams(window.location.search)); }, []);
   if (!q) return null;
-  if (q.get("page") === "pro") return <ProPricing preview={PAGE[q.get("s") ?? "out"] ?? PAGE.out} />;
+  if (q.get("page") === "pro") {
+    const plan = q.get("plan");
+    return <ProPricing preview={{ ...(PAGE[q.get("s") ?? "out"] ?? PAGE.out), from: q.get("from") ?? undefined,
+      plan: plan === "pro" || plan === "premium" ? plan : undefined, msg: (q.get("msg") ?? "") as ProPagePreview["msg"] }} />;
+  }
+  if (q.get("share") === "1") {
+    return <div style={{ position: "fixed", inset: 0, background: "#0E0C12" }}><CardReadySheet handle="luna" onClose={() => {}} /><PaywallHost /></div>;
+  }
   const phone = q.get("phone") === "1";
-  const st = { ...STATES[q.get("s") ?? "bundle"], phone, nums: { haveImages: 3, haveStickers: 3 } };
+  const st = { open: true, ...STATES[q.get("s") ?? "bundle"], phone, nums: { haveImages: 3, haveStickers: 3 } };
   const kept = q.get("kept");
   const nudge = q.get("nudge");
   const until = new Date(Date.now() + 3 * 86400000).toISOString();

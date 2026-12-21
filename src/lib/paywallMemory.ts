@@ -18,7 +18,8 @@ export interface Dismiss { r: string; at: number; auto: boolean }
 export interface PaywallMem { d: Dismiss[]; nudges: number[]; nudged: Record<string, number> }
 
 export const EMPTY_MEM: PaywallMem = { d: [], nudges: [], nudged: {} };
-const KEY = "ml_paywall_mem";
+// 2026-12-19 (ventas v4): clave nueva = se olvidan los cierres de los paywalls viejos y vuelven a salir a todos.
+const KEY = "ml_paywall_mem_v4";
 const H = 3_600_000;
 export const AUTO_WAIT = [0, 72 * H, 7 * 24 * H] as const;
 export const AUTO_CAP = 3;
