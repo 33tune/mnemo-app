@@ -113,3 +113,22 @@ test("MyBoard: 3 boards, 15 images, and every picture fits the open board", () =
   assert.equal(cells % 3, 0);
   assert.equal(boardGrid(2, true).big(0), false);
 });
+
+test("Widgets en la sala: clean, place inside the room, one per app, free spot", async () => {
+  const { cleanRoomApps, placeApp, patchApp, removeApp, freeSpot, tilePx, roomAppsValue } = await import("./roomApps");
+  assert.equal(cleanRoomApps("x"), undefined);
+  const c = cleanRoomApps([{ id: "wall", x: 10, y: 20, size: "w" }, { id: "wall", x: 0, y: 0 }, { id: "nope", x: 1, y: 1 }, { id: "notes", x: 5, y: "a" }, { id: "board", x: 1.6, y: 2, pin: true, size: "zz" }]);
+  assert.deepEqual(c, [{ id: "wall", x: 10, y: 20, size: "w" }, { id: "board", x: 2, y: 2, size: "m", pin: true }]);
+  const room = { x: 0, y: 0, w: 2560, h: 1440 };
+  const p = placeApp(c, "notes", 5, 5, room);
+  assert.deepEqual(p.find(a => a.id === "notes"), { id: "notes", x: 0, y: 0, size: "s" });
+  const far = placeApp(p, "wall", 99999, 99999, room);
+  const w = far.find(a => a.id === "wall")!;
+  assert.equal(w.x, 2560 - tilePx("w").w);
+  assert.equal(far.filter(a => a.id === "wall").length, 1);
+  assert.equal(patchApp(far, "board", { pin: false }).find(a => a.id === "board")!.pin, undefined);
+  assert.equal(roomAppsValue(removeApp(removeApp(removeApp(far, "wall"), "board"), "notes")), undefined);
+  const card = { x: 1100, y: 440, w: 360, h: 560 };
+  const s = freeSpot([], "board", card, room);
+  assert.ok(s.x - tilePx("m").w / 2 >= card.x + card.w, "to the right of the card");
+});

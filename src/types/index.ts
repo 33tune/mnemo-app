@@ -500,6 +500,9 @@ export type ProfileCardData = {
   commentsBox?: CommentsBoxStyle;
   // myLand Pro (2026-11-30): the retro music player (Pro menu › Reproductor). Shown only while the owner is Pro.
   proPlayer?: ProPlayer;
+  /** Widgets en la sala (2026-12-21): las apps de Pocket OS sueltas en la sala de la compu (src/lib/roomApps.ts). Pro:
+   * se dibujan solo si la dueña es Pro según la base. */
+  roomApps?: import("@/lib/roomApps").RoomApp[];
   /** Pocket OS (2026-12-14): the back as a phone (src/lib/pocket.ts › PocketPrefs). Theme and icons are Premium: the
    * database strips them from what's published for accounts without Premium (_canvas_pocket_guard). */
   pocket?: import("@/lib/pocket").PocketPrefs;

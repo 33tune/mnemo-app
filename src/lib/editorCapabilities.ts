@@ -51,7 +51,7 @@ export type LeafPaths<T, P extends string = ""> = {
 export type EffectLeaf = LeafPaths<Omit<CardEffects, "paused" | "textRoles">>;
 export type RoleEffectLeaf = LeafPaths<RoleTextEffect>;
 /** effects/blockStyle have their own maps; `music` is one deprecated blob. */
-export type ProfileFieldPath = LeafPaths<Omit<ProfileCardData, "effects" | "blockStyle" | "blockStylePaused" | "music" | "wallEffects" | "pocket">> | "music" | "wallEffects" | "pocket";
+export type ProfileFieldPath = LeafPaths<Omit<ProfileCardData, "effects" | "blockStyle" | "blockStylePaused" | "music" | "wallEffects" | "pocket" | "roomApps">> | "music" | "wallEffects" | "pocket" | "roomApps";
 export type MusicFieldPath = LeafPaths<Omit<MusicCardData, "effects">>;
 /** Editor v3 Phase G: free texts and images (their inspectors in the dock). */
 export type TextFieldPath = LeafPaths<CanvasText>;
@@ -206,6 +206,7 @@ export const PROFILE_CARD_CAPS: Record<ProfileFieldPath, Capability> = {
   "proPlayer.look.bb.c": system("Pocket OS › MP3 › Estilo"), "proPlayer.look.bb.v": system("Pocket OS › MP3 › Estilo"),
   "proPlayer.look.min.c": system("Pocket OS › MP3 › Estilo"), "proPlayer.look.min.v": system("Pocket OS › MP3 › Estilo"),
   pocket: system("Pocket OS › Personalizar (src/components/pocket/PocketSettings.tsx)"),
+  roomApps: system("Widgets › grilla: las apps puestas en la sala, con su menú (src/components/roomapps/)"),
   bestFriends: system("Pocket OS › Amigos › Editar (src/components/pocket/PocketApps.tsx)"),
   // Pocket OS (2026-12-14): the old editor «Muro» menu moved to the phone's Personalizar (same fields, same writes).
   "commentsBox.hidden": pkSet(`${PERSONALIZAR} › Muro y visitas › Mostrar mi celular`, "setBox({ hidden: e.target.checked ? undefined : true })"),

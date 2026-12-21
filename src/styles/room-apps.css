@@ -1,0 +1,133 @@
+/* Widgets en la sala (2026-12-21): tiles tipo Lumia (1×1, 2×2, 4×2) con el look de myLand: iOS 6 / Mac OS X de los
+   2000 al día. Brillo en la mitad de arriba, relieve, textura sutil de lino, letras grabadas. Nada plano. */
+
+.ra-tile { position: absolute; z-index: 3400; border-radius: 22px; cursor: pointer; outline: none; touch-action: none; user-select: none;
+  -webkit-user-select: none; transition: transform 160ms cubic-bezier(.2,.8,.2,1), filter 160ms ease; }
+.ra-tile--movable { cursor: grab; }
+.ra-tile--drag { cursor: grabbing; transform: scale(1.03); z-index: 3600; filter: drop-shadow(0 18px 30px rgba(0,0,0,.35)); transition: none; }
+.ra-tile:hover:not(.ra-tile--drag) { transform: translateY(-2px); }
+.ra-tile:focus-visible { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #3d8bfd; }
+
+/* ── The face (also in the Widgets menu) ── */
+.ra-face { --c: #3b7dd8; --c2: #1f56a8; position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; box-sizing: border-box;
+  border-radius: inherit; overflow: hidden; color: #fff; font-family: "Helvetica Neue", Helvetica, var(--font-sans), Arial, sans-serif;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.34) 0%, rgba(255,255,255,.12) 48%, rgba(255,255,255,0) 50%, rgba(0,0,0,.06) 100%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.035) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(0,0,0,.03) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, var(--c) 0%, var(--c2) 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -2px 0 rgba(0,0,0,.18), inset 0 0 0 1px rgba(255,255,255,.14),
+    0 0 0 1px rgba(0,0,0,.42), 0 8px 18px rgba(0,0,0,.32), 0 2px 4px rgba(0,0,0,.2); }
+/* The gloss: a curved highlight over the top half. */
+.ra-face::before { content: ""; position: absolute; left: 3px; right: 3px; top: 2px; height: 46%; border-radius: 19px 19px 50% 50% / 19px 19px 22px 22px;
+  background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.06)); pointer-events: none; z-index: 2; mix-blend-mode: screen; opacity: .7; }
+.ra-face--s::before { height: 50%; }
+.ra-face--wall    { --c: #4a90e2; --c2: #1d5bb4; }
+.ra-face--board   { --c: #e0536b; --c2: #a62740; }
+.ra-face--friends { --c: #4fbf6b; --c2: #22803d; }
+.ra-face--notes   { --c: #f5c542; --c2: #c9930c; color: #4a3500; }
+.ra-face--mp3     { --c: #6c7480; --c2: #2c3038; }
+.ra-face--pets    { --c: #a77bdc; --c2: #6c3fae; }
+.ra-face--player  { --c: #3fb7c9; --c2: #1a7486; }
+
+.ra-face__body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px 10px 0; z-index: 1; }
+.ra-face--s .ra-face__body { padding: 8px; align-items: center; justify-content: center; }
+.ra-face__bar { position: relative; z-index: 3; height: 34px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 14px; }
+.ra-face__label { font-weight: 700; font-size: 15px; letter-spacing: .01em; text-shadow: 0 -1px 0 rgba(0,0,0,.4), 0 1px 0 rgba(255,255,255,.12);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ra-face--notes .ra-face__label { text-shadow: 0 1px 0 rgba(255,255,255,.55); }
+.ra-face__pin { margin-left: auto; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+  background: linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,.15)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.4), 0 1px 2px rgba(0,0,0,.3); }
+
+/* The «screen» inside a medium / wide tile: an inset panel, like a 2008 widget. */
+.ra-screen { flex: 1; min-height: 0; border-radius: 12px; overflow: hidden; color: #1d1f24;
+  background: linear-gradient(180deg, #fdfdfd, #eceef1); box-shadow: inset 0 1px 3px rgba(0,0,0,.35), inset 0 0 0 1px rgba(0,0,0,.18), 0 1px 0 rgba(255,255,255,.35); }
+.ra-screen--load { background: linear-gradient(100deg, #eceef1 30%, #f8f9fa 50%, #eceef1 70%) 0 0 / 300% 100%; animation: ra-shim 1.2s linear infinite; }
+@keyframes ra-shim { to { background-position: -150% 0; } }
+.ra-empty { display: grid; place-items: center; padding: 10px; text-align: center; font-size: 13px; font-weight: 600; color: #6a6f78; }
+
+.ra-posts { display: flex; flex-direction: column; }
+.ra-post { padding: 7px 10px; font-size: 13px; line-height: 1.32; border-bottom: 1px solid rgba(0,0,0,.08); box-shadow: 0 1px 0 rgba(255,255,255,.8);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ra-post:nth-child(even) { background: rgba(80,120,190,.06); }
+.ra-post b { color: #1d5bb4; margin-right: 5px; }
+
+.ra-pics { display: grid; gap: 3px; padding: 3px; background: #2a2d33; }
+.ra-pics--s { grid-template-columns: 1fr; }
+.ra-pics--m { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+.ra-pics--w { grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; }
+.ra-pics img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 6px; min-height: 0; }
+
+.ra-friends { display: grid; align-content: center; justify-items: center; gap: 6px 4px; padding: 8px; }
+.ra-friends--m { grid-template-columns: repeat(3, 1fr); }
+.ra-friends--w { grid-template-columns: repeat(5, 1fr); }
+.ra-friend { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; max-width: 100%; }
+.ra-friend em { font-style: normal; font-size: 11px; font-weight: 600; color: #3a3f47; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.ra-notes { position: relative; flex: 1; margin: -10px -10px 0; }
+
+.ra-bigicon { position: relative; flex: 1; display: grid; place-items: center; filter: drop-shadow(0 -1px 0 rgba(0,0,0,.35)) drop-shadow(0 1px 0 rgba(255,255,255,.2)); }
+.ra-bigicon em { position: absolute; top: 2px; right: 2px; min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 11px; font: 700 12px/22px var(--font-sans), sans-serif; font-style: normal;
+  color: #fff; background: linear-gradient(180deg, #ff6a5c, #d4201a); box-shadow: 0 0 0 2px #fff, 0 2px 4px rgba(0,0,0,.4); }
+
+/* MP3: an LCD and aqua orbs */
+.ra-mp3 { flex: 1; display: flex; flex-direction: column; gap: 8px; justify-content: center; }
+.ra-lcd { position: relative; border-radius: 10px; padding: 9px 11px 13px; color: #1f2a12; overflow: hidden;
+  background: linear-gradient(180deg, #c8d6a8, #a9bb83); box-shadow: inset 0 1px 4px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.25), 0 1px 0 rgba(255,255,255,.25); }
+.ra-lcd b { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ra-lcd span { display: block; font-size: 12px; opacity: .75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ra-lcd i { position: absolute; left: 0; bottom: 0; height: 4px; background: rgba(31,42,18,.65); transition: width .25s linear; }
+.ra-mp3__btns { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.ra-orb { width: 46px; height: 46px; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: #fff; padding: 0;
+  background: radial-gradient(circle at 50% 18%, rgba(255,255,255,.9), rgba(255,255,255,0) 46%), radial-gradient(circle at 50% 100%, #8fd0ff, #1f74d6 68%);
+  box-shadow: 0 0 0 1px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.5), 0 3px 8px rgba(0,0,0,.35); }
+.ra-orb svg { filter: drop-shadow(0 -1px 0 rgba(0,0,0,.35)); }
+.ra-orb--sm { width: 34px; height: 34px; background: radial-gradient(circle at 50% 18%, rgba(255,255,255,.9), rgba(255,255,255,0) 46%), radial-gradient(circle at 50% 100%, #d9dde3, #79808a 70%); }
+.ra-orb:active { filter: brightness(.9); }
+
+/* ── Mac OS X context menu ── */
+.ra-menu { position: fixed; z-index: 2147482400; min-width: 214px; padding: 5px 0; border-radius: 7px; box-sizing: border-box;
+  font: 500 14px/1 "Lucida Grande", "Helvetica Neue", var(--font-sans), sans-serif; color: #111;
+  background: linear-gradient(180deg, rgba(250,250,252,.96), rgba(238,239,242,.96));
+  backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: 0 0 0 1px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.9), 0 12px 32px rgba(0,0,0,.35); animation: ra-pop .12s ease-out both; }
+@keyframes ra-pop { from { opacity: 0; transform: scale(.97); } }
+.ra-menu__title { padding: 4px 14px 6px 28px; font-size: 12px; font-weight: 700; color: #6d717a; text-transform: uppercase; letter-spacing: .06em; }
+.ra-menu hr { border: 0; height: 1px; margin: 5px 0; background: rgba(0,0,0,.1); box-shadow: 0 1px 0 rgba(255,255,255,.8); }
+.ra-menu__item { display: flex; align-items: center; width: 100%; height: 26px; padding: 0 16px 0 0; border: 0; background: none; color: inherit; font: inherit;
+  text-align: left; cursor: default; outline: none; }
+.ra-menu__check { width: 28px; flex: none; display: grid; place-items: center; }
+.ra-menu__item:hover:not(:disabled), .ra-menu__item:focus-visible { color: #fff; background: linear-gradient(180deg, #5a9cf0, #2a6de0); text-shadow: 0 -1px 0 rgba(0,0,0,.25); }
+.ra-menu__item:disabled { color: #a3a6ad; }
+.ra-menu__item--danger { color: #c0271d; }
+
+/* ── The Widgets menu: a Lumia grid of myLand tiles ── */
+.ra-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: var(--ra-u, 84px); gap: 10px; grid-auto-flow: row dense; }
+.ra-cell { position: relative; border: 0; padding: 0; border-radius: 18px; cursor: grab; background: none; text-align: left; touch-action: none; }
+.ra-cell--s { grid-column: span 1; grid-row: span 1; }
+.ra-cell--m { grid-column: span 2; grid-row: span 2; }
+.ra-cell--w { grid-column: span 4; grid-row: span 2; }
+.ra-cell .ra-face { border-radius: 18px; }
+.ra-cell .ra-face__label { font-size: 13px; }
+.ra-cell .ra-face__bar { height: 28px; padding: 0 10px; }
+.ra-cell--s .ra-face__bar { height: 22px; padding: 0 8px; }
+.ra-cell--s .ra-face__label { font-size: 11px; }
+.ra-cell[aria-pressed="true"] { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #3d8bfd; }
+.ra-cell:focus-visible { outline: none; box-shadow: 0 0 0 3px #fff, 0 0 0 6px #3d8bfd; }
+.ra-cell__state { position: absolute; z-index: 4; top: 6px; right: 6px; padding: 3px 7px; border-radius: 9px; font: 700 10.5px/1 var(--font-sans), sans-serif; color: #fff;
+  background: linear-gradient(180deg, #6bd36b, #2f9b2f); box-shadow: 0 0 0 1px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.5); text-shadow: 0 -1px 0 rgba(0,0,0,.3); }
+.ra-cell__state--lock { background: linear-gradient(180deg, #8a8f98, #50555d); display: grid; place-items: center; padding: 3px; }
+.ra-cell--s .ra-cell__state { top: 4px; right: 4px; }
+.ra-mini { flex: 1; display: grid; place-items: center; filter: drop-shadow(0 -1px 0 rgba(0,0,0,.3)); }
+.ra-ghost { position: fixed; z-index: 2147482300; pointer-events: none; opacity: .92; transform: translate(-50%, -50%) rotate(-3deg) scale(1.04);
+  filter: drop-shadow(0 20px 30px rgba(0,0,0,.4)); transition: opacity .1s; }
+.ra-ghost--out { opacity: 1; transform: translate(-50%, -50%) rotate(0) scale(1); }
+.ra-detail { border-radius: 14px; padding: 12px; display: grid; gap: 10px; }
+.ra-sizes { display: inline-flex; padding: 2px; border-radius: 9px; background: linear-gradient(180deg, #d6d9de, #eef0f2); box-shadow: inset 0 1px 2px rgba(0,0,0,.3), 0 1px 0 rgba(255,255,255,.6); }
+.ra-sizes button { height: 28px; padding: 0 12px; border: 0; border-radius: 7px; background: none; font: 600 12.5px var(--font-sans), sans-serif; color: #33363c; cursor: pointer; }
+.ra-sizes button[aria-pressed="true"] { color: #fff; background: linear-gradient(180deg, #5a9cf0, #2a6de0); box-shadow: 0 0 0 1px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.4); text-shadow: 0 -1px 0 rgba(0,0,0,.25); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ra-tile, .ra-menu, .ra-ghost { transition: none; animation: none; }
+  .ra-screen--load { animation: none; }
+}

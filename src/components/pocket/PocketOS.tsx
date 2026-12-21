@@ -601,7 +601,7 @@ function AppBar({ title, icon, app, look, right }: { title: string; icon: IconNa
 }
 
 // ── Mejores amigos ───────────────────────────────────────────────────────────────────────────────────────────────
-function useFriends(ids: string[]) {
+export function useFriends(ids: string[]) {
   const key = ids.join(",");
   const [list, setList] = useState<PostAuthor[]>([]);
   useEffect(() => {

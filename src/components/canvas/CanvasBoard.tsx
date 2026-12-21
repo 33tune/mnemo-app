@@ -61,7 +61,7 @@ import { stickerRect } from "@/lib/stickerGeometry";
 import { BetaBanner, BugReport } from "@/components/beta/BetaBits";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { mobileView, cardViewRect, phoneScreenRect, onPhoneScreen, type MobileFit } from "@/lib/mobileFit";
-import { desktopViewFit, dropOutsideRoomElements } from "@/lib/roomBounds";
+import { desktopViewFit, dropOutsideRoomElements, roomBox } from "@/lib/roomBounds";
 import { imageSlots, withinImageLimit } from "@/lib/canvasLimits";
 import { pocketGate } from "@/lib/pocket";
 import { myLimits, myProNow, musicLockedForMe, myNewFreeAccount, loadMyPro, useMyPro, useMyPremium, myPremiumNow, premiumLockedForMe, premiumUse, usesPremium, premiumChips, stripPremiumFx, premiumFxUsed } from "@/lib/pro";
@@ -74,6 +74,8 @@ import { RecoveryNudge, NUDGE_TO_PAYWALL, nudgePlan } from "@/components/sales/R
 import { nudgeDue } from "@/lib/paywallMemory";
 import { useUiFlags } from "@/lib/uiFlags";
 import WidgetsPanel, { WidgetsButton } from "@/components/pro/WidgetsPanel";
+import { RoomAppsLayer } from "@/components/roomapps/RoomApps";
+import { cleanRoomApps, freeSpot, placeApp, roomAppsValue, type RoomApp, type RoomAppId } from "@/lib/roomApps";
 import { useProOf } from "@/components/pro/ProBits";
 import RetroPlayer, { PAUSE_ROOM_MUSIC } from "@/components/pro/RetroPlayer";
 import { OPEN_PRO_STUDIO } from "@/components/pro/DesignPicker";
@@ -1065,6 +1067,8 @@ export default function CanvasBoard({
   const [wallOpen, setWallOpen] = useState(false);
   const [wallClosing, setWallClosing] = useState(false);
   const [wallTab, setWallTab] = useState<"wall" | "resources" | "settings">("wall");
+  // Widgets en la sala (2026-12-21): a tile opens its app on the back of the card.
+  const [wallApp, setWallApp] = useState<RoomAppId | undefined>(undefined);
   /** Each openWall: a new number, so an open phone goes to the asked app again (Personalizar from the editor). */
   const [wallNonce, setWallNonce] = useState(0);
   /** Pocket OS (2026-12-14): Avisos live in Social (phone: Social's screen; computer: Social's window). */
@@ -1073,7 +1077,7 @@ export default function CanvasBoard({
   const wallOwnerId = canEdit ? currentUserId : ownerUserId;
   const wallCount = useCommentCount(wallOwnerId || undefined);
   const unreadActivity = useUnreadActivity(canEdit && (phoneEdit || !mobileFit));
-  const openWall = useCallback((tab: "wall" | "resources" | "settings" = "wall") => { setWallTab(tab); setWallNonce(n => n + 1); setWallClosing(false); setWallOpen(true); }, []);
+  const openWall = useCallback((tab: "wall" | "resources" | "settings" = "wall", app?: RoomAppId) => { setWallTab(tab); setWallApp(app); setWallNonce(n => n + 1); setWallClosing(false); setWallOpen(true); }, []);
   const toggleWall = useCallback(() => { if (wallOpen) setWallClosing(true); else openWall(); }, [wallOpen, openWall]);
   useEffect(() => { if (wallOpen) { crumb("wall"); track("wall_flip", { own: !!canEdit, tab: wallTab }); } }, [wallOpen]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (shareOpen) crumb("share"); }, [shareOpen]);
@@ -1526,6 +1530,31 @@ export default function CanvasBoard({
   // 2026-12-01: up to 3 pets in a room (roomPets; the first format had one: roomPet).
   const roomPets = roomPro ? roomPetsShown(roomPro.prefs) : [];
   const roomPet = roomPets.length > 0;
+  // Widgets en la sala (2026-12-21, src/lib/roomApps.ts): the Pocket OS apps as tiles in the computer's room. Drawn only
+  // while the owner is Pro per the database (roomPro, like the player); placing or changing them is Pro too.
+  const roomAppsRaw = visProfiles[0]?.roomApps;
+  const roomAppsList = useMemo(() => cleanRoomApps(roomAppsRaw) ?? [], [roomAppsRaw]);
+  const roomAppsShown = roomPro && !mobileFit && !phoneEdit ? roomAppsList : [];
+  const roomScale = () => viewFit?.s ?? 1;
+  function clientToRoom(x: number, y: number) {
+    const r = canvasWrapperRef.current?.getBoundingClientRect();
+    const k = roomScale() || 1;
+    return r ? { x: (x - r.left) / k, y: (y - r.top) / k } : null;
+  }
+  function saveRoomApps(next: RoomApp[]) {
+    const c = visProfiles[0];
+    if (!c) return;
+    if (!myPro) { openPaywall("roomWidgets"); return; }
+    updateProfile(c.id, { roomApps: roomAppsValue(next) });
+  }
+  function placeRoomApp(id: RoomAppId, at?: { x: number; y: number }) {
+    const c = visProfiles[0];
+    if (!c) return;
+    if (!myPro) { openPaywall("roomWidgets"); return; }
+    const room = roomBox(c);
+    const p = at ? clientToRoom(at.x, at.y) : freeSpot(roomAppsList, id, c, room);
+    if (p) saveRoomApps(placeApp(roomAppsList, id, p.x, p.y, room));
+  }
   function dragPlayer(e: React.PointerEvent) {
     const card = visProfiles[0], pl = card?.proPlayer;
     if (!card || !pl || e.button !== 0) return;
@@ -5519,6 +5548,12 @@ export default function CanvasBoard({
         </div>
       )}
 
+      {/* ── Widgets en la sala (computer): the Pocket OS apps as tiles ── */}
+      {roomAppsShown.length > 0 && visProfiles[0] && !!wallOwnerId && (
+        <RoomAppsLayer apps={roomAppsShown} card={visProfiles[0]} ownerUserId={wallOwnerId} own={canEdit} room={roomBox(visProfiles[0])}
+          scale={roomScale} onChange={canEdit ? saveRoomApps : undefined} onOpen={id => openWall("wall", id)} />
+      )}
+
       {/* ── GALLERIES ── */}
       {visGalleries.map((gallery,i)=>{
         const ps=getParallaxStyle(gallery.layer,gallery.depth);
@@ -5965,7 +6000,8 @@ export default function CanvasBoard({
       )}
       {(railShown || deskHome) && !tourOn && widgetsOpen && (
         <WidgetsPanel mode="dock" top={deskPanelTop} bottom={deskPanelBottom} onClose={() => setWidgetsOpen(false)}
-          player={visProfiles[0]?.proPlayer} onPlayer={next => { if (visProfiles[0]) updateProfile(visProfiles[0].id, { proPlayer: next }); }} onUploadSong={uploadSong} />
+          player={visProfiles[0]?.proPlayer} onPlayer={next => { if (visProfiles[0]) updateProfile(visProfiles[0].id, { proPlayer: next }); }} onUploadSong={uploadSong}
+          roomApps={roomAppsList} onPlace={canEdit && !mobileFit && !phoneEdit ? placeRoomApp : undefined} onRoomApps={canEdit ? saveRoomApps : undefined} />
       )}
       {/* MyLand OS (Etapa 5): at the bottom of someone else's profile, YOUR Dock (signed in: Inicio back to your room,
           Feed / Explorar here) or «Haz tu myLand gratis» (signed out). Replaces the Explorar · Feed pill and your avatar. */}
@@ -5988,6 +6024,7 @@ export default function CanvasBoard({
           getCard={() => document.querySelector<HTMLElement>(`[data-profile-card][data-card-id="${visProfiles[0].id}"]`)}
           closing={wallClosing}
           startTab={wallTab}
+          startApp={wallApp}
           startKey={wallNonce}
           resources={wallResources}
           onDeleteResource={canEdit ? deleteResource : undefined}

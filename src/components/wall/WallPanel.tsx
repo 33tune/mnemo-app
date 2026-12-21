@@ -68,6 +68,8 @@ export interface WallPanelProps {
   top?: number;
   /** Open on this app (Fragmentos from an aviso or ?muro=recursos). Avisos moved to Social (2026-12-14). */
   startTab?: Tab | "feed";
+  /** Open on this Pocket OS app (a widget in the room, 2026-12-21). */
+  startApp?: import("@/lib/pocket").PocketApp;
   /** Changes on every request to open the back (so an open phone goes to startTab again). */
   startKey?: number;
   /** Recursos: the card's stickers + the room's public images. */
@@ -213,7 +215,7 @@ export default function WallPanel(p: WallPanelProps) {
               resources={p.resources ?? []} onDeleteResource={p.onDeleteResource}
               onPatch={own ? p.onPatch : undefined} onUploadSong={own ? p.onUploadSong : undefined}
               onFlip={close} onLook={onLook}
-              startApp={p.startTab === "resources" ? "frags" : p.startTab === "settings" && own ? "settings" : undefined} startKey={p.startKey} />
+              startApp={p.startApp ?? (p.startTab === "resources" ? "frags" : p.startTab === "settings" && own ? "settings" : undefined)} startKey={p.startKey} />
           </div>
         </CardLayers>
       </div>

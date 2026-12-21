@@ -303,6 +303,18 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - **Contraste**: un color de letra, un fondo propio o un acento negro/blanco que no se lee pasa a negro o blanco
   (`readableOn`): tinta del Dock contra su fondo real (PocketOS), tiles de vidrio e íconos BlackBerry (`cVars`), acentos
   usados como texto en Mosaico/Kawaii/Grilla y `--pk-accent` dentro de las apps.
+- **Widgets en la sala (2026-12-21, solo compu)**: las apps del dorso (Muro, MyBoard, Amigos, Note it, MP3) se ponen
+  sueltas en la sala como tiles tipo Lumia (1×1, 2×2, 4×2) con el look iOS 6 / Mac OS X (`src/components/roomapps/RoomApps.tsx`,
+  `src/styles/room-apps.css`, lógica en `src/lib/roomApps.ts`). Datos en `card.roomApps` (se guarda con la card, sin
+  migración); se dibujan solo si la dueña es Pro según la base (`roomPro`). Poner/mover sin Pro abre el SaleWindow
+  `roomWidgets`. Visita: tocar el tile abre esa app en el dorso (`openWall(tab, app)` → `WallPanel.startApp`). Dueña:
+  arrastrar mueve (si no está fijo); tocar abre el menú Mac OS X (Abrir, Fijar/Soltar, Tamaño, Configurar, Quitar). Lo de
+  adentro sale de lo que ya está en la card o de lecturas con caché de 3 min (últimos 3 posts, primer board, notitas); el
+  MP3 usa `roomAudio` (un solo audio por página). El dorso sigue igual.
+- **Menú de Widgets = grilla de tiles** (`WidgetsPanel.tsx`): Muro ancho, MyBoard/Amigos/MP3 medianos, Note it/Mascotas/
+  Clásico chicos. En la compu se arrastran a la sala (fantasma que sigue al puntero) o se ponen con «Poner en la sala»; tocar
+  uno muestra su detalle abajo (tamaño, quitar; Note it, Mascotas y Reproductor clásico conservan sus opciones de antes).
+  Banco de prueba: `/dev/room-apps` (404 en producción).
 - Consumo: favoritos (`useFavorite`) y Note it del dorso con caché de 3 min en el navegador; la imagen del board en el
   Inicio es la copia a400.
 
