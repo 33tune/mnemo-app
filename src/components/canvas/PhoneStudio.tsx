@@ -39,6 +39,8 @@ import { CONTACT_LINK_ICON_SIZE } from "@/lib/contactLinksBlock";
 import { newSticker } from "@/lib/stickerGeometry";
 import { stickerEditing, useStickerEditing } from "@/lib/stickerEditing";
 import { uploadToStorage } from "@/lib/storage";
+import { BoardPickSheet } from "@/components/feed/Fragments";
+import { addStickerFromBoard } from "@/lib/boardPick";
 import { detectPlatform, PlatformIcon } from "./SocialIcons";
 import { crumb } from "@/lib/crashProbe";
 import { ASSET } from "@/lib/siteAsset";
@@ -381,6 +383,7 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
   const edit = useStickerEditing();
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [boardPicking, setBoardPicking] = useState(false);
   if (tool === "stickers") {
     const list = card.stickers ?? [];
     const full = list.length >= myLimits().stickers;
@@ -422,6 +425,8 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
         )}
         <Row>
           <Opt label={busy ? "Subiendo…" : "Subir"} accent onClick={() => { if (full && !myProNow()) { openPaywall("stickers"); return; } if (!full && !busy) fileRef.current?.click(); }}><Glyph d={<path d="M12 5v14M5 12h14" />} /></Opt>
+          {/* Desde MyBoard (2026-12-21): mis boards, Reposts y los suscriptos; lo ajeno se guarda como copia mía. */}
+          <Opt label="MyBoard" onClick={() => { if (full && !myProNow()) { openPaywall("stickers"); return; } if (!full && !busy) setBoardPicking(true); }}><Glyph d={<><rect x="4" y="4" width="7" height="7" rx="1.6" /><rect x="13" y="4" width="7" height="7" rx="1.6" /><rect x="4" y="13" width="7" height="7" rx="1.6" /><rect x="13" y="13" width="7" height="7" rx="1.6" /></>} /></Opt>
           {SAMPLE_STICKERS.map(s => (
             <Opt key={s.id} label="" aria={s.label} onClick={() => addSample(s.id)}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -444,6 +449,15 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
             }}>Borrar</Chip>
           </> : <span className="mn-studio__hint">{list.length ? "Elige uno arriba o tócalo en la card. Si está tapado, tócalo de nuevo" : "Elige uno o sube el tuyo"}</span>}
         </div>
+        {boardPicking && <BoardPickSheet title="Sticker desde MyBoard" onClose={() => setBoardPicking(false)} onPick={async src => {
+          setBoardPicking(false);
+          if (full || busy) return;
+          setBusy(true);
+          try {
+            const st = await addStickerFromBoard(src, card.w, card.h);
+            if (st) { setStickers([...(card.stickers ?? []), st]); stickerEditing.start(card.id, [st.id]); }
+          } finally { setBusy(false); }
+        }} />}
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={async e => {
           const f = e.target.files?.[0]; e.target.value = "";
           if (!f || full) return;

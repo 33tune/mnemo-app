@@ -20,6 +20,7 @@ import { animThumbUrl } from "@/lib/thumbImages";
 import type { PostAttach } from "@/lib/wall";
 import { boardPic, isReposts, loadBoardsOf, loadMyBoardCached, loadRepostsCached, type Board } from "@/lib/myBoard";
 import { wallAuthors } from "@/lib/wallAuthors";
+import { myUserId } from "@/lib/boardPick";
 
 export interface AttachChoice { ownerId: string; key: string; src: string; kind: "sticker" | "image"; ownerHandle?: string }
 /** A board to pick from: its owner and whether it is mine. */
@@ -48,7 +49,9 @@ async function loadPickBoards(viewer: string): Promise<PickBoard[]> {
 /** A picture of ours at about the size it is shown (keeps GIF / WebP animation). */
 export const fragSrc = (src: string, px: number) => (/\/storage\/v1\/object\/public\//.test(src) ? animThumbUrl(src, px) : src);
 
-export function AttachPicker({ viewer, onPick, onClose }: { viewer: string; onPick: (a: AttachChoice) => void; onClose: () => void }) {
+export function AttachPicker({ viewer, onPick, onClose, title = "MyBoard", foot = "La imagen no se vuelve a subir" }: {
+  viewer: string; onPick: (a: AttachChoice) => void; onClose: () => void; title?: string; foot?: string;
+}) {
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } };
     window.addEventListener("keydown", esc, true);
@@ -73,11 +76,11 @@ export function AttachPicker({ viewer, onPick, onClose }: { viewer: string; onPi
     <div data-mnemo-ui="" onMouseDown={e => e.stopPropagation()} onPointerDown={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}
       style={{ position: "fixed", inset: 0, zIndex: 2147483100, display: "flex", alignItems: "flex-end", justifyContent: "center", background: "rgba(10,12,16,.38)" }}
       onClick={onClose}>
-      <section role="dialog" aria-label="MyBoard" className="gf-win" onClick={e => e.stopPropagation()}
+      <section role="dialog" aria-label={title} className="gf-win" onClick={e => e.stopPropagation()}
         style={{ width: "min(560px, 100vw)", maxHeight: "min(78vh, 620px)", display: "flex", flexDirection: "column", borderRadius: "26px 26px 0 0", padding: "10px 14px calc(14px + env(safe-area-inset-bottom, 0px))", boxSizing: "border-box" }}>
         <div aria-hidden style={{ width: 40, height: 5, borderRadius: 3, background: "var(--gf-hair)", margin: "0 auto 10px" }} />
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-          <h2 className="gf-title gf-title--sm" style={{ flex: 1, margin: 0 }}>MyBoard</h2>
+          <h2 className="gf-title gf-title--sm" style={{ flex: 1, margin: 0 }}>{title}</h2>
           <button type="button" className="gf-btn gf-btn--round" aria-label="Cerrar" onClick={onClose}>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" aria-hidden><path d="M18 6 6 18M6 6l12 12" /></svg>
           </button>
@@ -110,9 +113,22 @@ export function AttachPicker({ viewer, onPick, onClose }: { viewer: string; onPi
             </div>
           )}
         </div>
-        <p style={{ color: "var(--gf-ink3)", fontSize: 12, textAlign: "center", margin: "10px 0 0" }}>La imagen no se vuelve a subir</p>
+        <p style={{ color: "var(--gf-ink3)", fontSize: 12, textAlign: "center", margin: "10px 0 0" }}>{foot}</p>
       </section>
     </div>, document.body);
+}
+
+/**
+ * Stickers e imágenes desde MyBoard (2026-12-21): the same sheet, for the editor. It finds the signed-in user itself and
+ * gives back the picture's URL (src/lib/boardPick.ts decides whether to use it as is or upload a copy).
+ */
+export function BoardPickSheet({ title, onPick, onClose }: { title: string; onPick: (src: string) => void; onClose: () => void }) {
+  const [me, setMe] = useState<string | null | undefined>(undefined);
+  useEffect(() => { let on = true; myUserId().then(id => { if (on) setMe(id); }); return () => { on = false; }; }, []);
+  useEffect(() => { if (me === null) onClose(); }, [me, onClose]);
+  if (!me) return null;
+  return <AttachPicker viewer={me} title={title} onClose={onClose} onPick={a => onPick(a.src)}
+    foot="Lo que es de otra persona se guarda como copia tuya" />;
 }
 
 /** «Boards»: my boards and the ones I follow; tap one to see its images. */

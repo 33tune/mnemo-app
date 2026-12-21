@@ -30,6 +30,7 @@ import { useParallax } from "@/hooks/useParallax";
 import { useDragDrop } from "@/hooks/useDragDrop";
 import type { ResizeHandle, DragUpResult } from "@/hooks/useDragDrop";
 import { uploadToStorage } from "@/lib/storage";
+import { BoardPickSheet } from "@/components/feed/Fragments";
 import { queueOrphanedAssets } from "@/lib/storage/queueOrphanedAssets";
 import { bgImageStyle, detectBgModeFromFile } from "@/lib/bgStyle";
 import { splitPlacementPatch, mergeMobileState, filterHiddenDesktop, SHARED_WIDGET_KINDS } from "@/lib/mobileMerge";
@@ -613,6 +614,7 @@ export default function CanvasBoard({
   const bgCardId       = useRef<string | null>(null);
   const wallpaperRef   = useRef<HTMLInputElement>(null);
   const imageRef       = useRef<HTMLInputElement>(null);
+  const [boardImagePick, setBoardImagePick] = useState(false);
   const spaceFontRef   = useRef<HTMLInputElement>(null);
   const spaceMusicRef  = useRef<HTMLInputElement>(null);
   const spaceCursorRef = useRef<HTMLInputElement>(null);
@@ -4544,6 +4546,7 @@ export default function CanvasBoard({
       { label: "Agregar", items: [
         { label: "Texto", run: () => { setMenuOpen(false); setAddingText(true); } },
         { label: "Imagen", run: () => { setMenuOpen(false); imageRef.current?.click(); } },
+        { label: "Imagen desde MyBoard", run: () => { setMenuOpen(false); setBoardImagePick(true); } },
         { label: "Sticker", run: () => deskOpenPart("stickers") },
         "sep",
         { label: "Fondo de la sala", run: () => wallpaperRef.current?.click() },
@@ -5013,6 +5016,36 @@ export default function CanvasBoard({
     }
   }
 
+  // Imagen desde MyBoard (2026-12-21): mine = as is (same URL, no new file); someone else's (Reposts, a board I follow)
+  // = a copy uploaded to my folder through the usual path, so it never breaks if its owner deletes it (boardPick.ts).
+  async function addImageFromBoard(src: string) {
+    setBoardImagePick(false);
+    if (!canInteract || !canvasIdRef.current) return;
+    if (imageSlots(imageCount(), 1, myLimits().images) < 1) { sayImageLimit(); return; }
+    const { myUserId, usableAsIs, fileFromSrc, sizeOfSrc } = await import("@/lib/boardPick");
+    const me = await myUserId();
+    if (!me) return;
+    const url = src.split("?")[0];
+    if (!usableAsIs(url, me)) {
+      try { processImageFiles([await fileFromSrc(url)]); } catch { shellToast("No se pudo traer esa imagen"); }
+      return;
+    }
+    loadingImagesRef.current++;
+    const nat = await sizeOfSrc(url);
+    loadingImagesRef.current--;
+    const maxW = Math.min(nat.w, 420), h = Math.round(maxW * (nat.h / nat.w));
+    const cx = window.innerWidth / 2 + (Math.random() - 0.5) * 400, cy = window.innerHeight / 2 + (Math.random() - 0.5) * 200;
+    zCounter.current += 1;
+    const path = url.split("/canvas-assets/")[1];
+    enqueueOpRef.current({ type: "add_image", image: {
+      id: crypto.randomUUID(), src: url, isLocal: false, ...(path ? { storage_path: path } : {}),
+      ...clampToViewport(cx - maxW / 2, cy - h / 2, maxW, h), w: maxW, h,
+      naturalW: nat.w, naturalH: nat.h, isTransparent: !/\.jpe?g$/i.test(url),
+      zIndex: zCounter.current, layer: /\.gif$/i.test(url) ? 1 : 0, depth: 0.5, rotation: 0,
+      isPublic: isSpaceCanvas(canvasModeRef.current) ? true : undefined,
+    } });
+  }
+
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
     if (!canInteract) return;
     if (!canvasIdRef.current) return;
@@ -5326,6 +5359,7 @@ export default function CanvasBoard({
 
       <input ref={wallpaperRef} type="file" accept="image/*" style={{display:"none"}} onChange={async e=>{const f=e.target.files?.[0];if(f){const {publicUrl}=await uploadToStorage(f);ownHistoryStep(()=>enqueueOp({type:"set_wallpaper",value:publicUrl}));}}} />
       <input ref={imageRef} type="file" accept="image/*,image/gif" multiple style={{display:"none"}} onChange={handleImageUpload} />
+      {boardImagePick && <BoardPickSheet title="Imagen desde MyBoard" onClose={() => setBoardImagePick(false)} onPick={src => { void addImageFromBoard(src); }} />}
       <input ref={bgImageRef} type="file" accept="image/*" style={{display:"none"}} onChange={handleBgImage} />
 
       {/* ── Canvas content wrapper ── */}
@@ -6263,6 +6297,7 @@ export default function CanvasBoard({
             // hint. Same handlers.
             {label:"Texto",  sub:"Título, frase, lo que quieras", icon:"text" as IconName,  fn:()=>{setAddingText(true);      closeAddMenu();}},
             {label:"Imagen", sub:"Foto, logo o GIF",              icon:"image" as IconName, fn:()=>{imageRef.current?.click();closeAddMenu();}},
+            {label:"Desde MyBoard", sub:"Tus boards, Reposts y suscriptos", icon:"image" as IconName, fn:()=>{setBoardImagePick(true);closeAddMenu();}},
           ].map(item=>(
             <button key={item.label} type="button" className="mn-glassmenu__item mn-addmenu__item" onClick={item.fn}>
               <span className="mn-addmenu__well" aria-hidden><Icon name={item.icon} size={18} /></span>

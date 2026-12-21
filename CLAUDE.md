@@ -343,6 +343,11 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   - **Reproductor = el MP3 del dorso** (`PocketMp3Solo`: iPod, WMP, BlackBerry, Minimal, mismo motor de audio), pantalla
     380×600 a `scale` (0,8 sin dato); el menú «Modelo» = los 4 del dorso. Ya no se usa `RetroPlayer` en la sala.
   - Banco: `/dev/room-apps?deco=1&layers=1` = imágenes decorativas + el panel Capas real.
+- **Stickers e imágenes desde MyBoard (2026-12-21)**: Tarjeta › Stickers (compu: «Desde MyBoard»; celular: «MyBoard» en el
+  Estudio) y Agregar › «Desde MyBoard» / «Imagen desde MyBoard» (sala) abren la hoja de MyBoard (`BoardPickSheet` en
+  `Fragments.tsx`: Reposts + mis boards / Suscriptos). `src/lib/boardPick.ts`: lo de MI carpeta del bucket se usa tal cual
+  (sin archivo nuevo); lo de otra persona se COPIA a mi carpeta con `uploadToStorage` (si su dueña lo borra, no se rompe;
+  pasa por MB/100 archivos y la moderación). Mismos límites de siempre (`myLimits()`, paywall, `premiumBlock`).
 - **Menú de Widgets = galería con vistas previas reales** (`WidgetsPanel.tsx`, CSS `wg-*` en `room-apps.css`): 2 columnas,
   cada tarjeta dibuja el componente real achicado (`Fit`) con «+» para agregar y arrastre a la sala (copia quieta del
   preview). Muro, MyBoard, Amigos, Reproductor, Note it (al ponerla en la sala se prende), Mascotas. Banco de prueba:

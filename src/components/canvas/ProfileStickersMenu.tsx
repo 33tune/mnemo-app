@@ -16,6 +16,8 @@ export const SAMPLE_STICKERS = [
 import { CARD_ROW, moveRow, newSticker, stickerRows } from "@/lib/stickerGeometry";
 import { stickerEditing, useStickerEditing } from "@/lib/stickerEditing";
 import { ASSET } from "@/lib/siteAsset";
+import { BoardPickSheet } from "@/components/feed/Fragments";
+import { addStickerFromBoard } from "@/lib/boardPick";
 
 type StickersPatch = Partial<Pick<ProfileCardData, "stickers">>;
 
@@ -63,6 +65,20 @@ export default function ProfileStickersMenu({ card, onChange }: Props) {
       stickerEditing.start(card.id, [st.id]);
     } catch { /* uploadToStorage already told the user */ }
     finally { setBusy(false); }
+  }
+
+  // Desde MyBoard (2026-12-21): mine = as is; someone else's = a copy of mine (boardPick.ts).
+  const [picking, setPicking] = useState(false);
+  async function addFromBoard(src: string) {
+    setPicking(false);
+    if (full || busy) return;
+    setBusy(true);
+    try {
+      const st = await addStickerFromBoard(src, card.w, card.h);
+      if (!st) return;
+      setStickers([...(card.stickers ?? []), st]);
+      stickerEditing.start(card.id, [st.id]);
+    } finally { setBusy(false); }
   }
 
   function addSample(id: string) {
@@ -148,6 +164,13 @@ export default function ProfileStickersMenu({ card, onChange }: Props) {
           <UploadField kind="logo" value={null} label={full ? `Máximo ${myLimits().stickers} stickers` : busy ? "Subiendo…" : "Agregar sticker"}
             caption="PNG, GIF o WebP" accept="image/*" onFile={add} disabled={full || busy} />
         )}
+        {!full && (
+          <button type="button" className="gf-btn" disabled={busy} onClick={() => setPicking(true)}
+            style={{ height: 40, borderRadius: 999, justifyContent: "center", gap: 8 }}>
+            <Icon name="image" size={16} />Desde MyBoard
+          </button>
+        )}
+        {picking && <BoardPickSheet title="Sticker desde MyBoard" onClose={() => setPicking(false)} onPick={src => { void addFromBoard(src); }} />}
         {stickers.length === 0 && !(full && !myProNow()) && (
           <ExampleStrip label="Stickers de ejemplo" onPick={addSample}
             examples={SAMPLE_STICKERS.map(s => ({ id: s.id, label: s.label, image: `${ASSET}/editor/stickers/${s.id}.webp` }))} />

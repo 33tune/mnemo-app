@@ -165,3 +165,13 @@ test("room widgets in Capas: default just above the card, own zIndex/layer once 
   assert.equal(widgetOfLayerId("rw:nope"), null);
   assert.equal(widgetOfLayerId("img-1"), null);
 });
+
+test("MyBoard pick: mine is used as is, someone else's is copied", async () => {
+  const { usableAsIs } = await import("./boardPick");
+  const base = "https://x.supabase.co/storage/v1/object/public/canvas-assets/";
+  assert.equal(usableAsIs(`${base}me-1/a.webp`, "me-1"), true);
+  assert.equal(usableAsIs(`${base}other/a.webp`, "me-1"), false);
+  assert.equal(usableAsIs(`${base}a.webp`, "me-1"), false);
+  assert.equal(usableAsIs("/editor/stickers/star.webp", "me-1"), true);
+  assert.equal(usableAsIs("blob:http://x/1", "me-1"), false);
+});
