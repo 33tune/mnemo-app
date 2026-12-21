@@ -366,7 +366,7 @@ export const EN: Record<string, string> = {
 
   // ── Phone editor / Estudio / guide ────────────────────────────────────────
   "Toca un efecto para sumarlo": "Tap an effect to add it", "Un estilo": "A style", "Escribir": "Write", "Tu card está lista": "Your card is ready", "¡Tu card está lista!": "Your card is ready!", "Copiar link para tu bio": "Copy link for your bio",
-  "¡Copiado! Pegalo en tu bio": "Copied! Paste it in your bio", "Subir como historia": "Post as a story", "Seguir decorando": "Keep decorating",
+  "¡Copiado! Pégalo en tu bio": "Copied! Paste it in your bio", "Subir como historia": "Post as a story", "Seguir decorando": "Keep decorating",
   "Versión de escritorio": "Desktop version", "Tu sala completa, en la versión de escritorio": "Your full room, in the desktop version",
   "desde tu PC o Mac con la misma cuenta: lo que hiciste acá ya está ahí.": "from your PC or Mac with the same account: what you did here is already there.",
   "Imágenes, GIFs, textos y capas alrededor de tu card. Entra a": "Images, GIFs, texts and layers around your card. Go to",
@@ -416,7 +416,7 @@ export const EN: Record<string, string> = {
   "Revisa spam o promociones": "Check spam or promotions", "¿No llega? Fíjate en spam o promociones.": "Not arriving? Check spam or promotions.",
   "Abrir mi email": "Open my email", "Email enviado": "Email sent", "Reenviar": "Resend", "Código de confirmación": "Confirmation code",
   "Te mandamos un código de 6 números a": "We sent a 6-digit code to", "Son los 6 números del mail.": "It's the 6 digits from the email.",
-  "Pegalo acá y entras directo. También puedes tocar el link del mail.": "Paste it here and you're in. You can also tap the link in the email.",
+  "Pégalo acá y entras directo. También puedes tocar el link del mail.": "Paste it here and you're in. You can also tap the link in the email.",
   "Ese código no es correcto o ya venció.": "That code is wrong or expired.", "Confirmando…": "Confirming…", "Entrando…": "Logging in…",
   "Te mandamos un link para cambiar tu contraseña a": "We sent a link to change your password to", "Te mandamos un link para elegir una contraseña nueva.": "We sent you a link to choose a new password.",
   "Elige una contraseña nueva": "Choose a new password", "Elige una contraseña.": "Choose a password.", "Elige una contraseña distinta de la anterior.": "Choose a password different from the previous one.",
@@ -893,6 +893,29 @@ export const EN: Record<string, string> = {
   "Cajas y blinkies en tus posts": "Boxes and blinkies in your posts",
   "Hazte Pro para activarlo": "Go Pro to turn it on",
   "Tus posts llegan a más gente": "Your posts reach more people",
+  // Ventas 2026-12-21: Planes en la landing, aviso al compartir y contador de visitas Premium
+  "Planes": "Plans",
+  "Gratis para siempre. Brillo cuando quieras.": "Free forever. Shine whenever you want.",
+  "siempre": "forever",
+  "pago único": "one-time payment",
+  "al mes": "a month",
+  "Crear mi card gratis": "Make my card for free",
+  "Card completa con tus links": "Your full card with your links",
+  "Feed, likes y muro": "Feed, likes and wall",
+  "Explorar y comunidad": "Explore and the community",
+  "Efectos: holo, glitter y aura": "Effects: holo, glitter and aura",
+  "3 fotos y 3 stickers propios": "3 of your own photos and 3 stickers",
+  "Contador de visitas": "Visit counter",
+  "15 fotos y 15 stickers": "15 photos and 15 stickers",
+  "150 MB de espacio": "150 MB of storage",
+  "Música con reproductor": "Music with a player",
+  "Mascotas en tu sala y posts": "Pets in your room and posts",
+  "Tus posts más arriba en el Feed": "Your posts higher in the Feed",
+  "días de Pro incluidos": "days of Pro included",
+  "Premium es un pago único. Pro se renueva cada mes y lo cancelas cuando quieras. + impuestos de tu país · 14 días de garantía.":
+    "Premium is a one-time payment. Pro renews every month and you can cancel anytime. + your country's taxes · 14-day guarantee.",
+  "Dale brillo holo e insignia verificada antes de compartir tu link": "Add holo shine and a verified badge before you share your link",
+  "Mostrar visitas y favoritos · Premium": "Show visits and favorites · Premium",
 };
 
 /** Texts that carry a value: "2/4 · Tu foto", "Sala de @x en myLand"… */

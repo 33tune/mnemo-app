@@ -95,3 +95,44 @@ export const showsBadge = (premium: boolean, proTier: string | null | undefined)
  * test flag (payProvider.ts). */
 export const PREMIUM_USD = PREMIUM_USD_SHOWN;
 export const premiumPriceLabel = (lang: "es" | "en" = "es") => (lang === "es" ? PREMIUM_USD.toFixed(2).replace(".", ",") : PREMIUM_USD.toFixed(2));
+
+/* ── Galería comunitaria (2026-12-21): PREPARADA, APAGADA hasta que exista la galería ── */
+
+/**
+ * Una cuenta nueva (del corte) sin Premium no sube nada propio (0 stickers, 0 imágenes: así no publica un collage hecho
+ * afuera). Cuando exista la galería comunitaria podrá usar 1 sticker y 1 imagen de sala de ahí: la MISMA URL ya subida
+ * (canvas-assets/community/…), sin copiar el archivo. Nadie más que el servidor escribe en community/: las políticas de
+ * Storage solo dejan escribir a cada cuenta en su carpeta (`<user id>/…`). La base hace lo mismo al publicar
+ * (_community_free y _trim_room_to, migración 20261221120000_community_free_views.sql): mantener las dos en línea.
+ * Prenderla = COMMUNITY_GALLERY_ON true acá y `_community_on()` true en la base.
+ */
+export const COMMUNITY_GALLERY_ON = false;
+export const COMMUNITY_FREE = { images: 1, stickers: 1 } as const;
+export const COMMUNITY_DIR = "/storage/v1/object/public/canvas-assets/community/";
+
+const SB_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/+$/, "");
+// Solo letras, números, punto, guion y guion bajo por tramo: sin "..", sin "?" ni "%" (nada que salga de community/).
+const SAFE_REST = /^[A-Za-z0-9_-][A-Za-z0-9._-]*(\/[A-Za-z0-9_-][A-Za-z0-9._-]*)*$/;
+
+/** ¿Es una imagen de la galería comunitaria? (`base` solo para los tests). */
+export function isCommunityAsset(src: unknown, base: string = SB_URL): boolean {
+  if (typeof src !== "string" || !base) return false;
+  const prefix = base + COMMUNITY_DIR;
+  if (!src.startsWith(prefix)) return false;
+  const rest = src.slice(prefix.length);
+  return SAFE_REST.test(rest) && !rest.split("/").some(p => p === "." || p === "..");
+}
+
+/** Cuántos stickers e imágenes de la galería le quedan a una cuenta nueva sin Premium (0 con la galería apagada). */
+export function communityRoom(
+  elements: readonly { elementType?: string; src?: unknown; stickers?: readonly { src?: unknown }[] }[],
+  on: boolean = COMMUNITY_GALLERY_ON, base: string = SB_URL,
+): { images: number; stickers: number } {
+  if (!on) return { images: 0, stickers: 0 };
+  let images = 0, stickers = 0;
+  for (const e of elements) {
+    if (e.elementType === "image" && isCommunityAsset(e.src, base)) images++;
+    if (e.elementType === "profile") for (const s of e.stickers ?? []) if (isCommunityAsset(s.src, base)) stickers++;
+  }
+  return { images: Math.max(0, COMMUNITY_FREE.images - images), stickers: Math.max(0, COMMUNITY_FREE.stickers - stickers) };
+}

@@ -1,0 +1,30 @@
+/* Planes en la landing (LandingPlans, 2026-12-21): sobre el fondo oscuro del tutorial. */
+.lp-plans { max-width: 1100px; margin: clamp(72px, 9vw, 130px) auto 0; text-align: center; color: #F6F3F8 }
+.lp-plans__kicker { margin: 0 0 8px; font: 700 12px/1 var(--font-sans, system-ui); letter-spacing: .14em; text-transform: uppercase; color: #FF4F94 }
+.lp-plans__h { margin: 0; font: 800 clamp(24px, 3vw, 38px)/1.08 var(--ml-display, system-ui); letter-spacing: -.03em }
+.lp-plans__row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 28px; text-align: left }
+.lp-plan { display: flex; flex-direction: column; gap: 10px; padding: 20px; border-radius: 22px; background: rgba(255,255,255,.05);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.1) }
+.lp-plan--premium { background: linear-gradient(160deg, rgba(205,238,62,.14), rgba(255,255,255,.04)); box-shadow: inset 0 0 0 1.5px rgba(205,238,62,.55) }
+.lp-plan--pro { background: linear-gradient(160deg, rgba(255,79,148,.16), rgba(255,255,255,.04)); box-shadow: inset 0 0 0 1.5px rgba(255,79,148,.5) }
+.lp-plan__head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
+.lp-plan__head h3 { margin: 0; font: 800 18px/1 var(--ml-display, system-ui) }
+.lp-plan__tag { margin-left: auto; padding: 4px 8px; border-radius: 999px; background: #CDEE3E; color: #1B1320; font: 800 10.5px/1 var(--font-sans, system-ui) }
+.lp-plan__price { margin: 0; font: 500 13px var(--font-sans, system-ui); color: rgba(246,243,248,.6) }
+.lp-plan__price b { font: 800 26px/1 var(--ml-display, system-ui); color: #F6F3F8; margin-right: 4px }
+.lp-plan ul { list-style: none; margin: 0 0 4px; padding: 0; display: grid; align-content: start; gap: 6px; flex: 1; font: 500 14px/1.35 var(--font-sans, system-ui); color: rgba(246,243,248,.82) }
+.lp-plan li { display: flex; gap: 8px }
+.lp-plan li::before { content: ""; flex: none; width: 14px; height: 14px; margin-top: 2px; background: #CDEE3E;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-6.5' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-6.5' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat }
+.lp-plan--pro li::before { background: #FF4F94 }
+.lp-plan--free li::before { background: rgba(246,243,248,.7) }
+.lp-plan__btn { display: flex; align-items: center; justify-content: center; width: 100%; height: 48px; padding: 0 20px; box-sizing: border-box; border: 0;
+  border-radius: 999px; background: rgba(255,255,255,.1); color: #F6F3F8; font: 800 15px var(--font-sans, system-ui); text-decoration: none; cursor: pointer;
+  transition: transform .25s, filter .2s }
+.lp-plan__btn:hover { transform: translateY(-1px); filter: brightness(1.08) }
+.lp-plan__btn:focus-visible { outline: 3px solid #CDEE3E; outline-offset: 3px }
+.lp-plan__btn--premium { background: #CDEE3E; color: #1B1320 }
+.lp-plan__btn--pro { background: #FF4F94; color: #fff }
+.lp-plans__fine { margin: 18px 0 0; color: rgba(246,243,248,.5); font: 500 12.5px/1.4 var(--font-sans, system-ui) }
+@media (max-width: 760px) { .lp-plans__row { grid-template-columns: 1fr } }

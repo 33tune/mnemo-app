@@ -11,6 +11,8 @@
  *    lista tildada (lo que buscaba, resaltado con marcador) y un botón de compra según el estado real de la cuenta
  *    (pickOffer). Premium = pago único para siempre; Pro = mensual, se suma a Premium. En el celular, una barra fija
  *    con la compra del plan destacado cuando su botón no está en pantalla.
+ *  - 2026-12-21: arriba de los planes, la vitrina (PlanShowcase) para probar efectos, insignia, contador, reproductor y
+ *    mascotas con un toque. Al volver de Creem, «Volver» lleva a donde se abrió el pago (PAY_BACK_KEY).
  *  - Sellos de garantía, «la letra chica» (comparativa) y preguntas.
  * La compra no cambió: el webhook da el plan; esta página abre el checkout y espera a que la base lo diga.
  */
@@ -31,7 +33,8 @@ import { GiftDialog } from "@/components/premium/PremiumPaywall";
 import { PremiumBadge } from "@/components/premium/PremiumBits";
 import { CREEM_LIVE, CREEM_ON } from "@/lib/payProvider";
 import { creemCheckout, creemPortal, creemStatus } from "@/lib/creemBuy";
-import { CloseGlyph, saleNums, salePrices } from "@/components/sales/SaleWindow";
+import { CloseGlyph, PAY_BACK_KEY, saleNums, salePrices } from "@/components/sales/SaleWindow";
+import { PlanShowcase } from "@/components/pro/PlanShowcase";
 import { pickOffer, plainTitle, premiumPerks, proPerks, safeBack, saleCopy, type Perk, type PerkKey, type SalePlan } from "@/components/sales/salesCopy";
 import { Fox, HandArrow, HandCheck, PerkIcon, Sparkle, type FoxPose } from "@/components/sales/Fox";
 import { HandPrice, Marked } from "@/components/sales/SaleWindow";
@@ -139,8 +142,10 @@ function Compare({ lang }: { lang: Lang }) {
     [es ? "Insignia verificada" : "Verified badge", false, true, true],
     [es ? "Efectos de card" : "Card effects", false, true, true],
     [es ? "Diseño de posts" : "Post design", false, true, true],
+    [es ? "Contador de visitas" : "Visit counter", false, true, true],
     ["Stickers", 0, PREMIUM_PUBLISH.stickers, LIMITS.pro.stickers],
     [es ? "Imágenes" : "Images", 0, PREMIUM_PUBLISH.images, LIMITS.pro.images],
+    [es ? "Espacio para archivos" : "File storage", false, false, `${LIMITS.pro.spaceMb} MB`],
     [es ? "Música y mascotas" : "Music and pets", false, false, true],
     [es ? "Cajas y blinkies en posts" : "Post boxes and blinkies", false, false, true],
     [es ? "Más arriba en el Feed" : "Higher in the Feed", false, false, true],
@@ -256,6 +261,12 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
     try { back = new URLSearchParams(window.location.search).get("creem"); } catch { /* sin URL */ }
     if (!back) return;
     try { window.history.replaceState(null, "", window.location.pathname); } catch { /* da igual */ }
+    // Vino de un paywall con pago directo: «Volver» lleva a donde estaba.
+    try {
+      const was = safeBack(sessionStorage.getItem(PAY_BACK_KEY));
+      sessionStorage.removeItem(PAY_BACK_KEY);
+      if (was) setQ(x => (x.back ? x : { ...x, back: was }));
+    } catch { /* storage blocked */ }
     let alive = true;
     void (async () => {
       setWaiting(true);
@@ -476,6 +487,8 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
 
         {waiting && <div className="pp-status pp-status--wide" role="status"><span className="pp-spin" aria-hidden /><div><strong>{t.activating}</strong></div></div>}
         {(msg === "slow" || msg === "failed") && <div className="pp-status pp-status--wide pp-status--warn" role="alert">{t[msg]}</div>}
+
+        {!done && !me && <PlanShowcase lang={lang} />}
 
         <div className="pp-plans" data-first={featured}>
           {premCard}

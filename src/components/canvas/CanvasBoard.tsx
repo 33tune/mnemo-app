@@ -65,6 +65,7 @@ import { desktopViewFit, dropOutsideRoomElements } from "@/lib/roomBounds";
 import { imageSlots, withinImageLimit } from "@/lib/canvasLimits";
 import { pocketGate } from "@/lib/pocket";
 import { myLimits, myProNow, musicLockedForMe, myNewFreeAccount, loadMyPro, useMyPro, useMyPremium, myPremiumNow, premiumLockedForMe, premiumUse, usesPremium, premiumChips, stripPremiumFx, premiumFxUsed } from "@/lib/pro";
+import { communityRoom, isCommunityAsset } from "@/lib/premiumCore";
 import { PremiumUseBar } from "@/components/premium/PremiumUseBar";
 import { PremiumPaywall, ProEndedNotice } from "@/components/premium/PremiumPaywall";
 import { loadMyLocked, lockExtras, clearMyLocked, type LockedRow } from "@/lib/proLocked";
@@ -2694,15 +2695,27 @@ export default function CanvasBoard({
 
   // myLand Premium (2026-12-09): a new account without Premium can't turn on a Premium effect or add a sticker or a
   // room image: the paywall opens and nothing changes (closing it leaves the card as it was).
+  // 2026-12-21: the visit counter is Premium too (only turning it ON: a card that already shows it keeps it), and a
+  // sticker or room image from the community gallery fits within communityRoom() (0 until the gallery exists).
   function premiumBlock(op: CanvasOp): PaywallReason | null {
-    if (op.type === "add_image") return "images";
+    if (op.type === "add_image") {
+      const room = communityRoom(elementsRef.current);
+      return isCommunityAsset(op.image?.src) && room.images > 0 ? null : "images";
+    }
     if (op.type !== "update_profile") return null;
     const cur = elementsRef.current.find(e => e.elementType === "profile" && e.id === op.id) as unknown as ProfileCardData | undefined;
     if (op.patch.effects !== undefined) {
       const before = premiumFxUsed(cur?.effects);
       if (premiumFxUsed(op.patch.effects).some(l => !before.includes(l))) return "cardFx";
     }
-    if (Array.isArray(op.patch.stickers) && op.patch.stickers.length > (cur?.stickers?.length ?? 0)) return "stickers";
+    if (Array.isArray(op.patch.stickers) && op.patch.stickers.length > (cur?.stickers?.length ?? 0)) {
+      const before = new Set((cur?.stickers ?? []).map(s => s.id));
+      const added = op.patch.stickers.filter(s => !before.has(s.id));
+      const room = communityRoom(elementsRef.current);
+      const ok = added.every(s => isCommunityAsset(s.src)) && added.length <= room.stickers;
+      if (!ok) return "stickers";
+    }
+    if (op.patch.showViews === true && !cur?.showViews) return "views";
     return null;
   }
   // Pocket OS (2026-12-14), every account: a theme or icon change needs Premium, turning the player on needs Pro /

@@ -5,6 +5,7 @@ import { getFontStyle } from "@/lib/fontList";
 import BlockStyleFields from "./BlockStyleFields";
 import { metadataController } from "@/lib/objectControllers";
 import { ABOUT_MAX } from "@/lib/profileCardLayout";
+import { premiumLockedForMe } from "@/lib/pro";
 
 type MetadataPatch = Partial<ProfileCardData>;
 
@@ -64,7 +65,9 @@ export default function ProfileMetadataMenu({ card, onChange, only }: ProfileMet
       {only === "views" && <MenuSection label="Contador" pinned>
         {/* Visitas y favoritos (2026-11-06): the eye and the heart, on / off
             together. Off, the heart moves next to "Compartir" on the profile. */}
-        <SwitchRow label="Mostrar visitas y favoritos" icon="eye" value={!!showViews} onChange={v => meta.setShowViews(v)} />
+        {/* 2026-12-21: Premium for the new accounts (CanvasBoard › premiumBlock opens the paywall). */}
+        <SwitchRow label={premiumLockedForMe() && !showViews ? "Mostrar visitas y favoritos · Premium" : "Mostrar visitas y favoritos"} icon="eye"
+          value={!!showViews} onChange={v => meta.setShowViews(v)} />
       </MenuSection>}
       {only === "viewsBlock" && <BlockStyleFields card={card} blockKey="views" onChange={onChange} scope="Visitas" />}
     </div>

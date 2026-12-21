@@ -49,7 +49,7 @@ export function PremiumShell({ title, onClose, children, wide, labelId }: {
   );
 }
 
-export type PremiumReason = "premium" | "ad" | "plans" | "effects" | "cardFx" | "stickers" | "images" | "postDesign" | "badge" | "publish" | "pocket";
+export type PremiumReason = "premium" | "ad" | "plans" | "effects" | "cardFx" | "stickers" | "images" | "postDesign" | "badge" | "publish" | "pocket" | "views" | "share";
 
 function BuyStatus({ r }: { r: BuyResult | "waiting" | null }) {
   if (!r || r === "waiting") return r === "waiting" ? <p className="ml-prem__status" role="status"><span className="ml-prem__spin" aria-hidden />¡Gracias! Activando tu Premium…</p> : null;

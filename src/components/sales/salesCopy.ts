@@ -14,7 +14,7 @@ import type { FoxPose } from "./Fox";
 export type SalePlan = "premium" | "pro";
 export type SaleReason =
   | "premium" | "ad" | "plans" | "effects" | "cardFx" | "stickers" | "images" | "postDesign" | "badge" | "publish" | "pocket"
-  | "music" | "pets" | "notes" | "proImages" | "proStickers" | "poster" | "decorator" | "general";
+  | "music" | "pets" | "notes" | "proImages" | "proStickers" | "poster" | "decorator" | "general" | "views" | "share";
 
 export interface SaleNums {
   premImages: number; premStickers: number; premDesigns: number;
@@ -22,7 +22,7 @@ export interface SaleNums {
   haveImages: number; haveStickers: number;
 }
 
-export type PerkKey = "badge" | "fx" | "deco" | "posts" | "theme" | "room" | "music" | "pets" | "reach" | "postx" | "notes" | "studio";
+export type PerkKey = "badge" | "fx" | "deco" | "views" | "posts" | "theme" | "room" | "music" | "pets" | "reach" | "postx" | "notes" | "studio";
 export interface Perk { key: PerkKey; text: string; sub?: string }
 /** title: las partes entre *asteriscos* van resaltadas con marcador (Marked); plainTitle() las quita. */
 export interface SaleCopy { plan: SalePlan; title: string; sub: string; hl?: PerkKey; fox: FoxPose }
@@ -51,6 +51,10 @@ export function saleCopy(reason: SaleReason | string, lang: Lang, n: SaleNums): 
       "Letra, color, globo y animación. Tu diseño queda guardado.", "Font, color, bubble and animation. Your design stays saved.");
     case "publish": return p("premium", "alert", "fx", "Publica tu card *tal como la armaste*", "Publish your card *just as you made it*",
       "Con Premium, todo lo que pusiste se ve en tu perfil.", "With Premium, everything you added shows on your profile.");
+    case "views": return p("premium", "point", "views", "Que se vea cuánta gente te *visita*", "Show how many people *visit* you",
+      "El contador de visitas y favoritos, en tu card publicada.", "The visits and favorites counter, on your live card.");
+    case "share": return p("premium", "peek", "fx", "Dale *brillo* antes de compartir", "Make it *shine* before you share",
+      "Holo e insignia verificada en el link que vas a poner en tu bio.", "Holo and a verified badge on the link you're putting in your bio.");
     case "pocket": return p("premium", "alert", "theme", "Tu myLand con *tu propio tema*", "Your myLand with *its own theme*",
       "Temas e íconos para que tu espacio se vea como tú.", "Themes and icons so your space looks like you.");
     case "music": return p("pro", "music", "music", "Que suene *tu canción*", "Play *your song*",
@@ -80,6 +84,7 @@ export function premiumPerks(lang: Lang, n: SaleNums): Perk[] {
     { key: "badge", text: es ? "Insignia verificada" : "Verified badge", sub: es ? "Al lado de tu @, en todos lados" : "Next to your @, everywhere" },
     { key: "fx", text: es ? "Efectos de card" : "Card effects", sub: es ? "Holo, glitter, aura y animaciones" : "Holo, glitter, aura and animations" },
     { key: "deco", text: es ? "Stickers e imágenes" : "Stickers and images", sub: es ? `${n.premStickers} stickers y ${n.premImages} imágenes` : `${n.premStickers} stickers and ${n.premImages} images` },
+    { key: "views", text: es ? "Contador de visitas" : "Visit counter", sub: es ? "Visitas y favoritos en tu card" : "Visits and favorites on your card" },
     { key: "posts", text: es ? "Posts con tu estilo" : "Posts in your style", sub: es ? `Letra, color y animación · ${n.premDesigns} diseños` : `Font, color and animation · ${n.premDesigns} designs` },
     { key: "theme", text: es ? "Temas" : "Themes", sub: es ? "Temas e íconos para tu myLand" : "Themes and icons for your myLand" },
   ];
@@ -137,6 +142,28 @@ export function paywallCta(o: SaleOffer, lang: Lang, p: { premium: string; pro: 
     case "proNeedsPremium": return { cta: seePrem, amount: usd(p.premium), per: es ? "una sola vez" : "one time",
       note: es ? "primero Premium, Pro después" : "Premium first, Pro later" };
     default: return { cta: "", amount: "", per: "", note: "" };
+  }
+}
+
+/**
+ * Paywall con doble salida (2026-12-21): el botón principal abre el pago (Creem) directo y debajo va la aclaración
+ * honesta de lo que se cobra y si se renueva; un link discreto lleva a /pro a comparar. null = no hay nada que comprar.
+ */
+export interface DirectCta { plan: SalePlan; label: string; fine: string }
+export function directCta(o: SaleOffer, lang: Lang, p: { premium: string; pro: string; days: number }): DirectCta | null {
+  const es = lang === "es";
+  const usd = (x: string) => (es ? `${x} USD` : `$${x}`);
+  const prem = es ? `Desbloquear ahora · ${usd(p.premium)}` : `Unlock now · ${usd(p.premium)}`;
+  const once = es ? "Pago único para siempre" : "One-time payment, forever";
+  switch (o) {
+    case "bundle": return { plan: "premium", label: prem,
+      fine: es ? `${once} · Incluye ${p.days} días de Pro gratis, luego ${usd(p.pro)}/mes` : `${once} · Includes ${p.days} days of Pro free, then ${usd(p.pro)}/month` };
+    case "premium": return { plan: "premium", label: prem, fine: `${once} · ${es ? "No se renueva" : "It doesn't renew"}` };
+    case "proNeedsPremium": return { plan: "premium", label: prem,
+      fine: `${once} · ${es ? "Pro se suma después, cuando quieras" : "Add Pro later, whenever you want"}` };
+    case "pro": return { plan: "pro", label: es ? `Suscribirme a Pro · ${usd(p.pro)}/mes` : `Get Pro · ${usd(p.pro)}/month`,
+      fine: es ? "Se renueva cada mes · Cancelas cuando quieras y Premium queda" : "Renews every month · Cancel anytime and Premium stays" };
+    default: return null;
   }
 }
 

@@ -5,8 +5,11 @@
  *    borde de arriba (la pose según el motivo; asomado, con las patitas colgando del borde), un sello con el plan, el
  *    título con una palabra resaltada con marcador, 3 cosas tildadas a mano, el precio encerrado en un círculo con una
  *    nota a mano y un botón gordo.
- *  - El botón lleva a /pro (?from=motivo&plan=premium|pro&back=la ruta actual), donde está el detalle y la compra. El
- *    editor guarda lo pendiente al salir (beforeunload/pagehide con sendBeacon).
+ *  - 2026-12-21, doble salida: el botón principal abre el pago directo (Creem; con Paddle, su ventana de Premium) con la
+ *    aclaración honesta debajo (pago único / se renueva cada mes); el link «Ver detalles y comparar planes →» lleva a
+ *    /pro (?from=motivo&plan=premium|pro&back=la ruta actual). Si el pago no se puede abrir, va a /pro. El editor guarda
+ *    lo pendiente al salir (beforeunload/pagehide con sendBeacon); la ruta para volver queda en sessionStorage
+ *    (PAY_BACK_KEY) para que /pro, al volver de Creem, ofrezca volver ahí.
  *  - El plan sale del estado real de la cuenta (pickOffer): sin Premium → Premium (con 30 días de Pro si hay bundle);
  *    con Premium → Pro.
  *  - Mide la apertura (paywall_open) y el cierre (paywall_close, con cómo y cuánto tardó; ir a /pro = how "buy",
@@ -19,13 +22,13 @@ import { usePhoneLayout } from "@/components/post/PostDesigner";
 import { track } from "@/lib/track";
 import { myLimits, myPremiumNow, myProNow, LIMITS } from "@/lib/pro";
 import { PREMIUM_DESIGNS, PREMIUM_PUBLISH } from "@/lib/premiumCore";
-import { premiumOpen, useProTrial } from "@/lib/premiumBuy";
+import { buyPremium, premiumOpen, useProTrial } from "@/lib/premiumBuy";
 import { CREEM_ON, PREMIUM_USD_SHOWN } from "@/lib/payProvider";
 import { CREEM_TRIAL_DAYS, CREEM_USD, usdLabel } from "@/lib/creemCore";
 import { PRICE_USD, PRO_TRIAL_DAYS } from "@/lib/paddle";
-import { creemStatus } from "@/lib/creemBuy";
+import { creemCheckout, creemStatus } from "@/lib/creemBuy";
 import { rememberDismiss, type CloseHow } from "@/lib/paywallMemory";
-import { hereForBack, paywallCta, pickOffer, premiumPerks, proHref, proPerks, saleCopy, shortPerks, type SaleNums, type SalePlan, type SaleReason } from "./salesCopy";
+import { directCta, hereForBack, pickOffer, premiumPerks, proHref, proPerks, saleCopy, shortPerks, type SaleNums, type SalePlan, type SaleReason } from "./salesCopy";
 import { Fox, HandCheck, Scribble, Sparkle, type FoxPose } from "./Fox";
 
 export const salePrices = (lang: Lang) => ({
@@ -58,6 +61,9 @@ export function useBundle(skip: boolean): boolean | null {
   }, [skip]);
   return CREEM_ON ? v : paddleTrial;
 }
+
+/** La ruta desde donde se abrió el pago (la lee /pro al volver de Creem). */
+export const PAY_BACK_KEY = "ml_pay_back";
 
 export interface SalePreview { premium: boolean; pro: boolean; bundle: boolean; open?: boolean; phone?: boolean; nums?: Partial<SaleNums> }
 
@@ -111,7 +117,7 @@ export function SaleShell({ onClose, children, labelId, phone, fox, plan }: {
   );
 }
 
-export function SaleWindow({ reason, onClose, ask, preview }: {
+export function SaleWindow({ reason, onClose, ask, preview, onBought }: {
   reason: SaleReason; onClose: () => void; ask?: string; preview?: SalePreview; onBought?: () => void;
 }) {
   const lang = useLang();
@@ -128,7 +134,7 @@ export function SaleWindow({ reason, onClose, ask, preview }: {
   const offer = pickOffer(copy.plan, { open, premium, pro, bundle: !!bundle });
   const showPlan: SalePlan = copy.plan;
   const perks = shortPerks(showPlan === "pro" ? proPerks(lang, n) : premiumPerks(lang, n), copy.hl);
-  const price = paywallCta(offer, lang, salePrices(lang));
+  const cta = directCta(offer, lang, salePrices(lang));
   const opened = useRef(Date.now());
   const closedRef = useRef(false);
   const [going, setGoing] = useState(false);
@@ -150,13 +156,39 @@ export function SaleWindow({ reason, onClose, ask, preview }: {
     onClose();
   }, [copy.plan, onClose, preview, reason]);
 
-  const go = () => {
-    if (preview) return;
-    closedRef.current = true;  // ir a /pro no es un rechazo
-    track("paywall_close", { plan: copy.plan, from: reason, how: "buy", to: "pro_page", ms: Date.now() - opened.current, v: 4 });
+  const detailsPlan: SalePlan = offer === "pro" || offer === "proNeedsPremium" ? "pro" : copy.plan;
+  const detailsHref = proHref(reason, detailsPlan, hereForBack());
+
+  // Salida 2: ver detalles en /pro (no es un rechazo).
+  const details = (e: React.MouseEvent) => {
+    if (preview) { e.preventDefault(); return; }
+    closedRef.current = true;
+    track("paywall_close", { plan: copy.plan, from: reason, how: "buy", to: "pro_page", ms: Date.now() - opened.current, v: 5 });
+  };
+
+  // Salida 1: el pago directo. Si no se puede abrir, /pro (ahí está la compra y el porqué).
+  const pay = async () => {
+    if (preview || !cta || going) return;
+    closedRef.current = true;
+    track("paywall_close", { plan: cta.plan, from: reason, how: "buy", to: "checkout", offer, ms: Date.now() - opened.current, v: 5 });
     setGoing(true);
-    const plan: SalePlan = offer === "pro" || offer === "proNeedsPremium" ? "pro" : copy.plan;
-    window.location.href = proHref(reason, plan, hereForBack());
+    const toPro = () => { window.location.href = proHref(reason, cta.plan, hereForBack()); };
+    try { const b = hereForBack(); if (b) sessionStorage.setItem(PAY_BACK_KEY, b); } catch { /* storage blocked */ }
+    if (CREEM_ON) {
+      const r = await creemCheckout(cta.plan, reason);
+      if (!r.ok) toPro();
+      return;
+    }
+    // Paddle: Premium abre su ventana acá mismo; Pro se compra en /pro.
+    if (cta.plan === "premium") {
+      const r = await buyPremium({ from: reason, lang });
+      setGoing(false);
+      if (r.kind === "premium") { onBought?.(); onClose(); }
+      else if (r.kind === "failed") toPro();
+      else if (r.kind === "slow") toPro();
+      return;
+    }
+    toPro();
   };
 
   const owned = offer === "owned" || offer === "closed";
@@ -181,14 +213,19 @@ export function SaleWindow({ reason, onClose, ask, preview }: {
               </li>
             ))}
           </ul>
-          <HandPrice amount={price.amount} per={price.per} note={price.note} />
-          <button type="button" className={`sh-btn sh-btn--${offer === "pro" || offer === "proNeedsPremium" ? "pro" : "premium"}`} data-sale-go="" onClick={go} disabled={going}>
-            {!going && <Sparkle className="sh-btn__spark" />}
-            <span>{going ? (es ? "Abriendo…" : "Opening…") : price.cta}</span>
-          </button>
+          {cta && (
+            <>
+              <button type="button" className={`sh-btn sh-btn--${cta.plan}`} data-sale-go="" onClick={() => void pay()} disabled={going}>
+                {!going && <Sparkle className="sh-btn__spark" />}
+                <span>{going ? (es ? "Abriendo el pago…" : "Opening checkout…") : cta.label}</span>
+              </button>
+              <p className="sh-fine">{cta.fine}</p>
+            </>
+          )}
+          <a className="sh-details" href={detailsHref} onClick={details}>{es ? "Ver detalles y comparar planes →" : "See details and compare plans →"}</a>
         </>
       )}
-      <button type="button" className="sh-later" onClick={() => close("later")}>{owned ? (es ? "cerrar" : "close") : (es ? "ahora no" : "not now")}</button>
+      {owned && <button type="button" className="sh-later" onClick={() => close("later")}>{es ? "cerrar" : "close"}</button>}
     </SaleShell>
   );
 }
