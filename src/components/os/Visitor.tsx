@@ -2,7 +2,7 @@
 /**
  * MyLand OS (Etapa 5) — Perfil ajeno. Es la misma sala que su dueño edita, sin herramientas:
  * - Arriba, una barra flotante: volver a donde estabas · @usuario con tilde, insignia Pro y «En vivo» · ♥ · Compartir ·
- *   ⋯ (Copiar link, Compartir como historia, Escribir en su muro, Ver Fragmentos, Bloquear en mi muro) · Siguiente card.
+ *   ⋯ (Copiar link, Compartir como historia, Escribir en su muro, Ver sus boards, Bloquear en mi muro) · Siguiente card.
  *   Reemplaza la pastilla de marca (compu) y la de presencia (celular); el ♥ y Compartir de abajo a la derecha.
  * - Abajo, sin cuenta: «Haz tu myLand gratis» (Crear el mío · Entrar) y Explorar. Con cuenta va tu Dock (lo monta CanvasBoard).
  * «Está en la sala X · Entrar» sigue siendo la sala del dueño que flota en su perfil (ProfileRoom).
@@ -75,7 +75,7 @@ export function VisitorBar({ handle, ownerId, viewerId, phone, onShare, onWall }
     { label: "Copiar link", run: () => { void copyMyLink(h); } },
     { label: "Compartir como historia", run: () => onShare?.(), hide: !onShare },
     { label: "Escribir en su muro", run: () => onWall("wall") },
-    { label: "Ver Fragmentos", run: () => onWall("resources") },
+    { label: "Ver sus boards", run: () => onWall("resources") },
     { label: "Bloquear en mi muro", hide: !canBlock, run: () => {
       if (!window.confirm(`@${h} no va a poder escribir en tu muro. ¿Seguro?`)) return;
       void blockFromWall(viewerId!, ownerId!).then(ok => shellToast(ok ? `Bloqueaste a @${h} en tu muro` : "No se pudo bloquear. Prueba de nuevo."));

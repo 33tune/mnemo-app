@@ -15,7 +15,9 @@ const HOST = read("src/components/canvas/EditorHost.tsx");
 const RAIL = read("src/components/canvas/EditorRail.tsx");
 
 test("one writer: every stacking change is update_* ops (elementOps) in ONE history step", () => {
-  assert.match(BOARD, /function applyLayerPatches\(patches: LayerPatch\[\]\) \{\s*if \(!patches\.length\) return;\s*ownHistoryStep\(\(\) => patches\.forEach\(p => enqueueOpRef\.current\(elementOps\.update\(p\.kind, p\.id, p\.patch\)\)\)\);/);
+  assert.match(BOARD, /function applyLayerPatches\(patches: LayerPatch\[\]\) \{\s*if \(!patches\.length\) return;/);
+  // Elements go through update_* ops; room widgets (2026-12-21) are written to the card — both inside the same history step.
+  assert.match(BOARD, /ownHistoryStep\(\(\) => \{\s*els\.forEach\(p => enqueueOpRef\.current\(elementOps\.update\(p\.kind, p\.id, p\.patch\)\)\);\s*if \(ws\.length\) writeWidgetLayers\(ws\);\s*\}\);/);
   for (const call of ["reorderLayers(layerItemsNow(), id, action)", "moveWithinLayer(layerItemsNow(), id, to)", "setElementLayer(layerItemsNow(), id, layer)"]) {
     assert.ok(BOARD.includes(`applyLayerChange(id, ${call})`), call);
   }

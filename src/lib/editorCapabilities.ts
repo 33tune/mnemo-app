@@ -198,6 +198,7 @@ export const PROFILE_CARD_CAPS: Record<ProfileFieldPath, Capability> = {
   "proPlayer.on": system("Pro menu › Reproductor (ProPanel)"), "proPlayer.skin": system("Pro menu › Reproductor"),
   "proPlayer.color": system("Pro menu › Reproductor"), "proPlayer.x": system("dragged on the room (computer)"),
   "proPlayer.y": system("dragged on the room (computer)"), "proPlayer.scale": system("Pro menu › Reproductor › Tamaño"),
+  "proPlayer.zIndex": system("Capas (the widget among the room's images)"), "proPlayer.layer": system("Capas › Fondo / Medio / Frente"),
   "proPlayer.compact": system("the player's own expand / compact button"), "proPlayer.phone": system("Pro menu › Reproductor › En el celular"),
   "proPlayer.tracks": system("Pro menu › Reproductor › Canciones"),
   "proPlayer.loop": system("Pocket OS › MP3 › repetir"), "proPlayer.shuffle": system("Pocket OS › MP3 › aleatorio"),

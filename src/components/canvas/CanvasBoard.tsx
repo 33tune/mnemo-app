@@ -5,7 +5,7 @@ import { THUMB_PATH } from "@/lib/thumbImages";
 import { useState, useRef, useMemo, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import type { CanvasImage as CanvasImageType, CanvasCard, CanvasText, CanvasGallery, ProfileCardData, CanvasMedia, GuestbookCardData, SocialCardData, MusicCardData, LinksCardData, StatsCardData, TextFont, CanvasState, CanvasMode, CanvasElement, PublishState, ProfileCardVariant, SpaceFont, SpaceCursor, SharedWidgetKind, Placement, HiddenMap, PlacementMap, CardFormat } from "@/types";
+import type { CanvasImage as CanvasImageType, CanvasCard, CanvasText, CanvasGallery, ProfileCardData, CanvasMedia, GuestbookCardData, SocialCardData, MusicCardData, LinksCardData, StatsCardData, TextFont, CanvasState, CanvasMode, CanvasElement, PublishState, ProfileCardVariant, ProPlayer, SpaceFont, SpaceCursor, SharedWidgetKind, Placement, HiddenMap, PlacementMap, CardFormat } from "@/types";
 import { resolveCardSize, centerCardPosition } from "@/lib/cardGeometry";
 import { resolveBulkDeleteIds, isMarqueeSelectable } from "@/lib/canvasSelectionGuards";
 import { shouldImageIgnorePointerEvents, nextIdInHitCycle, resolveImageMouseDownTarget } from "@/lib/hitStack";
@@ -75,7 +75,7 @@ import { nudgeDue } from "@/lib/paywallMemory";
 import { useUiFlags } from "@/lib/uiFlags";
 import WidgetsPanel, { WidgetsButton } from "@/components/pro/WidgetsPanel";
 import { RoomAppsLayer } from "@/components/roomapps/RoomApps";
-import { cleanRoomApps, freeSpot, placeApp, roomAppsValue, type RoomApp, type RoomAppId } from "@/lib/roomApps";
+import { cleanRoomApps, freeSpot, placeApp, roomAppsValue, widgetLayerId, widgetLayers, widgetOfLayerId, type RoomApp, type RoomAppId } from "@/lib/roomApps";
 import { useProOf } from "@/components/pro/ProBits";
 import RetroPlayer, { PAUSE_ROOM_MUSIC } from "@/components/pro/RetroPlayer";
 import { OPEN_PRO_STUDIO } from "@/components/pro/DesignPicker";
@@ -106,7 +106,7 @@ import { partIcon } from "./ObjectList";
 import type { CardSticker } from "@/types";
 import type { MeasureSpec } from "./ElementInspectorParts";
 import { EditorHost, type ProfileEditorFacts, RAIL_LAYERS_BUTTON_ID, LAYERS_PANEL_ID, SEARCH_PANEL_ID, RAIL_SEARCH_BUTTON_ID } from "./EditorHost";
-import { toLayerItems, visualOrder, reorder as reorderLayers, moveWithinLayer, setLayer as setElementLayer, bringToFront, layerLabels, positionAfter, LAYER_NAMES as LAYER_TITLES, type LayerPatch } from "@/lib/layerOrder";
+import { toLayerItems, visualOrder, reorder as reorderLayers, moveWithinLayer, setLayer as setElementLayer, bringToFront, layerLabels, positionAfter, LAYER_NAMES as LAYER_TITLES, type LayerItem, type LayerPatch } from "@/lib/layerOrder";
 import type { LayerRow } from "./LayersPanel";
 import { RAIL_ADD_BUTTON_ID } from "./EditorRail";
 import { CanvasGrid, useGridPreference, useGridSnapPreference, GRID_STEP } from "./CanvasGrid";
@@ -514,6 +514,9 @@ function buildPersistedOps(op: CanvasOp, mode: CanvasMode): QueuedOp[] {
       return [{ op, canvas_type: mode }];
   }
 }
+
+/** Capas: the name of a room widget's row. */
+const WIDGET_ROW_NAME: Record<RoomAppId | "player", string> = { wall: "Muro", board: "MyBoard", friends: "Amigos", notes: "Note it", player: "Reproductor MP3" };
 
 export default function CanvasBoard({
   userHandle = "",
@@ -1535,6 +1538,13 @@ export default function CanvasBoard({
   const roomAppsRaw = visProfiles[0]?.roomApps;
   const roomAppsList = useMemo(() => cleanRoomApps(roomAppsRaw) ?? [], [roomAppsRaw]);
   const roomAppsShown = roomPro && !mobileFit && !phoneEdit ? roomAppsList : [];
+  const widgetPlayer = roomPlayer && !mobileFit && !phoneEdit ? roomPlayer : null;
+  /** Capas: the widget row picked in the list (widgets are not canvas elements: kept apart from selectedIds). */
+  const [layerWidgetSel, setLayerWidgetSel] = useState<string | null>(null);
+  /** A room widget is in use (second click): images let clicks through meanwhile (they stay drawn above it). */
+  const [widgetUsing, setWidgetUsing] = useState(false);
+  const widgetCardRef = useRef<{ apps: RoomApp[]; player: ProPlayer | null; card: ProfileCardData } | null>(null);
+  widgetCardRef.current = visProfiles[0] && (roomAppsShown.length || widgetPlayer) ? { apps: roomAppsShown, player: widgetPlayer, card: visProfiles[0] } : null;
   const roomScale = () => viewFit?.s ?? 1;
   function clientToRoom(x: number, y: number) {
     const r = canvasWrapperRef.current?.getBoundingClientRect();
@@ -1552,7 +1562,7 @@ export default function CanvasBoard({
     if (!c) return;
     if (!myPro) { openPaywall("roomWidgets"); return; }
     const room = roomBox(c);
-    const pl = c.proPlayer?.on ? [{ x: c.proPlayer.x ?? c.x + c.w + 40, y: c.proPlayer.y ?? c.y, w: 300 * (c.proPlayer.scale ?? 1), h: 360 * (c.proPlayer.scale ?? 1) }] : [];
+    const pl = c.proPlayer?.on ? [{ x: c.proPlayer.x ?? c.x + c.w + 40, y: c.proPlayer.y ?? c.y, w: 380 * (c.proPlayer.scale ?? 0.8), h: 600 * (c.proPlayer.scale ?? 0.8) }] : [];
     const p = at ? clientToRoom(at.x, at.y) : freeSpot(roomAppsList, id, c, room, pl);
     if (p) saveRoomApps(placeApp(roomAppsList, id, p.x, p.y, room));
   }
@@ -1843,10 +1853,43 @@ export default function CanvasBoard({
   ].map(e => e.id)), [visProfiles, visMusicCards, visImages, visTexts, visCards, visGalleries, visMedias, visGuestbooks, visSocialCards, visLinksCards, visStatsCards]);
   const visibleIdsRef = useRef(visibleIds);
   visibleIdsRef.current = visibleIds;
-  const layerItemsNow = () => toLayerItems(elementsRef.current.filter(e => visibleIdsRef.current.has(e.id)));
+  // Capas (2026-12-21): the room's widgets are rows too, painted in the same zIndex + layer × 100 space as the images
+  // (an image can go above or below any widget). They live in the card (roomApps / proPlayer), not as elements.
+  const widgetItemsNow = (): LayerItem[] => {
+    const c = widgetCardRef.current;
+    if (!c) return [];
+    const base = elementsRef.current.length + 100;
+    return widgetLayers(c.apps, c.player, c.card).map((w, i) => ({ id: widgetLayerId(w.key), kind: "widget" as const, zIndex: w.zIndex, layer: w.layer, dom: base + i }));
+  };
+  const layerItemsNow = () => [...toLayerItems(elementsRef.current.filter(e => visibleIdsRef.current.has(e.id))), ...widgetItemsNow()];
   function applyLayerPatches(patches: LayerPatch[]) {
     if (!patches.length) return;
-    ownHistoryStep(() => patches.forEach(p => enqueueOpRef.current(elementOps.update(p.kind, p.id, p.patch))));
+    const els = patches.filter((p): p is LayerPatch & { kind: Exclude<LayerPatch["kind"], "widget"> } => p.kind !== "widget");
+    const ws = patches.filter(p => p.kind === "widget");
+    ownHistoryStep(() => {
+      els.forEach(p => enqueueOpRef.current(elementOps.update(p.kind, p.id, p.patch)));
+      if (ws.length) writeWidgetLayers(ws);
+    });
+  }
+  /** Widget patches → the card: each one keeps both its zIndex and its layer (so a default one gets pinned where it is). */
+  function writeWidgetLayers(ws: LayerPatch[]) {
+    const c = widgetCardRef.current;
+    const card = visProfiles[0];
+    if (!c || !card) return;
+    const now = new Map(widgetItemsNow().map(i => [i.id, i] as const));
+    const at = (key: string, p: LayerPatch) => { const it = now.get(p.id)!; return { zIndex: p.patch.zIndex ?? it.zIndex, layer: p.patch.layer ?? it.layer }; };
+    let apps: RoomApp[] | null = null;
+    let player = c.player ? { ...card.proPlayer! } : null;
+    for (const p of ws) {
+      const key = widgetOfLayerId(p.id);
+      if (!key || !now.has(p.id)) continue;
+      if (key === "player") { if (player) player = { ...player, ...at(key, p) }; continue; }
+      apps = (apps ?? c.apps).map(a => (a.id === key ? { ...a, ...at(key, p) } : a));
+    }
+    const patch: Partial<ProfileCardData> = {};
+    if (apps) patch.roomApps = roomAppsValue(apps);
+    if (player && c.player && (player.zIndex !== card.proPlayer?.zIndex || player.layer !== card.proPlayer?.layer)) patch.proPlayer = player;
+    if (Object.keys(patch).length) updateProfile(card.id, patch);
   }
   /** Capas: write + say where the element ended up (role=status — the list
    * reorders silently otherwise). */
@@ -5440,7 +5483,7 @@ export default function CanvasBoard({
         const _fy=!canEdit?Math.round((_cy-(img.y+img.h/2))*0.40):0;
         const _fd=!canEdit?Math.min(i*22,200):0;
         return (
-          <div key={img.id} data-room-el="" ref={el=>{if(el)imgElRefs.current.set(img.id,el);else imgElRefs.current.delete(img.id);}} style={{position:"absolute",left:img.x,top:img.y,width:img.w,height:img.h,zIndex:img.zIndex+img.layer*100+(isSel?SELECTION_Z_BOOST:0),cursor:img.locked?"default":!canInteract&&img.linkUrl?"pointer":dragging?.id===img.id?"grabbing":"grab",userSelect:"none",pointerEvents:shouldImageIgnorePointerEvents(!!canInteract,!!img.linkUrl)?"none":undefined,transform:`${ps.transform} rotate(${img.rotation??0}deg)`,willChange:"transform",...(!canEdit?{'--from-x':`${_fx}px`,'--from-y':`${_fy}px`,animation:`el-reveal 0.45s cubic-bezier(0.16,1,0.3,1) ${_fd}ms backwards`}as object:{})}}
+          <div key={img.id} data-room-el="" ref={el=>{if(el)imgElRefs.current.set(img.id,el);else imgElRefs.current.delete(img.id);}} style={{position:"absolute",left:img.x,top:img.y,width:img.w,height:img.h,zIndex:img.zIndex+img.layer*100+(isSel?SELECTION_Z_BOOST:0),cursor:img.locked?"default":!canInteract&&img.linkUrl?"pointer":dragging?.id===img.id?"grabbing":"grab",userSelect:"none",pointerEvents:(widgetUsing&&!isSel)||shouldImageIgnorePointerEvents(!!canInteract,!!img.linkUrl)?"none":undefined,transform:`${ps.transform} rotate(${img.rotation??0}deg)`,willChange:"transform",...(!canEdit?{'--from-x':`${_fx}px`,'--from-y':`${_fy}px`,animation:`el-reveal 0.45s cubic-bezier(0.16,1,0.3,1) ${_fd}ms backwards`}as object:{})}}
             onMouseDown={e=>{
               if(img.locked){e.stopPropagation();return;}
               // Mechanism B (Stage 3B.4-B): only worth peeking past this image
@@ -5527,7 +5570,9 @@ export default function CanvasBoard({
       {/* ── Widgets en la sala (computer): the Pro retro player and the Pocket OS apps, with handles for the owner ── */}
       {(roomAppsShown.length > 0 || (roomPlayer && !mobileFit && !phoneEdit)) && visProfiles[0] && (
         <RoomAppsLayer apps={roomAppsShown} card={visProfiles[0]} ownerUserId={wallOwnerId || ""} ownerHandle={(userHandle || "").replace(/^@/, "")}
-          own={canEdit} room={roomBox(visProfiles[0])} scale={roomScale} z0={(visProfiles[0].zIndex ?? 0) + (visProfiles[0].layer ?? 0) * 100 + 1} onChange={canEdit ? saveRoomApps : undefined} onOpen={id => openWall("wall", id)}
+          own={canEdit} room={roomBox(visProfiles[0])} scale={roomScale} onChange={canEdit ? saveRoomApps : undefined} onOpen={id => openWall("wall", id)}
+          onFront={canEdit ? key => applyLayerChange(widgetLayerId(key), reorderLayers(layerItemsNow(), widgetLayerId(key), "front")) : undefined}
+          onUsing={setWidgetUsing}
           player={roomPlayer && !mobileFit && !phoneEdit ? roomPlayer : null}
           onPlayer={canEdit ? next => updateProfile(visProfiles[0].id, { proPlayer: next }) : undefined} />
       )}
@@ -6060,10 +6105,15 @@ export default function CanvasBoard({
             phone: phoneEdit,
           }}
           layers={layersOpen ? (() => {
-            const items = toLayerItems(elements.filter(e => visibleIds.has(e.id)));
+            const items = [...toLayerItems(elements.filter(e => visibleIds.has(e.id))), ...widgetItemsNow()];
             const byId = new Map(elements.map(e => [e.id, e] as const));
             const labels = layerLabels(elements.filter(e => visibleIds.has(e.id)));
             const rows: LayerRow[] = visualOrder(items).reverse().map(it => {
+              const wk = widgetOfLayerId(it.id);
+              if (wk) {
+                const app = widgetCardRef.current?.apps.find(a => a.id === wk);
+                return { id: it.id, layer: it.layer, name: WIDGET_ROW_NAME[wk], detail: "Widget", widget: true, locked: wk === "player" ? undefined : !!app?.pin };
+              }
               const el = byId.get(it.id)!;
               const { name, detail } = labels.get(it.id)!;
               return {
@@ -6074,17 +6124,27 @@ export default function CanvasBoard({
               };
             });
             return {
-              items, rows, selectedIds,
-              onSelect: (id: string, additive: boolean) => setSelectedIds(prev => {
+              items, rows, selectedIds: layerWidgetSel && !selectedIds.size ? new Set([layerWidgetSel]) : selectedIds,
+              onSelect: (id: string, additive: boolean) => {
+                if (widgetOfLayerId(id)) { setLayerWidgetSel(id); setSelectedIds(new Set()); return; }
+                setLayerWidgetSel(null);
+                setSelectedIds(prev => {
                 if (!additive) return new Set([id]);
                 const next = new Set(prev);
                 if (next.has(id)) next.delete(id); else next.add(id);
                 return next;
-              }),
+              });
+              },
               onReorder: (id: string, action: Parameters<typeof reorderLayers>[2]) => applyLayerChange(id, reorderLayers(layerItemsNow(), id, action)),
               onMove: (id: string, to: number) => applyLayerChange(id, moveWithinLayer(layerItemsNow(), id, to)),
               onSetLayer: (id: string, layer: 0 | 1 | 2) => applyLayerChange(id, setElementLayer(layerItemsNow(), id, layer)),
               onToggleLock: (id: string) => {
+                const wk = widgetOfLayerId(id);
+                if (wk) {
+                  const c = widgetCardRef.current;
+                  if (c && wk !== "player") saveRoomApps(c.apps.map(a => (a.id === wk ? (a.pin ? (({ pin: _p, ...r }) => r)(a) : { ...a, pin: true }) : a)));
+                  return;
+                }
                 const el = elementsRef.current.find(e => e.id === id);
                 if (!el || el.elementType === "profile") return;
                 ownHistoryStep(() => enqueueOpRef.current(elementOps.update(el.elementType, id, { locked: !(el as { locked?: boolean }).locked })));

@@ -388,7 +388,7 @@ function ThemeCard({ id, label, active, onPick }: { id: string; label: string; a
         <i className="pk-tile" style={{ ...cVars(palColor(l, l.tilePal, "wall")), gridColumn: "1 / -1" }} />
         <i className="pk-tile" style={cVars(palColor(l, l.tilePal, "mp3"))} />
         <i className="pk-tile" style={cVars(palColor(l, l.tilePal, "friends"))} />
-        <span className="pk-themecard__icons">{(["wall", "friends", "mp3", "frags"] as const).map(a => <i key={a} className="pk-app__icon" style={cVars(palColor(l, l.iconPal, a))} />)}</span>
+        <span className="pk-themecard__icons">{(["wall", "friends", "mp3", "board"] as const).map(a => <i key={a} className="pk-app__icon" style={cVars(palColor(l, l.iconPal, a))} />)}</span>
       </span>
       <span className="pk-themecard__label">{active && <Icon n="check" s={13} w={2.6} />}{label}</span>
     </button>

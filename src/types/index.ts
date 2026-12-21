@@ -368,6 +368,8 @@ export interface ProPlayer {
   shuffle?: boolean;
   x?: number; y?: number;
   scale?: number;          // 0.7–1.4
+  /** Capas (2026-12-21): su lugar entre las imágenes de la sala (ver roomApps.ts › widgetLayers). */
+  zIndex?: number; layer?: 0 | 1 | 2;
   compact?: boolean;
   /** Phones: above or below the card. */
   phone?: "top" | "bottom";

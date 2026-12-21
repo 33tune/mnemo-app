@@ -90,7 +90,7 @@ test("apps: a visit never sees MP3 when the owner's plan lacks the player", () =
   assert.ok(!appsFor({ ...base, ownerPlayer: true }).includes("settings"));
   assert.ok(!appsFor({ ...base, ownerPlayer: true, hidden: ["friends"] }).includes("friends"));
   const own = appsFor({ owner: true, hidden: ["friends"], ownerPlayer: false, playerOn: false, tracks: 0 });
-  assert.deepEqual(own, ["wall", "friends", "mp3", "board", "frags", "apps", "settings"], "the owner explores everything (Note it only with its switch on)");
+  assert.deepEqual(own, ["wall", "friends", "mp3", "board", "apps", "settings"], "the owner explores everything (Note it only with its switch on; Fragmentos is MyBoard's Reposts album now)");
 });
 
 test("player and songs are two separate checks over the existing plan matrix", () => {

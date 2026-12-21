@@ -319,9 +319,25 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   (`z0` = z de la card + 1): una imagen traída al frente queda encima, y la de una visita no tapa clics (sin link =
   `pointer-events: none`). Ocultos en pantallas táctiles (CSS). Cabeceras compactas con `solo` en cada marco; adentro se
   adapta con container queries. MyBoard en la sala = `BoardGallery.tsx` (pestañas «Mis Boards» / «Suscriptos», fila de
-  boards, grilla s240, visor a960). La fila MyBoard se lee con `loadMyBoardCached` (3 min, compartida). El selector de
-  imágenes del post (`AttachPicker`) = solo «Mis Boards» / «Suscriptos» (se quitaron Mi card / Mi sala / Reposteados).
+  boards, grilla s240, visor a960; reemplazada en v4). La fila MyBoard se lee con `loadMyBoardCached` (3 min, compartida).
   El dorso sigue a la card si la sala se mueve (WallPanel: rAF ~0,9 s tras cambiar `right`, y en scroll/transitionend).
+- **Widgets en la sala v4 (2026-12-21)**:
+  - **MyBoard = álbumes**: el widget de la sala es la app MyBoard del dorso (`MyBoardApp` con `solo`): pestañas «Mis
+    Boards» / «Suscriptos» (los que sigue la dueña) para todos, portadas → galería, «Suscribirme» en cada portada y en el
+    board. Álbum automático **«Reposts»** (gratis y Pro, primero en Mis Boards): `loadRepostsCached` (`reposts_of`, 60,
+    3 min) en `myBoard.ts`, id `_reposts` (nunca se guarda ni se suscribe). El menú del widget: «Todos los álbumes» o un board fijo.
+  - **La app Fragmentos del dorso se quitó** (sus reposts = álbum Reposts); `?muro=recursos` y «Ver sus boards» abren
+    MyBoard. El id `frags` queda en el tipo para datos viejos. El selector de imágenes del post volvió a sus pestañas
+    (Mi card · Mi sala · Reposteados · Boards) y Boards tiene adentro «Mis Boards» / «Suscriptos».
+  - **Capas**: cada widget (y el reproductor) es una fila de Capas con su `zIndex`/`layer` (en `roomApps[]` y en
+    `proPlayer`), pintado en `zIndex + layer × 100` como las imágenes (`widgetLayers` en `roomApps.ts`; sin datos = justo
+    encima de la card, como antes). Ids `rw:<app>`; `applyLayerPatches` manda los de widgets a la card en el mismo paso
+    de historia. «Traer al frente» del menú usa el mismo cálculo.
+  - **Clic = seleccionar, segundo clic o doble clic = usar** (sin tapa ni manijas, contorno verde, «Usando · clic afuera
+    para terminar»); mientras se usa, las imágenes dejan pasar los clics (`widgetUsing`) y siguen dibujadas encima.
+  - **Reproductor = el MP3 del dorso** (`PocketMp3Solo`: iPod, WMP, BlackBerry, Minimal, mismo motor de audio), pantalla
+    380×600 a `scale` (0,8 sin dato); el menú «Modelo» = los 4 del dorso. Ya no se usa `RetroPlayer` en la sala.
+  - Banco: `/dev/room-apps?deco=1&layers=1` = imágenes decorativas + el panel Capas real.
 - **Menú de Widgets = galería con vistas previas reales** (`WidgetsPanel.tsx`, CSS `wg-*` en `room-apps.css`): 2 columnas,
   cada tarjeta dibuja el componente real achicado (`Fit`) con «+» para agregar y arrastre a la sala (copia quieta del
   preview). Muro, MyBoard, Amigos, Reproductor, Note it (al ponerla en la sala se prende), Mascotas. Banco de prueba:

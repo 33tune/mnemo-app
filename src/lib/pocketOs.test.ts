@@ -152,3 +152,16 @@ test("Widgets en la sala: resizing from a handle keeps the other side, the limit
   assert.equal(Math.round((r.w / r.h) * 100), Math.round((400 / 300) * 100), "Shift / the player keep the proportion");
   assert.deepEqual(resizeBox(b, "nw", 0, 0, [200, 200], [800, 800], room, true), b);
 });
+
+test("room widgets in Capas: default just above the card, own zIndex/layer once set, ids round-trip", async () => {
+  const { cleanRoomApps, widgetLayers, widgetPaintZ, widgetOfLayerId, widgetLayerId } = await import("./roomApps");
+  const apps = cleanRoomApps([{ id: "wall", x: 0, y: 0, w: 380, h: 540 }, { id: "board", x: 0, y: 0, w: 420, h: 480, zIndex: 40, layer: 2 }, { id: "notes", x: 0, y: 0, zIndex: "x", layer: 7 }])!;
+  assert.equal(apps[1].zIndex, 40); assert.equal(apps[1].layer, 2);
+  assert.equal(apps[2].zIndex, undefined); assert.equal(apps[2].layer, undefined);
+  const wl = widgetLayers(apps, { zIndex: 5 }, { zIndex: 10, layer: 1 });
+  assert.deepEqual(wl.map(w => [w.key, w.zIndex, w.layer]), [["wall", 11, 1], ["board", 40, 2], ["notes", 13, 1], ["player", 5, 1]]);
+  assert.equal(widgetPaintZ(wl[0]), 111, "same paint as before: card z + layer × 100 + 1");
+  assert.equal(widgetOfLayerId(widgetLayerId("player")), "player");
+  assert.equal(widgetOfLayerId("rw:nope"), null);
+  assert.equal(widgetOfLayerId("img-1"), null);
+});

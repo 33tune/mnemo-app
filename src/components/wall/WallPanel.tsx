@@ -229,7 +229,7 @@ export default function WallPanel(p: WallPanelProps) {
               resources={p.resources ?? []} onDeleteResource={p.onDeleteResource}
               onPatch={own ? p.onPatch : undefined} onUploadSong={own ? p.onUploadSong : undefined}
               onFlip={close} onLook={onLook}
-              startApp={p.startApp ?? (p.startTab === "resources" ? "frags" : p.startTab === "settings" && own ? "settings" : undefined)} startKey={p.startKey} />
+              startApp={p.startApp ?? (p.startTab === "resources" ? "board" : p.startTab === "settings" && own ? "settings" : undefined)} startKey={p.startKey} />
           </div>
         </CardLayers>
       </div>

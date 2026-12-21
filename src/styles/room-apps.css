@@ -60,6 +60,10 @@
 /* The player: today's RetroPlayer, scaled from its top left corner. */
 .rw__player { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .rw__player-nat { display: inline-block; }
+/* El MP3 del dorso como widget: su pantalla del tamaño de la caja, con borde de teléfono; sin «Inicio» (no hay a dónde volver). */
+.rw__mp3 .pk-solo--mp3 { border-radius: 26px; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.28), 0 0 0 1px rgba(0,0,0,.55), 0 24px 50px -16px rgba(0,0,0,.6); }
+.rw__mp3 .pk-x-exit, .wg-fit .pk-solo--mp3 .pk-x-exit { visibility: hidden; }
+.wg-fit .pk-solo--mp3 { border-radius: 22px; }
 
 /* Note it: the pile, on nothing, on cork or on a card. */
 .rw-notes { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; display: block; background: none; color: inherit; font: inherit;
@@ -139,50 +143,25 @@
   .ra-menu, .wg-ghost, .wg-card { transition: none; animation: none; }
 }
 
-/* ── MyBoard en la sala: la galería (BoardGallery). Toma la tinta del tema (currentColor). ── */
-.bg-app { position: relative; flex: 1; min-height: 0; height: 100%; display: flex; flex-direction: column; overflow: hidden; color: inherit;
-  font: 500 13px/1.3 var(--font-sans), system-ui, sans-serif; container-type: inline-size; }
-.bg-bar { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 8px 6px; }
-.bg-tabs { flex: 1; min-width: 0; display: flex; gap: 2px; padding: 2px; border-radius: 999px;
-  background: color-mix(in srgb, currentColor 9%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 12%, transparent); }
-.bg-tabs button { flex: 1; min-width: 0; height: 26px; padding: 0 8px; border: 0; border-radius: 999px; background: none; color: inherit; opacity: .7; cursor: pointer;
-  font: 650 12px var(--font-sans), sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bg-tabs button[aria-selected="true"] { opacity: 1; color: #121015; background: linear-gradient(180deg, #fff, #ebebf0); box-shadow: 0 1px 2px rgba(0,0,0,.2); }
-.bg-bar .mb-sub { flex: none; height: 28px; padding: 0 11px; font-size: 12px; }
-.bg-strip { flex: none; display: flex; gap: 6px; padding: 0 8px 6px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
-.bg-strip::-webkit-scrollbar { display: none; }
-.bg-chip { flex: none; display: flex; align-items: center; gap: 6px; max-width: 150px; height: 32px; padding: 0 10px 0 3px; border: 0; border-radius: 999px; cursor: pointer;
-  color: inherit; background: color-mix(in srgb, currentColor 8%, transparent); scroll-snap-align: start; font: 650 12px var(--font-sans), sans-serif; }
-.bg-chip[aria-selected="true"] { background: color-mix(in srgb, currentColor 20%, transparent); box-shadow: inset 0 0 0 1.5px currentColor; }
-.bg-chip__pic { width: 26px; height: 26px; flex: none; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: color-mix(in srgb, currentColor 12%, transparent); }
-.bg-chip__pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.bg-chip__t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bg-meta { flex: none; display: flex; align-items: baseline; gap: 8px; padding: 0 10px 6px; min-width: 0; }
-.bg-meta b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
-.bg-meta span { flex: none; opacity: .6; font-size: 11.5px; }
-.bg-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 6px 6px; scrollbar-width: thin; }
-.bg-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
-.bg-grid--collage > .bg-pic:first-child { grid-column: span 2; grid-row: span 2; }
-.bg-pic { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 6px; overflow: hidden; cursor: zoom-in; background: color-mix(in srgb, currentColor 8%, transparent); }
-.bg-pic img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .2s ease, filter .2s ease; }
-.bg-pic:hover img { transform: scale(1.04); filter: brightness(1.06); }
-.bg-pic:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
-.bg-skel { aspect-ratio: 1; border-radius: 6px; background: color-mix(in srgb, currentColor 10%, transparent); }
-.bg-empty { margin: 0; padding: 26px 12px; text-align: center; opacity: .7; font-size: 12.5px; }
-@container (min-width: 420px) { .bg-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .bg-grid--collage > .bg-pic:first-child { grid-column: span 2; } }
-@container (min-width: 620px) { .bg-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; } }
-@container (max-width: 300px) {
-  .bg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .bg-bar .mb-sub { padding: 0 8px; font-size: 11px; }
-  .bg-chip { max-width: 110px; padding-right: 8px; }
-  .bg-meta { display: none; }
-}
-/* The viewer, inside a small widget: smaller bars and buttons. */
-.bg-app .mb-viewer__top { height: 40px; }
-.bg-app .mb-round { width: 34px; height: 34px; }
-.bg-app .mb-nav { margin-top: -17px; }
-.bg-app .mb-viewer__bar { display: none; }
-
+/* ── MyBoard en la sala = la app MyBoard del dorso (álbumes → galería), adaptada al tamaño del widget. ── */
+.rw .mb-app { height: 100%; }
+.rw .mb-head { height: 40px; }
+.rw .mb-head__t { font-size: 14px; }
+.rw .mb-head__ic { width: 26px; height: 26px; border-radius: 8px; }
+.rw .mb-scroll { padding: 8px 10px 12px; }
+.rw .mb-scroll--flush { padding: 0 0 12px; }
+.rw .mb-tabs { margin-bottom: 10px; }
+.rw .mb-tabs button { height: 26px; font-size: 12px; }
+.rw .mb-covers { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px 8px; }
+@container rw (min-width: 520px) { .rw .mb-covers { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
+@container rw (max-width: 250px) { .rw .mb-covers { grid-template-columns: 1fr; } .rw .mb-cover__pics { grid-template-rows: 40px 40px; } }
+.rw .mb-sub { height: 26px; font-size: 11.5px; }
+.rw .mb-board__head { padding: 10px 12px; }
+.rw .mb-viewer__top { height: 40px; }
+.rw .mb-round { width: 34px; height: 34px; }
+.rw .mb-nav { margin-top: -17px; }
+.rw .mb-viewer__bar { display: none; }
+.rw .mb-invite { padding: 14px 10px; }
 /* ── Inside a room widget: compact bars and an inside that adapts to the box (container "rw" = .rw__body) ── */
 .pk-solo .os-body .pk-appbar, .pk-solo--dock .pk-appbar { height: 32px; padding: 0 10px; gap: 7px; }
 .pk-solo--dock .pk-appbar__title { font-size: 14px; }
@@ -200,4 +179,11 @@
 }
 /* Owner in the editor: the writer of the room's wall stays usable (the cover leaves it free). */
 .rw__cover--wall { bottom: 62px; }
-@container (max-width: 300px) { .bg-grid--collage > .bg-pic:first-child { grid-column: auto; grid-row: auto; } }
+
+/* ── Usar un widget en el editor (segundo clic o doble clic): sin tapa ni manijas, contorno verde y una etiqueta. ── */
+.rw--use { cursor: auto; }
+.rw--use::after { content: ""; position: absolute; inset: -3px; border-radius: 6px; pointer-events: none; z-index: 7;
+  box-shadow: 0 0 0 2px #35c46a, 0 0 0 6px rgba(53,196,106,.22); }
+.rw__usetag { position: absolute; left: 50%; top: -30px; transform: translateX(-50%); z-index: 8; pointer-events: none; white-space: nowrap;
+  height: 22px; padding: 0 10px; border-radius: 11px; display: inline-flex; align-items: center; background: #1f7a43; color: #fff;
+  font: 650 11.5px var(--font-sans), system-ui, sans-serif; box-shadow: 0 4px 12px rgba(0,0,0,.25); }

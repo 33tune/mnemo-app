@@ -3,7 +3,8 @@
  * Widgets en la sala (2026-12-21, v2; src/lib/roomApps.ts). Cada widget es la app REAL, no un dibujo:
  *  - Muro, MyBoard y Amigos = las mismas apps del dorso (PocketSolo) con el tema de Pocket OS de la dueña.
  *  - Note it = la misma pila y la misma ventana de notitas del dorso.
- *  - Reproductor = el RetroPlayer de siempre (card.proPlayer); las manijas cambian su `scale`.
+ *  - Reproductor = el MP3 del dorso (PocketMp3Solo: iPod, WMP, BlackBerry, Minimal, con el look de Pocket OS de la
+ *    dueña; datos en card.proPlayer); las manijas cambian su `scale` sin deformarlo.
  *
  * Visita: usa cada widget como en el dorso (lee y escribe en el muro, abre boards, toca un amigo, deja una notita, da
  * play). Dueña en el editor: tocar selecciona (manijas en esquinas y bordes, medida en vivo, Shift = sin deformar) y
@@ -16,13 +17,13 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import "@/styles/room-apps.css";
 import { Icon } from "@/components/pocket/pocketUi";
-import { PocketSolo } from "@/components/pocket/PocketOS";
+import { PocketMp3Solo, PocketSolo } from "@/components/pocket/PocketOS";
+import { MP3_SKINS, mp3SkinOf } from "@/lib/pocket";
 import { NotePile, PocketNotesWindow, usePocketNotes } from "@/components/pocket/PocketNotes";
-import RetroPlayer from "@/components/pro/RetroPlayer";
 import { useWall } from "@/hooks/useWall";
 import { loadMyBoardCached, type Board } from "@/lib/myBoard";
 import { HANDLES, LIMITS, NOTE_BACKS, NOTE_TONES, PLAYER_SCALE, clampApp, patchApp, raiseApp, removeApp, resizeBox,
-  type Box, type Handle, type NoteBack, type NoteTone, type RoomApp, type RoomAppId } from "@/lib/roomApps";
+  type Box, type Handle, type NoteBack, type NoteTone, type RoomApp, type RoomAppId, type WidgetKey, widgetLayers, widgetPaintZ } from "@/lib/roomApps";
 import type { ProfileCardData, ProPlayer } from "@/types";
 import { SELECTION_Z_BOOST } from "@/lib/canvasZIndex";
 
@@ -30,7 +31,9 @@ export const APP_LABEL: Record<RoomAppId, string> = { wall: "Muro", board: "MyBo
 export const TONE_CSS: Record<NoteTone, string> = { yellow: "#FFE98A", pink: "#FFC9DE", blue: "#C6E4FF", green: "#CFF5C4" };
 const TONE_LABEL: Record<NoteTone, string> = { yellow: "Amarillo", pink: "Rosa", blue: "Celeste", green: "Verde" };
 const BACK_LABEL: Record<NoteBack, string> = { none: "Sin fondo", cork: "Corcho", card: "Tarjeta" };
-const SKIN_LABEL: [ProPlayer["skin"], string][] = [["ipod", "iPod"], ["wmp", "WMP 2003"], ["cassette", "Cassette"]];
+/** The room's MP3: the dorso's phone screen (380 × 600, every model is laid out for it), drawn at `scale` (0.8 unset). */
+const MP3_NAT = { w: 380, h: 600 };
+export const MP3_SCALE = 0.8;
 
 // ── The context menu (Mac OS X: white translucent, blue highlighted row) ───────────────────────────────────────
 export interface MenuAction { label: string; onPick: () => void; danger?: boolean; on?: boolean; disabled?: boolean; raw?: boolean }
@@ -87,11 +90,15 @@ interface ShellProps {
   min: [number, number]; max: [number, number];
   /** The owner in the editor (selection, handles, gear, drag). */
   own: boolean; pinned?: boolean; selected: boolean;
+  /** Owner, second click: the widget is used right there (no cover, no handles, scroll and type) until a click outside. */
+  using?: boolean;
   /** Keep the proportion always (the player) and show only the corners. */
   ratio?: boolean;
   /** Owner: a cover over the content (the app isn't used while arranging it). The player keeps its buttons. */
   cover?: boolean;
   onSelect: () => void;
+  /** A click on the widget already selected (or a double click): use it. */
+  onUse?: () => void;
   /** The gear (or Enter): the widget's menu, at that screen point. */
   onMenu: (at: { x: number; y: number }) => void;
   onCommit: (b: Box) => void;
@@ -154,7 +161,7 @@ function Shell(p: ShellProps) {
     const up = () => {
       window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
       if (frame) { cancelAnimationFrame(frame); paint(); }
-      if (!moved) { if (!hd) p.onSelect(); return; }
+      if (!moved) { if (!hd) { if (p.selected && p.onUse) p.onUse(); else p.onSelect(); } return; }
       if (last.x === b0.x && last.y === b0.y && last.w === b0.w && last.h === b0.h) { clear(); return; }
       // Keep the preview until the saved box comes back (or give up after a moment: e.g. the paywall said no).
       pending.current = window.setTimeout(clear, 900);
@@ -182,16 +189,19 @@ function Shell(p: ShellProps) {
     p.onCommit({ ...p.box, x: p.box.x + d[0] * n, y: p.box.y + d[1] * n });
   };
   const handles = p.ratio ? HANDLES.filter(hh => hh.length === 2) : HANDLES;
+  const use = p.own && p.using;
   return (
-    <div ref={root} data-room-el="" data-rw-id={p.id} className={`rw${p.selected ? " rw--sel" : ""}${p.own ? " rw--own" : ""}${p.pinned ? " rw--pin" : ""}`}
-      style={{ left: x, top: y, width: w, height: h, zIndex: p.selected ? SELECTION_Z_BOOST + 300 : p.z }}
-      onPointerDown={p.own && !p.cover ? e => press(e) : e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()}
+    <div ref={root} data-room-el="" data-rw-id={p.id} className={`rw${p.selected ? " rw--sel" : ""}${p.own ? " rw--own" : ""}${p.pinned ? " rw--pin" : ""}${use ? " rw--use" : ""}`}
+      style={{ left: x, top: y, width: w, height: h, zIndex: p.selected && !use ? SELECTION_Z_BOOST + 300 : p.z }}
+      onPointerDown={p.own && !p.cover && !use ? e => press(e) : e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()}
+      onDoubleClick={p.own && !use && p.onUse ? e => { e.stopPropagation(); p.onUse!(); } : undefined}
       onWheel={e => e.stopPropagation()} onKeyDown={keys}
       tabIndex={p.own ? 0 : undefined} role={p.own ? "button" : undefined} aria-haspopup={p.own ? "menu" : undefined}
       aria-label={p.own ? `${p.label}: opciones` : undefined}>
       <div ref={fx} className="rw__fx">{p.children(p.box)}</div>
-      {p.own && p.cover && <div className={`rw__cover rw__cover--${p.id}`} onPointerDown={e => press(e)} aria-hidden="true" />}
-      {p.own && (
+      {p.own && p.cover && !use && <div className={`rw__cover rw__cover--${p.id}`} onPointerDown={e => press(e)} aria-hidden="true" />}
+      {use && <span className="rw__usetag" aria-hidden="true">Usando · clic afuera para terminar</span>}
+      {p.own && !use && (
         <div ref={ui} className="rw__ui">
           {p.selected && (
             <>
@@ -226,7 +236,7 @@ export function AppInside({ app, card, ownerUserId, ownerHandle, own, box, onOpe
   if (app.id === "board") return <BoardSolo app={app} card={card} ownerUserId={ownerUserId} ownerHandle={ownerHandle} />;
   return <PocketSolo app={app.id} card={card} ownerUserId={ownerUserId} ownerHandle={ownerHandle} ownerPremium />;
 }
-/** MyBoard: the gallery, on the chosen board (by default the first one with pictures). */
+/** MyBoard: los álbumes (Reposts + boards, pestañas Mis Boards / Suscriptos) o, si la dueña eligió uno, ese board. */
 function BoardSolo({ app, card, ownerUserId, ownerHandle }: { app: RoomApp; card: ProfileCardData; ownerUserId: string; ownerHandle: string }) {
   return <PocketSolo app="board" card={card} ownerUserId={ownerUserId} ownerHandle={ownerHandle} ownerPremium startBoard={app.board === "list" ? undefined : app.board} />;
 }
@@ -283,10 +293,12 @@ export function useNaturalSize(ref: React.RefObject<HTMLElement | null>, key: st
 }
 
 // ── The layer in the room ────────────────────────────────────────────────────────────────────────────────────────
-export function RoomAppsLayer({ apps, card, ownerUserId, ownerHandle, own, room, scale, onChange, onOpen, player, onPlayer, z0 = 3400 }: {
+export function RoomAppsLayer({ apps, card, ownerUserId, ownerHandle, own, room, scale, onChange, onOpen, player, onPlayer, onFront, onUsing }: {
   apps: RoomApp[]; card: ProfileCardData; ownerUserId: string; ownerHandle: string;
-  /** Stacking: the widgets sit just above the card, like it (an image brought to the front goes over them). */
-  z0?: number;
+  /** Capas: «Traer al frente» among the room's images too (CanvasBoard owns the stacking of everything). */
+  onFront?: (key: WidgetKey) => void;
+  /** A widget is being used (second click): the canvas lets clicks through its images meanwhile. */
+  onUsing?: (on: boolean) => void;
   /** The owner in the editor: select, move, resize and the menu. */
   own: boolean; room: Box;
   /** Screen px per room px (the room can be drawn smaller than 1:1). */
@@ -298,6 +310,11 @@ export function RoomAppsLayer({ apps, card, ownerUserId, ownerHandle, own, room,
   player: ProPlayer | null; onPlayer?: (next: ProPlayer) => void;
 }) {
   const [sel, setSel] = useState<string | null>(null);
+  const [using, setUsing] = useState<string | null>(null);
+  useEffect(() => { onUsing?.(!!using); }, [using, onUsing]);
+  useEffect(() => { if (!sel) setUsing(null); }, [sel]);
+  // Each box paints at its Capas place (zIndex + layer × 100, like the images); default = just above the card.
+  const zs = new Map(widgetLayers(apps, player, card).map(wl => [wl.key, widgetPaintZ(wl)] as const));
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   const [notesOpen, setNotesOpen] = useState(false);
   const hasNotes = apps.some(a => a.id === "notes");
@@ -313,16 +330,16 @@ export function RoomAppsLayer({ apps, card, ownerUserId, ownerHandle, own, room,
     window.addEventListener("pointerdown", down, true);
     return () => window.removeEventListener("pointerdown", down, true);
   }, [sel]);
-  const select = (id: string) => { setSel(id); setMenu(null); };
+  const select = (id: string) => { setSel(id); setUsing(null); setMenu(null); };
+  const useIt = (id: string) => { setSel(id); setUsing(id); setMenu(null); };
   const openMenu = (id: string, at: { x: number; y: number }) => { setSel(id); setMenu({ id, ...at }); };
   const set = (id: RoomAppId, patch: Partial<Omit<RoomApp, "id">>) => onChange?.(patchApp(apps, id, patch, room));
 
-  // The player's box: its natural size (measured) × scale.
-  const pref = useRef<HTMLDivElement>(null);
-  const nat = useNaturalSize(pref, player ? `${player.skin}${player.compact ? 1 : 0}` : "");
-  const ps = player?.scale ?? 1;
+  // The player's box: the MP3's natural size × scale.
+  const nat = MP3_NAT;
+  const ps = player?.scale ?? MP3_SCALE;
   const px = player?.x ?? card.x + card.w + 40, py = player?.y ?? card.y;
-  const pBox: Box = { x: px, y: py, w: nat ? Math.round(nat.w * ps) : 1, h: nat ? Math.round(nat.h * ps) : 1 };
+  const pBox: Box = { x: px, y: py, w: Math.round(nat.w * ps), h: Math.round(nat.h * ps) };
 
   const m = menu;
   const mApp = m && apps.find(a => a.id === m.id);
@@ -334,9 +351,9 @@ export function RoomAppsLayer({ apps, card, ownerUserId, ownerHandle, own, room,
         title: "Reproductor",
         groups: [
           { items: [{ label: "Canciones y estilo", onPick: () => onOpen("mp3") }] },
-          { head: "Modelo", items: SKIN_LABEL.map(([k, label]) => ({ label, raw: true, on: player.skin === k && !player.compact, onPick: () => onPlayer({ ...player, skin: k, compact: false }) })) },
-          { items: [{ label: "Barra compacta", on: !!player.compact, onPick: () => onPlayer({ ...player, compact: !player.compact }) }] },
-          { items: [{ label: "Tamaño original", disabled: ps === 1, onPick: () => { const n = { ...player }; delete n.scale; onPlayer(n); } }] },
+          { head: "Modelo (el mismo del dorso)", items: MP3_SKINS.map(k => ({ label: k.label, raw: true, on: mp3SkinOf(player.skin) === k.id, onPick: () => onPlayer({ ...player, skin: k.id }) })) },
+          { items: [{ label: "Usar aquí (o doble clic)", onPick: () => useIt("player") }, { label: "Traer al frente", onPick: () => onFront?.("player") }] },
+          { items: [{ label: "Tamaño original", disabled: ps === MP3_SCALE, onPick: () => { const n = { ...player }; delete n.scale; onPlayer(n); } }] },
           { items: [{ label: "Quitar de la sala", danger: true, onPick: () => { onPlayer({ ...player, on: false }); setSel(null); } }] },
         ],
       };
@@ -345,14 +362,15 @@ export function RoomAppsLayer({ apps, card, ownerUserId, ownerHandle, own, room,
     const id = mApp.id;
     const arrange: MenuGroup = { items: [
       { label: mApp.pin ? "Soltar" : "Fijar en su lugar", onPick: () => set(id, { pin: !mApp.pin }) },
-      { label: "Traer al frente", disabled: apps[apps.length - 1]?.id === id, onPick: () => onChange?.(raiseApp(apps, id)) },
+      { label: "Usar aquí (o doble clic)", onPick: () => useIt(id) },
+      { label: "Traer al frente", onPick: () => (onFront ? onFront(id) : onChange?.(raiseApp(apps, id))) },
       { label: "Tamaño original", disabled: mApp.w === LIMITS[id].def[0] && mApp.h === LIMITS[id].def[1], onPick: () => set(id, { w: LIMITS[id].def[0], h: LIMITS[id].def[1] }) },
     ] };
     const extra: MenuGroup[] = id === "board" ? [{
       head: "Qué muestra",
       items: boards === undefined ? [{ label: "Cargando…", disabled: true, onPick: () => {} }]
-        : [...boards.map((b, k) => ({ label: b.name, raw: true, on: mApp.board === b.id || ((!mApp.board || mApp.board === "list") && k === Math.max(0, boards.findIndex(x => x.imgs.length))), onPick: () => set(id, { board: b.id }) })),
-        ],
+        : [{ label: "Todos los álbumes", on: !mApp.board || mApp.board === "list", onPick: () => set(id, { board: undefined }) },
+          ...boards.map(b => ({ label: b.name, raw: true, on: mApp.board === b.id, onPick: () => set(id, { board: b.id }) }))],
     }] : id === "notes" ? [
       { head: "Color de la notita", items: NOTE_TONES.map(t => ({ label: TONE_LABEL[t], on: (mApp.tone ?? "yellow") === t, onPick: () => set(id, { tone: t === "yellow" ? undefined : t }) })) },
       { head: "Fondo", items: NOTE_BACKS.map(k => ({ label: BACK_LABEL[k], on: (mApp.back ?? "card") === k, onPick: () => set(id, { back: k === "card" ? undefined : k }) })) },
@@ -369,13 +387,13 @@ export function RoomAppsLayer({ apps, card, ownerUserId, ownerHandle, own, room,
 
   return (
     <>
-      {apps.map((a, i) => {
+      {apps.map(a => {
         const lim = LIMITS[a.id];
         const box = clampApp(a, room);
         return (
-          <Shell key={a.id} id={a.id} label={APP_LABEL[a.id]} box={box} z={z0 + i} room={room} scale={scale} min={lim.min} max={lim.max}
-            own={own} pinned={a.pin} selected={sel === a.id} cover
-            onSelect={() => select(a.id)} onMenu={at => openMenu(a.id, at)} onCommit={b => onChange?.(patchApp(apps, a.id, b, room))}>
+          <Shell key={a.id} id={a.id} label={APP_LABEL[a.id]} box={box} z={zs.get(a.id) ?? 1} room={room} scale={scale} min={lim.min} max={lim.max}
+            own={own} pinned={a.pin} selected={sel === a.id} using={using === a.id} cover
+            onSelect={() => select(a.id)} onUse={() => useIt(a.id)} onMenu={at => openMenu(a.id, at)} onCommit={b => onChange?.(patchApp(apps, a.id, b, room))}>
             {b => (
               <div className={`rw__body rw__body--${a.id}${a.id === "notes" ? ` rw__body--${a.back ?? "card"}` : ""}`}>
                 <AppInside app={a} card={card} ownerUserId={ownerUserId} ownerHandle={ownerHandle} own={own} box={b} onOpenNotes={() => setNotesOpen(true)} />
@@ -385,23 +403,21 @@ export function RoomAppsLayer({ apps, card, ownerUserId, ownerHandle, own, room,
         );
       })}
       {player && (
-        <Shell id="player" label="Reproductor" box={pBox} z={z0 + apps.length} room={room} scale={scale}
-          min={nat ? [Math.round(nat.w * PLAYER_SCALE[0]), Math.round(nat.h * PLAYER_SCALE[0])] : [1, 1]}
-          max={nat ? [Math.round(nat.w * PLAYER_SCALE[1]), Math.round(nat.h * PLAYER_SCALE[1])] : [9999, 9999]}
-          own={own && !!onPlayer} selected={sel === "player"} ratio
-          onSelect={() => select("player")} onMenu={at => openMenu("player", at)}
+        <Shell id="player" label="Reproductor" box={pBox} z={zs.get("player") ?? 1} room={room} scale={scale}
+          min={[Math.round(nat.w * PLAYER_SCALE[0]), Math.round(nat.h * PLAYER_SCALE[0])]}
+          max={[Math.round(nat.w * PLAYER_SCALE[1]), Math.round(nat.h * PLAYER_SCALE[1])]}
+          own={own && !!onPlayer} selected={sel === "player"} using={using === "player"} ratio cover
+          onSelect={() => select("player")} onUse={() => useIt("player")} onMenu={at => openMenu("player", at)}
           onCommit={b => {
-            if (!onPlayer || !nat) return;
+            if (!onPlayer) return;
             const s = Math.round((b.w / nat.w) * 100) / 100;
             const n: ProPlayer = { ...player, x: b.x, y: b.y, scale: s };
-            if (s === 1) delete n.scale;
+            if (s === MP3_SCALE) delete n.scale;
             onPlayer(n);
           }}>
           {() => (
-            <div className="rw__player" style={{ transform: `scale(${ps})` }}>
-              <div ref={pref} className="rw__player-nat">
-                <RetroPlayer player={player} owner={ownerHandle} onCompact={onPlayer ? c => onPlayer({ ...player, compact: c }) : undefined} />
-              </div>
+            <div className="rw__player rw__mp3" style={{ width: nat.w, height: nat.h, transform: `scale(${ps})` }}>
+              <PocketMp3Solo card={card} ownerHandle={ownerHandle} ownerPremium />
             </div>
           )}
         </Shell>

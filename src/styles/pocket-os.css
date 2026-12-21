@@ -150,6 +150,10 @@
 .mb-cover { width: 100%; border: 0; padding: 0; cursor: pointer; border-radius: 14px; overflow: hidden; color: #fff; text-align: left; display: flex; flex-direction: column;
   box-shadow: 0 6px 16px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.12); transition: transform 140ms ease; }
 .mb-cover:active { transform: scale(.97); }
+.mb-cover--skel { height: 150px; cursor: default; background: rgba(255,255,255,.08); animation: mb-skel 1.2s ease-in-out infinite alternate; }
+@keyframes mb-skel { to { opacity: .55; } }
+.mb-cover--auto { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.28); }
+.mb-cover--auto .mb-cover__meta { display: flex; align-items: center; gap: 3px; white-space: nowrap; overflow: hidden; }
 .mb-cover__pics { display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: 52px 52px; gap: 2px; padding: 2px; }
 .mb-cover__pics > :first-child { grid-row: span 2; }
 .mb-cover__pics img, .mb-cover__pics i { width: 100%; height: 100%; object-fit: cover; display: block; background: rgba(255,255,255,.12); border-radius: 3px; }

@@ -5,6 +5,7 @@
  * No escribe nada: los cambios quedan en esta página. Las apps leen el contenido PÚBLICO de la cuenta `?owner=` (como
  * cualquier visita) si el servidor tiene las variables de Supabase.
  *   ?l=mosaico|kawaii|grilla|fotoblog|aero|dock  &dk=0|1  &c=ff5c9a (acento)  &visit=1  &empty=1  &panel=0  &s=0.5 (escala)
+ *   &deco=1 (imágenes decorativas encima de los widgets)  &layers=1 (el panel Capas real, con imágenes, card y widgets)
  */
 import React, { useEffect, useRef, useState } from "react";
 import { RoomAppsLayer } from "@/components/roomapps/RoomApps";
@@ -12,7 +13,9 @@ import WidgetsPanel from "@/components/pro/WidgetsPanel";
 import { PaywallHost } from "@/components/pro/Paywall";
 import { _devSeedNotes } from "@/components/pocket/PocketNotes";
 import { _devSetMyPlan, loadMyPro } from "@/lib/pro";
-import { freeSpot, placeApp, type RoomApp, type RoomAppId } from "@/lib/roomApps";
+import { freeSpot, placeApp, widgetLayerId, widgetLayers, widgetOfLayerId, type RoomApp, type RoomAppId } from "@/lib/roomApps";
+import LayersPanel, { type LayerRow } from "@/components/canvas/LayersPanel";
+import { moveWithinLayer, reorder, setLayer, visualOrder, type LayerItem, type LayerPatch } from "@/lib/layerOrder";
 import { roomBox } from "@/lib/roomBounds";
 import type { NoteBoard } from "@/lib/noteIt";
 import type { ProfileCardData, ProPlayer } from "@/types";
@@ -52,6 +55,13 @@ export default function RoomAppsLive() {
     { id: "notes", x: 380, y: 760, w: 230, h: 230 },
   ]);
   const wrap = useRef<HTMLDivElement>(null);
+  // ?deco=1: imágenes de la sala (como las del editor: zIndex + layer × 100), encima de los widgets por defecto.
+  const [deco, setDeco] = useState(() => q.get("deco") === "1" ? apps.slice(0, 2).flatMap((a, i) => [
+    { id: `tape${i}`, name: "Cinta washi", zIndex: 20 + i * 2, layer: 0 as 0 | 1 | 2, tape: true, x: a.x + a.w / 2 - 70, y: a.y - 22, w: 140, h: 40, rot: i ? 4 : -5 },
+    { id: `fox${i}`, name: "Imagen", zIndex: 21 + i * 2, layer: 0 as 0 | 1 | 2, src: i ? "/mascot/fox-boba.webp" : "/mascot/fox-peek.webp",
+      x: i ? a.x + a.w - 96 : a.x - 70, y: i ? a.y + a.h - 120 : a.y + a.h - 150, w: i ? 150 : 130, h: 0, rot: 0 },
+  ]) : []);
+  const [selLayer, setSelLayer] = useState<string | null>(null);
   useEffect(() => {
     _devSeedNotes(OWNER, NOTES);
     const song = silentWav();
@@ -73,23 +83,50 @@ export default function RoomAppsLive() {
         <div ref={wrap} data-testid="room" style={{ position: "absolute", left: -room.x * S, top: -room.y * S, width: 4000, height: 3000, transform: `scale(${S})`, transformOrigin: "0 0" }}>
           <div style={{ position: "absolute", left: room.x, top: room.y, width: room.w, height: room.h,
             background: "radial-gradient(60% 70% at 50% 45%, #3b2d52 0%, #1d1830 55%, #0e0c16 100%)" }} />
-          <div style={{ position: "absolute", left: card.x, top: card.y, width: card.w, height: card.h, borderRadius: 26, boxShadow: "0 30px 60px rgba(0,0,0,.5)",
+          <div style={{ position: "absolute", zIndex: 0, left: card.x, top: card.y, width: card.w, height: card.h, borderRadius: 26, boxShadow: "0 30px 60px rgba(0,0,0,.5)",
             background: "linear-gradient(160deg,#ff9ec7,#8a6cff)" }} />
           <RoomAppsLayer apps={apps} card={card} ownerUserId={OWNER} ownerHandle="nico" own={!visit} room={room} scale={() => S}
-            onChange={setApps} onOpen={() => {}} player={card.proPlayer?.on ? card.proPlayer : null} onPlayer={visit ? undefined : onPlayer} z0={10} />
-          {/* ?deco=1: room decoration above the widgets (as an image brought to the front: z above them). A visitor's
-              decoration has pointer-events: none (shouldImageIgnorePointerEvents), so the wall and the board still scroll and click. */}
-          {q.get("deco") === "1" && apps.slice(0, 2).map((a, i) => (
-            <React.Fragment key={a.id}>
-              <span aria-hidden="true" style={{ position: "absolute", zIndex: 60, left: a.x + a.w / 2 - 70, top: a.y - 22, width: 140, height: 40, transform: `rotate(${i ? 4 : -5}deg)`,
+            onChange={setApps} onOpen={() => {}} player={card.proPlayer?.on ? card.proPlayer : null} onPlayer={visit ? undefined : onPlayer} />
+          {/* ?deco=1: room images (z = zIndex + layer × 100, like the editor's). A visitor's decoration has pointer-events: none
+              (shouldImageIgnorePointerEvents), so the wall and the board still scroll and click under it. */}
+          {deco.map(d => d.tape
+            ? <span key={d.id} aria-hidden="true" style={{ position: "absolute", zIndex: d.zIndex + d.layer * 100, left: d.x, top: d.y, width: d.w, height: d.h, transform: `rotate(${d.rot}deg)`,
                 background: "repeating-linear-gradient(45deg, rgba(255,214,232,.88) 0 10px, rgba(255,240,246,.88) 10px 20px)", boxShadow: "0 2px 6px rgba(0,0,0,.25)",
-                pointerEvents: visit ? "none" : undefined }} />
-              <img aria-hidden="true" alt="" src={i ? "/mascot/fox-boba.webp" : "/mascot/fox-peek.webp"} style={{ position: "absolute", zIndex: 61, width: i ? 150 : 130,
-                left: i ? a.x + a.w - 96 : a.x - 70, top: i ? a.y + a.h - 120 : a.y + a.h - 150, pointerEvents: visit ? "none" : undefined }} />
-            </React.Fragment>
-          ))}
+                pointerEvents: visit ? "none" : undefined, outline: selLayer === d.id ? "2px solid #2f8cff" : undefined }} />
+            : <img key={d.id} aria-hidden="true" alt="" src={d.src} style={{ position: "absolute", zIndex: d.zIndex + d.layer * 100, width: d.w, left: d.x, top: d.y,
+                pointerEvents: visit ? "none" : undefined, outline: selLayer === d.id ? "2px solid #2f8cff" : undefined }} />)}
         </div>
       </div>
+      {q.get("layers") === "1" && (() => {
+        const player = card.proPlayer?.on ? card.proPlayer : null;
+        const wl = widgetLayers(apps, player, card);
+        const items: LayerItem[] = [
+          ...deco.map((d, i) => ({ id: d.id, kind: "image" as const, zIndex: d.zIndex, layer: d.layer, dom: i })),
+          { id: "card", kind: "profile" as const, zIndex: 0, layer: 0 as const, dom: 50 },
+          ...wl.map((w, i) => ({ id: widgetLayerId(w.key), kind: "widget" as const, zIndex: w.zIndex, layer: w.layer, dom: 100 + i })),
+        ];
+        const NAME: Record<string, string> = { wall: "Muro", board: "MyBoard", friends: "Amigos", notes: "Note it", player: "Reproductor MP3" };
+        const rows: LayerRow[] = visualOrder(items).reverse().map(it => {
+          const wk = widgetOfLayerId(it.id);
+          if (wk) return { id: it.id, layer: it.layer, name: NAME[wk], detail: "Widget", widget: true, locked: wk === "player" ? undefined : !!apps.find(a => a.id === wk)?.pin };
+          if (it.id === "card") return { id: it.id, layer: it.layer, name: "Card", detail: "@nico" };
+          const d = deco.find(x => x.id === it.id)!;
+          return { id: it.id, layer: it.layer, name: d.name, thumb: d.src, locked: false };
+        });
+        const apply = (ps: LayerPatch[]) => {
+          const now = new Map(items.map(i => [i.id, i] as const));
+          setDeco(ds => ds.map(d => { const p = ps.find(x => x.id === d.id); return p ? { ...d, ...p.patch } : d; }));
+          const at = (p: LayerPatch) => ({ zIndex: p.patch.zIndex ?? now.get(p.id)!.zIndex, layer: p.patch.layer ?? now.get(p.id)!.layer });
+          setApps(as => as.map(a => { const p = ps.find(x => x.id === widgetLayerId(a.id)); return p ? { ...a, ...at(p) } : a; }));
+          const pp = ps.find(x => x.id === widgetLayerId("player"));
+          if (pp && card.proPlayer) onPlayer({ ...card.proPlayer, ...at(pp) });
+        };
+        return (
+          <LayersPanel items={items} rows={rows} selectedIds={new Set(selLayer ? [selLayer] : [])} onSelect={id => setSelLayer(id)}
+            onReorder={(id, a) => apply(reorder(items, id, a))} onMove={(id, to) => apply(moveWithinLayer(items, id, to))} onSetLayer={(id, l) => apply(setLayer(items, id, l))}
+            onToggleLock={() => {}} onClose={() => {}} returnFocusTo={() => null} top={14} width={320} mode="dock" collapsed={false} onExpand={() => {}} />
+        );
+      })()}
       {panel && <WidgetsPanel mode="dock" top={14} right={14} bottom={14} roomApps={apps} onPlace={place} onRoomApps={setApps}
         player={card.proPlayer} onPlayer={onPlayer} card={card} ownerUserId={OWNER} ownerHandle="nico" />}
       <PaywallHost />

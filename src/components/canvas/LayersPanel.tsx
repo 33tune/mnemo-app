@@ -15,6 +15,8 @@ export interface LayerRow {
   thumb?: string;
   /** undefined = this element has no lock (the ProfileCard is always fixed). */
   locked?: boolean;
+  /** A room widget (Muro, MyBoard, Amigos, Note it, Reproductor): ordered like the rest, its lock = «Fijar». */
+  widget?: boolean;
 }
 
 export interface LayersPanelProps {
@@ -164,10 +166,10 @@ export default function LayersPanel(p: LayersPanelProps) {
                           onClick={e => { e.stopPropagation(); p.onSelect(row.id, e.shiftKey || e.metaKey || e.ctrlKey); }}>
                           {row.thumb
                             ? <img className="mn-layer__thumb" src={row.thumb} alt="" draggable={false} />
-                            : <span className="mn-layer__thumb mn-layer__thumb--none" aria-hidden="true"><Icon name={row.locked === undefined ? "card" : "shapes"} size={16} /></span>}
+                            : <span className="mn-layer__thumb mn-layer__thumb--none" aria-hidden="true"><Icon name={row.widget ? "room" : row.locked === undefined ? "card" : "shapes"} size={16} /></span>}
                           <span className="mn-layer__text">
                             <span className="mn-layer__name">{row.name}</span>
-                            <span className="mn-layer__detail">{[row.detail, row.locked === undefined ? "fija" : row.locked ? "bloqueado" : ""].filter(Boolean).join(" · ")}</span>
+                            <span className="mn-layer__detail">{[row.detail, row.locked === undefined ? (row.widget ? "" : "fija") : row.locked ? "bloqueado" : ""].filter(Boolean).join(" · ")}</span>
                           </span>
                         </button>
                         {row.locked !== undefined && (

@@ -2,7 +2,7 @@
 /**
  * Pocket OS (2026-12-14): the back of the card as its owner's phone — the approved prototype on real data.
  * Inicio (live tiles + apps), Muro (the real wall: same useWall as the tile), Amigos (card.bestFriends), MP3 (the room's
- * Pro player, one audio engine with the room), Fragmentos (the real Recursos) and, for the owner in the editor,
+ * Pro player, one audio engine with the room), MyBoard (con el álbum Reposts, ex Fragmentos) and, for the owner in the editor,
  * Personalizar.
  *
  * Plans (src/lib/pocket.ts):
@@ -30,7 +30,6 @@ import { roomAudio, useRoomAudio } from "@/lib/roomAudio";
 import { wallAuthors } from "@/lib/wallAuthors";
 import { createClient } from "@/lib/supabase/client";
 import { WallBody, Avatar } from "@/components/wall/WallParts";
-import { ResourcesTab } from "@/components/wall/Resources";
 import { timeAgo } from "@/lib/comments";
 import Mp3App, { type Music, type PlayerCfg, type Song } from "./PocketMp3";
 import { Icon, cVars, palColor, lookVars, phoneClass, wallCss, type IconName } from "./pocketUi";
@@ -42,7 +41,6 @@ import { useFirstBoard } from "./MyBoard";
 import type { NoteBoard } from "@/lib/noteIt";
 
 const MyBoardApp = dynamic(() => import("./MyBoard"), { ssr: false });
-const BoardGallery = dynamic(() => import("./BoardGallery"), { ssr: false });
 
 const PocketSettings = dynamic(() => import("./PocketSettings"), { ssr: false });
 
@@ -241,12 +239,6 @@ export default function PocketOS(p: PocketOSProps) {
         loginHref={`/login?next=${typeof location !== "undefined" ? encodeURIComponent(location.pathname + "?muro=1") : "/"}`} />
     </div>
   );
-  const fragsApp = (
-    <div className="pk-wallbody">
-      <ResourcesTab ownerId={p.ownerUserId} ownerHandle={p.ownerHandle} resources={p.resources} ink={appInk} accent={look.accent}
-        own={p.own} newTab={p.newTab} onDeleteResource={p.onDeleteResource} />
-    </div>
-  );
   const friendsApp = <FriendsApp look={look} owner={editable} friends={friends} ownerUserId={p.ownerUserId} onSave={ids => saveFree({ bestFriends: ids.length ? ids : undefined })} />;
   const boardApp = <MyBoardApp ownerUserId={p.ownerUserId} ownerHandle={p.ownerHandle} own={p.own} />;
   const appsList = <AppsList apps={apps} open={open} />;
@@ -271,7 +263,7 @@ export default function PocketOS(p: PocketOSProps) {
     // MP3 and Personalizar keep their full screen (their own skins and preview), with today's bar to go back.
     const fullApp = screen === "mp3" || screen === "settings";
     const framed: Partial<Record<Screen, [string, React.ReactNode]>> = {
-      wall: ["Muro", wallApp], friends: ["Amigos", friendsApp], board: ["MyBoard", boardApp], apps: ["Todas las apps", appsList], frags: ["Fragmentos", fragsApp],
+      wall: ["Muro", wallApp], friends: ["Amigos", friendsApp], board: ["MyBoard", boardApp], apps: ["Todas las apps", appsList]
     };
     const f = framed[screen];
     return (
@@ -311,12 +303,6 @@ export default function PocketOS(p: PocketOSProps) {
           </div>
         )}
         {screen === "friends" && friendsApp}
-        {screen === "frags" && (
-          <div className="pk-appview">
-            <AppBar title="Fragmentos" icon="frags" app="frags" look={look} />
-            {fragsApp}
-          </div>
-        )}
         {screen === "board" && <div className="pk-appview pk-appview--flush">{boardApp}</div>}
         {screen === "apps" && (
           <div className="pk-appview">
@@ -334,7 +320,7 @@ export default function PocketOS(p: PocketOSProps) {
   );
 }
 
-/** Todas las apps (the design canvas's AppBody «apps»): every app of the pocket, Fragmentos and Personalizar included. */
+/** Todas las apps (the design canvas's AppBody «apps»): every app of the pocket, Personalizar included. */
 const APP_GRAD: Partial<Record<PocketApp, string>> = {
   wall: "linear-gradient(180deg,#FFB3D3,#E2367F)", friends: "linear-gradient(180deg,#9EE6C0,#2E9A63)", mp3: "linear-gradient(180deg,#FFE7A0,#E8963A)",
   board: "linear-gradient(180deg,#8FD3FF,#2A7FD1)", notes: "linear-gradient(180deg,#FFF1A6,#E8B21A)", frags: "linear-gradient(180deg,#D9F5A0,#6FA81E)",
@@ -608,6 +594,23 @@ function AppBar({ title, icon, app, look, right }: { title: string; icon: IconNa
   );
 }
 
+// ── El reproductor de la sala (2026-12-21): el MP3 del dorso, con sus mismos modelos (iPod, WMP, BlackBerry, Minimal) ──
+/**
+ * La misma app MP3 del dorso (Mp3App, mismo motor de audio que la sala) en una pantallita con el look de Pocket OS de
+ * la dueña. Solo reproduce: canciones, modelo y colores se eligen en el dorso (el modelo también en el menú del widget).
+ */
+export function PocketMp3Solo({ card, ownerHandle, ownerPremium }: { card: ProfileCardData; ownerHandle: string; ownerPremium: boolean }) {
+  const wl = resolveWallLook(card);
+  const { look } = useOsLook(card, ownerPremium, isLightHex(wl.bg), readableOn(wl.color, wl.bg), wl.bg);
+  const mp3 = usePocketMp3({ saved: card.proPlayer, owner: false, ownerHandle });
+  return (
+    <div className={`${phoneClass(look)} pk-phone--back pk-solo pk-solo--mp3`} style={lookVars(look)} role="group" aria-label={`Reproductor de @${ownerHandle}`}>
+      <div className="pk-wallpaper" aria-hidden="true" />
+      <div className="pk-screen pk-screen--full"><Mp3App music={mp3.music} owner={false} onHome={() => {}} /></div>
+    </div>
+  );
+}
+
 // ── Una sola app, suelta (widgets de la sala, 2026-12-21) ─────────────────────────────────────────────────────────
 export type SoloApp = "wall" | "friends" | "board";
 const SOLO_TITLE: Record<SoloApp, string> = { wall: "Muro", friends: "Amigos", board: "MyBoard" };
@@ -633,7 +636,7 @@ export function PocketSolo({ app, card, ownerUserId, ownerHandle, ownerPremium, 
     </div>
   )) : app === "friends"
     ? <FriendsApp look={look} owner={false} friends={friends} ownerUserId={ownerUserId} onSave={() => {}} />
-    : <BoardGallery ownerUserId={ownerUserId} ownerHandle={ownerHandle} start={startBoard} />;
+    : <MyBoardApp ownerUserId={ownerUserId} ownerHandle={ownerHandle} own={false} startBoard={startBoard} solo />;
   if (os) {
     const L = layout as OsLayout;
     const Frame = FRAMES[L];

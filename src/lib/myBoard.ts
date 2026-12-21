@@ -119,6 +119,28 @@ export function loadMyBoardCached(userId: string): Promise<MyBoardData | null> {
   shared.set(userId, { at: Date.now(), p });
   return p;
 }
+/** Álbum automático «Reposts» (2026-12-21, reemplaza la app Fragmentos): las imágenes y stickers que la persona
+ * reposteó, como un board más de solo lectura, gratis y Pro. Id fuera del patrón de los boards reales (nunca choca,
+ * nunca se guarda ni se puede suscribir). Una lectura (reposts_of, 60) guardada 3 min en esta pestaña. */
+export const REPOSTS_ID = "_reposts";
+export const isReposts = (id: string) => id === REPOSTS_ID;
+const repostShared = new Map<string, { at: number; p: Promise<Board> }>();
+export function repostsBoard(imgs: BoardImg[]): Board {
+  return { id: REPOSTS_ID, name: "Reposts", col: 6, pat: 0, font: 0, lay: "grid", imgs, at: 0 };
+}
+export function loadRepostsCached(userId: string): Promise<Board> {
+  const c = repostShared.get(userId);
+  if (c && Date.now() - c.at < 180_000) return c.p;
+  const p = Promise.resolve(createClient().rpc("reposts_of", { p_user: userId, p_before: null, p_limit: 60 })).then(({ data, error }) => {
+    if (error) { repostShared.delete(userId); return repostsBoard([]); }
+    const rows = ((data ?? []) as { owner_id: string; rkey: string; src: string }[])
+      .filter(r => r.owner_id !== userId && /^(st|im):/.test(r.rkey) && okSrc(r.src));
+    // reposts_of llega del más nuevo al más viejo; un board guarda del más viejo al más nuevo.
+    return repostsBoard(rows.reverse().map((r, i) => ({ id: `r${i}`, src: r.src, at: 0 })));
+  }, () => { repostShared.delete(userId); return repostsBoard([]); });
+  repostShared.set(userId, { at: Date.now(), p });
+  return p;
+}
 /** Several people's boards at once (Suscripciones): one query. */
 export async function loadBoardsOf(userIds: string[]): Promise<Map<string, MyBoardData>> {
   const out = new Map<string, MyBoardData>();

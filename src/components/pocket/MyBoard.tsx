@@ -5,8 +5,8 @@
  * Nothing loads until this app opens.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BOARD_COLORS, BOARD_FONTS, BOARD_PATTERNS, EMPTY, MAX_BOARDS, MAX_IMAGES, MAX_SUBS, NAME_MAX, boardGrid, boardPic, cleanMyBoard, coverOf,
-  loadBoardsOf, loadMyBoardCached, newId, saveMyBoard, type Board, type MyBoardData } from "@/lib/myBoard";
+import { BOARD_COLORS, BOARD_FONTS, BOARD_PATTERNS, EMPTY, MAX_BOARDS, MAX_IMAGES, MAX_SUBS, NAME_MAX, REPOSTS_ID, boardGrid, boardPic, cleanMyBoard, coverOf,
+  isReposts, loadBoardsOf, loadMyBoardCached, loadRepostsCached, newId, saveMyBoard, type Board, type MyBoardData } from "@/lib/myBoard";
 import { uploadToStorage } from "@/lib/storage";
 import { useMyPro } from "@/lib/pro";
 import { openPaywall } from "@/components/pro/Paywall";
@@ -45,10 +45,12 @@ function useMine(me: string | null | undefined) {
   return { data, update, err };
 }
 
-export default function MyBoardApp({ ownerUserId, ownerHandle, own, startBoard }: {
+export default function MyBoardApp({ ownerUserId, ownerHandle, own, startBoard, solo }: {
   ownerUserId: string; ownerHandle: string; own: boolean;
-  /** Widget de la sala: abre directo este board (id) en vez de la lista. */
+  /** Widget de la sala: abre directo este board (id) en vez de los álbumes. */
   startBoard?: string;
+  /** Widget de la sala: el marco ya pone el título; los álbumes van sin cabecera propia. */
+  solo?: boolean;
 }) {
   const viewer = useViewerId();
   const ver = useVerified();
@@ -64,39 +66,46 @@ export default function MyBoardApp({ ownerUserId, ownerHandle, own, startBoard }
     return () => { live = false; };
   }, [own, ownerUserId]);
   const owner = own ? mine.data : ownerData;
+  // «Reposts»: álbum automático (gratis y Pro) con lo que la dueña reposteó. Se lee al mostrar los álbumes.
+  const [reposts, setReposts] = useState<Board | null>(null);
+  useEffect(() => {
+    let live = true;
+    loadRepostsCached(ownerUserId).then(b => { if (live) setReposts(b); });
+    return () => { live = false; };
+  }, [ownerUserId]);
   const [tab, setTab] = useState<"mine" | "subs">("mine");
   const [view, setView] = useState<View>(() => (startBoard ? { k: "board", ref: { u: ownerUserId, b: startBoard } } : { k: "list" }));
-  useEffect(() => { if (startBoard) setView({ k: "board", ref: { u: ownerUserId, b: startBoard } }); }, [startBoard, ownerUserId]);
+  useEffect(() => { setView(startBoard ? { k: "board", ref: { u: ownerUserId, b: startBoard } } : { k: "list" }); }, [startBoard, ownerUserId]);
   const subs = mine.data?.subs ?? [];
-  // The boards I'm subscribed to (owner's Suscripciones tab): loaded when the tab opens.
+  // «Suscriptos» = los boards que sigue la DUEÑA (su fila). Se leen al abrir esa pestaña: una consulta.
+  const ownerSubs = owner?.subs ?? [];
   const [others, setOthers] = useState<{ map: Map<string, MyBoardData>; who: Map<string, string> } | null>(null);
-  const needOthers = own && (tab === "subs" || (owner && !owner.boards.length));
+  const needOthers = tab === "subs" || (view.k === "board" && view.ref.u !== ownerUserId && view.ref.u !== viewer);
   useEffect(() => {
-    if (!needOthers || others || !mine.data) return;
+    if (!needOthers || others || !owner) return;
     let live = true;
-    const ids = [...new Set(mine.data.subs.map(s => s.u))];
-    Promise.all([loadBoardsOf(ids), wallAuthors(createClient(), ids)]).then(([map, a]) => {
+    const ids = [...new Set(owner.subs.map(s => s.u))];
+    Promise.all([loadBoardsOf(ids), ids.length ? wallAuthors(createClient(), ids) : Promise.resolve(new Map())]).then(([map, a]) => {
       if (!live) return;
       setOthers({ map, who: new Map([...a].map(([id, x]) => [id, x.handle])) });
     }, () => { if (live) setOthers({ map: new Map(), who: new Map() }); });
     return () => { live = false; };
-  }, [needOthers, others, mine.data]);
-  // A free owner with no boards opens in Suscripciones.
-  const opened = useRef(false);
-  useEffect(() => { if (own && owner && !opened.current) { opened.current = true; if (!owner.boards.length && !pro?.tier) setTab("subs"); } }, [own, owner, pro?.tier]);
+  }, [needOthers, others, owner]);
 
   const subscribed = (r: Ref) => subs.some(s => s.u === r.u && s.b === r.b);
+  const canSub = (r: Ref) => !isReposts(r.b) && r.u !== viewer;
   const toggleSub = (r: Ref) => {
     if (viewer === null) { location.href = `/login?next=${encodeURIComponent(location.pathname)}`; return; }
     if (ver.verified === false) { requestVerify(); return; }
-    if (!viewer || r.u === viewer) return;
+    if (!viewer || !canSub(r)) return;
     const on = subscribed(r);
     if (!on && subs.length >= MAX_SUBS) return;
     mine.update(d => ({ ...d, subs: on ? d.subs.filter(s => !(s.u === r.u && s.b === r.b)) : [...d.subs, r] }));
   };
 
   const boardOf = (r: Ref): Board | undefined =>
-    (r.u === ownerUserId ? owner : r.u === viewer ? mine.data : others?.map.get(r.u))?.boards.find(b => b.id === r.b);
+    isReposts(r.b) && r.u === ownerUserId ? reposts ?? undefined
+      : (r.u === ownerUserId ? owner : r.u === viewer ? mine.data : others?.map.get(r.u))?.boards.find(b => b.id === r.b);
   const whoOf = (u: string) => (u === ownerUserId ? ownerHandle : others?.who.get(u) ?? "");
 
   if (view.k === "edit") {
@@ -111,11 +120,13 @@ export default function MyBoardApp({ ownerUserId, ownerHandle, own, startBoard }
   }
   if (view.k === "board") {
     const b = boardOf(view.ref);
-    if (!b && !owner) return <Shell head="MyBoard"><div className="mb-scroll" aria-busy="true" /></Shell>;
+    const waiting = !b && (!owner || (isReposts(view.ref.b) && !reposts) || (view.ref.u !== ownerUserId && view.ref.u !== viewer && !others));
+    if (waiting) return <Shell head="MyBoard"><div className="mb-scroll" aria-busy="true" /></Shell>;
     if (!b) return <Shell head="MyBoard" onBack={() => setView({ k: "list" })}><p className="mb-empty">Este board ya no está.</p></Shell>;
-    const mineBoard = own && view.ref.u === ownerUserId;
-    return <BoardView board={b} who={whoOf(view.ref.u)} owner={mineBoard} canUpload={mineBoard && canCreate}
-      sub={!mineBoard && view.ref.u !== viewer ? { on: subscribed(view.ref), toggle: () => toggleSub(view.ref) } : undefined}
+    const mineBoard = own && view.ref.u === ownerUserId && !isReposts(b.id);
+    return <BoardView board={b} who={isReposts(b.id) ? "" : whoOf(view.ref.u)} owner={mineBoard} canUpload={mineBoard && canCreate}
+      note={isReposts(b.id) ? (own ? "Lo que reposteas aparece acá solo." : `Lo que @${ownerHandle} reposteó.`) : undefined}
+      sub={canSub(view.ref) && !mineBoard ? { on: subscribed(view.ref), toggle: () => toggleSub(view.ref) } : undefined}
       onBack={() => setView({ k: "list" })} onEdit={() => setView({ k: "edit", id: b.id })}
       others={mineBoard ? (mine.data?.boards ?? []).filter(x => x.id !== b.id) : []}
       onChange={fn => mine.update(d => ({ ...d, boards: d.boards.map(x => (x.id === b.id ? fn(x) : x)) }))}
@@ -127,54 +138,55 @@ export default function MyBoardApp({ ownerUserId, ownerHandle, own, startBoard }
       })} />;
   }
 
-  // ── Lists ──
+  // ── Álbumes ──
   const loading = !owner;
   const ownList = owner?.boards ?? [];
-  const subList = (others ? subs.map(s => ({ ref: s, b: others.map.get(s.u)?.boards.find(x => x.id === s.b) })).filter((x): x is { ref: Ref; b: Board } => !!x.b) : []);
-  return (
-    <Shell head={own ? "MyBoard" : `MyBoard de @${ownerHandle}`}>
-      <div className="mb-scroll">
-        {own ? (
-          <div role="tablist" className="mb-tabs">
-            <button type="button" role="tab" aria-selected={tab === "mine"} onClick={() => setTab("mine")}>Mis boards</button>
-            <button type="button" role="tab" aria-selected={tab === "subs"} onClick={() => setTab("subs")}>Suscripciones · {subs.length}</button>
-          </div>
-        ) : (
-          <div className="mb-visit">
-            <div><b>MyBoard de @{ownerHandle}</b><span>{plural(ownList.length, "board", "boards")} · {plural(ownList.reduce((n, b) => n + b.imgs.length, 0), "imagen", "imágenes")}</span></div>
-          </div>
-        )}
-        {loading && <p className="mb-empty">Cargando…</p>}
-        {!loading && own && tab === "mine" && !ownList.length && !canCreate && (
-          <div className="mb-invite">
-            <div className="mb-invite__art" aria-hidden="true"><span style={{ background: "#E2367F", transform: "rotate(-8deg)" }} /><span style={{ background: "#2A7FD1" }} /><span style={{ background: "#E8963A", transform: "rotate(8deg)" }} /></div>
-            <b>Arma tus boards</b>
-            <p>Junta tus imágenes en boards con nombre y estilo. Los demás los ven en tu dorso y se pueden suscribir.</p>
-            <button type="button" className="mb-gold" onClick={() => openPaywall("myboard")}>Crear boards con Pro</button>
-            <span>Mientras tanto, suscríbete a los de otras personas.</span>
-          </div>
-        )}
-        {!loading && !own && !ownList.length && <p className="mb-empty">@{ownerHandle} todavía no armó boards.</p>}
-        {!loading && (
-          <div className="mb-covers">
-            {(own && tab === "subs" ? subList : (own || tab === "mine" ? ownList : []).map(b => ({ ref: { u: ownerUserId, b: b.id }, b }))).map(({ ref, b }) => (
-              <div key={`${ref.u}-${b.id}`} className="mb-cover-wrap">
-                <Cover b={b} who={ref.u !== ownerUserId ? whoOf(ref.u) : undefined} onOpen={() => setView({ k: "board", ref })} />
-                {!own && ref.u !== viewer && <SubButton on={subscribed(ref)} onClick={() => toggleSub(ref)} />}
-              </div>
-            ))}
-            {own && tab === "mine" && canCreate && ownList.length < MAX_BOARDS && (
-              <button type="button" className="mb-new" onClick={() => setView({ k: "edit", id: null })}>
-                <Icon n="plus" s={26} w={2} />Nuevo board<em>{ownList.length} de {MAX_BOARDS}</em>
-              </button>
-            )}
-          </div>
-        )}
-        {own && tab === "subs" && others && !subList.length && <p className="mb-empty">Cuando te suscribas a un board de otra persona, aparece acá.</p>}
-        {mine.err && <p className="mb-empty" role="alert">No se pudo guardar. Revisa tu conexión.</p>}
+  const mineCovers: { ref: Ref; b: Board }[] = [
+    ...(reposts ? [{ ref: { u: ownerUserId, b: REPOSTS_ID }, b: reposts }] : []),
+    ...ownList.map(b => ({ ref: { u: ownerUserId, b: b.id }, b })),
+  ];
+  const subList = others ? ownerSubs.map(s => ({ ref: s, b: others.map.get(s.u)?.boards.find(x => x.id === s.b) })).filter((x): x is { ref: Ref; b: Board } => !!x.b) : [];
+  const covers = tab === "subs" ? subList : mineCovers;
+  const body = (
+    <div className="mb-scroll">
+      <div role="tablist" aria-label="Boards" className="mb-tabs">
+        <button type="button" role="tab" aria-selected={tab === "mine"} onClick={() => setTab("mine")}>Mis Boards</button>
+        <button type="button" role="tab" aria-selected={tab === "subs"} onClick={() => setTab("subs")}>Suscriptos{ownerSubs.length ? ` · ${ownerSubs.length}` : ""}</button>
       </div>
-    </Shell>
+      {(loading || (tab === "subs" && !others && ownerSubs.length > 0)) && (
+        <div className="mb-covers" aria-busy="true">{[0, 1].map(i => <i key={i} className="mb-cover mb-cover--skel" />)}</div>
+      )}
+      {!loading && (tab === "mine" || others || !ownerSubs.length) && (
+        <div className="mb-covers">
+          {covers.map(({ ref, b }) => (
+            <div key={`${ref.u}-${b.id}`} className="mb-cover-wrap">
+              <Cover b={b} who={ref.u !== ownerUserId ? whoOf(ref.u) : undefined} auto={isReposts(b.id)} onOpen={() => setView({ k: "board", ref })} />
+              {canSub(ref) && !(own && ref.u === ownerUserId) && <SubButton on={subscribed(ref)} onClick={() => toggleSub(ref)} />}
+            </div>
+          ))}
+          {own && tab === "mine" && canCreate && ownList.length < MAX_BOARDS && (
+            <button type="button" className="mb-new" onClick={() => setView({ k: "edit", id: null })}>
+              <Icon n="plus" s={26} w={2} />Nuevo board<em>{ownList.length} de {MAX_BOARDS}</em>
+            </button>
+          )}
+        </div>
+      )}
+      {!loading && own && tab === "mine" && !ownList.length && !canCreate && (
+        <div className="mb-invite">
+          <div className="mb-invite__art" aria-hidden="true"><span style={{ background: "#E2367F", transform: "rotate(-8deg)" }} /><span style={{ background: "#2A7FD1" }} /><span style={{ background: "#E8963A", transform: "rotate(8deg)" }} /></div>
+          <b>Arma tus boards</b>
+          <p>Junta tus imágenes en boards con nombre y estilo. Los demás los ven en tu dorso y se pueden suscribir.</p>
+          <button type="button" className="mb-gold" onClick={() => openPaywall("myboard")}>Crear boards con Pro</button>
+        </div>
+      )}
+      {!loading && tab === "subs" && !ownerSubs.length && (
+        <p className="mb-empty">{own ? "Cuando te suscribas a un board de otra persona, aparece acá." : `@${ownerHandle} todavía no sigue ningún board.`}</p>
+      )}
+      {mine.err && <p className="mb-empty" role="alert">No se pudo guardar. Revisa tu conexión.</p>}
+    </div>
   );
+  if (solo) return <div className="mb-app mb-app--solo">{body}</div>;
+  return <Shell head={own ? "MyBoard" : `MyBoard de @${ownerHandle}`}>{body}</Shell>;
 }
 
 function Shell({ head, onBack, right, children }: { head: string; onBack?: () => void; right?: React.ReactNode; children: React.ReactNode }) {
@@ -191,16 +203,16 @@ function Shell({ head, onBack, right, children }: { head: string; onBack?: () =>
 }
 
 const patOf = (b: Board) => `${BOARD_PATTERNS[b.pat].css},${BOARD_COLORS[b.col]}`;
-function Cover({ b, who, onOpen }: { b: Board; who?: string; onOpen: () => void }) {
+function Cover({ b, who, auto, onOpen }: { b: Board; who?: string; auto?: boolean; onOpen: () => void }) {
   const c = coverOf(b);
   return (
-    <button type="button" className="mb-cover" onClick={onOpen} aria-label={`Abrir el board ${b.name}`} style={{ background: BOARD_COLORS[b.col] }}>
+    <button type="button" className={`mb-cover${auto ? " mb-cover--auto" : ""}`} onClick={onOpen} aria-label={`Abrir el board ${b.name}`} style={{ background: BOARD_COLORS[b.col] }}>
       <span className="mb-cover__pics">
         {[0, 1, 2].map(k => c[k] ? <img key={k} src={boardPic(c[k].src, k ? 240 : 400)} alt="" loading="lazy" /> : <i key={k} />)}
       </span>
       <span className="mb-cover__band" style={{ background: patOf(b) }}>
         <span style={{ font: BOARD_FONTS[b.font].small }} data-no-i18n="">{b.name}</span>
-        <span className="mb-cover__meta">{who ? `@${who} · ` : ""}{plural(b.imgs.length, "imagen", "imágenes")}</span>
+        <span className="mb-cover__meta">{auto ? <><Icon n="repost" s={11} w={2.4} /> Automático · </> : who ? `@${who} · ` : ""}{plural(b.imgs.length, "imagen", "imágenes")}</span>
       </span>
     </button>
   );
@@ -209,8 +221,8 @@ export function SubButton({ on, onClick, big }: { on: boolean; onClick: () => vo
   return <button type="button" className={`mb-sub${on ? " mb-sub--on" : ""}${big ? " mb-sub--big" : ""}`} aria-pressed={on} onClick={onClick}>{on ? "Suscripto" : "Suscribirme"}</button>;
 }
 
-function BoardView({ board: b, who, owner, canUpload, sub, onBack, onEdit, onChange, others, onMove }: {
-  board: Board; who: string; owner: boolean; canUpload: boolean; sub?: { on: boolean; toggle: () => void };
+function BoardView({ board: b, who, owner, canUpload, sub, note, onBack, onEdit, onChange, others, onMove }: {
+  board: Board; who: string; owner: boolean; canUpload: boolean; sub?: { on: boolean; toggle: () => void }; note?: string;
   onBack: () => void; onEdit: () => void; onChange: (fn: (b: Board) => Board) => void; others: Board[]; onMove: (imgId: string, to: string) => void;
 }) {
   const [shown, setShown] = useState(PAGE);
@@ -263,12 +275,12 @@ function BoardView({ board: b, who, owner, canUpload, sub, onBack, onEdit, onCha
             {sub && <SubButton on={sub.on} onClick={sub.toggle} big />}
           </div>
           <div className="mb-board__row2">
-            <span>{collage ? "Collage: algunas imágenes van grandes" : "Grilla: todas del mismo tamaño"}</span>
+            <span>{note ?? (collage ? "Collage: algunas imágenes van grandes" : "Grilla: todas del mismo tamaño")}</span>
             {owner && <button type="button" className="mb-dark" onClick={onEdit}>Editar board</button>}
           </div>
         </div>
         {err && <p className="mb-empty" role="alert">{err}</p>}
-        {!imgs.length && <p className="mb-empty">{owner ? (canUpload ? "Sube tus primeras imágenes con «Subir»." : "Con Pro subes imágenes a tus boards.") : "Este board todavía no tiene imágenes."}</p>}
+        {!imgs.length && <p className="mb-empty">{note ? "Todavía no hay reposts." : owner ? (canUpload ? "Sube tus primeras imágenes con «Subir»." : "Con Pro subes imágenes a tus boards.") : "Este board todavía no tiene imágenes."}</p>}
         <div className="mb-grid" style={{ gridTemplateColumns: `repeat(${grid.cols}, minmax(0, 1fr))` }}>
           {imgs.slice(0, shown).map((m, i) => {
             const big = grid.big(i);

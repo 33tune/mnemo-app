@@ -7,8 +7,8 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import "@/styles/room-apps.css";
-import { AppInside, useNaturalSize } from "@/components/roomapps/RoomApps";
-import RetroPlayer from "./RetroPlayer";
+import { AppInside } from "@/components/roomapps/RoomApps";
+import { PocketMp3Solo } from "@/components/pocket/PocketOS";
 import { Icon } from "@/components/pocket/pocketUi";
 import { isRoomApp, type RoomApp, type RoomAppId } from "@/lib/roomApps";
 import { useDragWindow } from "@/lib/useDragWindow";
@@ -108,12 +108,11 @@ function Fit({ w, h, children }: { w: number; h: number; children: React.ReactNo
   }, [w, h]);
   return <div ref={ref} className="wg-fit" aria-hidden="true" style={{ width: w, height: h, transform: `translate(-50%,-50%) scale(${k})` }}>{children}</div>;
 }
-function PlayerPreview({ player, owner }: { player: ProPlayer; owner: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const nat = useNaturalSize(ref, `${player.skin}${player.compact ? 1 : 0}`);
+/** The room's MP3 = the dorso's (same models), drawn small. */
+function PlayerPreview({ player, owner, card }: { player: ProPlayer; owner: string; card?: ProfileCardData }) {
   return (
-    <Fit w={nat?.w ?? 290} h={nat?.h ?? 200}>
-      <div ref={ref} style={{ display: "inline-block" }}><RetroPlayer player={player} owner={owner} /></div>
+    <Fit w={380} h={600}>
+      <div style={{ width: 380, height: 600 }}><PocketMp3Solo card={{ ...(card ?? ({} as ProfileCardData)), proPlayer: player }} ownerHandle={owner} ownerPremium /></div>
     </Fit>
   );
 }
@@ -209,7 +208,7 @@ export default function WidgetsPanel({ mode, top, right, bottom, onClose, player
   };
 
   const preview = (id: Item) => {
-    if (id === "player") return <PlayerPreview player={{ ...pl, compact: false }} owner={ownerHandle ?? ""} />;
+    if (id === "player") return <PlayerPreview player={{ ...pl, compact: false }} owner={ownerHandle ?? ""} card={card} />;
     if (id === "pets") return <PetsPreview ids={pets} />;
     if (!card || !ownerUserId) return null;
     const [w, h] = PREVIEW[id];

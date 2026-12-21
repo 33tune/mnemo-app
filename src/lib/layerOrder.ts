@@ -26,9 +26,11 @@ export type ElementKind = CanvasElement["elementType"];
 export type LayerIndex = 0 | 1 | 2;
 export const LAYER_NAMES: Record<LayerIndex, string> = { 0: "Fondo", 1: "Medio", 2: "Frente" };
 
+/** «widget» = un widget de la sala (roomApps.ts › widgetLayers): vive en la card, no es un elemento, pero se ordena igual. */
+export type LayerKind = ElementKind | "widget";
 export interface LayerItem {
   id: string;
-  kind: ElementKind;
+  kind: LayerKind;
   zIndex: number;
   layer: LayerIndex;
   /** Paint order among equal z (CanvasBoard's render order). */
@@ -37,7 +39,7 @@ export interface LayerItem {
 
 export interface LayerPatch {
   id: string;
-  kind: ElementKind;
+  kind: LayerKind;
   patch: { zIndex?: number; layer?: LayerIndex };
 }
 

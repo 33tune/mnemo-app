@@ -23,10 +23,13 @@ export interface RoomApp {
   id: RoomAppId; x: number; y: number; w: number; h: number;
   /** Fijo: no se mueve ni se agranda por accidente. */
   pin?: boolean;
-  /** MyBoard: el board que muestra (id), o "list" (la lista); sin él, el primero con imágenes. */
+  /** MyBoard: el board que muestra (id); sin él (o "list", datos viejos), los álbumes. */
   board?: string;
   /** Note it. */
   tone?: NoteTone; back?: NoteBack;
+  /** Capas (2026-12-21): su lugar entre imágenes, textos y stickers, como ellos (pinta en zIndex + layer × 100). Sin
+   * ellos, justo encima de la card (como antes). */
+  zIndex?: number; layer?: 0 | 1 | 2;
 }
 
 export interface Box { x: number; y: number; w: number; h: number }
@@ -63,6 +66,9 @@ export function cleanRoomApps(raw: unknown): RoomApp[] | undefined {
     const w = num(o.w) ?? legacy?.[0] ?? lim.def[0], h = num(o.h) ?? legacy?.[1] ?? lim.def[1];
     const a: RoomApp = { id: o.id, x, y, w: clamp(w, lim.min[0], lim.max[0]), h: clamp(h, lim.min[1], lim.max[1]) };
     if (o.pin === true) a.pin = true;
+    const z = num(o.zIndex);
+    if (z !== null) a.zIndex = clamp(z, 1, 1_000_000);
+    if (o.layer === 0 || o.layer === 1 || o.layer === 2) a.layer = o.layer;
     if (o.id === "board" && typeof o.board === "string" && (o.board === "list" || /^[a-z0-9]{4,24}$/i.test(o.board))) a.board = o.board;
     if (o.id === "notes") {
       if (NOTE_TONES.includes(o.tone as NoteTone)) a.tone = o.tone as NoteTone;
@@ -102,6 +108,27 @@ export const raiseApp = (list: readonly RoomApp[], id: RoomAppId): RoomApp[] => 
 };
 /** Lo que se guarda: undefined cuando no queda ninguna (la card no carga un campo vacío). */
 export const roomAppsValue = (list: readonly RoomApp[]): RoomApp[] | undefined => (list.length ? [...list] : undefined);
+
+// ── Capas: los widgets entre las imágenes ──────────────────────────────────────────────────────────────────────
+/** Id de un widget en el panel Capas (nunca choca con un elemento: esos son UUID o «tipo-número»). */
+export const WIDGET_LAYER_PREFIX = "rw:";
+export type WidgetKey = RoomAppId | "player";
+export const widgetLayerId = (k: WidgetKey) => `${WIDGET_LAYER_PREFIX}${k}`;
+export const widgetOfLayerId = (id: string): WidgetKey | null => {
+  if (!id.startsWith(WIDGET_LAYER_PREFIX)) return null;
+  const k = id.slice(WIDGET_LAYER_PREFIX.length);
+  return k === "player" || isRoomApp(k) ? k : null;
+};
+export interface WidgetLayer { key: WidgetKey; zIndex: number; layer: 0 | 1 | 2 }
+/** Dónde pinta cada widget: el suyo si lo tiene; si no, encima de la card, en el orden de la lista (el reproductor
+ * último), como siempre. Lo usan la sala (z de cada caja) y Capas (las filas). */
+export function widgetLayers(apps: readonly RoomApp[], player: { zIndex?: number; layer?: 0 | 1 | 2 } | null, card: { zIndex?: number; layer?: number }): WidgetLayer[] {
+  const cl = card.layer === 1 || card.layer === 2 ? card.layer : 0;
+  const cz = (card.zIndex ?? 0) + 1;
+  const list: { key: WidgetKey; s: { zIndex?: number; layer?: 0 | 1 | 2 } }[] = [...apps.map(a => ({ key: a.id as WidgetKey, s: a })), ...(player ? [{ key: "player" as const, s: player }] : [])];
+  return list.map((x, i) => ({ key: x.key, zIndex: x.s.zIndex ?? cz + i, layer: x.s.layer ?? (x.s.zIndex !== undefined ? 1 : cl) }));
+}
+export const widgetPaintZ = (w: WidgetLayer) => w.zIndex + w.layer * 100;
 
 // ── Agrandar / achicar desde una manija (como la card en el editor) ─────────────────────────────────────────────
 export type Handle = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
