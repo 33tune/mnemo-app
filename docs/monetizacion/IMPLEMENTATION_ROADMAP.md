@@ -6,7 +6,7 @@ lo que las protege tiene que estar en vivo el **4/01** (aviso D-7). Cada fase di
 ## Fase 0 · Medir (esta semana · 1 día)
 | Tarea | Toca | OK especial |
 |---|---|---|
-| Aplicar `20261217120000_track_paywall_close.sql` (ya escrita): `paywall_close`, `paywall_nudge` | Base (función `track`) | **Sí** |
+| ~~Aplicar `20261217120000_track_paywall_close.sql`~~ **Hecho el 2026-12-21 02:24 UTC** (con OK): `paywall_close` y `paywall_nudge` se guardan desde entonces; los anteriores se perdieron | Base (función `track`) | Hecho |
 | Migración con nombres nuevos en `track`: `pro_use`, `renewal_notice`, `cancel_flow`, `checkout_feedback`, `trial_step` | Base | **Sí** |
 | `/admin › Pagos`: MRR, pruebas por semana de vencimiento, prueba → pago, churn, ingresos por persona activa (SQL de solo lectura sobre `creem_*` y `paddle_subscriptions`) | Base (función nueva) + admin | **Sí** (función) |
 | Asignación de variantes por cuenta (`hash(user_id) % 100`) en el cliente, guardada en `props.x` | Código | No |
@@ -50,8 +50,8 @@ toque al volver de un checkout sin pagar (`checkout_feedback`).
 | Evento | Props | Estado |
 |---|---|---|
 | `paywall_open` | plan, from, v, x | existe |
-| `paywall_close` | plan, from, how, ms, v, x | en código; **falta migración** |
-| `paywall_nudge` | from, action | en código; **falta migración** |
+| `paywall_close` | plan, from, how, ms, v, x | existe (desde 2026-12-21) |
+| `paywall_nudge` | from, action | existe (desde 2026-12-21) |
 | `checkout_open` / `checkout_done` | plan, from, x | existe |
 | `checkout_feedback` | reason: card, price, later, other | nuevo |
 | `trial_step` | step, day | nuevo |

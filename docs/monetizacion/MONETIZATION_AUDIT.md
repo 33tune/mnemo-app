@@ -39,7 +39,8 @@ Checkouts por origen: `ad` 8, **`studio` 7** (Estudio Pro), `stickers` 6, `music
 ## 3. Problemas reales (por impacto)
 1. **No vemos los cierres.** `paywall_close` y `paywall_nudge` no están en la lista de `public.track()`: la migración
    `20261217120000_track_paywall_close.sql` está en el repo pero **nunca se aplicó**. Toda la memoria de cierres de v4
-   funciona (es local), pero no hay ni un dato de clics, cierres ni tiempo en paywall.
+   funciona (es local), pero no hay ni un dato de clics, cierres ni tiempo en paywall. **Arreglado el 2026-12-21 02:24 UTC**
+   (migración aplicada con OK; se guardan desde ahí).
 2. **La cohorte de pruebas de enero no tiene red.** Sin aviso propio antes del primer cobro, sin recorrido de
    activación de Pro durante la prueba, y al vencer lo de más se **borra a los 3 días** (`pro_locked`). Riesgos:
    contracargos y reclamos (público joven, cobro sorpresa), Pro que nunca se usó (= cancelación) y pérdida del trabajo

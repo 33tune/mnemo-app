@@ -32,7 +32,8 @@ Los números cambian: verificarlos en el código y en la base antes de citarlos.
 ## 2. Trampas conocidas
 - `public.track()` acepta una **lista fija** de nombres: un evento nuevo que no esté ahí se descarta sin error.
   Al agregar un evento, sumar la migración y verificar en la base que se aplicó (`pg_proc.prosrc`).
-  Ej.: `20261217120000_track_paywall_close.sql` quedó sin aplicar → `paywall_close` y `paywall_nudge` se perdieron.
+  Ej.: `20261217120000_track_paywall_close.sql` quedó 4 días sin aplicar → `paywall_close` y `paywall_nudge` del
+  17/12 al 21/12 02:24 UTC se perdieron (aplicada el 2026-12-21).
 - `checkout_open` = se abrió la URL de Creem (no intención de pagar). La verdad del pago está en `creem_orders` /
   `creem_subscriptions` (y `paddle_subscriptions` para lo viejo), no en `checkout_done`.
 - Personas = `coalesce(user_id::text, actor)`. /pro se mide por `events.path ~ '^/pro'`.
