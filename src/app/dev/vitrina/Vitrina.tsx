@@ -52,7 +52,7 @@ export default function Vitrina() {
   if (!q) return null;
   const l = q.get("l") ?? "dock", s = q.get("s") ?? "home";
   const os = l === "dock" ? undefined : { [l]: { ...(q.get("dark") ? { dark: q.get("dark") === "1" } : {}), ...(q.get("c") ? { c: q.get("c") } : {}) } };
-  _devShelf(s === "kind" ? { tab: (q.get("tab") ?? "game") as ShelfKind } : s === "add" ? { add: "game", demo: { q: "hollow", hits: HITS }, toast: q.get("toast") ? "¡Sumado a Juegos!" : undefined }
+  _devShelf(s === "kind" ? { tab: (q.get("tab") ?? "game") as ShelfKind } : s === "add" ? { add: "game", demo: { q: "hollow", hits: HITS }, toast: q.get("toast") ? "Agregado a Juegos" : undefined }
     : s === "pick" ? { pick: true } : s === "edit" ? { edit: true } : s === "card" ? { open: +(q.get("i") ?? 6) } : null);
   const card = {
     id: "c1", handle: "nico", name: "nico", photo: "", x: 0, y: 0, w: 360, h: 560,
