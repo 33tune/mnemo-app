@@ -30,39 +30,31 @@ test("today's wall fields keep showing (no data migration)", () => {
   assert.equal(resolvePocketLook({ commentsBox: { bg: "#222222" } }, false).wallpaper, "own");
 });
 
-test("theme and icons need Premium; the wallpaper never does", () => {
+test("Dock quick styles and icons are free (2026-12-22); the owner's wallpaper wins", () => {
   const card = { pocket: { t: "lumia", ic: "pixel" as const, ip: "mono" as const, wp: "noche" as const, dim: 20, tile: "outline" as const } };
-  const free = resolvePocketLook(card, false);
-  assert.equal(free.wallpaper, "noche", "free wallpaper applies");
-  assert.equal(free.dim, 20);
-  assert.equal(free.tileStyle, "outline");
-  assert.equal(free.iconStyle, DEFAULT_LOOK.iconStyle, "icons stay default without Premium");
-  assert.equal(free.iconPal, DEFAULT_LOOK.iconPal);
-  assert.equal(free.nav, DEFAULT_LOOK.nav, "the theme is ignored without Premium");
-  assert.equal(free.radius, DEFAULT_LOOK.radius);
-  const paid = resolvePocketLook(card, true);
-  assert.equal(paid.iconStyle, "pixel"); assert.equal(paid.iconPal, "mono");
-  assert.equal(paid.nav, "keys"); assert.equal(paid.radius, 0);
-  assert.equal(paid.wallpaper, "noche", "the owner's own wallpaper wins over the theme's");
+  for (const plan of [false, true]) {
+    const l = resolvePocketLook(card, plan);
+    assert.equal(l.wallpaper, "noche", "the owner's own wallpaper wins over the theme's");
+    assert.equal(l.dim, 20);
+    assert.equal(l.tileStyle, "outline");
+    assert.equal(l.iconStyle, "pixel"); assert.equal(l.iconPal, "mono");
+    assert.equal(l.nav, "keys"); assert.equal(l.radius, 0);
+  }
 });
 
 test("a theme without its own wallpaper choice brings the theme's", () => {
   assert.equal(resolvePocketLook({ pocket: { t: "bb" } }, true).wallpaper, "bb");
-  assert.equal(resolvePocketLook({ pocket: { t: "bb" } }, false).wallpaper, "card");
+  assert.equal(resolvePocketLook({ pocket: { t: "bb" } }, false).wallpaper, "bb");
 });
 
-test("premium keys: used / strip / change", () => {
-  assert.deepEqual(pocketPremiumUsed({ t: "y2k", wp: "nube", ic: "gel" }), ["t", "ic"]);
-  assert.deepEqual(pocketPremiumUsed({ wp: "nube" }), []);
-  assert.deepEqual(stripPocketPremium({ t: "y2k", wp: "nube", ip: "mono", hide: ["mp3"] }), { wp: "nube", hide: ["mp3"] });
-  // Changing the wallpaper only is never a premium change, even with a theme already there.
-  assert.equal(pocketPremiumChange({ t: "y2k" }, { t: "y2k", wp: "negro" }), false);
-  assert.equal(pocketPremiumChange({}, { wp: "negro" }), false);
-  assert.equal(pocketPremiumChange({}, { t: "y2k" }), true);
-  assert.equal(pocketPremiumChange({ ic: "gel" }, { ic: "pixel" }), true);
-  assert.equal(pocketPremiumChange({ t: "y2k", ic: "gel" }, {}), false, "taking a theme away is free");
-  // Junk can't sneak a theme in.
-  assert.equal(pocketPremiumChange({}, { t: "not-a-theme" } as never), false);
+test("premium keys: only the new themes (l, os)", () => {
+  assert.deepEqual(pocketPremiumUsed({ t: "y2k", wp: "nube", ic: "gel" }), []);
+  assert.deepEqual(pocketPremiumUsed({ l: "grilla", wp: "nube" }), ["l"]);
+  assert.deepEqual(stripPocketPremium({ t: "y2k", wp: "nube", ip: "mono", l: "aero", hide: ["mp3"] }), { t: "y2k", wp: "nube", ip: "mono", hide: ["mp3"] });
+  assert.equal(pocketPremiumChange({}, { t: "y2k" }), false);
+  assert.equal(pocketPremiumChange({ ic: "gel" }, { ic: "pixel" }), false);
+  assert.equal(pocketPremiumChange({}, { l: "kawaii" }), true);
+  assert.equal(pocketPremiumChange({ l: "kawaii" }, {}), false, "going back to Dock is free");
 });
 
 test("applying a theme keeps the old look once, and it comes back", () => {
@@ -125,10 +117,11 @@ test("editor gate: what each plan may save", () => {
   const cur = { pocket: { wp: "negro" as const }, proPlayer: { on: false, skin: "ipod" as const, tracks: [] } };
   // Wallpaper: free for everyone.
   assert.equal(pocketGate(cur, { pocket: { wp: "noche" } }, free), null);
-  // Theme / icons: Premium.
-  assert.equal(pocketGate(cur, { pocket: { wp: "negro", t: "lumia" } }, free), "pocket");
-  assert.equal(pocketGate(cur, { pocket: { ic: "pixel" } }, free), "pocket");
-  assert.equal(pocketGate(cur, { pocket: { t: "lumia" } }, prem), null);
+  // Dock quick styles / icons: free (2026-12-22). The new themes: Premium.
+  assert.equal(pocketGate(cur, { pocket: { wp: "negro", t: "lumia" } }, free), null);
+  assert.equal(pocketGate(cur, { pocket: { ic: "pixel" } }, free), null);
+  assert.equal(pocketGate(cur, { pocket: { l: "mosaico" } }, free), "pocket");
+  assert.equal(pocketGate(cur, { pocket: { l: "mosaico" } }, prem), null);
   // A wallpaper change from a card that already has a theme (e.g. an ex-Premium) doesn't count as turning it on.
   assert.equal(pocketGate({ pocket: { t: "lumia" } }, { pocket: { t: "lumia", wp: "nube" } }, free), null);
   // Player: Pro / Fundador only, Premium is not enough (today's matrix).

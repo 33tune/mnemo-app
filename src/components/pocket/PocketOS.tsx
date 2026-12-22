@@ -100,7 +100,7 @@ export function useOsLook(shown: ProfileCardData, premiumRender: boolean, backLi
       return { ...l, wallpaper: photo ? "card" : "negro", fx: photo ? "card" : "none", dim: 0, theme: isLightHex(ink) ? "dark" : "light", accent: os.accHex, ink: undefined } as PocketLook;
     }
     // Light or dark by the wallpaper when nothing chose it (today's back adapts its text to the card's background).
-    const themed = premiumRender && !!themeOf(prefs.t).look.theme;
+    const themed = !!themeOf(prefs.t).look.theme;
     if (!prefs.th && !themed) l.theme = isHouseWallpaper(l.wallpaper) ? (WALLPAPERS[l.wallpaper].light ? "light" : "dark") : backLight ? "light" : "dark";
     if (!l.ink && !isHouseWallpaper(l.wallpaper) && !shown.commentsBox?.color && !prefs.th) l.ink = wallInk;
     // The text never melts into the wallpaper: a text color (or a forced light/dark) that does not read on what is
@@ -353,7 +353,7 @@ function AppsList({ apps, open }: { apps: PocketApp[]; open: (s: Screen) => void
   );
 }
 
-const FREE_KEYS: readonly string[] = ["wp", "dim", "fx", "tile", "tp", "live", "th", "nav", "hide", "ord"];
+const FREE_KEYS: readonly string[] = ["t", "ic", "ip", "wp", "dim", "fx", "tile", "tp", "live", "th", "nav", "hide", "ord"];
 /** `saved` plus only the keys that went from `shown` to `next` (limited to `only`); undefined if it ends empty. */
 function overDiff<T extends object>(saved: T, shown: T, next: T, only?: readonly string[]): T | undefined {
   const o = { ...saved } as Record<string, unknown>;

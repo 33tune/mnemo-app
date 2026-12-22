@@ -21,9 +21,9 @@ import { Tile } from "./Maker";
 import { MlSwitch } from "@/ui/os/MlSwitch";
 import { useViewerId } from "@/lib/viewer";
 import { openPaywall, type PaywallReason } from "./Paywall";
-import { loadNoteBoard, setNoteShown, noteBoardChanged, trialDaysLeft, type NoteBoard } from "@/lib/noteIt";
+import { loadNoteBoard, setNoteShown, noteBoardChanged, type NoteBoard } from "@/lib/noteIt";
 
-/** Note it en Widgets: el interruptor (gratis con prueba de 3 días, Pro siempre). */
+/** Note it en Widgets: el interruptor (gratis para todas desde el 2026-12-22). */
 function NoteItSection() {
   const me = useViewerId();
   const [b, setB] = useState<NoteBoard | null | undefined>(undefined);
@@ -31,7 +31,6 @@ function NoteItSection() {
   useEffect(() => { if (me) loadNoteBoard(me).then(setB, () => setB(null)); }, [me]);
   if (!me || b === undefined) return null;
   if (b === null) return null;
-  const days = trialDaysLeft(b.trialEnd);
   const flip = async (on: boolean) => {
     if (on && b.locked) { openPaywall("notes"); return; }
     setErr(null); setB({ ...b, shown: on });
@@ -41,11 +40,8 @@ function NoteItSection() {
     loadNoteBoard(me).then(x => { if (x) setB(x); });
     noteBoardChanged();
   };
-  const note = b.locked
-    ? "Terminó tu prueba de 3 días: Note it es de Pro."
-    : b.pro ? "Notitas y dibujos que te dejan en tu pocket (el dorso de tu card)."
-      : days ? (days === 1 ? "Prueba gratis: te queda 1 día." : `Prueba gratis: te quedan ${days} días.`)
-        : "Pruébalo gratis 3 días. Aparece en tu pocket (el dorso de tu card).";
+  // Gratis para todas desde el 2026-12-22 (la base ya no bloquea: _note_it_locked = false).
+  const note = "Notitas y dibujos que te dejan en tu pocket (el dorso de tu card).";
   return (
     <div className="gf-group" style={{ padding: 6 }}>
       <MlSwitch checked={!!b.shown && !b.locked} onChange={v => void flip(v)} label="Note it" description={note} />

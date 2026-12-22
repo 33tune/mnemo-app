@@ -9,7 +9,7 @@
  *  - pocket (new, ~20–200 bytes): only what is new in Pocket OS. Short keys.
  *
  * Plans (docs/pocket-os/IMPLEMENTACION.md):
- *  - Themes (`t`) and icon customization (`ic`, `ip`) are Premium (Premium, Pro and Fundador: premium_of()).
+ *  - The Dock's quick styles (`t`) and icons (`ic`, `ip`) are free (2026-12-22). The 5 new themes (`l`, `os`) are Premium.
  *  - The wallpaper (`wp`, `dim`, commentsBox / wallEffects background) and everything else stay free.
  *  - The MP3 player is the existing Pro feature (proPlayer, Widgets): Pro / Fundador. Uploading songs is a second,
  *    separate check (LIMITS[tier].songs: 3 songs, 8 MB, MP3).
@@ -31,7 +31,7 @@ export type Wallpaper = "card" | "own" | keyof typeof WALLPAPERS;
 
 /** What card.pocket holds. Every key optional; absent = the theme's value, else today's back. */
 export interface PocketPrefs {
-  /** Theme id (Premium). Since Pocket OS 2: the Dock's «estilos rápidos». */
+  /** Theme id (free since 2026-12-22). Since Pocket OS 2: the Dock's «estilos rápidos». */
   t?: string;
   /** Pocket OS 2 layout (Premium; absent = Dock). */
   l?: OsLayout;
@@ -44,7 +44,7 @@ export interface PocketPrefs {
   /** Background overlay effect: glitter / holo / scan (free; card / none / own stay in commentsBox.fxMode). */
   fx?: "glitter" | "holo" | "scan";
   tile?: TileStyle; tp?: Pal; live?: boolean;
-  /** Icon style and color (Premium). */
+  /** Icon style and color (free since 2026-12-22). */
   ic?: IconStyle; ip?: Pal;
   th?: "dark" | "light"; nav?: NavStyle;
   /** Apps a visit doesn't see (the Muro is always there). */
@@ -55,8 +55,9 @@ export interface PocketPrefs {
   prev?: CommentsBoxStyle;
 }
 
-/** Keys of card.pocket that only a Premium account may use. The database strips the same ones. */
-export const POCKET_PREMIUM_KEYS = ["t", "ic", "ip", "l", "os"] as const;
+/** Keys of card.pocket that only a Premium account may use: the 5 new themes and their looks. The Dock's quick styles
+ * (`t`) and icons (`ic`, `ip`) are free since 2026-12-22 (pedido del usuario). */
+export const POCKET_PREMIUM_KEYS = ["l", "os"] as const;
 export type PocketPremiumKey = typeof POCKET_PREMIUM_KEYS[number];
 
 export const WALLPAPERS = {
@@ -162,7 +163,8 @@ export function pocketPremiumChange(before: PocketPrefs | undefined, after: Pock
 export function resolvePocketLook(card: Pick<ProfileCardData, "commentsBox" | "pocket">, premium: boolean): PocketLook {
   const p = cleanPocket(card.pocket);
   const s = card.commentsBox;
-  const theme = premium ? themeOf(p.t).look : {};
+  void premium; // Dock: quick styles and icons are free (2026-12-22); the paid themes are decided by layoutOf.
+  const theme = themeOf(p.t).look;
   const look: PocketLook = { ...DEFAULT_LOOK, ...theme };
   // Today's wall fields (free), only when the owner set them.
   const bgMode = s?.bgMode ?? (s?.bg || s?.bgImage ? "own" : undefined);
@@ -182,8 +184,8 @@ export function resolvePocketLook(card: Pick<ProfileCardData, "commentsBox" | "p
   if (p.live !== undefined) look.live = p.live;
   if (p.th) look.theme = p.th;
   if (p.nav) look.nav = p.nav;
-  // Premium: icons.
-  if (premium) { if (p.ic) look.iconStyle = p.ic; if (p.ip) look.iconPal = p.ip; }
+  if (p.ic) look.iconStyle = p.ic;
+  if (p.ip) look.iconPal = p.ip;
   return look;
 }
 

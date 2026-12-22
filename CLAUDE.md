@@ -180,6 +180,8 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 
 ## Note it, redes y app instalable (2026-12-09)
 - **Redes**: 46 redes con ícono (`src/lib/networks.ts`, `NetworkPicker.tsx`: buscador + «pega tu link»), en Tarjeta › Íconos.
+- **Note it gratis para todas desde el 2026-12-22** (pedido del usuario; migración `20261222120000_note_it_free.sql`:
+  `_note_it_locked()` = false). Lo de la prueba de 3 días de abajo es historia.
 - **Note it** (`src/components/rooms/NoteIt.tsx`, `src/lib/noteIt.ts`, migración `20261209150000_note_it.sql`, aplicada):
   pila de notitas (dibujo + texto 120). **Solo está si la dueña la prende en Widgets** (interruptor, apagado por defecto;
   `note_it_boards.shown`, migración `20261209170000_note_it_switch.sql`). La dueña la mueve manteniéndola apretada y
@@ -277,8 +279,8 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   Premium: una vez «¿Todavía no tienes Premium?» y después el paywall Premium en vez del anuncio Pro.
 
 ## Pocket OS 2 (2026-12-17; en `main` desde el 2026-12-21)
-- Diseño: `docs/pocket-os-2/`. 6 temas del dorso: Dock (el pocket de antes, gratis; sus estilos rápidos `t` e íconos
-  siguen Premium) + Mosaico, Kawaii, Grilla, Fotoblog, Aero (Premium: `pocket.l` y `pocket.os[tema]`, en
+- Diseño: `docs/pocket-os-2/`. 6 temas del dorso: Dock (el pocket de antes, gratis entero desde el 2026-12-22: estilos
+  rápidos `t` e íconos `ic`/`ip` incluidos; `POCKET_PREMIUM_KEYS` = `l`, `os`) + Mosaico, Kawaii, Grilla, Fotoblog, Aero (Premium: `pocket.l` y `pocket.os[tema]`, en
   `POCKET_PREMIUM_KEYS`). Lógica en `src/lib/pocketOs.ts`; Inicios y marcos en `PocketThemes.tsx`; CSS `pocket-os.css`.
   Una visita ve el tema solo si la dueña tiene Premium según la base (`layoutOf`). Nunca se imprime el nombre del tema.
 - **Note it ya no flota en la sala**: vive en el dorso (`PocketNotes.tsx`), mismo interruptor y mismas tablas;

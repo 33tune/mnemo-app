@@ -102,7 +102,7 @@ export function proPerks(lang: Lang, n: SaleNums): Perk[] {
     { key: "pets", text: es ? "Mascotas" : "Pets", sub: es ? "En tu sala y en tus posts" : "In your room and your posts" },
     { key: "reach", text: es ? "Más alcance" : "More reach", sub: es ? "Tus posts más arriba en el Feed" : "Your posts higher in the Feed" },
     { key: "postx", text: es ? "Posts Pro" : "Pro posts", sub: es ? `${n.proChars} caracteres, cajas y blinkies` : `${n.proChars} characters, boxes and blinkies` },
-    { key: "studio", text: es ? "Estudio Pro" : "Pro Studio", sub: es ? "Mis salas, Note it y la insignia Pro" : "My rooms, Note it and the Pro badge" },
+    { key: "studio", text: es ? "Estudio Pro" : "Pro Studio", sub: es ? "Mis salas y la insignia Pro" : "My rooms and the Pro badge" },
   ];
 }
 

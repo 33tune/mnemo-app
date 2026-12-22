@@ -1,8 +1,8 @@
 -- 2026-12-14 · Pocket OS: lo pago se valida en la base, no solo en la interfaz.
 --
 -- Qué hace: cada vez que una sala publica (`canvases.data.published` cambia, tipo 'space'), en cada card publicada:
---  · Sin Premium (premium_of: Premium, Pro o Fundador): saca de `pocket` el tema (t) y la personalización de íconos
---    (ic, ip). El fondo de pantalla (wp, dim) y lo demás quedan: son gratis.
+--  · (2026-12-22) Los estilos rápidos (t) y los íconos (ic, ip) del Dock son gratis: ya no se sacan. Los 5 temas nuevos
+--    (l, os) los decide el cliente con el plan leído de la base (layoutOf), no este guardia.
 --  · Sin Pro / Fundador (pro_tier): el reproductor queda apagado en lo publicado (proPlayer.on = false). Las canciones,
 --    el aparato y sus opciones se conservan (no se borra nada; si paga, el próximo guardado lo prende).
 --
@@ -19,9 +19,6 @@ language plpgsql immutable set search_path = public as $$
 declare q jsonb := p;
 begin
   if jsonb_typeof(q) <> 'object' then return q; end if;
-  if not p_premium and jsonb_typeof(q->'pocket') = 'object' and (q->'pocket') ?| array['t', 'ic', 'ip'] then
-    q := jsonb_set(q, '{pocket}', (q->'pocket') - 't' - 'ic' - 'ip');
-  end if;
   if not p_pro and jsonb_typeof(q->'proPlayer') = 'object' and coalesce(q->'proPlayer'->'on', 'false'::jsonb) <> 'false'::jsonb then
     q := jsonb_set(q, '{proPlayer,on}', 'false'::jsonb);
   end if;
@@ -51,8 +48,7 @@ begin
   -- Nada pago en lo publicado: no hace falta mirar el plan (lo común; evita las dos consultas).
   if not exists (
     select 1 from jsonb_array_elements(pub->'profiles') e(p)
-    where (jsonb_typeof(e.p->'pocket') = 'object' and (e.p->'pocket') ?| array['t', 'ic', 'ip'])
-       or (jsonb_typeof(e.p->'proPlayer') = 'object' and coalesce(e.p->'proPlayer'->'on', 'false'::jsonb) <> 'false'::jsonb)
+    where (jsonb_typeof(e.p->'proPlayer') = 'object' and coalesce(e.p->'proPlayer'->'on', 'false'::jsonb) <> 'false'::jsonb)
   ) then return new; end if;
   pro := public.pro_tier(new.user_id) is not null;
   prem := pro or public.premium_of(new.user_id);

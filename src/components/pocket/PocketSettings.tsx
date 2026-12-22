@@ -1,7 +1,8 @@
 "use client";
 /**
  * Pocket OS › Personalizar (owner, editor only; loaded on demand). The approved prototype's tabs on the real fields:
- *  - Temas, Íconos: Premium. Without Premium, touching them is a TRY (PocketOS shows it, «Aplicar» asks the paywall).
+ *  - The 5 new themes and their tabs: Premium. Without Premium, touching them is a TRY (PocketOS shows it, «Aplicar» asks the paywall).
+ *  - Dock: Estilos rápidos and Íconos are free too (2026-12-22).
  *  - Fondo, Mosaicos, Interfaz, Muro y visitas: free, saved at once. The wallpaper never carries a Premium key with it
  *    (only free keys are written; the editor and the database check it again).
  * Today's wall fields keep their place: own background = card.wallEffects + commentsBox.bgMode, font / colors / corners
@@ -28,7 +29,7 @@ import type { PocketPatch } from "./PocketOS";
 import { ACC, FILL_NAMES, LAYOUTS, LAYOUT_META, OWN, SHAPE_NAMES, TINT_NAMES, resolveOs, type OsLayout, type OsLook, type PocketLayout } from "@/lib/pocketOs";
 import { wallpaperSwatches } from "./PocketThemes";
 import type { usePocketNotes } from "./PocketNotes";
-import { noteBoardChanged, setNoteMode, setNoteShown, trialDaysLeft, type NoteMode } from "@/lib/noteIt";
+import { noteBoardChanged, setNoteMode, setNoteShown, type NoteMode } from "@/lib/noteIt";
 import { openPaywall } from "@/components/pro/Paywall";
 
 let startAtWidgets = false;
@@ -37,8 +38,8 @@ export function pocketSettingsAtWidgets() { startAtWidgets = true; }
 
 type SetTab = "temas" | "fondo" | "mosaicos" | "iconos" | "interfaz" | "widgets" | "visitas";
 const SET_TABS: { id: SetTab; label: string; premium?: boolean }[] = [
-  { id: "temas", label: "Estilos rápidos", premium: true }, { id: "fondo", label: "Fondo" }, { id: "mosaicos", label: "Mosaicos" },
-  { id: "iconos", label: "Íconos", premium: true }, { id: "interfaz", label: "Interfaz" }, { id: "widgets", label: "Widgets" }, { id: "visitas", label: "Muro y visitas" },
+  { id: "temas", label: "Estilos rápidos" }, { id: "fondo", label: "Fondo" }, { id: "mosaicos", label: "Mosaicos" },
+  { id: "iconos", label: "Íconos" }, { id: "interfaz", label: "Interfaz" }, { id: "widgets", label: "Widgets" }, { id: "visitas", label: "Muro y visitas" },
 ];
 /** Personalizar of the 5 new themes (the design canvas's PersonalizarTema): every one is Premium but Widgets / visits. */
 type OsTab = "estilo" | "fondo" | "colores" | "iconos" | "widgets" | "visitas";
@@ -284,13 +285,11 @@ export default function PocketSettings({ card, saved, look, premium, trying, onS
             <div className="pk-themes" role="radiogroup" aria-label="Temas">
               {POCKET_THEMES.map(t => (
                 <ThemeCard key={t.id} id={t.id} label={t.label} active={(pocket.t ?? "myland") === t.id}
-                  onPick={() => onSave(applyThemePatch(card, t.id), true)} />
+                  onPick={() => onSave(applyThemePatch(card, t.id), false)} />
               ))}
             </div>
             <p className="pk-note">Estilo actual: <b>{themeOf(pocket.t).label}</b></p>
-            <p className="pk-note">{premium
-              ? "Un estilo cambia fondo, mosaicos, íconos, letra y colores juntos. Después puedes tocar cualquier detalle."
-              : "Los estilos rápidos son de Premium. Pruébalos acá: solo tú los ves y nada se guarda hasta que toques «Aplicar»."}</p>
+            <p className="pk-note">Un estilo cambia fondo, mosaicos, íconos, letra y colores juntos. Después puedes tocar cualquier detalle.</p>
           </>
         )}
         {tab === "fondo" && (
@@ -345,10 +344,10 @@ export default function PocketSettings({ card, saved, look, premium, trying, onS
         {tab === "iconos" && (
           <>
             <div className="pk-section">Estilo de íconos</div>
-            <Choice value={look.iconStyle} locked={!premium} onChange={v => paid({ ic: v as IconStyle })} options={[["gel", "Gel"], ["flat", "Plano"], ["bb", "Clásico"], ["line", "Línea"], ["pixel", "Pixel"]]} />
+            <Choice value={look.iconStyle} onChange={v => free({ ic: v as IconStyle })} options={[["gel", "Gel"], ["flat", "Plano"], ["bb", "Clásico"], ["line", "Línea"], ["pixel", "Pixel"]]} />
             <div className="pk-section">Color de íconos</div>
-            <Choice value={look.iconPal} locked={!premium} onChange={v => paid({ ip: v as Pal })} options={PAL_OPTS} />
-            <p className="pk-note">{premium ? "Se usan igual en el inicio, en la barra de cada app y en Mejores amigos." : "Los íconos personalizados son de Premium: pruébalos y toca «Aplicar»."}</p>
+            <Choice value={look.iconPal} onChange={v => free({ ip: v as Pal })} options={PAL_OPTS} />
+            <p className="pk-note">Se usan igual en el inicio, en la barra de cada app y en Mejores amigos.</p>
           </>
         )}
         {tab === "interfaz" && (
@@ -431,12 +430,11 @@ function VisitsTab({ box, pocket, wall, res, free, onSaveFree, setBox }: {
   );
 }
 
-/** Widgets: Note it (its switch and who writes; free with a 3-day trial, Pro always — the same rules as before). */
+/** Widgets: Note it (its switch and who writes; free for everyone since 2026-12-22). */
 function WidgetsTab({ notes }: { notes: ReturnType<typeof usePocketNotes> }) {
   const b = notes.board;
   const [err, setErr] = useState<string | null>(null);
   if (!b) return <p className="pk-note">Cargando…</p>;
-  const days = trialDaysLeft(b.trialEnd);
   const flip = async (on: boolean) => {
     if (on && b.locked) { openPaywall("notes"); return; }
     setErr(null); notes.setBoard({ ...b, shown: on });
@@ -452,9 +450,7 @@ function WidgetsTab({ notes }: { notes: ReturnType<typeof usePocketNotes> }) {
   };
   return (
     <>
-      <label className="pk-switch"><span>Note it<em>{b.locked ? "Terminó tu prueba de 3 días: Note it es de Pro."
-        : b.pro ? "Notitas y dibujos que te dejan en tu pocket."
-          : days ? (days === 1 ? "Prueba gratis: te queda 1 día." : `Prueba gratis: te quedan ${days} días.`) : "Pruébalo gratis 3 días."}</em></span>
+      <label className="pk-switch"><span>Note it<em>Notitas y dibujos que te dejan en tu pocket.</em></span>
         <input type="checkbox" checked={!!b.shown && !b.locked} onChange={e => { void flip(e.target.checked); }} /><i aria-hidden="true" /></label>
       {!!b.shown && !b.locked && (
         <>
