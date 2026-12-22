@@ -40,7 +40,7 @@ import { useFavorite } from "@/hooks/useFavorite";
 import { FRAMES, HOMES, SlotCover, WidgetBody, frameInkOf, useThemeFonts, type Arrange, type OsHomeData } from "./PocketThemes";
 import { NotePile, PocketNotesWindow, usePocketNotes } from "./PocketNotes";
 import { useFirstBoard } from "./MyBoard";
-import type { NoteBoard } from "@/lib/noteIt";
+import { noteBoardChanged, setNoteShown, type NoteBoard } from "@/lib/noteIt";
 
 const MyBoardApp = dynamic(() => import("./MyBoard"), { ssr: false });
 
@@ -162,12 +162,18 @@ export default function PocketOS(p: PocketOSProps) {
   const [sel, setSel] = useState<PocketWidget | null>(null);
   // What the owner took off the Inicio («En tu inicio») never takes a slot; the rest fills the theme's slots in order.
   const order = (arr ?? orderFor(layout, prefs.ord, avail)).filter(w => !prefs.off?.includes(w)).slice(0, HOME_SLOTS);
+  // Note it off still shows in «Widgets del inicio» (free): turning it on there turns Note it on.
+  const homeAvail = notes.board && !avail.includes("notes") ? [...avail, "notes" as PocketWidget] : avail;
   const onHome = {
-    list: orderFor(layout, prefs.ord, avail).map(id => ({ id, label: APP_META[id].label, icon: APP_META[id].icon, desc: WIDGET_DESC[id] })),
+    list: orderFor(layout, prefs.ord, homeAvail).map(id => ({ id, label: APP_META[id].label, icon: APP_META[id].icon, desc: WIDGET_DESC[id] })),
     on: orderFor(layout, prefs.ord, avail).filter(w => !prefs.off?.includes(w)).slice(0, HOME_SLOTS),
     set: (on: PocketWidget[]) => {
+      if (on.includes("notes") && !avail.includes("notes") && notes.board) {
+        notes.setBoard({ ...notes.board, shown: true });
+        setNoteShown(true).then(r => { if (r) notes.reload(); else noteBoardChanged(); });
+      }
       // Only what is offered now changes; a widget not offered now (Note it off, no MP3) keeps its saved state.
-      const off = [...(prefs.off ?? []).filter(w => !avail.includes(w)), ...avail.filter(w => !on.includes(w))];
+      const off = [...(prefs.off ?? []).filter(w => !avail.includes(w) && !on.includes(w)), ...avail.filter(w => !on.includes(w))];
       saveFree({ pocket: { ...cleanPocket(shown.pocket), off: off.length ? off : undefined } });
     },
   };

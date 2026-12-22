@@ -165,6 +165,12 @@ export default function WidgetsPanel({ mode, top, right, bottom, onClose, player
   const petsOn = () => { if (locked) { openPaywall("pets"); return; } change({ ...prefs, petsOff: undefined, roomPet: undefined, roomPets: pets.length ? pets : [PETS[0].id] }); };
   const reasonOf = (id: Item): PaywallReason => (id === "player" ? "music" : id === "pets" ? "pets" : "roomWidgets");
   const place = (id: Item, at?: { x: number; y: number }) => {
+    // Note it is free (2026-12-22): without room widgets (free account) the + turns it on in the dorso and shows its switch.
+    if (id === "notes" && (locked || !roomOk)) {
+      if (me) loadNoteBoard(me).then(b => (b && !b.shown ? setNoteShown(true).then(() => noteBoardChanged()) : undefined), () => {}).finally(() => pick("notes"));
+      else pick("notes");
+      return;
+    }
     if (locked) { openPaywall(reasonOf(id)); return; }
     if (id === "pets") { petsOn(); return; }
     if (id === "player") { onPlayer?.({ ...pl, on: true }); return; }
