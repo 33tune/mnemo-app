@@ -1133,6 +1133,19 @@ export const EN: Record<string, string> = {
   "Dale brillo holo e insignia verificada antes de compartir tu link": "Add holo shine and a verified badge before you share your link",
   "Mostrar visitas y favoritos · Premium": "Show visits and favorites · Premium",
   // Intereses (2026-12-22)
+  "En tu inicio": "On your home",
+  "Volver a Personalizar": "Back to Customize",
+  "Widgets del inicio": "Home widgets",
+  "Elige cuáles se ven y en qué orden": "Choose which ones show and their order",
+  "Saca otro para sumarlo": "Remove another to add it",
+  "Cambiar el orden": "Change the order",
+  "Toca dos widgets en tu inicio para cambiarlos de lugar": "Tap two widgets on your home to swap them",
+  "Lo último de tu muro": "The latest on your wall",
+  "Tus mejores amigos": "Your best friends",
+  "Tu reproductor de música": "Your music player",
+  "Tus boards de imágenes": "Your image boards",
+  "Las notitas que te dejan": "The notes people leave you",
+  "Juegos, pelis, series, anime y libros": "Games, movies, shows, anime and books",
   "Intereses": "Interests",
   "Mis intereses": "My interests",
   "Juegos": "Games",
@@ -1167,6 +1180,7 @@ export const EN: Record<string, string> = {
 
 /** Texts that carry a value: "2/4 · Tu foto", "Sala de @x en myLand"… */
 export const EN_PATTERNS: [RegExp, (m: RegExpMatchArray, t: (s: string) => string) => string][] = [
+  [/^Elige qué widgets se ven en el inicio de tu pocket \(hasta (\d+)\)\. Los que saques siguen en Todas las apps\.$/, m => `Choose which widgets show on your pocket home (up to ${m[1]}). The ones you remove stay in All apps.`],
   [/^Agregado a (.+)$/, (m, t) => `Added to ${t(m[1])}`],
   [/^(\d+) de (\d+) en tu repisa$/, m => `${m[1]} of ${m[2]} on your shelf`],
   [/^Repisa llena \((\d+)\/(\d+)\): quita una para sumar otra$/, m => `Shelf full (${m[1]}/${m[2]}): remove one to add another`],

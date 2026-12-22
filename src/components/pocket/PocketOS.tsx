@@ -160,7 +160,17 @@ export default function PocketOS(p: PocketOSProps) {
   const avail = WIDGETS.filter(x => apps.includes(x));
   const [arr, setArr] = useState<PocketWidget[] | null>(null);
   const [sel, setSel] = useState<PocketWidget | null>(null);
-  const order = (arr ?? orderFor(layout, prefs.ord, avail)).slice(0, HOME_SLOTS);
+  // What the owner took off the Inicio («En tu inicio») never takes a slot; the rest fills the theme's slots in order.
+  const order = (arr ?? orderFor(layout, prefs.ord, avail)).filter(w => !prefs.off?.includes(w)).slice(0, HOME_SLOTS);
+  const onHome = {
+    list: orderFor(layout, prefs.ord, avail).map(id => ({ id, label: APP_META[id].label, icon: APP_META[id].icon, desc: WIDGET_DESC[id] })),
+    on: orderFor(layout, prefs.ord, avail).filter(w => !prefs.off?.includes(w)).slice(0, HOME_SLOTS),
+    set: (on: PocketWidget[]) => {
+      // Only what is offered now changes; a widget not offered now (Note it off, no MP3) keeps its saved state.
+      const off = [...(prefs.off ?? []).filter(w => !avail.includes(w)), ...avail.filter(w => !on.includes(w))];
+      saveFree({ pocket: { ...cleanPocket(shown.pocket), off: off.length ? off : undefined } });
+    },
+  };
   const arrange: Arrange | undefined = arr ? {
     sel,
     pick: id => {
@@ -261,7 +271,7 @@ export default function PocketOS(p: PocketOSProps) {
   const OsHome = os ? HOMES[layout as OsLayout] : null;
   const settingsApp = editable && (
     <PocketSettings card={shown} saved={p.card} look={look} premium={p.ownerPremium} trying={!!trial} onSave={save} onSaveFree={saveFree}
-      notes={notes} onArrange={startArrange}
+      notes={notes} onArrange={startArrange} home={onHome}
       preview={OsHome && data
         ? <div className={`${phoneClass(look)} pk-os pk-os--${layout}`} style={lookVars(look)}><OsHome {...data} open={() => {}} onEdit={undefined} /></div>
         : <HomePreview {...phoneProps} handle={p.ownerHandle} photo={p.card.photo} />} />
@@ -417,6 +427,11 @@ const APP_META: Record<PocketApp, { label: string; icon: IconName }> = {
   board: { label: "MyBoard", icon: "board" }, notes: { label: "Note it", icon: "notes" }, shelf: { label: "Intereses", icon: "shelf" }, apps: { label: "Apps", icon: "apps" },
 };
 /** The Dock's icons: Fragmentos and Personalizar live in «Todas las apps» (Personalizar also in the pencil). */
+/** One line for each widget in Personalizar › Widgets › «En tu inicio». */
+const WIDGET_DESC: Record<PocketWidget, string> = {
+  wall: "Lo último de tu muro", friends: "Tus mejores amigos", mp3: "Tu reproductor de música", board: "Tus boards de imágenes",
+  notes: "Las notitas que te dejan", shelf: "Juegos, pelis, series, anime y libros",
+};
 const DOCK_APPS: readonly PocketApp[] = ["wall", "friends", "mp3", "board", "notes", "apps"];
 const photoOf = (photo: unknown) => (typeof photo === "string" && /^https?:\/\//.test(photo) ? photo : null);
 const today = () => new Date().toLocaleDateString("es", { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, "");

@@ -47,6 +47,7 @@ const HITS: ShelfItem[] = [
 
 export default function Vitrina() {
   const [q, setQ] = useState<URLSearchParams | null>(null);
+  const [edits, setEdits] = useState<Partial<ProfileCardData>>({});
   useEffect(() => { setQ(new URLSearchParams(location.search)); _devSetMyPlan("pro", true); }, []);
   const w = useWall(OWNER, true, false);
   if (!q) return null;
@@ -58,6 +59,7 @@ export default function Vitrina() {
     id: "c1", handle: "nico", name: "nico", photo: "", x: 0, y: 0, w: 360, h: 560,
     pocket: { l, ...(os ? { os } : {}), ord: ["wall", "shelf", "friends", "board", "mp3"] },
     shelf: s === "empty" ? undefined : SHELF,
+    ...edits,
   } as unknown as ProfileCardData;
   if (s === "solo") return (
     <div style={{ minHeight: "100vh", background: "radial-gradient(120% 90% at 30% 20%, #3b4a6b, #141821)", display: "grid", placeItems: "center" }}>
@@ -72,7 +74,7 @@ export default function Vitrina() {
       <div style={{ position: "relative", width: 380, height: 600, borderRadius: 28, overflow: "hidden", background: "#151517" }}>
         <PocketOS card={card} ownerUserId={OWNER} ownerHandle="nico" own={s !== "visit"} ownerPremium ownerPlayer={false} w={w} count={0}
           wallInk="#F5F5F7" wallBg="#151517" wallAccent="#c6ff3a" backLight={false}
-          resources={[]} onPatch={s === "visit" ? undefined : () => {}} onFlip={() => {}} startApp={start} />
+          resources={[]} onPatch={s === "visit" ? undefined : patch => setEdits(e => ({ ...e, ...patch }))} onFlip={() => {}} startApp={start} />
       </div>
     </div>
   );

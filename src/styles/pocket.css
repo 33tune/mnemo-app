@@ -309,3 +309,13 @@
 .pk-fine > summary em { font-style: normal; font-weight: 500; font-size: 12px; opacity: .65; }
 .pk-fine__body { position: relative; isolation: isolate; padding: 4px 10px 12px; border-radius: 12px; background: var(--ml-panel, #1A191E); color: var(--ml-ink, #F5F5F7); font-family: var(--font-sans), sans-serif; }
 .pk-fine__body--flat { padding: 10px; margin: 0 0 4px; }
+/* Personalizar › Widgets › «En tu inicio» (2026-12-22) */
+.pk-switch--icon { margin-top: 8px; }
+.pk-switch .pk-switch__ic { flex: none; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: var(--pk-line); color: var(--pk-ink); }
+.pk-switch.is-blocked { cursor: default; }
+.pk-switch.is-blocked > span:not(.pk-switch__ic) { opacity: .6; }
+.pk-switch input:disabled + i { opacity: .45; }
+.pk-section--first { margin-top: 4px; }
+.pk-note.pk-note--top { margin: 0 2px 4px; }
+.pk-arrangebtn.pk-arrangebtn--in { margin: 12px 0 4px; width: 100%; }
+.pk-appbar .pk-appbar__back { border: 0; padding: 0; cursor: pointer; font: inherit; }

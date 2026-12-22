@@ -51,6 +51,8 @@ export interface PocketPrefs {
   hide?: PocketApp[];
   /** The Inicio's widgets in order, big slot first (free; absent = the theme's own order, the Muro first). */
   ord?: PocketWidget[];
+  /** Widgets the owner took off the Inicio (free; Personalizar › Widgets › «En tu inicio»). The app stays in «Todas las apps». */
+  off?: PocketWidget[];
   /** The old wall look, kept once the first time a theme replaced it («Volver a mi estilo de antes»). */
   prev?: CommentsBoxStyle;
 }
@@ -132,6 +134,7 @@ export function cleanPocket(raw: unknown): PocketPrefs {
     if (hide.length) out.hide = hide;
   }
   const ord = cleanOrder(raw.ord); if (ord) out.ord = ord;
+  const off = cleanOrder(raw.off); if (off) out.off = off;
   if (isObj(raw.prev)) out.prev = raw.prev as CommentsBoxStyle;
   return out;
 }
@@ -205,7 +208,7 @@ export function applyThemePatch(card: Pick<ProfileCardData, "commentsBox" | "poc
   const hadStyle = styleKeys.some(k => s[k] !== undefined);
   const nextBox: CommentsBoxStyle = { ...s };
   for (const k of styleKeys) delete nextBox[k];
-  const keep: PocketPrefs = { ...(p.hide ? { hide: p.hide } : {}), ...(p.prev ? { prev: p.prev } : hadStyle ? { prev: pick(s, styleKeys) } : {}) };
+  const keep: PocketPrefs = { ...(p.hide ? { hide: p.hide } : {}), ...(p.ord ? { ord: p.ord } : {}), ...(p.off ? { off: p.off } : {}), ...(p.prev ? { prev: p.prev } : hadStyle ? { prev: pick(s, styleKeys) } : {}) };
   const t = isThemeId(themeId) && themeId !== "myland" ? themeId : undefined;
   return { commentsBox: Object.keys(nextBox).length ? nextBox : undefined, pocket: { ...keep, ...(t ? { t } : {}) } };
 }

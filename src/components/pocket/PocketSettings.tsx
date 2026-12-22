@@ -26,6 +26,7 @@ import ProfileBackgroundMenu from "@/components/canvas/ProfileBackgroundMenu";
 import { CardEffectsSection } from "@/components/canvas/ProfileEffectsMenu";
 import { Choice, Icon, cVars, lookVars, palColor, wallCss } from "./pocketUi";
 import type { PocketPatch } from "./PocketOS";
+import { HOME_SLOTS, type PocketWidget } from "@/lib/pocketOs";
 import { ACC, FILL_NAMES, LAYOUTS, LAYOUT_META, OWN, SHAPE_NAMES, TINT_NAMES, resolveOs, type OsLayout, type OsLook, type PocketLayout } from "@/lib/pocketOs";
 import { wallpaperSwatches } from "./PocketThemes";
 import type { usePocketNotes } from "./PocketNotes";
@@ -50,7 +51,9 @@ const OS_TABS: { id: OsTab; label: string; premium?: boolean }[] = [
 const PAL_OPTS: [string, string][] = [["multi", "Uno por app"], ["pastel", "Pastel"], ["accent", "Mi color"], ["mono", "Grafito"]];
 const ACCENTS = ["#FF5C9A", "#C6FF3A", "#9ED8FF", "#1BA1E2", "#FFB43B", "#B98BFF", "#F5F5F7", "#121015"];
 
-export default function PocketSettings({ card, saved, look, premium, trying, onSave, onSaveFree, preview, notes, onArrange }: {
+/** «En tu inicio»: every widget the owner can show, in the Inicio's order, and which are on (at most HOME_SLOTS). */
+export type HomeWidgets = { list: { id: PocketWidget; label: string; icon: React.ComponentProps<typeof Icon>["n"]; desc: string }[]; on: PocketWidget[]; set: (on: PocketWidget[]) => void };
+export default function PocketSettings({ card, saved, look, premium, trying, onSave, onSaveFree, preview, notes, onArrange, home }: {
   /** The card as shown (with the try). */
   card: ProfileCardData;
   /** The card as saved. */
@@ -61,6 +64,7 @@ export default function PocketSettings({ card, saved, look, premium, trying, onS
   trying: boolean;
   /** «Ordenar el inicio»: back to the Inicio with its widgets ready to swap (free). */
   onArrange?: () => void;
+  home?: HomeWidgets;
   onSave: (patch: Pick<ProfileCardData, "pocket" | "commentsBox"> & PocketPatch, premium: boolean) => void;
   onSaveFree: (patch: PocketPatch) => void;
   preview: React.ReactNode;
@@ -77,6 +81,7 @@ export default function PocketSettings({ card, saved, look, premium, trying, onS
   const res = useResourceSettings();
   const [upErr, setUpErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [homeOpen, setHomeOpen] = useState(false);
 
   const setPocket = (patch: Partial<PocketPrefs>) => {
     const next: PocketPrefs = { ...pocket, ...patch };
@@ -116,10 +121,10 @@ export default function PocketSettings({ card, saved, look, premium, trying, onS
           </button>
         ))}
       </div>
-      {onArrange && (
-        <button type="button" className="pk-arrangebtn" onClick={onArrange}>
+      {home && (
+        <button type="button" className="pk-arrangebtn" onClick={() => setHomeOpen(true)}>
           <Icon n="apps" s={18} w={2} />
-          <span><b>Ordenar el inicio</b><span>Cambia de lugar el muro, tus amigos, Note it…</span></span>
+          <span><b>Widgets del inicio</b><span>Elige cuáles se ven y en qué orden</span></span>
           <Icon n="next" s={16} w={2.2} />
         </button>
       )}
@@ -170,6 +175,16 @@ export default function PocketSettings({ card, saved, look, premium, trying, onS
     onSaveFree({ wallEffects: Object.keys(next).length ? next : undefined });
   };
 
+  // «Widgets del inicio»: its own screen (the tabs' area is too short for a list), same bar and boxes as Personalizar.
+  if (homeOpen && home) return (
+    <div className="pk-appview">
+      <div className="pk-appbar" style={cVars(palColor(look, look.iconPal, "settings"))}>
+        <button type="button" className="pk-appbar__icon pk-appbar__back" onClick={() => setHomeOpen(false)} aria-label="Volver a Personalizar"><Icon n="back" s={16} w={2.2} /></button>
+        <h2 className="pk-appbar__title">Widgets del inicio</h2>
+      </div>
+      <div className="pk-scroll pk-set"><HomeTab home={home} onArrange={onArrange} /></div>
+    </div>
+  );
   if (layout !== "dock") {
     const L = layout as OsLayout;
     const r = resolveOs(L, osLook);
@@ -431,6 +446,34 @@ function VisitsTab({ box, pocket, wall, res, free, onSaveFree, setBox }: {
 }
 
 /** Widgets: Note it (its switch and who writes; free for everyone since 2026-12-22). */
+/** «En tu inicio»: a switch per widget; the Inicio has room for HOME_SLOTS, and at least one stays. */
+function HomeTab({ home, onArrange }: { home: HomeWidgets; onArrange?: () => void }) {
+  const full = home.on.length >= HOME_SLOTS;
+  return (
+    <>
+      <div className="pk-section pk-section--first">En tu inicio</div>
+      <p className="pk-note pk-note--top">{`Elige qué widgets se ven en el inicio de tu pocket (hasta ${HOME_SLOTS}). Los que saques siguen en Todas las apps.`}</p>
+      {home.list.map(w => {
+        const on = home.on.includes(w.id), last = on && home.on.length === 1, blocked = !on && full;
+        return (
+          <label key={w.id} className={`pk-switch pk-switch--tight pk-switch--icon${blocked ? " is-blocked" : ""}`}>
+            <span className="pk-switch__ic" aria-hidden="true"><Icon n={w.icon} s={16} w={2} /></span>
+            <span>{w.label}<em>{blocked ? "Saca otro para sumarlo" : w.desc}</em></span>
+            <input type="checkbox" checked={on} disabled={last || blocked}
+              onChange={e => home.set(e.target.checked ? [...home.on, w.id] : home.on.filter(x => x !== w.id))} /><i aria-hidden="true" />
+          </label>
+        );
+      })}
+      {onArrange && home.on.length > 1 && (
+        <button type="button" className="pk-arrangebtn pk-arrangebtn--in" onClick={onArrange}>
+          <Icon n="apps" s={18} w={2} />
+          <span><b>Cambiar el orden</b><span>Toca dos widgets en tu inicio para cambiarlos de lugar</span></span>
+          <Icon n="next" s={16} w={2.2} />
+        </button>
+      )}
+    </>
+  );
+}
 function WidgetsTab({ notes }: { notes: ReturnType<typeof usePocketNotes> }) {
   const b = notes.board;
   const [err, setErr] = useState<string | null>(null);
