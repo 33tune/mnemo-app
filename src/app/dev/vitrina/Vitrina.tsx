@@ -1,7 +1,8 @@
 "use client";
 /**
  * ?l=dock|mosaico|kawaii|grilla|fotoblog|aero · ?dark=1 · ?c=%23hex (color del tema)
- * ?s=home (Inicio con el widget) | shelf (la app) | kind (una categoría: ?tab=game…) | add (buscador) | solo (widget de la sala) | empty | visit
+ * ?s=home (Inicio con el widget) | shelf (la app) | kind (una categoría: ?tab=game…) | pick (¿qué sumar?) | add (buscador, &toast=1)
+ *   | edit (Ordenar) | card (la ficha, &i=N) | solo (widget de la sala) | empty | visit
  */
 import React, { useEffect, useState } from "react";
 import PocketOS, { PocketSolo } from "@/components/pocket/PocketOS";
@@ -51,7 +52,8 @@ export default function Vitrina() {
   if (!q) return null;
   const l = q.get("l") ?? "dock", s = q.get("s") ?? "home";
   const os = l === "dock" ? undefined : { [l]: { ...(q.get("dark") ? { dark: q.get("dark") === "1" } : {}), ...(q.get("c") ? { c: q.get("c") } : {}) } };
-  _devShelf(s === "kind" ? { tab: (q.get("tab") ?? "game") as ShelfKind } : s === "add" ? { add: "game", demo: { q: "hollow", hits: HITS } } : null);
+  _devShelf(s === "kind" ? { tab: (q.get("tab") ?? "game") as ShelfKind } : s === "add" ? { add: "game", demo: { q: "hollow", hits: HITS }, toast: q.get("toast") ? "¡Sumado a Juegos!" : undefined }
+    : s === "pick" ? { pick: true } : s === "edit" ? { edit: true } : s === "card" ? { open: +(q.get("i") ?? 6) } : null);
   const card = {
     id: "c1", handle: "nico", name: "nico", photo: "", x: 0, y: 0, w: 360, h: 560,
     pocket: { l, ...(os ? { os } : {}), ord: ["wall", "shelf", "friends", "board", "mp3"] },
