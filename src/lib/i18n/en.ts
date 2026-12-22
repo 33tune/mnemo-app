@@ -1133,6 +1133,8 @@ export const EN: Record<string, string> = {
   "Dale brillo holo e insignia verificada antes de compartir tu link": "Add holo shine and a verified badge before you share your link",
   "Mostrar visitas y favoritos · Premium": "Show visits and favorites · Premium",
   // Intereses (2026-12-22)
+  "Toca dos widgets para cambiarlos, o uno de abajo para ponerlo en el inicio": "Tap two widgets to swap them, or one below to put it on your home",
+  "Fuera del inicio": "Not on home",
   "Intereses": "Interests",
   "Mis intereses": "My interests",
   "Juegos": "Games",
