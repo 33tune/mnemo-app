@@ -238,7 +238,7 @@ export default function PocketOS(p: PocketOSProps) {
   const notesWindow = notesOpen && <PocketNotesWindow notes={notes} owner={p.ownerUserId} ownerHandle={p.ownerHandle} isOwner={p.own} onClose={() => setNotesOpen(false)} />;
   // Inside a theme's frame, today's apps take the frame's ink (Dock: today's).
   const appInk = os ? frameInkOf(layout as OsLayout, os) : look.ink ?? p.wallInk;
-  const arrangeBar = arr && <ArrangeBar picked={!!sel} out={arr.slice(HOME_SLOTS)} sel={sel} onPick={arrange!.pick} onCancel={() => endArrange(false)} onReset={() => { setArr(orderFor(layout, undefined, avail)); setSel(null); }} onDone={() => endArrange(true)} />;
+  const arrangeBar = arr && <ArrangeBar picked={!!sel} onCancel={() => endArrange(false)} onReset={() => { setArr(orderFor(layout, undefined, avail)); setSel(null); }} onDone={() => endArrange(true)} />;
   const tryBars = <>
     {trial && <TryBar what="Premium" onApply={applyTrial} onDiscard={() => setTrial(null)} />}
     {screen === "mp3" && mp3.trying && <TryBar what="Pro" onApply={mp3.apply} onDiscard={mp3.discard} />}
@@ -469,23 +469,10 @@ function DockTile({ id, look, d, big, open }: { id: PocketWidget; look: PocketLo
   );
 }
 /** «Ordenar el inicio»'s bar, over the bottom of the phone. */
-/** Lo que no entra en el Inicio sale abajo («Fuera del inicio»): tocarlo y después un widget los cambia. */
-function ArrangeBar({ picked, out, sel, onPick, onCancel, onReset, onDone }: {
-  picked: boolean; out: readonly PocketWidget[]; sel: PocketWidget | null; onPick: (id: PocketWidget) => void; onCancel: () => void; onReset: () => void; onDone: () => void;
-}) {
+function ArrangeBar({ picked, onCancel, onReset, onDone }: { picked: boolean; onCancel: () => void; onReset: () => void; onDone: () => void }) {
   return (
     <div className="pk-arrbar" role="status">
-      <span>{picked ? "Ahora toca dónde va" : out.length ? "Toca dos widgets para cambiarlos, o uno de abajo para ponerlo en el inicio" : "Toca dos widgets para cambiarlos de lugar"}</span>
-      {out.length > 0 && (
-        <div className="pk-arrbar__out" aria-label="Fuera del inicio">
-          <em>Fuera del inicio</em>
-          {out.map(id => (
-            <button key={id} type="button" className="pk-arrbar__chip" aria-pressed={sel === id} onClick={() => onPick(id)}>
-              <Icon n={APP_META[id].icon} s={14} w={2} />{APP_META[id].label}
-            </button>
-          ))}
-        </div>
-      )}
+      <span>{picked ? "Ahora toca dónde va" : "Toca dos widgets para cambiarlos de lugar"}</span>
       <div>
         <button type="button" onClick={onCancel}>Cancelar</button>
         <button type="button" onClick={onReset}>Orden original</button>
