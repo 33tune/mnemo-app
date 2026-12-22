@@ -510,6 +510,8 @@ export type ProfileCardData = {
   pocket?: import("@/lib/pocket").PocketPrefs;
   /** Pocket OS › Amigos: up to 9 user ids the owner picked. */
   bestFriends?: string[];
+  /** Vitrina (maqueta 2026-12-22): favoritos culturales; ver src/lib/shelf.ts. */
+  shelf?: import("@/lib/shelf").Shelf;
   // Identity
   photo:           string;
   name:            string;

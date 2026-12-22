@@ -209,6 +209,7 @@ export const PROFILE_CARD_CAPS: Record<ProfileFieldPath, Capability> = {
   pocket: system("Pocket OS › Personalizar (src/components/pocket/PocketSettings.tsx)"),
   roomApps: system("Widgets en la sala: Muro, MyBoard, Amigos y Note it reales, con medida libre y su menú (src/components/roomapps/)"),
   bestFriends: system("Pocket OS › Amigos › Editar (src/components/pocket/PocketApps.tsx)"),
+  "shelf.items": system("Pocket OS › Vitrina (src/components/pocket/Shelf.tsx)"),
   // Pocket OS (2026-12-14): the old editor «Muro» menu moved to the phone's Personalizar (same fields, same writes).
   "commentsBox.hidden": pkSet(`${PERSONALIZAR} › Muro y visitas › Mostrar mi celular`, "setBox({ hidden: e.target.checked ? undefined : true })"),
   "commentsBox.bgMode": pkSet(`${PERSONALIZAR} › Fondo › Como la card / Tu fondo`, "commentsBox: setBox({ bgMode: id })"),

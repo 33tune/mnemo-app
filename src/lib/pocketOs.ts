@@ -132,12 +132,12 @@ export function hslHex(h: number, s: number, l: number): string {
 }
 export const hs = (h: number, s: number, l: number, a?: number) => `hsla(${h},${s}%,${l}%,${a === undefined ? 1 : a})`;
 
-export type OsApp = "wall" | "friends" | "mp3" | "board" | "notes" | "apps" | "settings" | "frags";
-const APPH: Record<OsApp, number> = { wall: 335, friends: 150, mp3: 30, board: 210, notes: 46, apps: 250, settings: 265, frags: 95 };
+export type OsApp = "wall" | "friends" | "mp3" | "board" | "notes" | "shelf" | "apps" | "settings" | "frags";
+const APPH: Record<OsApp, number> = { wall: 335, friends: 150, mp3: 30, board: 210, notes: 46, shelf: 270, apps: 250, settings: 265, frags: 95 };
 export const GLY: Record<OsApp, string> = {
   wall: "M4 5h16v11H9l-5 4z", friends: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M18 15c2 .5 3 2.5 3 5",
   mp3: "M9 18V6l11-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z", board: "M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z",
-  notes: "M5 4h14v10l-6 6H5zM13 20v-6h6", apps: "M5 5h4v4H5zM15 5h4v4h-4zM5 15h4v4H5zM15 15h4v4h-4z", settings: "M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4",
+  notes: "M5 4h14v10l-6 6H5zM13 20v-6h6", shelf: "M4 3h16v18H4zM4 10.5h16M4 16.5h16M7 10.5V6h2.5v4.5M11.5 10.5V7.5h3v3M8 16.5v-3h3v3M14 16.5v-4.5h2.5v4.5", apps: "M5 5h4v4H5zM15 5h4v4h-4zM5 15h4v4H5zM15 15h4v4h-4z", settings: "M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4",
   frags: "M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5z",
 };
 export interface IconLook { r: string; bg: string; fg: string; sh: string; d: string }
@@ -187,17 +187,19 @@ export const TINT_NAMES = ["Cada app el suyo", "Del color", "Mono"];
 
 // ── Widgets of the Inicio and their order (free for everyone, card.pocket.ord) ─────────────────────────────────
 /** The apps that live as a widget on the Inicio. A new app becomes a widget by joining this list (and WidgetBody). */
-export type PocketWidget = "wall" | "friends" | "mp3" | "board" | "notes";
-export const WIDGETS: readonly PocketWidget[] = ["wall", "friends", "mp3", "board", "notes"];
+export type PocketWidget = "wall" | "friends" | "mp3" | "board" | "notes" | "shelf";
+export const WIDGETS: readonly PocketWidget[] = ["wall", "friends", "mp3", "board", "notes", "shelf"];
+/** Lugares del Inicio (cada tema tiene 5): lo que pasa de ahí queda en «Todas las apps». */
+export const HOME_SLOTS = 5;
 export const isWidget = (v: unknown): v is PocketWidget => typeof v === "string" && (WIDGETS as readonly string[]).includes(v);
 /** Each theme's own order: its slots go from big to small, and the Muro always comes first. */
 export const DEFAULT_ORDER: Record<PocketLayout, readonly PocketWidget[]> = {
-  dock: ["wall", "mp3", "friends", "notes", "board"],
-  mosaico: ["wall", "friends", "mp3", "board", "notes"],
-  kawaii: ["wall", "friends", "board", "notes", "mp3"],
-  grilla: ["wall", "board", "mp3", "friends", "notes"],
-  fotoblog: ["wall", "board", "mp3", "notes", "friends"],
-  aero: ["wall", "board", "mp3", "friends", "notes"],
+  dock: ["wall", "mp3", "friends", "notes", "board", "shelf"],
+  mosaico: ["wall", "friends", "mp3", "board", "notes", "shelf"],
+  kawaii: ["wall", "friends", "board", "notes", "mp3", "shelf"],
+  grilla: ["wall", "board", "mp3", "friends", "notes", "shelf"],
+  fotoblog: ["wall", "board", "mp3", "notes", "friends", "shelf"],
+  aero: ["wall", "board", "mp3", "friends", "notes", "shelf"],
 };
 /** A clean saved order: known widgets, once each. Undefined when nothing valid is left. */
 export function cleanOrder(raw: unknown): PocketWidget[] | undefined {

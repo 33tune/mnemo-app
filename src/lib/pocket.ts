@@ -19,7 +19,7 @@ import { limitsOf, type ProTier } from "@/lib/proCore";
 import { cleanOrder, cleanOs, isOsLayout, type OsLayout, type OsLook, type PocketLayout, type PocketWidget } from "@/lib/pocketOs";
 
 /** board = MyBoard, notes = Note it, apps = «Todas las apps» (Pocket OS 2, 2026-12-17). */
-export type PocketApp = "wall" | "friends" | "mp3" | "frags" | "settings" | "board" | "notes" | "apps";
+export type PocketApp = "wall" | "friends" | "mp3" | "frags" | "settings" | "board" | "notes" | "shelf" | "apps";
 export type TileStyle = "solid" | "glass" | "outline" | "bevel";
 export type Pal = "multi" | "pastel" | "accent" | "mono";
 export type IconStyle = "gel" | "flat" | "bb" | "line" | "pixel";
@@ -105,7 +105,7 @@ export const POCKET_THEMES: { id: string; label: string; look: ThemeLook }[] = [
 export const themeOf = (id: string | undefined) => POCKET_THEMES.find(t => t.id === id) ?? POCKET_THEMES[0];
 export const isThemeId = (v: unknown): v is string => typeof v === "string" && POCKET_THEMES.some(t => t.id === v);
 
-const APPS: readonly PocketApp[] = ["wall", "friends", "mp3", "frags", "settings", "board", "notes", "apps"];
+const APPS: readonly PocketApp[] = ["wall", "friends", "mp3", "frags", "settings", "board", "notes", "shelf", "apps"];
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const oneOf = <T extends string>(v: unknown, list: readonly T[]): T | undefined => (list.includes(v as T) ? (v as T) : undefined);
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -229,7 +229,7 @@ export function restorePrevPatch(card: Pick<ProfileCardData, "commentsBox" | "po
  * álbum «Reposts» de MyBoard; el id "frags" sigue en el tipo para leer datos viejos (hide) sin romper. */
 export const POCKET_APPS: { id: PocketApp; label: string; owner?: boolean; fixed?: boolean }[] = [
   { id: "wall", label: "Muro", fixed: true }, { id: "friends", label: "Amigos" }, { id: "mp3", label: "MP3" },
-  { id: "board", label: "MyBoard" }, { id: "notes", label: "Note it" },
+  { id: "board", label: "MyBoard" }, { id: "shelf", label: "Vitrina" }, { id: "notes", label: "Note it" },
   { id: "apps", label: "Todas las apps", fixed: true }, { id: "settings", label: "Personalizar", owner: true },
 ];
 /** The layout a viewer sees: the owner's choice only when the owner's plan has Premium (else Dock, choice kept). */
@@ -240,13 +240,15 @@ export const layoutOf = (p: PocketPrefs, premium: boolean): PocketLayout => (pre
  * plan includes the player (`ownerPlayer`, from the database) and there is something to play: never a locked app or one
  * that doesn't work. The owner always sees everything (hidden ones marked) and can explore MP3 before paying.
  */
-export function appsFor(o: { owner: boolean; hidden: PocketApp[]; ownerPlayer: boolean; playerOn: boolean; tracks: number; notes?: boolean }) {
+export function appsFor(o: { owner: boolean; hidden: PocketApp[]; ownerPlayer: boolean; playerOn: boolean; tracks: number; notes?: boolean; shelf?: number }) {
   return POCKET_APPS.filter(a => {
     // Note it is there only when its switch (Widgets) is on, for everyone (the owner turns it on in Personalizar).
     if (a.id === "notes") return !!o.notes && (o.owner || !o.hidden.includes("notes"));
     if (o.owner) return true;
     if (a.owner || o.hidden.includes(a.id)) return false;
     if (a.id === "mp3") return o.ownerPlayer && o.playerOn && o.tracks > 0;
+    // Vitrina: a visit sees it only when it has something.
+    if (a.id === "shelf") return (o.shelf ?? 0) > 0;
     return true;
   }).map(a => a.id);
 }

@@ -18,6 +18,8 @@ import dynamic from "next/dynamic";
 import "@/styles/pocket.css";
 import "@/styles/pocket-mp3.css";
 import "@/styles/pocket-os.css";
+import { ShelfApp } from "./Shelf";
+import { cleanShelf } from "@/lib/shelf";
 import type { ProfileCardData, ProPlayer } from "@/types";
 import type { WallState } from "@/hooks/useWall";
 import type { Resource } from "@/lib/resources";
@@ -33,7 +35,7 @@ import { WallBody, Avatar } from "@/components/wall/WallParts";
 import { timeAgo } from "@/lib/comments";
 import Mp3App, { type Music, type PlayerCfg, type Song } from "./PocketMp3";
 import { Icon, cVars, palColor, lookVars, phoneClass, wallCss, type IconName } from "./pocketUi";
-import { DEFAULT_ORDER, WIDGETS, orderFor, resolveOs, swapOrder, type OsLayout, type PocketWidget } from "@/lib/pocketOs";
+import { DEFAULT_ORDER, HOME_SLOTS, WIDGETS, orderFor, resolveOs, swapOrder, type OsLayout, type PocketWidget } from "@/lib/pocketOs";
 import { useFavorite } from "@/hooks/useFavorite";
 import { FRAMES, HOMES, SlotCover, WidgetBody, frameInkOf, useThemeFonts, type Arrange, type OsHomeData } from "./PocketThemes";
 import { NotePile, PocketNotesWindow, usePocketNotes } from "./PocketNotes";
@@ -45,7 +47,7 @@ const MyBoardApp = dynamic(() => import("./MyBoard"), { ssr: false });
 const PocketSettings = dynamic(() => import("./PocketSettings"), { ssr: false });
 
 type Screen = "home" | PocketApp;
-export type PocketPatch = Partial<Pick<ProfileCardData, "pocket" | "commentsBox" | "wallEffects" | "proPlayer" | "bestFriends">>;
+export type PocketPatch = Partial<Pick<ProfileCardData, "pocket" | "commentsBox" | "wallEffects" | "proPlayer" | "bestFriends" | "shelf">>;
 
 export interface PocketOSProps {
   card: ProfileCardData;
@@ -139,7 +141,7 @@ export default function PocketOS(p: PocketOSProps) {
   const mp3 = usePocketMp3({ saved: p.card.proPlayer, owner: editable, onPatch: p.onPatch, onUploadSong: p.onUploadSong, ownerHandle: p.ownerHandle });
   const tracks = mp3.music.songs.length;
   const notes = usePocketNotes(p.ownerUserId, p.own, p.demoNotes);
-  const apps = appsFor({ owner: p.own, hidden: prefs.hide ?? [], ownerPlayer: p.ownerPlayer, playerOn: !!p.card.proPlayer?.on, tracks: p.card.proPlayer?.tracks.length ?? 0, notes: notes.on })
+  const apps = appsFor({ owner: p.own, hidden: prefs.hide ?? [], ownerPlayer: p.ownerPlayer, playerOn: !!p.card.proPlayer?.on, tracks: p.card.proPlayer?.tracks.length ?? 0, notes: notes.on, shelf: cleanShelf(shown.shelf)?.items.length ?? 0 })
     .filter(a => a !== "settings" || editable);
   const friends = useFriends(cleanBestFriends(shown.bestFriends, p.ownerUserId));
   const board = useFirstBoard(p.ownerUserId, apps.includes("board") && screen === "home");
@@ -158,7 +160,7 @@ export default function PocketOS(p: PocketOSProps) {
   const avail = WIDGETS.filter(x => apps.includes(x));
   const [arr, setArr] = useState<PocketWidget[] | null>(null);
   const [sel, setSel] = useState<PocketWidget | null>(null);
-  const order = arr ?? orderFor(layout, prefs.ord, avail);
+  const order = (arr ?? orderFor(layout, prefs.ord, avail)).slice(0, HOME_SLOTS);
   const arrange: Arrange | undefined = arr ? {
     sel,
     pick: id => {
@@ -249,11 +251,12 @@ export default function PocketOS(p: PocketOSProps) {
   );
   const friendsApp = <FriendsApp look={look} owner={editable} friends={friends} ownerUserId={p.ownerUserId} onSave={ids => saveFree({ bestFriends: ids.length ? ids : undefined })} />;
   const boardApp = <MyBoardApp ownerUserId={p.ownerUserId} ownerHandle={p.ownerHandle} own={p.own} />;
+  const shelfApp = <ShelfApp shelf={cleanShelf(shown.shelf)} owner={editable} onSave={s => saveFree({ shelf: s })} />;
   const appsList = <AppsList apps={apps} open={open} />;
   const data: OsHomeData = {
     r: os ?? resolveOs("mosaico", undefined), order, arrange, own: p.own, handle: p.ownerHandle, posts: p.w.posts, count: p.count, friends: friends.list, friendsCount: friends.ids.length,
     music: mp3.music, hasMp3: apps.includes("mp3"), notes: { on: apps.includes("notes"), list: notes.board?.notes ?? [], count: notes.count, pending: notes.pending },
-    board: apps.includes("board") ? board : null, fav, open: s => open(s as Screen), onEdit: editable && !arr ? () => open("settings") : undefined, onFlip: p.onFlip,
+    board: apps.includes("board") ? board : null, shelf: cleanShelf(shown.shelf), fav, open: s => open(s as Screen), onEdit: editable && !arr ? () => open("settings") : undefined, onFlip: p.onFlip,
   };
   const OsHome = os ? HOMES[layout as OsLayout] : null;
   const settingsApp = editable && (
@@ -271,7 +274,7 @@ export default function PocketOS(p: PocketOSProps) {
     // MP3 and Personalizar keep their full screen (their own skins and preview), with today's bar to go back.
     const fullApp = screen === "mp3" || screen === "settings";
     const framed: Partial<Record<Screen, [string, React.ReactNode]>> = {
-      wall: ["Muro", wallApp], friends: ["Amigos", friendsApp], board: ["MyBoard", boardApp], apps: ["Todas las apps", appsList]
+      wall: ["Muro", wallApp], friends: ["Amigos", friendsApp], board: ["MyBoard", boardApp], shelf: ["Vitrina", shelfApp], apps: ["Todas las apps", appsList]
     };
     const f = framed[screen];
     return (
@@ -312,6 +315,12 @@ export default function PocketOS(p: PocketOSProps) {
         )}
         {screen === "friends" && friendsApp}
         {screen === "board" && <div className="pk-appview pk-appview--flush">{boardApp}</div>}
+        {screen === "shelf" && (
+          <div className="pk-appview">
+            <AppBar title="Vitrina" icon="shelf" app="shelf" look={look} />
+            {shelfApp}
+          </div>
+        )}
         {screen === "apps" && (
           <div className="pk-appview">
             <AppBar title="Todas las apps" icon="apps" app="apps" look={look} />
@@ -405,7 +414,7 @@ function NavBar({ look, screen, back, home, apps }: { look: PocketLook; screen: 
 const APP_META: Record<PocketApp, { label: string; icon: IconName }> = {
   wall: { label: "Muro", icon: "wall" }, friends: { label: "Amigos", icon: "friends" }, mp3: { label: "MP3", icon: "mp3" },
   frags: { label: "Fragmentos", icon: "frags" }, settings: { label: "Personalizar", icon: "settings" },
-  board: { label: "MyBoard", icon: "board" }, notes: { label: "Note it", icon: "notes" }, apps: { label: "Apps", icon: "apps" },
+  board: { label: "MyBoard", icon: "board" }, notes: { label: "Note it", icon: "notes" }, shelf: { label: "Vitrina", icon: "shelf" }, apps: { label: "Apps", icon: "apps" },
 };
 /** The Dock's icons: Fragmentos and Personalizar live in «Todas las apps» (Personalizar also in the pencil). */
 const DOCK_APPS: readonly PocketApp[] = ["wall", "friends", "mp3", "board", "notes", "apps"];
@@ -620,8 +629,8 @@ export function PocketMp3Solo({ card, ownerHandle, ownerPremium }: { card: Profi
 }
 
 // ── Una sola app, suelta (widgets de la sala, 2026-12-21) ─────────────────────────────────────────────────────────
-export type SoloApp = "wall" | "friends" | "board";
-const SOLO_TITLE: Record<SoloApp, string> = { wall: "Muro", friends: "Amigos", board: "MyBoard" };
+export type SoloApp = "wall" | "friends" | "board" | "shelf";
+const SOLO_TITLE: Record<SoloApp, string> = { wall: "Muro", friends: "Amigos", board: "MyBoard", shelf: "Vitrina" };
 const isLightHex = (c: string) => /^#[0-9a-f]{6}$/i.test(c) && readableOn("#17151c", c) === "#17151c";
 /**
  * La app real del dorso (Muro, Amigos, MyBoard), con el tema de Pocket OS de la dueña, del tamaño de su caja: en un
@@ -644,6 +653,7 @@ export function PocketSolo({ app, card, ownerUserId, ownerHandle, ownerPremium, 
     </div>
   )) : app === "friends"
     ? <FriendsApp look={look} owner={false} friends={friends} ownerUserId={ownerUserId} onSave={() => {}} />
+    : app === "shelf" ? <ShelfApp shelf={cleanShelf(card.shelf)} owner={false} />
     : <MyBoardApp ownerUserId={ownerUserId} ownerHandle={ownerHandle} own={false} startBoard={startBoard} solo />;
   if (os) {
     const L = layout as OsLayout;
@@ -662,7 +672,7 @@ export function PocketSolo({ app, card, ownerUserId, ownerHandle, ownerPremium, 
       <div className="pk-screen">
         {app === "friends" ? content : (
           <div className="pk-appview">
-            <AppBar title={SOLO_TITLE[app]} icon={app === "board" ? "board" : "wall"} app={app} look={look} />
+            <AppBar title={SOLO_TITLE[app]} icon={app === "board" ? "board" : app === "shelf" ? "shelf" : "wall"} app={app} look={look} />
             {content}
           </div>
         )}

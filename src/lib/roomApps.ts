@@ -10,8 +10,8 @@
  * Solo compu: en el celular la sala no se dibuja entera y las apps viven en el dorso.
  */
 
-export type RoomAppId = "wall" | "board" | "friends" | "notes";
-export const ROOM_APP_IDS: readonly RoomAppId[] = ["wall", "board", "friends", "notes"];
+export type RoomAppId = "wall" | "board" | "friends" | "notes" | "shelf";
+export const ROOM_APP_IDS: readonly RoomAppId[] = ["wall", "board", "friends", "notes", "shelf"];
 /** Color de la notita de arriba cuando la pila está vacía (y de la cinta). */
 export type NoteTone = "yellow" | "pink" | "blue" | "green";
 export const NOTE_TONES: readonly NoteTone[] = ["yellow", "pink", "blue", "green"];
@@ -41,10 +41,11 @@ export const LIMITS: Record<RoomAppId, Limits> = {
   board: { min: [130, 140], max: [900, 900], def: [420, 480] },
   friends: { min: [110, 110], max: [720, 640], def: [340, 400] },
   notes: { min: [70, 70], max: [520, 520], def: [260, 260] },
+  shelf: { min: [120, 140], max: [900, 900], def: [400, 460] },
 };
 /** Como la card (2026-12-21, pedido del usuario): por debajo de este tamaño la app no se aprieta, se dibuja a este
  * tamaño y se achica entera (zoom parejo), así un widget puede quedar chiquito y se sigue viendo igual. */
-export const BASE: Record<RoomAppId, [number, number]> = { wall: [280, 320], board: [260, 280], friends: [320, 300], notes: [150, 150] };
+export const BASE: Record<RoomAppId, [number, number]> = { wall: [280, 320], board: [260, 280], friends: [320, 300], notes: [150, 150], shelf: [300, 340] };
 /** El zoom del contenido de una caja `w` × `h` (1 = tamaño real) y la medida en la que se dibuja por dentro. */
 export function insideOf(id: RoomAppId, w: number, h: number): { k: number; w: number; h: number } {
   const [bw, bh] = BASE[id];
