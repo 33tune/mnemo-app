@@ -372,6 +372,14 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Consumo: favoritos (`useFavorite`) y Note it del dorso con caché de 3 min en el navegador; la imagen del board en el
   Inicio es la copia a400.
 
+## Intereses (2026-12-22, ex «Vitrina»; en inglés «Interests»)
+- App del dorso + widget del Inicio + widget de la sala (compu): juegos, pelis, series, anime y libros favoritos, hasta 6 por
+  categoría; el primero de cada una = «Favoritos». Id interno `shelf` (`card.shelf`, sin migración: se guarda con la card).
+  `src/lib/shelf.ts` (datos y reglas, `IMG_HOSTS`), `src/lib/shelfSearch.ts` (búsqueda desde el navegador: Open Library,
+  AniList, TVmaze, TMDB si `NEXT_PUBLIC_TMDB_KEY` o iTunes, RAWG si `NEXT_PUBLIC_RAWG_KEY` o Wikipedia), `Shelf.tsx`,
+  `shelf.css` (hereda letra/tinta/acento del tema; nada torcido ni cartoon: el usuario lo pidió así). Gratis para todos.
+  Portadas desde CDNs públicos (no Supabase ni Vercel). Una visita ve la app solo si tiene algo. Banco: `/dev/vitrina`.
+
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).
 - Fuentes de Google que no cargan (`@import` perdido en `globals.css`): arreglarlo cambia el aspecto de muchas cards.

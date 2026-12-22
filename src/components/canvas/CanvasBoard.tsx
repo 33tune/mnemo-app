@@ -519,7 +519,7 @@ function buildPersistedOps(op: CanvasOp, mode: CanvasMode): QueuedOp[] {
 }
 
 /** Capas: the name of a room widget's row. */
-const WIDGET_ROW_NAME: Record<RoomAppId | "player", string> = { wall: "Muro", board: "MyBoard", friends: "Amigos", notes: "Note it", shelf: "Vitrina", player: "Reproductor MP3" };
+const WIDGET_ROW_NAME: Record<RoomAppId | "player", string> = { wall: "Muro", board: "MyBoard", friends: "Amigos", notes: "Note it", shelf: "Intereses", player: "Reproductor MP3" };
 
 export default function CanvasBoard({
   userHandle = "",

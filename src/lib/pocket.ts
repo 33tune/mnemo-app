@@ -229,7 +229,7 @@ export function restorePrevPatch(card: Pick<ProfileCardData, "commentsBox" | "po
  * álbum «Reposts» de MyBoard; el id "frags" sigue en el tipo para leer datos viejos (hide) sin romper. */
 export const POCKET_APPS: { id: PocketApp; label: string; owner?: boolean; fixed?: boolean }[] = [
   { id: "wall", label: "Muro", fixed: true }, { id: "friends", label: "Amigos" }, { id: "mp3", label: "MP3" },
-  { id: "board", label: "MyBoard" }, { id: "shelf", label: "Vitrina" }, { id: "notes", label: "Note it" },
+  { id: "board", label: "MyBoard" }, { id: "shelf", label: "Intereses" }, { id: "notes", label: "Note it" },
   { id: "apps", label: "Todas las apps", fixed: true }, { id: "settings", label: "Personalizar", owner: true },
 ];
 /** The layout a viewer sees: the owner's choice only when the owner's plan has Premium (else Dock, choice kept). */

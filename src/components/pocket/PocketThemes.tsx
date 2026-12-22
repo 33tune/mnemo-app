@@ -102,8 +102,8 @@ function FlipBtn({ onFlip, style }: { onFlip: () => void; style: React.CSSProper
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 // Widgets: one body for every theme, sized by its slot
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-export const WIDGET_NAME: Record<PocketWidget, string> = { wall: "Muro", friends: "Amigos", mp3: "MP3", board: "MyBoard", notes: "Note it", shelf: "Vitrina" };
-const WL: Record<PocketWidget, string> = { wall: "muro", friends: "amigos", mp3: "mp3", board: "myboard", notes: "note it", shelf: "vitrina" };
+export const WIDGET_NAME: Record<PocketWidget, string> = { wall: "Muro", friends: "Amigos", mp3: "MP3", board: "MyBoard", notes: "Note it", shelf: "Intereses" };
+const WL: Record<PocketWidget, string> = { wall: "muro", friends: "amigos", mp3: "mp3", board: "myboard", notes: "note it", shelf: "intereses" };
 /** A theme's tokens for what is inside a widget. */
 export interface Tok {
   ink: string; acc: string;
@@ -598,7 +598,7 @@ export function FotoblogHome(d: OsHomeData) {
   const LL = L.filter(([, id]) => (id === null ? !!d.fav : id === "apps" || d.order.includes(id as PocketWidget)));
   const tok: Tok = { ink: v.txt, acc: v.link, faceR: 0, faceSh: "0 0 0 1px #999", names: true, fs: 12.5, play: { background: v.head, color: "#fff", borderRadius: 0 } };
   const title = (id: PocketWidget) => id === "wall" ? `Comentarios del muro (${d.count})` : id === "board" ? "MyBoard · la última foto" : id === "mp3" ? `MP3 · ${d.music.playing ? "sonando" : "en pausa"}`
-    : id === "notes" ? `Note it · notitas que te dejaron (${d.notes.count})` : id === "shelf" ? `Mi vitrina (${d.shelf?.items.length ?? 0})` : `Amigos (${d.friendsCount})`;
+    : id === "notes" ? `Note it · notitas que te dejaron (${d.notes.count})` : id === "shelf" ? `Mis intereses (${d.shelf?.items.length ?? 0})` : `Amigos (${d.friendsCount})`;
   const links = (
     <div key="links" style={{ border: v.bd, background: v.box, flex: "none" }}>
       <div style={band} data-no-i18n="">{own ? "Mi espacio" : `Contactar a ${d.handle}`}</div>
@@ -701,7 +701,7 @@ export function AeroHome(d: OsHomeData) {
   const { r, own } = d, v = aeroVars(r);
   const slots = AE_SLOTS[Math.min(5, Math.max(1, d.order.length))];
   const title = (id: PocketWidget) => id === "wall" ? `Muro${d.count ? ` · ${d.count}` : ""}` : id === "board" ? `MyBoard · ${boardLabel(d)}` : id === "mp3" ? "MP3"
-    : id === "friends" ? `Amigos · ${d.friendsCount}` : id === "shelf" ? "Vitrina" : `Note it · ${d.notes.count}`;
+    : id === "friends" ? `Amigos · ${d.friendsCount}` : id === "shelf" ? "Intereses" : `Note it · ${d.notes.count}`;
   return (
     <div className="os-root" style={{ fontFamily: v.font, color: v.paneInk, background: v.wall }}>
       <span className="os-shine" aria-hidden="true" style={{ position: "absolute", left: -60, top: 120, width: 520, height: 90, transform: "rotate(-18deg)", background: "linear-gradient(180deg,transparent,rgba(255,255,255,.55),transparent)", pointerEvents: "none" }} />

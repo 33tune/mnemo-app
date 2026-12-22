@@ -82,7 +82,7 @@ const ITEMS: { id: Item; name: string; desc: string; room?: true }[] = [
   { id: "wall", name: "Muro", desc: "Tus posts. Quien visita lee, da like y te escribe ahí mismo.", room: true },
   { id: "board", name: "MyBoard", desc: "Tus boards de imágenes, con su visor.", room: true },
   { id: "friends", name: "Amigos", desc: "Tus mejores amigos: un toque lleva a su perfil.", room: true },
-  { id: "shelf", name: "Vitrina", desc: "Tus juegos, películas, series, anime y libros favoritos.", room: true },
+  { id: "shelf", name: "Intereses", desc: "Tus juegos, películas, series, anime y libros favoritos.", room: true },
   { id: "player", name: "Reproductor", desc: "iPod, WMP o Cassette con tus canciones." },
   { id: "notes", name: "Note it", desc: "La pila de notitas que te dejan.", room: true },
   { id: "pets", name: "Mascotas", desc: "Caminan por tu sala y van a donde tocas." },

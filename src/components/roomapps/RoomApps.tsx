@@ -27,7 +27,7 @@ import { HANDLES, LIMITS, NOTE_BACKS, NOTE_TONES, PLAYER_SCALE, clampApp, patchA
 import type { ProfileCardData, ProPlayer } from "@/types";
 import { SELECTION_Z_BOOST } from "@/lib/canvasZIndex";
 
-export const APP_LABEL: Record<RoomAppId, string> = { wall: "Muro", board: "MyBoard", friends: "Amigos", notes: "Note it", shelf: "Vitrina" };
+export const APP_LABEL: Record<RoomAppId, string> = { wall: "Muro", board: "MyBoard", friends: "Amigos", notes: "Note it", shelf: "Intereses" };
 export const TONE_CSS: Record<NoteTone, string> = { yellow: "#FFE98A", pink: "#FFC9DE", blue: "#C6E4FF", green: "#CFF5C4" };
 const TONE_LABEL: Record<NoteTone, string> = { yellow: "Amarillo", pink: "Rosa", blue: "Celeste", green: "Verde" };
 const BACK_LABEL: Record<NoteBack, string> = { none: "Sin fondo", cork: "Corcho", card: "Tarjeta" };
@@ -377,7 +377,7 @@ export function RoomAppsLayer({ apps, card, ownerUserId, ownerHandle, own, room,
     ] : [];
     const openItem: MenuAction = id === "notes"
       ? { label: "Abrir Note it", onPick: () => setNotesOpen(true) }
-      : { label: id === "friends" ? "Abrir y editar amigos" : id === "board" ? "Abrir MyBoard" : id === "shelf" ? "Abrir y editar la vitrina" : "Abrir el muro", onPick: () => onOpen(id) };
+      : { label: id === "friends" ? "Abrir y editar amigos" : id === "board" ? "Abrir MyBoard" : id === "shelf" ? "Abrir y editar intereses" : "Abrir el muro", onPick: () => onOpen(id) };
     return {
       title: APP_LABEL[id],
       groups: [{ items: [openItem] }, ...extra, arrange, { items: [{ label: "Quitar de la sala", danger: true, onPick: () => { onChange?.(removeApp(apps, id)); setSel(null); } }] }],

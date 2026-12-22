@@ -274,7 +274,7 @@ export default function PocketOS(p: PocketOSProps) {
     // MP3 and Personalizar keep their full screen (their own skins and preview), with today's bar to go back.
     const fullApp = screen === "mp3" || screen === "settings";
     const framed: Partial<Record<Screen, [string, React.ReactNode]>> = {
-      wall: ["Muro", wallApp], friends: ["Amigos", friendsApp], board: ["MyBoard", boardApp], shelf: ["Vitrina", shelfApp], apps: ["Todas las apps", appsList]
+      wall: ["Muro", wallApp], friends: ["Amigos", friendsApp], board: ["MyBoard", boardApp], shelf: ["Intereses", shelfApp], apps: ["Todas las apps", appsList]
     };
     const f = framed[screen];
     return (
@@ -317,7 +317,7 @@ export default function PocketOS(p: PocketOSProps) {
         {screen === "board" && <div className="pk-appview pk-appview--flush">{boardApp}</div>}
         {screen === "shelf" && (
           <div className="pk-appview">
-            <AppBar title="Vitrina" icon="shelf" app="shelf" look={look} />
+            <AppBar title="Intereses" icon="shelf" app="shelf" look={look} />
             {shelfApp}
           </div>
         )}
@@ -414,7 +414,7 @@ function NavBar({ look, screen, back, home, apps }: { look: PocketLook; screen: 
 const APP_META: Record<PocketApp, { label: string; icon: IconName }> = {
   wall: { label: "Muro", icon: "wall" }, friends: { label: "Amigos", icon: "friends" }, mp3: { label: "MP3", icon: "mp3" },
   frags: { label: "Fragmentos", icon: "frags" }, settings: { label: "Personalizar", icon: "settings" },
-  board: { label: "MyBoard", icon: "board" }, notes: { label: "Note it", icon: "notes" }, shelf: { label: "Vitrina", icon: "shelf" }, apps: { label: "Apps", icon: "apps" },
+  board: { label: "MyBoard", icon: "board" }, notes: { label: "Note it", icon: "notes" }, shelf: { label: "Intereses", icon: "shelf" }, apps: { label: "Apps", icon: "apps" },
 };
 /** The Dock's icons: Fragmentos and Personalizar live in «Todas las apps» (Personalizar also in the pencil). */
 const DOCK_APPS: readonly PocketApp[] = ["wall", "friends", "mp3", "board", "notes", "apps"];
@@ -630,7 +630,7 @@ export function PocketMp3Solo({ card, ownerHandle, ownerPremium }: { card: Profi
 
 // ── Una sola app, suelta (widgets de la sala, 2026-12-21) ─────────────────────────────────────────────────────────
 export type SoloApp = "wall" | "friends" | "board" | "shelf";
-const SOLO_TITLE: Record<SoloApp, string> = { wall: "Muro", friends: "Amigos", board: "MyBoard", shelf: "Vitrina" };
+const SOLO_TITLE: Record<SoloApp, string> = { wall: "Muro", friends: "Amigos", board: "MyBoard", shelf: "Intereses" };
 const isLightHex = (c: string) => /^#[0-9a-f]{6}$/i.test(c) && readableOn("#17151c", c) === "#17151c";
 /**
  * La app real del dorso (Muro, Amigos, MyBoard), con el tema de Pocket OS de la dueña, del tamaño de su caja: en un

@@ -112,7 +112,7 @@ export function ShelfApp({ shelf, owner, onSave }: { shelf: Shelf | undefined; o
         {empty ? (
           <div className="sh-empty">
             <EmptyShelfArt />
-            <b className="sh-h">{owner ? "Arma tu vitrina" : "Todavía no armó su vitrina"}</b>
+            <b className="sh-h">{owner ? "Muestra tus intereses" : "Todavía no sumó sus intereses"}</b>
             <span className="sh-sub">{owner ? "Tus juegos, películas, series, anime y libros favoritos, para que te conozcan de un vistazo." : "Vuelve más adelante."}</span>
             {owner && <KindPicker shelf={shelf} onPick={setAdding} />}
           </div>
@@ -312,7 +312,7 @@ export function ShelfAdd({ kind, shelf, onKind, onBack, onToggle, demo, toast }:
           );
         })}
       </div>
-      <div className="sh-attr">Datos de {SOURCE_OF[kind]}</div>
+      <div className="sh-attr">{`Datos de ${SOURCE_OF[kind]}`}</div>
       {toast && <div className="sh-toast" role="status">{toast}</div>}
     </div>
   );
@@ -325,7 +325,7 @@ export function ShelfWidget({ shelf, w, h, own }: { shelf: Shelf | undefined; w:
   const tops = SHELF_KINDS.map(k => items.find(i => i.k === k)).filter((x): x is ShelfItem => !!x);
   const list = tops.length >= 2 ? tops : items.slice(0, 5);
   if (!list.length) return (
-    <span className="sh-w sh-w--empty"><G d={SHELF_ICON} s={24} w={1.8} /><span>{own ? "Arma tu vitrina" : "Vitrina vacía"}</span></span>
+    <span className="sh-w sh-w--empty"><G d={SHELF_ICON} s={24} w={1.8} /><span>{own ? "Suma tus intereses" : "Sin intereses"}</span></span>
   );
   const gap = 6, ch = Math.max(40, Math.min(h * 0.62, 140)), cw = ch / 1.5;
   const n = Math.max(1, Math.min(list.length, Math.floor((w - 32 + gap) / (cw + gap)) || 1));
