@@ -380,6 +380,14 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   `shelf.css` (hereda letra/tinta/acento del tema; nada torcido ni cartoon: el usuario lo pidió así). Gratis para todos.
   Portadas desde CDNs públicos (no Supabase ni Vercel). Una visita ve la app solo si tiene algo. Banco: `/dev/vitrina`.
 
+## Prueba A/B «primero el Feed» (2026-12-23, rama `claude/primer-feed-ab`, sin mergear)
+- `src/lib/feedFirst.ts`: mitad de las cuentas nuevas (último dígito del id par, creadas desde `FEED_FIRST_FROM`; `null` = apagada)
+  pasan al Feed al terminar la card (`FirstPostSheet toFeed` → `goFeedFirst`) y ven los planes al salir del Feed. En el
+  celular, con foto + nombre + estilo sale `FeedPill` («Tu card ya está online · Ver el Feed») en vez del paso de redes.
+  En ese grupo el paywall por tiempo no sale sobre el Feed. El resto: flujo de siempre (planes → «Ahora saluda» → editor).
+- **Al mergear, poner `FEED_FIRST_FROM` en la hora de la subida.** Medición (solo lectura): `docs/experimentos/primero-el-feed.sql`.
+- Ojo: `publish` (`auto: true`) es el primer guardado automático, no «terminó la card».
+
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).
 - Fuentes de Google que no cargan (`@import` perdido en `globals.css`): arreglarlo cambia el aspecto de muchas cards.

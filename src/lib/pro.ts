@@ -68,6 +68,8 @@ export function loadMyPro(force = false): Promise<ProInfo | null> {
 }
 /** Current value without waiting (null until loaded / not Pro). */
 export const myProNow = () => mine ?? null;
+/** When my account was created (null until loadMyPro answered). */
+export const myCreatedAtNow = () => myCreatedAt;
 export const myLimits = () => (mine?.tier ? limitsOf(mine.tier)
   // myLand Premium (2026-12-09): a new account without Premium has no stickers or room images; Premium = 3 / 3.
   : isPremiumEraAccount(myCreatedAt) ? { ...freeLimitsFor(myCreatedAt), images: myPremiumRow ? 3 : 0, stickers: myPremiumRow ? 3 : 0 }

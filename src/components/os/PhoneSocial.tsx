@@ -42,7 +42,7 @@ export function useBridge(view: SocialView, onView: (v: SocialView) => void) {
   };
 }
 
-export function PhoneSocial({ view, onView, unread, onNotices, bottom, exploreTab, notices = false, onNoticeResources, noticesDemo }: {
+export function PhoneSocial({ view, onView, unread, onNotices, bottom, exploreTab, notices = false, onNoticeResources, noticesDemo, landing }: {
   view: SocialView;
   onView: (v: SocialView) => void;
   unread: number;
@@ -57,6 +57,8 @@ export function PhoneSocial({ view, onView, unread, onNotices, bottom, exploreTa
   onNoticeResources?: () => void;
   /** /dev/os only. */
   noticesDemo?: import("@/lib/wall").ActivityItem[];
+  /** «Primero el Feed»: opened by the end of the card (FeedPanel). */
+  landing?: boolean;
 }) {
   // Montar cada vista la primera vez que se abre y no desmontarla después.
   const [seen, setSeen] = useState<Record<SocialView, boolean>>({ feed: view === "feed", explorar: view === "explorar" });
@@ -77,7 +79,7 @@ export function PhoneSocial({ view, onView, unread, onNotices, bottom, exploreTa
       </div>
       {seen.feed && (
         <div id={panelId("feed")} role="tabpanel" aria-label="Feed" hidden={notices || view !== "feed"} style={{ display: !notices && view === "feed" ? undefined : "none" }}>
-          <FeedPanel mode="screen" embedded discover onDiscoverMore={() => nav.bridge("explorar")} screenTop={top} bottom={bottom} />
+          <FeedPanel mode="screen" embedded discover landing={landing} onDiscoverMore={() => nav.bridge("explorar")} screenTop={top} bottom={bottom} />
         </div>
       )}
       {seen.explorar && (

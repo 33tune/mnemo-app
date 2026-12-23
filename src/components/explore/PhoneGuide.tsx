@@ -55,6 +55,19 @@ export function PhoneGuidePill({ steps, top, onGo }: { steps: GuideStep[]; top: 
   );
 }
 
+/** «Primero el Feed» (2026-12-23, feedFirst.ts): the card can already be shown, so the next step is the people. */
+export function FeedPill({ top, onGo }: { top: number; onGo: () => void }) {
+  return (
+    <button type="button" data-mnemo-ui="" data-export-skip="" onClick={onGo}
+      style={{ position: "fixed", top, left: "50%", transform: "translateX(-50%)", zIndex: 2147480950, display: "flex", alignItems: "center", gap: 10,
+        padding: "6px 6px 6px 14px", borderRadius: 999, border: "none", background: "#fff", color: "#16141c", boxShadow: "0 8px 22px rgba(0,0,0,.3)",
+        font: `700 13px ${font}`, whiteSpace: "nowrap", cursor: "pointer" }}>
+      <span>Tu card ya está online</span>
+      <span style={{ background: ACC, color: "#fff", borderRadius: 999, padding: "6px 12px", font: `700 12px ${font}` }}>Ver el Feed</span>
+    </button>
+  );
+}
+
 function Sheet({ children, onClose, label }: { children: React.ReactNode; onClose: () => void; label: string }) {
   return (
     <div data-mnemo-ui="" data-export-skip="" role="dialog" aria-modal="true" aria-label={label}
@@ -160,7 +173,9 @@ const IDEAS = ["¡Hola! Soy nueva/o en myLand", "¿Qué música están escuchand
  * card). Once, when the card is done and the person never wrote: a text box with ideas, one tap to publish on their
  * own wall (it shows in the Feed).
  */
-export function FirstPostSheet({ onPost, onClose }: { onPost: (text: string) => Promise<string | null>; onClose: () => void }) {
+export function FirstPostSheet({ onPost, onClose, toFeed }: { onPost: (text: string) => Promise<string | null>; onClose: () => void;
+  /** «Primero el Feed»: closing it leads to the Feed, and the buttons say so. */
+  toFeed?: boolean }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -181,7 +196,7 @@ export function FirstPostSheet({ onPost, onClose }: { onPost: (text: string) => 
           <p style={{ textAlign: "center", color: "rgba(246,243,248,.65)", margin: "8px 0 18px", lineHeight: 1.5 }}>
             Cuando alguien te deje un like o te responda, te va a aparecer en Avisos.
           </p>
-          <button type="button" style={btn(true)} onClick={onClose}>Genial</button>
+          <button type="button" style={btn(true)} onClick={onClose}>{toFeed ? "Ver el Feed" : "Genial"}</button>
         </> : <>
           <div style={{ font: `800 22px ${font}` }}>Ahora saluda a la comunidad</div>
           <p style={{ margin: "6px 0 14px", color: "rgba(246,243,248,.65)", lineHeight: 1.45 }}>
@@ -203,7 +218,7 @@ export function FirstPostSheet({ onPost, onClose }: { onPost: (text: string) => 
           <button type="button" style={{ ...btn(true), opacity: text.trim() && !busy ? 1 : 0.5 }} disabled={!text.trim() || busy} onClick={send}>
             {busy ? "Publicando…" : "Publicar mi primer post"}
           </button>
-          <button type="button" onClick={onClose} style={{ width: "100%", marginTop: 12, border: "none", background: "transparent", color: "rgba(246,243,248,.6)", font: `600 14px ${font}`, cursor: "pointer" }}>Ahora no</button>
+          <button type="button" onClick={onClose} style={{ width: "100%", marginTop: 12, border: "none", background: "transparent", color: "rgba(246,243,248,.6)", font: `600 14px ${font}`, cursor: "pointer" }}>{toFeed ? "Solo quiero mirar el Feed" : "Ahora no"}</button>
         </>}
       </div>
     </Sheet>

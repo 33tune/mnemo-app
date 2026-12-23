@@ -25,7 +25,7 @@ export const DESK_SOCIAL_W = 1060;
 /** Narrower than this, Descubrir goes back to a strip on top of the Feed. */
 export const DESK_SOCIAL_COLUMN_MIN = 820;
 
-export function DeskSocial({ view, onView, unread, onNotices, top, bottom, right = 14, onClose, viewportW, exploreTab, notices = false, onNoticeResources, noticesDemo }: {
+export function DeskSocial({ view, onView, unread, onNotices, top, bottom, right = 14, onClose, viewportW, exploreTab, notices = false, onNoticeResources, noticesDemo, landing }: {
   view: SocialView;
   onView: (v: SocialView) => void;
   unread: number;
@@ -43,6 +43,8 @@ export function DeskSocial({ view, onView, unread, onNotices, top, bottom, right
   onNoticeResources?: () => void;
   /** /dev/os only. */
   noticesDemo?: import("@/lib/wall").ActivityItem[];
+  /** «Primero el Feed»: opened by the end of the card (FeedPanel). */
+  landing?: boolean;
 }) {
   const [seen, setSeen] = useState<Record<SocialView, boolean>>({ feed: view === "feed", explorar: view === "explorar" });
   if (!seen[view]) setSeen(s => ({ ...s, [view]: true }));
@@ -103,7 +105,7 @@ export function DeskSocial({ view, onView, unread, onNotices, top, bottom, right
         {seen.feed && pane("feed", (
           <div className="ml-dsocial__feed">
             <div className="ml-dsocial__main">
-              <FeedPanel mode="pane" embedded newTab discover={!column} onDiscoverMore={() => nav.bridge("explorar")} />
+              <FeedPanel mode="pane" embedded newTab discover={!column} landing={landing} onDiscoverMore={() => nav.bridge("explorar")} />
             </div>
             {column && <div className="ml-dsocial__side"><Discover layout="column" onMore={() => nav.bridge("explorar")} /></div>}
           </div>

@@ -40,7 +40,7 @@ const ACC = "#FF3D8B";
 const font = "var(--gf-font)";
 const PULL = 70;
 
-export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right = 14, newTab, screenTop = 0, embedded, discover, onDiscoverMore }: {
+export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right = 14, newTab, screenTop = 0, embedded, discover, onDiscoverMore, landing }: {
   /** pane (MyLand OS, Etapa 4a): fills the computer's Social window. */
   mode: "dock" | "screen" | "pane"; onClose?: () => void; top?: number; bottom?: number; right?: number; newTab?: boolean;
   /** MyLand OS (Etapa 2): full-screen panel starting below a bar (Social's). */
@@ -51,7 +51,10 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   discover?: boolean;
   /** Descubrir › Ver todo (Social › Explorar). */
   onDiscoverMore?: () => void;
+  /** «Primero el Feed» (feedFirst.ts): this opening is a new account's landing after its card (only for the metric). */
+  landing?: boolean;
 }) {
+  const landingRef = useRef(landing);
   const viewer = useViewerId();
   const [gfT] = useGfTheme();
   const { ink: INK, bg: BG } = gfInk(gfT);
@@ -128,7 +131,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
     setRefreshing(false);
   }, [load, refreshing]);
 
-  useEffect(() => { if (viewer) { load(false); markFeedSeen(); track("feed_open", { mode }); } }, [viewer, load, mode]);
+  useEffect(() => { if (viewer) { load(false); markFeedSeen(); track("feed_open", landingRef.current ? { mode, landing: true } : { mode }); } }, [viewer, load, mode]);
   // «↑ N posts nuevos» (Etapa 4a): what came in since this load (the same count as the Feed's badge).
   const fresh = useFeedBadge(!!viewer && items !== null);
   const showFresh = () => { if (scrollRef.current) scrollRef.current.scrollTo({ top: 0, behavior: "smooth" }); track("feed_refresh", { how: "pill" }); void refresh("post"); };

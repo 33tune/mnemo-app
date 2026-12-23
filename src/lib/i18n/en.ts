@@ -665,6 +665,8 @@ export const EN: Record<string, string> = {
   "Tu perfil,": "Your profile,", "100 % a tu gusto.": "100% your way.", "Cómo funciona": "How it works", "En 3 pasos": "In 3 steps",
   "Cards reales de la comunidad": "Real community cards", "Cards reales hechas en myLand. No hay dos iguales.": "Real cards made on myLand. No two are alike.",
   "Abre myLand en una compu": "Open myLand on a computer",
+  // Primero el Feed (2026-12-23)
+  "Tu card ya está online": "Your card is online", "Ver el Feed": "See the Feed", "Solo quiero mirar el Feed": "I just want to see the Feed",
   // Verificación (2026-11-27)
   "Verifica tu cuenta": "Verify your account", "· aparece en Explorar": "· show up in Explore", "Ahora no": "Not now",
   "Te mandamos un código a tu mail. Tarda 30 segundos. Para escribir en muros, dar likes y favoritos hay que estar verificado.": "We'll email you a code. Takes 30 seconds. You need a verified account to post on walls, like and favorite.",

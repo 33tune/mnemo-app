@@ -66,7 +66,7 @@ import { mobileView, cardViewRect, phoneScreenRect, onPhoneScreen, type MobileFi
 import { desktopViewFit, dropOutsideRoomElements, roomBox } from "@/lib/roomBounds";
 import { imageSlots, withinImageLimit } from "@/lib/canvasLimits";
 import { pocketGate, type PocketApp } from "@/lib/pocket";
-import { myLimits, myProNow, musicLockedForMe, myNewFreeAccount, loadMyPro, useMyPro, useMyPremium, myPremiumNow, premiumLockedForMe, premiumUse, usesPremium, premiumChips, stripPremiumFx, premiumFxUsed } from "@/lib/pro";
+import { myLimits, myCreatedAtNow, myProNow, musicLockedForMe, myNewFreeAccount, loadMyPro, useMyPro, useMyPremium, myPremiumNow, premiumLockedForMe, premiumUse, usesPremium, premiumChips, stripPremiumFx, premiumFxUsed } from "@/lib/pro";
 import { communityRoom, isCommunityAsset } from "@/lib/premiumCore";
 import { PremiumUseBar } from "@/components/premium/PremiumUseBar";
 import { PremiumPaywall, ProEndedNotice } from "@/components/premium/PremiumPaywall";
@@ -144,11 +144,12 @@ import { useEditorTheme } from "@/lib/useEditorTheme";
 /** MyLand OS (Etapa 2): the phone's places = the Dock (Inicio · Social · Editar · Vos) + Estudio Pro (from Vos). */
 type PhoneTab = PhoneDockId | "pro";
 import { isFinished as cardIsFinished, publicCardOf } from "@/lib/explore";
+import { feedFirstArm, feedFirstSeen, feedPillDue, markFeedFirstSeen, plansWait } from "@/lib/feedFirst";
 import { publishExploreThumb } from "@/lib/export/exploreThumb";
 import { stickerEditing } from "@/lib/stickerEditing";
 import { VerifyPill } from "@/components/verify/Verify";
 import type { ObjectId } from "@/lib/inspectorObjects";
-import { guideSteps, PhoneGuidePill, CardReadySheet, DesktopTipSheet, FirstPostSheet, firstPostSeen, markFirstPostSeen, seen as guideSeen, markSeen as guideMarkSeen } from "@/components/explore/PhoneGuide";
+import { guideSteps, PhoneGuidePill, FeedPill, CardReadySheet, DesktopTipSheet, FirstPostSheet, firstPostSeen, markFirstPostSeen, seen as guideSeen, markSeen as guideMarkSeen } from "@/components/explore/PhoneGuide";
 import { wallError } from "@/lib/wall";
 import { track, trackOnce, markVisit } from "@/lib/track";
 import { crumb } from "@/lib/crashProbe";
@@ -1231,13 +1232,15 @@ export default function CanvasBoard({
   // de curiosear las novedades. Sin Premium = Premium (temas del dorso); Premium sin Pro = Pro (widgets / MyBoard).
   // Espera ~2,5 min en la página; si hay otra ventana abierta, vuelve a probar a los 30 s.
   const paywallBusyRef = useRef(false);
+  /** «Primero el Feed»: no timed paywall over the Feed (it tries again 30 s later). */
+  const feedVisitRef = useRef(false);
   useEffect(() => {
     if (!canEdit || !authResolved) return;
     const KEY = "mnemo_paywall_2026_12_21_pocket2";
     try { if (localStorage.getItem(KEY)) return; } catch { return; }
     let t = 0;
     const fire = () => {
-      if (document.hidden || paywallBusyRef.current) { t = window.setTimeout(fire, 30_000); return; }
+      if (document.hidden || paywallBusyRef.current || feedVisitRef.current) { t = window.setTimeout(fire, 30_000); return; }
       if (myProNow()) { try { localStorage.setItem(KEY, "1"); } catch { /* blocked */ } return; }
       try { localStorage.setItem(KEY, "1"); } catch { /* blocked */ }
       openPaywall(!myPremiumNow() ? "pocket" : phoneEdit ? "myboard" : "roomWidgets");
@@ -1753,10 +1756,11 @@ export default function CanvasBoard({
   const plansKey = currentUserId ? `ml_plans_card:${currentUserId}` : null;
   const [plansDue, setPlansDue] = useState(false);
   const [plansOpen, setPlansOpen] = useState(false);
+  const [plansDueAtLoad, setPlansDueAtLoad] = useState(false);
   const cardDoneAtLoad = useRef<boolean | null>(null);
   useEffect(() => {
     if (!plansKey) return;
-    try { setPlansDue(localStorage.getItem(plansKey) === "due"); } catch { /* storage blocked: never shown */ }
+    try { const due = localStorage.getItem(plansKey) === "due"; setPlansDue(due); setPlansDueAtLoad(due); } catch { /* storage blocked: never shown */ }
   }, [plansKey]);
   useEffect(() => {
     if (!canEdit || isLoading || !visProfiles[0] || !plansKey) return;
@@ -1765,7 +1769,36 @@ export default function CanvasBoard({
     cardDoneAtLoad.current = true;
     try { if (!localStorage.getItem(plansKey)) { localStorage.setItem(plansKey, "due"); setPlansDue(true); } } catch { /* storage blocked */ }
   }, [canEdit, isLoading, cardDone, plansKey, visProfiles]);
-  const plansWanted = plansDue && myPro === null && premiumLockedForMe();
+  const [socialView, setSocialView] = useState<SocialView>("feed");
+  // Prueba A/B «primero el Feed» (2026-12-23, src/lib/feedFirst.ts): in the "feed" group the end of the card leads to the
+  // Feed, and the plans wait until the person comes back from it. Control and everyone else: as before.
+  const feedArm = myPro === undefined ? null : feedFirstArm(currentUserId, myCreatedAtNow());
+  const feedOnScreen = phoneEdit ? phoneTab === "social" : feedOpen || exploreOpen;
+  const feedShown = phoneEdit ? phoneTab === "social" && socialView === "feed" && !noticesOn : feedOpen;
+  const [feedSeen, setFeedSeen] = useState(true);
+  const [feedLanding, setFeedLanding] = useState(false);
+  useEffect(() => { if (currentUserId) setFeedSeen(feedFirstSeen(currentUserId)); }, [currentUserId]);
+  useEffect(() => {
+    if (!feedShown || !currentUserId || feedSeen) return;
+    markFeedFirstSeen(currentUserId); setFeedSeen(true);
+  }, [feedShown, currentUserId, feedSeen]);
+  useEffect(() => { if (!feedOnScreen) setFeedLanding(false); }, [feedOnScreen]);
+  feedVisitRef.current = feedArm === "feed" && feedOnScreen;
+  const goFeedFirst = () => {
+    setFeedLanding(true);
+    setNoticesOn(false); setSocialView("feed");
+    if (phoneEdit) {
+      setPhoneZoom(null); setPhoneSheetOpen(false); setStudioWin(null); setStudioSel(null);
+      if (wallOpen) setWallOpen(false);
+      goPhoneTab("social");
+    } else if (deskShell) {
+      if (wallOpen) setWallClosing(true);
+      if (!deskHome && !railShown) goDeskHome();
+      toggleDeskPanel("feed", true);
+    }
+  };
+  const plansWanted = plansDue && myPro === null && premiumLockedForMe()
+    && !plansWait({ arm: feedArm, feedSeen, feedOnScreen, dueAtLoad: plansDueAtLoad });
   useEffect(() => {
     if (!plansWanted || !plansKey || plansOpen || readyOpen || newsOpen || tourOn || shareOpen || lockedRow || firstPostOpen) return;
     if (publishState === "pending" || publishState === "publishing" || newsShownRef.current) return;
@@ -2047,7 +2080,6 @@ export default function CanvasBoard({
 
   // ── MyLand OS (Etapa 2): the shell — Dock, menu bar, Vos, Social ──────────────────────────────────────────────
   const myHandle = (userHandle || "").replace(/^@/, "");
-  const [socialView, setSocialView] = useState<SocialView>("feed");
   const [composeOpen, setComposeOpen] = useState(false);
   /** Diseñar post (2026-12-09): el escritor se abre directo en «Diseñar post». */
   const [composeDesign, setComposeDesign] = useState(false);
@@ -5182,7 +5214,7 @@ export default function CanvasBoard({
       )}
       {phoneEdit && phoneTab === "social" && (
         <PhoneSocial view={socialView} onView={v => { setNoticesOn(false); setSocialView(v); }} exploreTab={socialTab} unread={unreadActivity} onNotices={openNotices} bottom={PHONE_DOCK_H}
-          notices={noticesOn} onNoticeResources={noticeResources} />
+          notices={noticesOn} onNoticeResources={noticeResources} landing={feedLanding} />
       )}
       {phoneEdit && phoneTab === "vos" && (
         <VosPanel mode="screen" bottom={PHONE_DOCK_H} {...vosProps} />
@@ -5209,7 +5241,9 @@ export default function CanvasBoard({
       )}
       {phoneEdit && <input ref={phonePhotoInputRef} type="file" accept="image/*" hidden onChange={onPhonePhotoPicked} />}
       {phoneEdit && phoneTab === "editar" && !phoneSheetOpen && !studioWin && !studioSel && !isLoading && !shareOpen && !wallOpen && !readyOpen && visProfiles[0] && (
-        <PhoneGuidePill steps={steps} top={phoneBarH + 8} onGo={st => { openStudioPart(st.part); setPhoneFocusTick(t => t + 1); }} />
+        feedPillDue({ arm: feedArm, feedSeen, steps })
+          ? <FeedPill top={phoneBarH + 8} onGo={goFeedFirst} />
+          : <PhoneGuidePill steps={steps} top={phoneBarH + 8} onGo={st => { openStudioPart(st.part); setPhoneFocusTick(t => t + 1); }} />
       )}
       {phoneEdit && readyOpen && (
         <CardReadySheet handle={(userHandle || "").replace(/^@/, "")} onShare={visProfiles.length ? openShare : undefined}
@@ -5224,7 +5258,8 @@ export default function CanvasBoard({
       {premBarOn && (!phoneEdit || (phoneTab === "editar" && !phoneSheetOpen && !studioWin)) && !wallOpen && !exploreOpen && (
         <PremiumUseBar use={premUse} onStrip={stripPremium} onUnlock={() => openPaywall("publish")} onClose={() => setPremClosed(premKey)} />
       )}
-      {firstPostOpen && <FirstPostSheet onPost={postFirst} onClose={() => setFirstPostOpen(false)} />}
+      {firstPostOpen && <FirstPostSheet onPost={postFirst} toFeed={feedArm === "feed"}
+        onClose={() => { setFirstPostOpen(false); if (feedArm === "feed") goFeedFirst(); }} />}
       {phoneEdit && deskTipOpen && !readyOpen && !firstPostOpen && <DesktopTipSheet onClose={() => { guideMarkSeen("desk"); setDeskTipOpen(false); }} />}
       {phoneEdit && !phonePreview && (
         <StudioTopBar scope={studioScope} onScope={changeStudioScope}
@@ -6059,7 +6094,7 @@ export default function CanvasBoard({
       {deskShell && (railShown || deskHome) && !tourOn && (feedOpen || exploreOpen) && (
         <DeskSocial view={exploreOpen ? "explorar" : "feed"}
           onView={v => { setNoticesOn(false); setSocialView(v); toggleDeskPanel(v, true); }} unread={unreadActivity} onNotices={openNotices}
-          notices={noticesOn} onNoticeResources={noticeResources}
+          notices={noticesOn} onNoticeResources={noticeResources} landing={feedLanding}
           top={deskPanelTop} bottom={deskPanelBottom} viewportW={viewportW} exploreTab={socialTab}
           onClose={() => { setFeedOpen(false); setExploreOpen(false); setNoticesOn(false); }} />
       )}
