@@ -8,7 +8,7 @@
  */
 
 /** Solo cuentas creadas desde acá. null = prueba apagada (todas ven el flujo de siempre). */
-export const FEED_FIRST_FROM: string | null = "2026-12-23T00:00:00Z";
+export const FEED_FIRST_FROM: string | null = "2026-12-23T03:30:00Z";
 
 export type FeedFirstArm = "feed" | "control" | null;
 

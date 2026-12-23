@@ -1,9 +1,9 @@
--- Prueba A/B «primero el Feed» (src/lib/feedFirst.ts). Solo lee. Cambiar `desde` por FEED_FIRST_FROM.
+-- Prueba A/B «primero el Feed» (src/lib/feedFirst.ts). Solo lee. `desde` = FEED_FIRST_FROM.
 -- Cuenta a TODAS las cuentas de cada grupo, hayan visto o no el cambio (si no, la comparación queda sesgada).
 -- feed_d1: abrió el Feed en sus primeras 24 h. volvio_d2_d7: tuvo una visita entre las 24 h y los 7 días; solo cuentas
 -- con 7 días cumplidos (`maduras`). planes_d1 / checkout_d7: control de que no baja la venta.
 set statement_timeout = '25s';
-with par as (select timestamptz '2026-12-23 00:00+00' as desde),
+with par as (select timestamptz '2026-12-23 03:30+00' as desde),
 p as materialized (
   select user_id, created_at, right(user_id::text, 1) in ('0','2','4','6','8','a','c','e') as feed
   from public.profiles, par where created_at >= par.desde
