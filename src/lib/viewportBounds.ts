@@ -33,13 +33,3 @@ export function clampPositionToBounds<T extends PositionedLike>(el: T, bounds: V
   if (nx === el.x && ny === el.y) return el;
   return { ...el, x: nx, y: ny };
 }
-
-/**
- * Normalizes every element in `elements` into `bounds` — run once when a
- * canvas loads, to bring legacy content (positioned under the old, much
- * taller CANVAS_H model) back inside the new viewport-bound editor. Never
- * removes elements, only repositions the ones that fall outside.
- */
-export function normalizeElementsToBounds<T extends PositionedLike>(elements: T[], bounds: ViewportBounds): T[] {
-  return elements.map(el => clampPositionToBounds(el, bounds));
-}

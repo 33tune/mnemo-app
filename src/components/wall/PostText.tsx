@@ -3,9 +3,13 @@
  * Muro v2 (2026-11-26): a post's text with its animation (brillo, destello,
  * arcoíris, rebote, ola, temblor). One set of keyframes for the whole page;
  * nothing moves with "reduce motion". Rebote / ola animate each letter.
+ * 2026-12-23: only while the post is on screen, and by words (not letters) on
+ * phones when the text is long — every moving letter is its own layer, and a
+ * wall full of "ola" posts made iPhones close the page.
  */
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import type { PostFx } from "@/lib/wall";
+import { fxPieces } from "@/lib/postFxPieces";
 
 const CSS = `
 @keyframes mnw-glow{0%,100%{text-shadow:0 0 4px var(--c),0 0 10px var(--c)}50%{text-shadow:0 0 8px var(--c),0 0 22px var(--c)}}
@@ -38,31 +42,50 @@ function Linked({ text }: { text: string }) {
     : <React.Fragment key={i}>{s}</React.Fragment>))}</>;
 }
 
+/** Whether the text is on screen (true where the browser cannot tell). */
+function useOnScreen(ref: React.RefObject<HTMLElement | null>, wants: boolean): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !wants) return;
+    if (typeof IntersectionObserver === "undefined") { setOn(true); return; }
+    const io = new IntersectionObserver(es => setOn(es[es.length - 1].isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ref, wants]);
+  return on;
+}
+const coarse = () => typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)").matches;
+
 export function PostText({ text, fx, color }: { text: string; fx?: PostFx; color: string }) {
   useCss();
+  const ref = useRef<HTMLSpanElement>(null);
+  const on = useOnScreen(ref, !!fx);
   if (!fx) return <span data-no-i18n=""><Linked text={text} /></span>;
   const base = { "--c": color } as React.CSSProperties;
   if (fx === "bounce" || fx === "wave" || fx === "shake") {
-    const letters = Array.from(text);
+    const pieces = fxPieces(text, coarse());
+    const moving = pieces.filter(p => p.move).length;
     // Long posts: the letters move in short groups so it stays readable and light.
-    const step = fx === "shake" ? 0 : Math.max(0.03, Math.min(0.08, 2 / Math.max(1, letters.length)));
+    const step = fx === "shake" ? 0 : Math.max(0.03, Math.min(0.08, 2 / Math.max(1, moving)));
     const name = fx === "bounce" ? "mnw-bounce" : fx === "wave" ? "mnw-wave" : "mnw-shake";
     const dur = fx === "bounce" ? 1.2 : fx === "wave" ? 1.6 : 0.35;
+    // The pieces stay the same on and off screen (only the animation comes and goes): the post never changes size.
     return (
-      <span data-mnw-fx="" aria-label={text} style={base}>
-        {letters.map((ch, i) => ch === "\n"
-          ? <br key={i} />
-          : <span key={i} aria-hidden className="mnw-l" style={{ animation: `${name} ${dur}s ease-in-out ${(i * step).toFixed(2)}s infinite` }}>{ch}</span>)}
+      <span ref={ref} data-mnw-fx="" aria-label={text} style={base}>
+        {pieces.map((p, i) => p.t === "\n" ? <br key={i} />
+          : !p.move ? <React.Fragment key={i}>{p.t}</React.Fragment>
+          : <span key={i} aria-hidden className="mnw-l" style={on ? { animation: `${name} ${dur}s ease-in-out ${(i * step).toFixed(2)}s infinite` } : undefined}>{p.t}</span>)}
       </span>
     );
   }
-  if (fx === "glow") return <span data-mnw-fx="" style={{ ...base, animation: "mnw-glow 2.2s ease-in-out infinite" }}><Linked text={text} /></span>;
-  if (fx === "rainbow") return <span data-mnw-fx="" style={{ ...base, display: "inline", animation: "mnw-rainbow 4s linear infinite" }}><Linked text={text} /></span>;
+  if (fx === "glow") return <span ref={ref} data-mnw-fx="" style={{ ...base, animation: on ? "mnw-glow 2.2s ease-in-out infinite" : undefined }}><Linked text={text} /></span>;
+  if (fx === "rainbow") return <span ref={ref} data-mnw-fx="" style={{ ...base, display: "inline", animation: on ? "mnw-rainbow 4s linear infinite" : undefined }}><Linked text={text} /></span>;
   // shimmer: a light band sweeps over the text, in its own color.
   return (
-    <span data-mnw-fx="" style={{ ...base, backgroundImage: `linear-gradient(100deg, ${color} 40%, #ffffff 50%, ${color} 60%)`,
+    <span ref={ref} data-mnw-fx="" style={{ ...base, backgroundImage: `linear-gradient(100deg, ${color} 40%, #ffffff 50%, ${color} 60%)`,
       backgroundSize: "200% 100%", WebkitBackgroundClip: "text", backgroundClip: "text", WebkitTextFillColor: "transparent", color: "transparent",
-      animation: "mnw-shimmer 2.6s linear infinite" }}>{text}</span>
+      animation: on ? "mnw-shimmer 2.6s linear infinite" : undefined }}>{text}</span>
   );
 }
 

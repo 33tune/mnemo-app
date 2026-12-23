@@ -13,8 +13,7 @@ import { usePresenceSetting } from "@/components/presence/Presence";
 import { useViewerId } from "@/lib/viewer";
 import { EDITOR_THEMES, type EditorTheme } from "@/lib/editorTheme";
 import { ASSET } from "@/lib/siteAsset";
-import { createClient } from "@/lib/supabase/client";
-import { isClaimableHandle } from "@/lib/handles";
+import { useHandleChange } from "@/lib/handleChange";
 import { TextInput } from "@/ui/TextInput";
 
 /** "Ejemplos en lo vacío": wallpapers made for myLand (public/editor/wallpapers). */
@@ -218,44 +217,14 @@ function PresenceSection() {
 }
 
 function HandleSection() {
-  const viewer = useViewerId();
-  const [current, setCurrent] = useState<string | null>(null);
-  const [next, setNext] = useState<string | null>(null);
-  const [value, setValue] = useState("");
-  const [msg, setMsg] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  React.useEffect(() => {
-    if (!viewer) return;
-    const sb = createClient();
-    sb.from("profiles").select("handle").eq("user_id", viewer).maybeSingle().then(({ data }) => setCurrent((data?.handle as string | undefined) ?? null));
-    sb.rpc("my_handle_next_change").then(({ data }) => setNext((data as string | null) ?? null));
-  }, [viewer]);
-  if (!viewer || !current || current.startsWith("temp_")) return null;
-  const waitUntil = next && Date.parse(next) > Date.now() ? new Date(next) : null;
-  const change = async () => {
-    const h = value.trim().toLowerCase().replace(/^@/, "");
-    setMsg(null);
-    if (h === current) return;
-    if (!isClaimableHandle(h)) { setMsg("Usa de 3 a 20 letras, números, - o _."); return; }
-    setBusy(true);
-    const sb = createClient();
-    const { data: free } = await sb.rpc("handle_available", { h });
-    if (!free) { setBusy(false); setMsg("Ese nombre ya está ocupado."); return; }
-    const { error } = await sb.from("profiles").update({ handle: h }).eq("user_id", viewer);
-    setBusy(false);
-    if (error) {
-      setMsg(error.message.includes("handle_cooldown") ? "Solo puedes cambiarlo una vez cada 14 días."
-        : error.message.includes("handle_taken") || error.code === "23505" ? "Ese nombre ya está ocupado." : "No se pudo cambiar. Prueba de nuevo.");
-      return;
-    }
-    window.location.reload();
-  };
+  const { current, waitUntil, value, setValue, msg, busy, change } = useHandleChange();
+  if (!current) return null;
   return (
     <MenuSection label="Tu @" icon="text" summary={`@${current}`}>
       {waitUntil ? (
         <MenuNote>Podrás cambiarlo de nuevo el {waitUntil.toLocaleDateString()}.</MenuNote>
       ) : (<>
-        <TextInput label="Nuevo @" value={value} onChange={v => setValue(v.toLowerCase().replace(/[^a-z0-9_@-]/g, "").slice(0, 21))} placeholder={current} maxLength={21} />
+        <TextInput label="Nuevo @" value={value} onChange={setValue} placeholder={current} maxLength={21} />
         <ActionButton variant="primary" fullWidth disabled={busy || !value.trim()} onClick={change}>{busy ? "Cambiando…" : "Cambiar mi @"}</ActionButton>
         <MenuNote>Solo una vez cada 14 días. Tu @ viejo te sigue llevando a tu perfil durante 14 días y nadie más puede tomarlo.</MenuNote>
       </>)}

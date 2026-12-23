@@ -388,6 +388,19 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Activa para cuentas creadas desde el 2026-12-23 03:30 UTC (`FEED_FIRST_FROM`). Medición (solo lectura): `docs/experimentos/primero-el-feed.sql`.
 - Ojo: `publish` (`auto: true`) es el primer guardado automático, no «terminó la card».
 
+## Arreglos de los reportes (2026-12-23, rama `claude/fervent-mendel-3sg6re`)
+- **Sala desordenada**: al abrir el editor, cada elemento se metía por separado en la pantalla actual y se guardaba así.
+  Se quitó: la card se recentra y `shiftRoom` mueve todo junto. Nunca recortar posiciones al cargar.
+- **Sesión que se cierra**: `middleware.ts` cubre también `/`, `/login`, `/crear`, `/reset-password` (una página no puede
+  guardar la cookie renovada); `authFetch.ts` (navegador): un 429 al renovar no borra la sesión y un celular con la hora
+  adelantada no renueva en cada llamada. «Salir» cierra solo ese dispositivo.
+- **Muro con textos animados** (cierres en iPhone): `PostText` anima solo lo que está en pantalla y, en el celular, los
+  textos largos por palabras (`postFxPieces.ts`).
+- Vos › Cuenta: «Cambiar mi @» (`handleChange.ts`) y «Cambiar mi correo» (`emailChange.ts`; aparece solo si la base tiene
+  `my_email_change`). Registro: un correo con error de tipeo se frena (`emailTypo.ts`; `.con` nunca pasa).
+- **Propuestas SIN APLICAR**: `20261223120000_email_change.sql` + edge function `change-email` (publicar primero la
+  función) y `20261223130000_sticker_list_fast.sql` (Explorar › Stickers: 4,3 s → ~0,2 s; hoy da error 500).
+
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).
 - Fuentes de Google que no cargan (`@import` perdido en `globals.css`): arreglarlo cambia el aspecto de muchas cards.

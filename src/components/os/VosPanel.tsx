@@ -12,11 +12,12 @@ import { useEditorTheme } from "@/lib/useEditorTheme";
 import { EDITOR_THEMES, type EditorTheme } from "@/lib/editorTheme";
 import { gfFromEditor, editorFromGf, type GfTheme } from "@/lib/gfTheme";
 import { getLang, setLang, LANG_EVENT, type Lang } from "@/lib/i18n/lang";
+import { ChangeEmail, ChangeHandle, useEmailChange } from "./AccountForms";
 import { SHELL_ICON, badgeText, type ShellIcon } from "./shellLogic";
 
 export const THEME_LABEL: Record<EditorTheme, string> = { dark: "Oscuro", light: "Claro", og: "OG", limeDark: "Lima oscuro", limeLight: "Lima claro" };
 
-export type VosPage = "look" | "lang" | "account" | "news" | "legal";
+export type VosPage = "look" | "lang" | "account" | "handle" | "email" | "news" | "legal";
 
 export type VosPanelProps = {
   mode: "screen" | "dock";
@@ -86,11 +87,14 @@ export function VosPanel(p: VosPanelProps) {
   const [page, setPage] = useState<VosPage | null>(p.initialPage ?? null);
   const [theme, setTheme] = useEditorTheme();
   const [lang, pickLang] = useLang();
+  const emailInfo = useEmailChange(page === "account" || page === "email");
+  // Cambiar mi @ / mi correo viven adentro de Cuenta: volver lleva ahí.
+  const back = () => setPage(p2 => (p2 === "handle" || p2 === "email" ? "account" : null));
   const rootRef = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   // Esc: primero vuelve de la subpágina; en la compu, después cierra el panel.
   useEscLayer(page !== null || !!p.onClose, () => {
-    if (page !== null) { setPage(null); return true; }
+    if (page !== null) { back(); return true; }
     if (p.onClose) { p.onClose(); return true; }
     return false;
   });
@@ -98,7 +102,7 @@ export function VosPanel(p: VosPanelProps) {
   const handle = p.handle.replace(/^@/, "");
   const gf = gfFromEditor(theme);
 
-  const pageTitle: Record<VosPage, string> = { look: "Apariencia", lang: "Idioma", account: "Cuenta", news: "Novedades", legal: "Términos y privacidad" };
+  const pageTitle: Record<VosPage, string> = { look: "Apariencia", lang: "Idioma", account: "Cuenta", handle: "Tu @", email: "Tu correo", news: "Novedades", legal: "Términos y privacidad" };
   const body = page === null ? (
     <>
       <a className="ml-vos__me" href={`/${handle}`} target="_blank" rel="noopener noreferrer">
@@ -169,13 +173,15 @@ export function VosPanel(p: VosPanelProps) {
         <Row icon="eye" label="Ver mi perfil público" href={`/${handle}`} />
         <Row icon="copy" label="Copiar mi link" run={p.onCopyLink} chev={false} />
         {p.onShare && <Row icon="share" label="Compartir como historia" run={p.onShare} />}
+        <Row icon="user" label="Cambiar mi @" value={`@${handle}`} run={() => setPage("handle")} />
+        {emailInfo.on && <Row icon="mail" label="Cambiar mi correo" run={() => setPage("email")} />}
         <Row icon="mail" label="Cambiar contraseña" href="/reset-password" />
       </Group>
       <Group>
         <Row icon="out" label="Salir" danger chev={false} run={p.onLogout} />
       </Group>
     </>
-  ) : page === "news" ? (
+  ) : page === "handle" ? <ChangeHandle /> : page === "email" ? <ChangeEmail info={emailInfo} /> : page === "news" ? (
     <Group title="ANUNCIOS">
       <Row icon="social" label="Comunidad en Discord" run={() => p.onNews("discord")} />
     </Group>
@@ -194,9 +200,9 @@ export function VosPanel(p: VosPanelProps) {
       onKeyDown={e => e.stopPropagation()} onPointerDown={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()}>
       <header className="ml-vos__head">
         {page !== null
-          ? <button type="button" className="ml-vos__back" onClick={() => setPage(null)}>
+          ? <button type="button" className="ml-vos__back" onClick={back}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m15 18-6-6 6-6" /></svg>
-              Vos
+              {page === "handle" || page === "email" ? "Cuenta" : "Vos"}
             </button>
           : <span className="ml-vos__spacer" />}
         <h2 ref={titleRef} tabIndex={-1} className="ml-vos__title">{page === null ? "Vos" : pageTitle[page]}</h2>

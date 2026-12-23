@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clampPositionToBounds, normalizeElementsToBounds } from "./viewportBounds";
+import { readFileSync } from "node:fs";
+import { clampPositionToBounds } from "./viewportBounds";
 
 const bounds = { w: 1000, h: 800, topOffset: 44 };
 
@@ -44,22 +45,10 @@ test("clampPositionToBounds: element taller than the usable area is pinned to to
   assert.equal(out.y, bounds.topOffset);
 });
 
-// ── normalizeElementsToBounds ────────────────────────────────────────────
-
-test("normalizeElementsToBounds: leaves valid elements untouched and fixes only the invalid one", () => {
-  const valid   = { id: "a", x: 10, y: 100, w: 50, h: 50 };
-  const invalid = { id: "b", x: 10, y: 2264, w: 456, h: 528 };
-  const out = normalizeElementsToBounds([valid, invalid], bounds);
-  assert.equal(out[0], valid);
-  assert.equal(out[1].y, bounds.h - 528);
-  assert.equal(out[1].x, 10);
-});
-
-test("normalizeElementsToBounds: never removes elements", () => {
-  const els = [
-    { id: "a", x: 0, y: 3000, w: 10, h: 10 },
-    { id: "b", x: 0, y: -100, w: 10, h: 10 },
-  ];
-  const out = normalizeElementsToBounds(els, bounds);
-  assert.equal(out.length, 2);
+// 2026-12-23: a room arranged on a computer came back piled up after opening it on a phone.
+test("loading a room never clamps its elements one by one into the current screen", () => {
+  const board = readFileSync("src/components/canvas/CanvasBoard.tsx", "utf8");
+  const load = board.slice(board.indexOf("async function switchCanvas"), board.indexOf("switchCanvas();\n"));
+  assert.ok(load.includes("dropOutsideRoomElements(newElements)"));
+  assert.ok(!/clampPositionToBounds|normalizeElementsToBounds/.test(load));
 });

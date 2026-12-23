@@ -4,6 +4,7 @@
 // through props.auth (email + password, Google, reset, resend), the real
 // name check (props.checkHandle) and navigation (props.navigate).
 "use client";
+import { emailTypoFix } from "@/lib/emailTypo";
 import React from "react";
 import { Icon as DsIcon, IconTabs as DsIconTabs } from "./ds";
 import { ASSET } from "@/lib/siteAsset";
@@ -108,6 +109,10 @@ class AuthPage extends React.Component<any, any> {
     this.setState({ emailTouched: true, passTouched: true, error: "" });
     const bad = !this.emailOk() || (s.mode !== "reset" && (s.mode === "register" ? s.pass.length < 8 : !s.pass)) || (s.mode === "register" && s.hStatus !== "ok");
     if (bad) { this.shake(); return; }
+    // 2026-12-23: "gmail.con" is never a real address: an account made with it cannot get mails nor be recovered. Any
+    // other likely typo stops once; pressing the button again keeps the address as written.
+    const em0 = s.email.trim().toLowerCase(), fix0 = s.mode === "register" ? emailTypoFix(em0) : null;
+    if (fix0 && (em0.endsWith(".con") || this.typoAsked !== em0)) { this.typoAsked = em0; this.fail("Revisa tu email: parece que tiene un error.", "typo"); return; }
     this.setState({ loading: true });
     this.doAuth(s.mode);
     if (false) this.t = setTimeout(() => {
@@ -214,8 +219,8 @@ class AuthPage extends React.Component<any, any> {
       passPh: reg ? "Mínimo 8 caracteres" : "Tu contraseña", passAuto: reg ? "new-password" : "current-password",
       showStrength: reg && !!s.pass, bars: [1, 2, 3, 4].map(i => ({ c: i <= st ? sc : "var(--ml-line)" })), strengthLabel: ["", "Débil", "Ok", "Buena", "Fuerte"][st],
       goReset: () => this.setState({ mode: "reset", error: "" }), goLogin: () => this.setMode("login"), goRegister: () => this.setMode("register"),
-      error: s.error, errorAction: { exists: "Entrar", creds: "Recuperar contraseña", network: "Reintentar" }[s.errorKind] || "",
-      errorFix: () => { if (s.errorKind === "exists") this.setMode("login"); else if (s.errorKind === "creds") this.setState({ mode: "reset", error: "" }); else this.submit({ preventDefault() {} }); },
+      error: s.error, errorAction: { exists: "Entrar", creds: "Recuperar contraseña", network: "Reintentar", typo: "Corregir" }[s.errorKind] || "",
+      errorFix: () => { if (s.errorKind === "typo") { if (emailFix) this.setState({ email: emailFix, error: "" }); } else if (s.errorKind === "exists") this.setMode("login"); else if (s.errorKind === "creds") this.setState({ mode: "reset", error: "" }); else this.submit({ preventDefault() {} }); },
       loading: s.loading || s.gLoading, btnOpacity: s.loading ? 0.85 : 1,
       cta: s.loading ? (reg ? "Creando tu sala…" : reset ? "Enviando…" : "Entrando…") : reg ? "Crear mi myLand" : reset ? "Mandarme el link" : "Entrar",
       submit: this.submit, showGoogle: !reset,
@@ -282,20 +287,4 @@ class AuthPage extends React.Component<any, any> {
 </div>
     );
   }
-}
-
-/** Common typos in email domains → the right one (null when it looks fine). */
-const EMAIL_TYPOS: Record<string, string> = {
-  "gmai.com": "gmail.com", "gmial.com": "gmail.com", "gmal.com": "gmail.com", "gmil.com": "gmail.com", "gnail.com": "gmail.com",
-  "gmaill.com": "gmail.com", "gamil.com": "gmail.com", "gmail.co": "gmail.com", "gmail.con": "gmail.com", "gmail.cm": "gmail.com", "gmail.om": "gmail.com",
-  "hotmial.com": "hotmail.com", "hotmal.com": "hotmail.com", "hotmai.com": "hotmail.com", "hotmail.co": "hotmail.com", "hotmail.con": "hotmail.com", "hotmil.com": "hotmail.com",
-  "outlok.com": "outlook.com", "outlook.co": "outlook.com", "outlook.con": "outlook.com",
-  "yahooo.com": "yahoo.com", "yaho.com": "yahoo.com", "yahoo.co": "yahoo.com", "yahoo.con": "yahoo.com",
-  "icloud.co": "icloud.com", "icloud.con": "icloud.com", "iclod.com": "icloud.com",
-};
-export function emailTypoFix(email: string): string | null {
-  const m = /^([^\s@]+)@([^\s@]+)$/.exec((email || "").trim().toLowerCase());
-  if (!m) return null;
-  const fix = EMAIL_TYPOS[m[2]];
-  return fix ? `${m[1]}@${fix}` : null;
 }

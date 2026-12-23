@@ -10,7 +10,7 @@ import { resolveCardSize, centerCardPosition } from "@/lib/cardGeometry";
 import { resolveBulkDeleteIds, isMarqueeSelectable } from "@/lib/canvasSelectionGuards";
 import { shouldImageIgnorePointerEvents, nextIdInHitCycle, resolveImageMouseDownTarget } from "@/lib/hitStack";
 import { resolveClickAfterDrag } from "@/lib/dragClickGuard";
-import { clampPositionToBounds, normalizeElementsToBounds } from "@/lib/viewportBounds";
+import { clampPositionToBounds } from "@/lib/viewportBounds";
 import GuestbookWidget from "./GuestbookWidget";
 import GuestbookMenu from "./GuestbookMenu";
 import SocialCardWidget from "./SocialCardWidget";
@@ -3704,12 +3704,7 @@ export default function CanvasBoard({
         newElements = stateArraysToElements(merged);
       }
 
-      // Stage 3B.4-C: the desktop editor is now bound to the live viewport
-      // (no more scrolling to a fixed CANVAS_H=3000 document). Legacy content
-      // saved under the old model can sit below the current viewport — pull it
-      // back inside on load. space_mobile keeps its own fixed logical canvas
-      // untouched. Never removes elements, only repositions the ones that fall
-      // outside; x only moves if it's actually invalid.
+      // space_mobile keeps its own fixed logical canvas untouched.
       if (canvasModeRef.current !== "space_mobile") {
         // No scroll (2026-10-27): what lies entirely outside the room around
         // the card (roomBounds.ts) is the old scroll's leftovers — dropped
@@ -3719,7 +3714,10 @@ export default function CanvasBoard({
         // Music players are out of the app (2026-10-27): the room's own
         // music (Tu sala › Ambiente) is the only music. Saved without them.
         newElements = newElements.filter(e => e.elementType !== "music");
-        newElements = normalizeElementsToBounds(newElements, { w: viewportW, h: viewportH, topOffset: 0 });
+        // Never clamp each element into THIS screen (2026-12-23): opening the
+        // editor on a phone piled the whole room into 390 px and the next save
+        // published it. ProfileCard re-centers the card and shiftRoom moves
+        // everything else with it, so the arrangement is always kept.
       }
 
       setPlacementsMap(placementsMap);
@@ -3813,7 +3811,8 @@ export default function CanvasBoard({
 
   async function handleLogout() {
     const supabase = createClient();
-    await supabase.auth.signOut();
+    // Only this device (the default scope closed the session everywhere: leaving on the phone logged out the computer).
+    await supabase.auth.signOut({ scope: "local" });
     router.push("/login");
   }
 
