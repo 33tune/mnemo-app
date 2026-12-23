@@ -5,11 +5,12 @@
  *    borde de arriba (la pose según el motivo; asomado, con las patitas colgando del borde), un sello con el plan, el
  *    título con una palabra resaltada con marcador, 3 cosas tildadas a mano, el precio encerrado en un círculo con una
  *    nota a mano y un botón gordo.
- *  - 2026-12-21, doble salida: el botón principal abre el pago directo (Creem; con Paddle, su ventana de Premium) con la
- *    aclaración honesta debajo (pago único / se renueva cada mes); el link «Ver detalles y comparar planes →» lleva a
- *    /pro (?from=motivo&plan=premium|pro&back=la ruta actual). Si el pago no se puede abrir, va a /pro. El editor guarda
- *    lo pendiente al salir (beforeunload/pagehide con sendBeacon); la ruta para volver queda en sessionStorage
- *    (PAY_BACK_KEY) para que /pro, al volver de Creem, ofrezca volver ahí.
+ *  - 2026-12-23 (v6): el botón principal vuelve a llevar a /pro (?from=motivo&plan=premium|pro&back=la ruta actual),
+ *    con el precio a la vista, como la v4. Con el pago directo como botón principal (21–23/12) se abrían el doble de
+ *    pagos pero se terminaban ~3% (v4: ~12%): llegaba a Creem gente sin decidir. El pago directo queda como link
+ *    secundario, con «+ impuestos» y la aclaración de renovación, SOLO en los paywalls de alta intención
+ *    (directPayOk: la persona tocó algo concreto; no en Pocket ni en los anuncios). Si no abre, va a /pro. El editor
+ *    guarda lo pendiente al salir (sendBeacon); la ruta para volver queda en sessionStorage (PAY_BACK_KEY).
  *  - El plan sale del estado real de la cuenta (pickOffer): sin Premium → Premium (con 30 días de Pro si hay bundle);
  *    con Premium → Pro.
  *  - Mide la apertura (paywall_open) y el cierre (paywall_close, con cómo y cuánto tardó; ir a /pro = how "buy",
@@ -28,7 +29,7 @@ import { CREEM_TRIAL_DAYS, CREEM_USD, usdLabel } from "@/lib/creemCore";
 import { PRICE_USD, PRO_TRIAL_DAYS } from "@/lib/paddle";
 import { creemCheckout, creemStatus } from "@/lib/creemBuy";
 import { rememberDismiss, type CloseHow } from "@/lib/paywallMemory";
-import { directCta, hereForBack, pickOffer, premiumPerks, proHref, proPerks, saleCopy, shortPerks, type SaleNums, type SalePlan, type SaleReason } from "./salesCopy";
+import { directCta, directPayOk, hereForBack, paywallCta, pickOffer, premiumPerks, proHref, proPerks, saleCopy, shortPerks, type SaleNums, type SalePlan, type SaleReason } from "./salesCopy";
 import { Fox, HandCheck, Scribble, Sparkle, type FoxPose } from "./Fox";
 
 export const salePrices = (lang: Lang) => ({
@@ -134,14 +135,15 @@ export function SaleWindow({ reason, onClose, ask, preview, onBought }: {
   const offer = pickOffer(copy.plan, { open, premium, pro, bundle: !!bundle });
   const showPlan: SalePlan = copy.plan;
   const perks = shortPerks(showPlan === "pro" ? proPerks(lang, n) : premiumPerks(lang, n), copy.hl);
-  const cta = directCta(offer, lang, salePrices(lang));
+  const price = paywallCta(offer, lang, salePrices(lang));
+  const cta = directPayOk(reason) ? directCta(offer, lang, salePrices(lang)) : null;
   const opened = useRef(Date.now());
   const closedRef = useRef(false);
   const [going, setGoing] = useState(false);
 
   useEffect(() => {
     if (preview) return;
-    track("paywall_open", { plan: copy.plan, from: reason, offer, v: 4 });
+    track("paywall_open", { plan: copy.plan, from: reason, offer, v: 6 });
     // Solo la primera vez (la oferta puede cambiar cuando llega el bundle).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -150,7 +152,7 @@ export function SaleWindow({ reason, onClose, ask, preview, onBought }: {
   const close = useCallback((how: CloseHow) => {
     if (!closedRef.current && !preview) {
       closedRef.current = true;
-      track("paywall_close", { plan: copy.plan, from: reason, how, ms: Math.min(Date.now() - opened.current, 600_000), v: 4 });
+      track("paywall_close", { plan: copy.plan, from: reason, how, ms: Math.min(Date.now() - opened.current, 600_000), v: 6 });
       rememberDismiss(reason, how);
     }
     onClose();
@@ -159,18 +161,20 @@ export function SaleWindow({ reason, onClose, ask, preview, onBought }: {
   const detailsPlan: SalePlan = offer === "pro" || offer === "proNeedsPremium" ? "pro" : copy.plan;
   const detailsHref = proHref(reason, detailsPlan, hereForBack());
 
-  // Salida 2: ver detalles en /pro (no es un rechazo).
-  const details = (e: React.MouseEvent) => {
-    if (preview) { e.preventDefault(); return; }
+  // Salida principal: /pro, con el detalle y la compra (no es un rechazo).
+  const go = () => {
+    if (preview || going) return;
     closedRef.current = true;
-    track("paywall_close", { plan: copy.plan, from: reason, how: "buy", to: "pro_page", ms: Date.now() - opened.current, v: 5 });
+    track("paywall_close", { plan: copy.plan, from: reason, how: "buy", to: "pro_page", ms: Date.now() - opened.current, v: 6 });
+    setGoing(true);
+    window.location.href = detailsHref;
   };
 
-  // Salida 1: el pago directo. Si no se puede abrir, /pro (ahí está la compra y el porqué).
+  // Salida secundaria: el pago directo. Si no se puede abrir, /pro (ahí está la compra y el porqué).
   const pay = async () => {
     if (preview || !cta || going) return;
     closedRef.current = true;
-    track("paywall_close", { plan: cta.plan, from: reason, how: "buy", to: "checkout", offer, ms: Date.now() - opened.current, v: 5 });
+    track("paywall_close", { plan: cta.plan, from: reason, how: "buy", to: "checkout", offer, ms: Date.now() - opened.current, v: 6 });
     setGoing(true);
     const toPro = () => { window.location.href = proHref(reason, cta.plan, hereForBack()); };
     try { const b = hereForBack(); if (b) sessionStorage.setItem(PAY_BACK_KEY, b); } catch { /* storage blocked */ }
@@ -213,19 +217,22 @@ export function SaleWindow({ reason, onClose, ask, preview, onBought }: {
               </li>
             ))}
           </ul>
+          <HandPrice amount={price.amount} per={price.per} note={price.note} />
+          <button type="button" className={`sh-btn sh-btn--${detailsPlan}`} data-sale-go="" onClick={go} disabled={going}>
+            {!going && <Sparkle className="sh-btn__spark" />}
+            <span>{going ? (es ? "Abriendo…" : "Opening…") : price.cta}</span>
+          </button>
           {cta && (
             <>
-              <button type="button" className={`sh-btn sh-btn--${cta.plan}`} data-sale-go="" onClick={() => void pay()} disabled={going}>
-                {!going && <Sparkle className="sh-btn__spark" />}
-                <span>{going ? (es ? "Abriendo el pago…" : "Opening checkout…") : cta.label}</span>
+              <button type="button" className="sh-details" onClick={() => void pay()} disabled={going}>
+                {es ? `o paga ya · ${price.amount} + impuestos` : `or pay now · ${price.amount} + tax`}
               </button>
               <p className="sh-fine">{cta.fine}</p>
             </>
           )}
-          <a className="sh-details" href={detailsHref} onClick={details}>{es ? "Ver detalles y comparar planes →" : "See details and compare plans →"}</a>
         </>
       )}
-      {owned && <button type="button" className="sh-later" onClick={() => close("later")}>{es ? "cerrar" : "close"}</button>}
+      <button type="button" className="sh-later" onClick={() => close("later")}>{owned ? (es ? "cerrar" : "close") : (es ? "ahora no" : "not now")}</button>
     </SaleShell>
   );
 }

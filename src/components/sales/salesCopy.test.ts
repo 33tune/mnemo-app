@@ -34,3 +34,9 @@ test("contador de visitas y compartir: paywalls de Premium", () => {
   assert.equal(shortPerks(premiumPerks("es", N), v.hl)[0].text, "Contador de visitas");
   assert.equal(saleCopy("share", "es", N).plan, "premium");
 });
+
+test("pago directo solo en los paywalls de alta intención", async () => {
+  const { directPayOk } = await import("./salesCopy");
+  for (const r of ["cardFx", "stickers", "images", "views", "music"]) assert.equal(directPayOk(r), true, r);
+  for (const r of ["pocket", "ad", "plans", "general", "poster", "decorator", "share"]) assert.equal(directPayOk(r), false, r);
+});

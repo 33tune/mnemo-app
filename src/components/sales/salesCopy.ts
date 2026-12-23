@@ -154,6 +154,14 @@ export function paywallCta(o: SaleOffer, lang: Lang, p: { premium: string; pro: 
  * honesta de lo que se cobra y si se renueva; un link discreto lleva a /pro a comparar. null = no hay nada que comprar.
  */
 export interface DirectCta { plan: SalePlan; label: string; fine: string }
+
+/**
+ * 2026-12-23: el pago directo (link secundario) solo donde la persona tocó algo concreto que quiere. No en Pocket (sale
+ * al tocar un tema, casi por curiosidad: 24 abrieron el pago y pagó 1), ni en los anuncios automáticos ni al compartir.
+ */
+const DIRECT_PAY = new Set<string>(["premium", "cardFx", "effects", "stickers", "images", "postDesign", "badge", "publish", "views",
+  "music", "pets", "notes", "proImages", "proStickers"]);
+export const directPayOk = (reason: string) => DIRECT_PAY.has(reason);
 export function directCta(o: SaleOffer, lang: Lang, p: { premium: string; pro: string; days: number }): DirectCta | null {
   const es = lang === "es";
   const usd = (x: string) => (es ? `${x} USD` : `$${x}`);

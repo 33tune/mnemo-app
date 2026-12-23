@@ -96,8 +96,8 @@
   font: 700 20px/1 var(--f-hand); color: var(--ink-3); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px }
 .sh-later:hover { color: var(--ink) }
 /* Doble salida (2026-12-21): lo que se cobra, debajo del botón, y el link a /pro. */
-.sh-fine { margin: 10px 0 0; text-align: center; font: 600 12.5px/1.4 var(--f-body); color: var(--ink-2) }
-.sh-details { display: block; margin: 14px auto 2px; text-align: center; font: 700 13.5px/1.2 var(--f-body); color: var(--ink-3);
+.sh-fine { margin: 4px 0 0; text-align: center; font: 600 12.5px/1.4 var(--f-body); color: var(--ink-2) }
+.sh-details { display: block; margin: 12px auto 0; padding: 4px 8px; border: 0; background: none; cursor: pointer; text-align: center; font: 700 13.5px/1.2 var(--f-body); color: var(--ink-3);
   text-decoration: underline; text-decoration-color: rgba(27,19,32,.25); text-underline-offset: 3px }
 .sh-details:hover { color: var(--ink) }
 .sh-details:focus-visible { outline: 3px solid var(--violet); outline-offset: 3px; border-radius: 6px }
