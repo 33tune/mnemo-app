@@ -375,7 +375,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 ## Pocket libre (2026-12-24, rama `claude/pensive-curie-6e4c8f`, sin mergear)
 - Reemplaza a «Ordenar el inicio». Lápiz del dorso (o mantener apretado) = editar el Inicio en su lugar: widgets movibles
   y con tamaño libre en los 6 temas (grilla 12×16, se empujan sin encimarse; el mínimo = ícono de la app), notitas propias
-  y stickers (subir, MyBoard, de la casa) con mover / tamaño / giro (dos dedos). Barra: Widgets, Notita, Stickers, Tema
+  y stickers (subir, MyBoard, de la casa) con mover / tamaño / giro (dos dedos). Barra: Widgets, Notita, Stickers, Estilo
   (= Personalizar), Deshacer. Guarda solo.
 - Datos sin migración, gratis: `card.pocket.lay` (una disposición para todos los temas) y `card.pocket.deco` (máx. 20).
   Sin `lay` se dibuja el tema como siempre: nada cambia hasta que la dueña mueve algo. Stickers = `myLimits().stickers`
@@ -386,10 +386,14 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   la manera de cada tema (`PocketDock.tsx`, CSS `.pd--<tema>`; arriba en Kawaii/Grilla/Fotoblog, abajo en los demás) y
   otro vuelve a la card. El Inicio siempre se dibuja con el `Stage` (sin `lay`, desde `seedLay`) y scrollea: `ROWS` = lo que
   entra, `MAX_ROWS` = 24, notitas hasta `DECO_Y`. El código viejo de cada tema (ramas `!d.free`) quedó sin uso: borrarlo al aprobar.
-- **Personalizar nuevo (propuesta, sin elegir)**: 6 secciones iguales en todos los temas (Tema, Fondo, Colores, Íconos, Detalles,
-  Visitas) armadas en `PocketSettings.tsx`; el marco es `PocketLookShell.tsx` con 3 opciones (`lookUi` a / b / c; banco `&ui=`). Al
-  elegir: borrar las otras dos y, si es la «a», que el acceso desde el editor (`startApp = settings`) abra editar + hoja.
-  Los widgets se ponen y sacan en Editar › Widgets (`PocketFreeBar`). El lápiz volvió al lado de «volver a la card».
+- **Personalizar nuevo (2026-12-24, opción «Lista» elegida por el usuario)**: lista de secciones iguales en todos los temas (Tema,
+  Fondo, Colores, Íconos, Letra y detalles, Privacidad), cada una con lo que tiene puesto; al entrar, arriba se ve lo que cambia
+  (en Íconos, los íconos reales). Marco: `PocketLookShell.tsx`; contenido: `PocketSettings.tsx`. Las opciones se muestran dibujadas.
+- **Apps que ven las visitas**: ya no hay lista aparte. En Editar › Widgets, quitar un widget lo suma a `pocket.hide` (la visita no
+  lo ve; el Muro nunca se esconde) y ponerlo lo saca; la dueña lo sigue teniendo en el menú, apagado. Lo oculto de antes sigue oculto y
+  «Volver al orden original» no lo muestra. Se quitaron de la UI: «Barra de abajo» (`nav`, lo trae el estilo rápido), «Mostrar mis
+  Fragmentos» (sale solo si alguien lo tenía apagado) y el interruptor de Note it (se prende al poner su widget).
+- Estudio del celular › Widgets abre el dorso en Editar › Widgets (`pocketStart.ts`). Banco: `/dev/pocket-real?s=home&free=1`.
 - «+» de las visitas (`onLeave`): solo se ve en el banco (`&visit=1&demo=1`); falta la base, el interruptor y moderarlo.
 - Falta (acordado): tema Escritorio con íconos coloreables y estéticas de un toque.
 

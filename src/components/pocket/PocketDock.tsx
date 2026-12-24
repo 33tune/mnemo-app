@@ -16,7 +16,7 @@ const Ic = ({ d, s = 20, on }: { d: string; s?: number; on?: boolean }) => (
   <svg width={s} height={s} viewBox="0 0 24 24" fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 );
 export type DockKind = "dock" | "mosaico" | "kawaii" | "grilla" | "fotoblog" | "aero";
-export interface DockApp { id: string; label: string; icon: React.ReactNode; n?: number; style?: React.CSSProperties }
+export interface DockApp { id: string; label: string; icon: React.ReactNode; n?: number; /** Taken away: only the owner still has it here. */ hid?: boolean; style?: React.CSSProperties }
 export interface DockProps {
   kind: DockKind; vars: Record<string, string>; apps: DockApp[]; handle: string;
   open: (id: string) => void; onFlip: () => void; onEdit?: () => void; fav?: { liked: boolean; toggle: () => void };
@@ -49,7 +49,7 @@ export function PocketDock({ kind, vars, apps, handle, open, onFlip, onEdit, fav
           {kind === "aero" && <span className="pd__who" data-no-i18n="">@{handle}</span>}
           <div className="pd__apps">
             {apps.map((a, k) => (
-              <button key={a.id} type="button" className="pd__app" style={{ ...a.style, animationDelay: `${k * 28}ms` }} onClick={act(() => open(a.id))}>
+              <button key={a.id} type="button" className={`pd__app${a.hid ? " pd__app--hid" : ""}`} title={a.hid ? "Tus visitas no la ven" : undefined} style={{ ...a.style, animationDelay: `${k * 28}ms` }} onClick={act(() => open(a.id))}>
                 <span className="pd__icon">{a.icon}</span><span className="pd__label">{a.label}</span>
                 {!!a.n && <span className="pd__n" data-no-i18n="">{a.n}</span>}
               </button>))}

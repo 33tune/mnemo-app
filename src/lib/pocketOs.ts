@@ -181,7 +181,7 @@ export function resolveOs(layout: OsLayout, saved: OsLook | undefined): OsResolv
 export const onAccent = (hex: string) => (toHsl(hex)[2] > 62 ? "#111" : "#fff");
 
 /** Shape and fill names (Personalizar › Íconos). */
-export const SHAPE_NAMES = ["Cuadrado", "Redondeado", "Círculo", "Squircle", "Gota", "Hoja"];
+export const SHAPE_NAMES = ["Cuadrado", "Curvo", "Círculo", "Squircle", "Gota", "Hoja"];
 export const FILL_NAMES = ["Suave", "Lleno", "Contorno", "Gel", "Vidrio", "Pixel"];
 export const TINT_NAMES = ["Cada app el suyo", "Del color", "Mono"];
 

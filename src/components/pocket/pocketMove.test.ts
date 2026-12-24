@@ -3,6 +3,7 @@
  * Nothing got lost on the way: every control of the old menu is in Personalizar with the same write, the notices keep
  * their data, links and «Agregar», and the old entry points (bell, Dock, menus, ⌥2, ?tab=news) lead to Social.
  */
+import { appsFor, type PocketApp } from "@/lib/pocket";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
@@ -51,11 +52,11 @@ test("Avisos ya no están en el dorso; los accesos viejos llevan a Social", () =
 });
 
 test("Muro del editor → Personalizar: cada control viejo tiene su lugar, con la misma escritura", () => {
-  // Muro y visitas
-  assert.match(settings, /setBox\(\{ hidden: e\.target\.checked \? undefined : true \}\)/);
+  // Privacidad («Mostrar mis Fragmentos» solo sale si estaba apagado)
+  assert.match(settings, /setBox\(\{ hidden: v \? undefined : true \}\)/);
   assert.match(settings, /wall\.setOff\(v === "me"\)/);
-  assert.match(settings, /res\.set\(\{ hidden: !e\.target\.checked \}\)/);
-  assert.match(settings, /res\.set\(\{ locked: v === "none" \}\)/);
+  assert.match(settings, /res\.hidden && <Switch .*res\.set\(\{ hidden: false \}\)/);
+  assert.match(settings, /res\.set\(\{ locked: !v \}\)/);
   // Fondo: como la card / propio (el mismo menú de fondo) + esquinas
   assert.match(settings, /<ProfileBackgroundMenu effective=\{ownFx\} raw=\{ownFx\} onChange=\{setOwnBg\} \/>/);
   assert.match(settings, /COMMENTS_RADIUS\.max/);
@@ -64,8 +65,8 @@ test("Muro del editor → Personalizar: cada control viejo tiene su lugar, con l
   assert.match(settings, /<CardEffectsSection effective=\{wallFx\} raw=\{wallFx\} onChange=\{setOwnFx\} \/>/);
   // Textos: todas las fuentes, color libre, acento libre
   assert.match(settings, /<FontField [^>]*fonts=\{CANVAS_FONTS\}/);
-  assert.match(settings, /setBox\(\{ color: e\.target\.value \}\)/);
-  assert.match(settings, /setBox\(\{ accent: e\.target\.value \}\)/);
+  assert.match(settings, /onCustom=\{color => onSaveFree\(\{ commentsBox: setBox\(\{ color \}\) \}\)\}/);
+  assert.match(settings, /onCustom=\{accent => onSaveFree\(\{ commentsBox: setBox\(\{ accent \}\) \}\)\}/);
 });
 
 test("el menú Muro del editor ya no existe (solo queda el Botón, que está en el frente)", () => {
@@ -76,4 +77,14 @@ test("el menú Muro del editor ya no existe (solo queda el Botón, que está en 
   assert.match(studio, /id: "wallButton", label: "Botón del muro", object: "wallButton"/);
   assert.match(board, /if \(next === "muro"\) openPocketSettings\(\)/);
   assert.ok(existsSync("src/components/pocket/PocketSettings.tsx"));
+});
+
+test("Quitar un widget lo esconde de las visitas; el Muro nunca; ponerlo lo muestra", () => {
+  const os = read("src/components/pocket/PocketOS.tsx");
+  assert.match(os, /hide: id === "wall" \? undefined : \[\.\.\.new Set\(\[\.\.\.\(prefs\.hide \?\? \[\]\), id\]\)\]/);
+  assert.match(os, /hide: \(prefs\.hide \?\? \[\]\)\.filter\(x => x !== id\)/);
+  const visit = (hidden: PocketApp[]) => appsFor({ owner: false, hidden, ownerPlayer: true, playerOn: true, tracks: 1, notes: true, shelf: 1 });
+  assert.ok(visit([]).includes("mp3"));
+  assert.ok(!visit(["mp3"]).includes("mp3"));
+  assert.ok(visit(["mp3"]).includes("wall"));
 });

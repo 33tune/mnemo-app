@@ -22,13 +22,13 @@ type Ico = React.ComponentProps<typeof Icon>["n"];
 export interface BarWidget { id: PocketWidget; label: string; icon: Ico }
 const newId = () => crypto.randomUUID().slice(0, 8);
 
-export default function PocketFreeBar({ free, widgets, onAddWidget, onRemoveWidget, onStyle, onUndo, onReset, onDone }: {
-  free: FreeCtl; widgets: BarWidget[];
+export default function PocketFreeBar({ free, widgets, hidden, startPanel, onAddWidget, onRemoveWidget, onStyle, onUndo, onReset, onDone }: {
+  free: FreeCtl; widgets: BarWidget[]; /** Taken away before: visits do not see them. */ hidden: readonly string[]; startPanel?: "widgets";
   onAddWidget: (id: PocketWidget, lay: FreeCtl["lay"]) => void; onRemoveWidget: (id: PocketWidget) => void;
   onStyle: () => void; onUndo?: () => void; onReset: () => void; onDone: () => void;
 }) {
   const edit = free.edit!;
-  const [panel, setPanel] = useState<"widgets" | "stickers" | null>(null);
+  const [panel, setPanel] = useState<"widgets" | "stickers" | null>(startPanel ?? null);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [boards, setBoards] = useState(false);
@@ -124,10 +124,11 @@ export default function PocketFreeBar({ free, widgets, onAddWidget, onRemoveWidg
         </div>
       ) : panel === "widgets" ? (
         <div className="pf-wg" role="group" aria-label="Widgets de tu inicio">
-          {widgets.map(x => { const on = !!free.lay[x.id]; return (
-            <button key={x.id} type="button" aria-pressed={on} onClick={() => (on ? onRemoveWidget(x.id) : addWidget(x.id))}>
+          {widgets.map(x => { const on = !!free.lay[x.id] && !hidden.includes(x.id); return (
+            <button key={x.id} type="button" aria-pressed={on} onClick={() => (on ? onRemoveWidget(x.id) : free.lay[x.id] ? onAddWidget(x.id, free.lay) : addWidget(x.id))}>
               <Icon n={x.icon} s={22} w={1.9} /><span>{x.label}</span><i aria-hidden="true"><Icon n={on ? "check" : "plus"} s={12} w={3} /></i>
             </button>); })}
+          <p className="pf-wg__note">Al quitar uno, tus visitas dejan de verlo. El Muro sigue en el menú.</p>
           <button type="button" className="pf-wg__reset" onClick={() => { setPanel(null); onReset(); }}><Icon n="undo" s={16} w={2} />Volver al orden original</button>
         </div>
       ) : panel === "stickers" ? (
@@ -145,7 +146,7 @@ export default function PocketFreeBar({ free, widgets, onAddWidget, onRemoveWidg
           <button type="button" className="pf-btn" onClick={() => setPanel("widgets")}><Icon n="apps" s={18} w={2} />Widgets</button>
           <button type="button" className="pf-btn" onClick={addNote}><Icon n="notes" s={18} w={2} />Notita</button>
           <button type="button" className="pf-btn" onClick={() => setPanel("stickers")}><Icon n="star" s={18} w={2} />Stickers</button>
-          <button type="button" className="pf-btn" onClick={onStyle}><Icon n="settings" s={18} w={1.8} />Tema</button>
+          <button type="button" className="pf-btn" onClick={onStyle}><Icon n="settings" s={18} w={1.8} />Estilo</button>
         </div>
       )}
       <input ref={file} type="file" accept="image/*" hidden onChange={e => { void fromFile(e.target.files?.[0]); e.target.value = ""; }} />

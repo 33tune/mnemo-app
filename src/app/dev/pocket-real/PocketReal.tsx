@@ -2,6 +2,7 @@
 /**
  * ?l=dock|mosaico|kawaii|grilla|fotoblog|aero · ?dark=1 · ?c=%23000000 (color del tema) · ?wp=N (fondo del tema)
  * ?news=desk|phone (el aviso de novedades) · ?ink=%23000000 (Dock: color de letra) · ?bg=%23000000 (Dock: fondo propio) · ?th=light|dark (Dock) · ?s=settings|home
+ * &free=1 = dueña sin Premium (prueba y paywall).
  * Lo que se edita queda solo en esta página (no se guarda nada). &visit=1 = como lo ve una visita.
  */
 import React, { useEffect, useState } from "react";
@@ -20,7 +21,7 @@ const DEMO = {
 };
 export default function PocketReal() {
   const [q, setQ] = useState<URLSearchParams | null>(null);
-  useEffect(() => { setQ(new URLSearchParams(location.search)); _devSetMyPlan("pro", true); }, []);
+  useEffect(() => { const x = new URLSearchParams(location.search); setQ(x); if (x.get("free")) _devSetMyPlan(null, false); else _devSetMyPlan("pro", true); }, []);
   const [edits, setEdits] = useState<Partial<ProfileCardData>>({});
   const w = useWall(OWNER, true, false);
   if (!q) return null;
@@ -40,9 +41,9 @@ export default function PocketReal() {
   return (
     <div style={{ minHeight: "100vh", background: "#2a2a30", display: "grid", placeItems: "center" }}>
       <div style={{ position: "relative", width: 380, height: 600, borderRadius: 28, overflow: "hidden", background: bg ?? "#151517" }}>
-        <PocketOS card={card} ownerUserId={OWNER} ownerHandle="nico" own={!q.get("visit")} ownerPremium ownerPlayer={false} w={w} count={0}
+        <PocketOS card={card} ownerUserId={OWNER} ownerHandle="nico" own={!q.get("visit")} ownerPremium={!q.get("free")} ownerPlayer={false} w={w} count={0}
           wallInk={ink ?? (light ? "#17151c" : "#F5F5F7")} wallBg={bg ?? "#151517"} wallAccent="#c6ff3a" backLight={light}
-          resources={[]} onPatch={q.get("visit") ? undefined : x => setEdits(e => ({ ...e, ...x }))} onFlip={() => {}} lookUi={(q.get("ui") as "a" | "b" | "c" | null) ?? undefined} onLeave={q.get("visit") ? () => {} : undefined} startApp={(q.get("s") ?? "settings") === "settings" ? "settings" : undefined} />
+          resources={[]} onPatch={q.get("visit") ? undefined : x => setEdits(e => ({ ...e, ...x }))} onFlip={() => {}} onLeave={q.get("visit") ? () => {} : undefined} startApp={(q.get("s") ?? "settings") === "settings" ? "settings" : undefined} />
       </div>
     </div>
   );

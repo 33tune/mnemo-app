@@ -32,6 +32,8 @@ import type { Shelf } from "@/lib/shelf";
 
 export type OsScreen = OsApp;
 export interface OsHomeData {
+  /** The apps visits do not see (the owner only). */
+  hide?: readonly string[];
   r: OsResolved; own: boolean; handle: string;
   posts: WallState["posts"]; count: number;
   friends: PostAuthor[]; friendsCount: number;
@@ -266,7 +268,7 @@ function HomeDock({ d, kind, vars, size, low, tile }: { d: OsHomeData; kind: Doc
   return <PocketDock kind={kind} vars={vars} handle={d.handle} open={id => d.open(id as OsScreen)} onFlip={d.onFlip} onEdit={d.onEdit} fav={d.fav} onLeave={d.onLeave}
     apps={(Object.keys(WIDGET_NAME) as PocketWidget[]).filter(id => d.apps.includes(id)).map(id => {
       const i = d.r.icon(id, tile ? 84 : size, vars["--pd-line"]);
-      return { id, label: (low ? WL : WIDGET_NAME)[id], n: countOf(d, id) || undefined, style: tile ? { background: i.bg, color: i.fg, boxShadow: i.sh } : undefined,
+      return { id, hid: d.hide?.includes(id), label: (low ? WL : WIDGET_NAME)[id], n: countOf(d, id) || undefined, style: tile ? { background: i.bg, color: i.fg, boxShadow: i.sh } : undefined,
         icon: tile ? <Svg d={i.d} s={size} w={1.9} /> : <span style={{ width: size, height: size, borderRadius: i.r, background: i.bg, boxShadow: i.sh, color: i.fg, display: "grid", placeItems: "center" }}><Svg d={i.d} s={size * 0.52} /></span> };
     })} />;
 }

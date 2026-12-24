@@ -34,7 +34,7 @@ export function updateNewsItems(phone: boolean): Item[] {
       text: "Al agregar un sticker o una imagen, elígela de tus boards, de Reposts o de los boards que sigues. También para tus posts." },
     phone
       ? { icon: ICONS.phone, title: "En el celular, todo en el dorso",
-        text: "El reproductor, Note it y tus apps viven en el dorso de la card. Ordénalas en Personalizar › Widgets." }
+        text: "El reproductor, Note it y tus apps viven en el dorso de la card. Ordénalas con el lápiz › Widgets." }
       : { icon: ICONS.widgets, title: "Widgets en tu sala", tag: "Pro",
         text: "Pon tu Muro, MyBoard, Amigos, el MP3 o Note it en la sala de la compu. Agrándalos, achícalos y ordénalos en Capas." },
   ];

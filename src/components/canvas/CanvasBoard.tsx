@@ -1,4 +1,5 @@
 "use client";
+import { askPocketWidgets } from "@/components/pocket/pocketStart";
 import { sessionUser } from "@/lib/supabase/sessionUser";
 import { stampOps } from "@/lib/opStamp";
 import { THUMB_PATH } from "@/lib/thumbImages";
@@ -4507,8 +4508,8 @@ export default function CanvasBoard({
   function onStudioApp(a: StudioApp) {
     if (studioWin?.app === a.id) { setStudioWin(null); return; }
     if (a.sala === "room") { setStudioWin(null); setStudioSel(null); setPhoneSheetOpen(true); openRoom(); return; }
-    // Celular: «Widgets» = Personalizar › Widgets del dorso (no hay widgets de sala en el celular).
-    if (a.sala === "pets" && uiFlags?.widgets) { openPocketSettings(); return; }
+    // Celular: «Widgets» = el dorso en Editar › Widgets (no hay widgets de sala en el celular).
+    if (a.sala === "pets" && uiFlags?.widgets) { askPocketWidgets(); openPocketSettings(); return; }
     if (a.sala === "pets" || a.sala === "versions") { setProTab(a.sala === "pets" ? "mascota" : "salas"); openPro(); return; }
     if (a.pocket) { openPocketSettings(); return; }
     openStudioWin({ app: a.id, tab: a.tabs[0]?.id ?? a.id });
