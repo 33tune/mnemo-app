@@ -24,7 +24,7 @@ import { track } from "@/lib/track";
 import { myLimits, myPremiumNow, myProNow, LIMITS } from "@/lib/pro";
 import { PREMIUM_DESIGNS, PREMIUM_PUBLISH } from "@/lib/premiumCore";
 import { buyPremium, premiumOpen, useProTrial } from "@/lib/premiumBuy";
-import { CREEM_ON, PREMIUM_USD_SHOWN } from "@/lib/payProvider";
+import { CREEM_ON, premiumUsd, premiumWasUsd } from "@/lib/payProvider";
 import { CREEM_TRIAL_DAYS, CREEM_USD, usdLabel } from "@/lib/creemCore";
 import { PRICE_USD, PRO_TRIAL_DAYS } from "@/lib/paddle";
 import { creemCheckout, creemStatus } from "@/lib/creemBuy";
@@ -33,7 +33,9 @@ import { directCta, directPayOk, hereForBack, paywallCta, pickOffer, premiumPerk
 import { Fox, HandCheck, Scribble, Sparkle, type FoxPose } from "./Fox";
 
 export const salePrices = (lang: Lang) => ({
-  premium: usdLabel(PREMIUM_USD_SHOWN, lang),
+  premium: usdLabel(premiumUsd(), lang),
+  /** Navidad: el precio de siempre, tachado (con el símbolo). */
+  was: premiumWasUsd() == null ? undefined : lang === "es" ? usdLabel(premiumWasUsd()!, lang) : `$${usdLabel(premiumWasUsd()!, lang)}`,
   pro: usdLabel(CREEM_ON ? CREEM_USD.pro : PRICE_USD.pro, lang),
   days: CREEM_ON ? CREEM_TRIAL_DAYS : PRO_TRIAL_DAYS,
 });
@@ -83,9 +85,11 @@ export function PlanStamp({ plan }: { plan: SalePlan }) {
 }
 
 /** El precio encerrado en un círculo a mano, con el período y una nota con flechita. */
-export function HandPrice({ amount, per, note }: { amount: string; per: string; note?: string }) {
+export function HandPrice({ amount, per, note, was }: { amount: string; per: string; note?: string; was?: string }) {
+  const es = useLang() === "es";
   return (
-    <div className="sh-price">
+    <div className="sh-price" data-sale={was ? "" : undefined}>
+      {was && <p className="sh-price__promo"><s title={es ? "Precio normal" : "Regular price"}>{was}</s> {es ? "Precio de Navidad hasta el 31 de diciembre" : "Christmas price until December 31"}</p>}
       <span className="sh-price__amt">{amount}<Scribble className="sh-price__ring" /></span>
       <span className="sh-price__side">
         <span className="sh-price__per">{per}</span>
@@ -217,7 +221,7 @@ export function SaleWindow({ reason, onClose, ask, preview, onBought }: {
               </li>
             ))}
           </ul>
-          <HandPrice amount={price.amount} per={price.per} note={price.note} />
+          <HandPrice amount={price.amount} per={price.per} note={price.note} was={price.was} />
           <button type="button" className={`sh-btn sh-btn--${detailsPlan}`} data-sale-go="" onClick={go} disabled={going}>
             {!going && <Sparkle className="sh-btn__spark" />}
             <span>{going ? (es ? "Abriendo…" : "Opening…") : price.cta}</span>

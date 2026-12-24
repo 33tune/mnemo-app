@@ -8,7 +8,6 @@
 //   CREEM_PRODUCT_PREMIUM   prod_… del producto Premium (pago único) live
 //   CREEM_PRODUCT_PRO       prod_… del producto Pro (mensual) live
 //   CREEM_PRODUCT_BUNDLE    prod_… del bundle live: Premium + 30 días de Pro (suscripción con prueba paga)
-//   CREEM_PRODUCT_GIFT      prod_… «Regalo Pro» (pago único). Opcional: sin él no hay regalos y todo sigue igual.
 //
 // Solo acepta mode = prod (rechaza test / sandbox / local). La base (creem_apply) hace el resto en una transacción:
 // idempotencia por evento, orden, transacción y reembolso, eventos desordenados, Pro y Premium (sin lista de permitidos).
@@ -22,7 +21,6 @@ Deno.serve(async (req) => {
     premium: Deno.env.get("CREEM_PRODUCT_PREMIUM") ?? "",
     pro: Deno.env.get("CREEM_PRODUCT_PRO") ?? "",
     bundle: Deno.env.get("CREEM_PRODUCT_BUNDLE") ?? "",
-    gift: Deno.env.get("CREEM_PRODUCT_GIFT") ?? "",
   };
   if (!secret || !products.premium || !products.pro || !products.bundle) return new Response("not configured", { status: 500 });
 
@@ -41,8 +39,8 @@ Deno.serve(async (req) => {
   let raw: unknown = null;
   try { raw = JSON.parse(body); } catch { /* ya validado en normalize */ }
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  // Regalos de Pro (2026-12-24): su compra y su reembolso van a su propia función. Lo que no es un regalo sigue igual.
-  if (products.gift && (parsed.n.kind === "gift" || parsed.n.refund)) {
+  // Regalos de Premium (2026-12-24): su compra y su reembolso van a su propia función. Lo que no es un regalo sigue igual.
+  if (parsed.n.kind === "gift" || parsed.n.refund) {
     const g = await sb.rpc("creem_gift_apply", { p_n: parsed.n, p_payload: raw });
     if (g.error) { console.error("creem_gift_apply", g.error.message); return new Response("db error", { status: 500 }); }
     if (g.data !== "not_gift") { console.log("creem-webhook", parsed.n.type, g.data); return Response.json({ ok: true, result: g.data }); }

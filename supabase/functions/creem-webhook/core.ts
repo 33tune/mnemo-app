@@ -49,8 +49,7 @@ export function toIso(v: unknown): string | null {
 }
 
 /** bundle (2026-12-16): Premium + 30 días de Pro en un checkout (suscripción con prueba paga). Vacío = no hay. */
-/** gift (2026-12-24): «Regalo Pro», pago único. Vacío = no hay regalos. */
-export interface Products { premium: string; pro: string; bundle?: string; gift?: string }
+export interface Products { premium: string; pro: string; bundle?: string }
 
 /** Lo que se cobró en una transacción (centavos). amount_paid incluye impuestos; tax_amount es la parte de impuestos. */
 export interface TxAmounts { amount_paid: number | null; tax_amount: number | null; currency: string | null }
@@ -63,7 +62,7 @@ export interface Normalized {
   created_at: string;
   object_id: string | null;
   user_id: string | null;           // de la metadata (la base prefiere el dueño que ya conoce)
-  kind: "premium" | "pro" | "bundle" | "gift" | null;   // por el producto, no por la metadata
+  kind: "premium" | "pro" | "bundle" | "gift" | null;   // por el producto, no por la metadata (gift = producto Premium comprado para regalar)
   /** Solo en un regalo: para quién (sin to = link), el mensaje y la referencia del checkout. */
   gift?: { to: string | null; message: string | null; ref: string | null };
   customer_id: string | null;
@@ -81,7 +80,6 @@ function kindOf(productId: string | null, p: Products): Normalized["kind"] {
   if (productId === p.premium) return "premium";
   if (productId === p.pro) return "pro";
   if (p.bundle && productId === p.bundle) return "bundle";
-  if (p.gift && productId === p.gift) return "gift";
   return null;
 }
 const uuidOf = (v: unknown) => { const s = str(v); return s && UUID.test(s) ? s.toLowerCase() : null; };
@@ -140,8 +138,10 @@ export function normalize(body: string, products: Products): Parsed {
     const productId = idOf(o.product) ?? str(order?.product);
     n.kind = kindOf(productId, products);
     n.user_id = metaUser(o.metadata, s?.metadata);
-    if (n.kind === "gift") {
-      const m = obj(o.metadata);
+    // Regalar Premium (2026-12-24): el mismo producto; el checkout lo arma nuestro servidor con metadata.kind = "gift".
+    const m = obj(o.metadata);
+    if (n.kind === "premium" && m?.kind === "gift") {
+      n.kind = "gift";
       n.gift = { to: uuidOf(m?.gift_to), message: str(m?.message), ref: uuidOf(m?.gift_ref) };
     }
     if (order && str(order.id)) {

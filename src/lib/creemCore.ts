@@ -23,6 +23,12 @@ export const isCreemPlan = (v: unknown): v is CreemPlan => typeof v === "string"
 
 /** Precios en USD que se muestran con Creem (los cobra Creem según el producto; si cambian allá, cambiarlos acá). */
 export const CREEM_USD = { premium: 4.99, pro: 3.49 } as const;
+/** Navidad 2026: Premium (solo, con los 30 días de Pro, o de regalo) a 2,99 hasta el 31 de diciembre inclusive (medianoche en
+ * la costa oeste de EE. UU.). Al terminar, lo que se muestra vuelve solo a 4,99; en Creem los dos precios se cambian a mano. */
+export const XMAS_USD = 2.99;
+export const XMAS_END = Date.UTC(2027, 0, 1, 8);
+export const isXmas = (now = Date.now()) => now < XMAS_END;
+export const creemPremiumUsd = (now = Date.now()) => (isXmas(now) ? XMAS_USD : CREEM_USD.premium);
 export const CREEM_TRIAL_DAYS = 30;
 export const usdLabel = (n: number, lang: "es" | "en") => (lang === "es" ? n.toFixed(2).replace(".", ",") : n.toFixed(2));
 
@@ -59,24 +65,29 @@ export interface CheckoutInput {
   products: CreemProducts;
   origin: string;
   requestId: string;
-  /** El servidor leyó el producto bundle en Creem y tiene la prueba paga de 4,99 USD por 30 días (bundleProductOk). */
+  /** El servidor leyó el producto bundle en Creem y tiene la prueba paga de 30 días al precio que se muestra (bundleProductOk). */
   bundleVerified: boolean;
 }
 
-/** La prueba paga que tiene que tener el bundle en Creem: 4,99 USD por 30 días. */
-export const BUNDLE_TRIAL = { days: 30, cents: 499, currency: "USD" } as const;
+/** Lo que puede costar Premium en Creem (centavos): el de siempre o el de Navidad, y nunca más de lo que se muestra. Menos de
+ * 2,99 no da Premium (_creem_initial_ok en la base). */
+const PREMIUM_CENTS: readonly unknown[] = [499, 299];
+export const premiumCentsOk = (cents: unknown, now = Date.now()) => PREMIUM_CENTS.includes(cents) && (cents as number) <= Math.round(creemPremiumUsd(now) * 100);
+
+/** La prueba paga que tiene que tener el bundle en Creem: el precio de Premium por 30 días. */
+export const BUNDLE_TRIAL = { days: 30, currency: "USD" } as const;
 
 /**
- * ¿El producto bundle (GET /v1/products/{id}) cobra 4,99 USD al empezar la prueba de 30 días? En Creem la prueba paga es
+ * ¿El producto bundle (GET /v1/products/{id}) cobra el precio de Premium al empezar la prueba de 30 días? En Creem la prueba paga es
  * `trial_price` (centavos; null = prueba Free) con `trial_period_days`. 2026-12-16: el bundle de live estaba en Free y la
  * primera compra real cobró 0. Si no coincide, "Comprar Premium" abre Premium solo.
  */
-export function bundleProductOk(p: unknown): boolean {
+export function bundleProductOk(p: unknown, now = Date.now()): boolean {
   if (!p || typeof p !== "object") return false;
   const o = p as Record<string, unknown>;
   return o.billing_type === "recurring"
     && o.trial_period_days === BUNDLE_TRIAL.days
-    && o.trial_price === BUNDLE_TRIAL.cents
+    && premiumCentsOk(o.trial_price, now)
     && typeof o.currency === "string" && o.currency.toUpperCase() === BUNDLE_TRIAL.currency;
 }
 

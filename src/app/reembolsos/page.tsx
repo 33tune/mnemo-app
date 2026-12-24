@@ -22,7 +22,7 @@ const CREEM_ES = (
       Si no te convence, puedes pedir el reembolso completo dentro de los <b>14 días</b> desde tu compra. No te preguntamos
       por qué.
     </p>
-    <h2>Premium + 30 días de Pro (4,99 USD)</h2>
+    <h2>Premium + 30 días de Pro (4,99 USD; 2,99 USD hasta el 31 de diciembre de 2026)</h2>
     <p>
       Al reembolsarse esa compra, la cuenta deja de ser Premium (se quitan la insignia y lo Premium de lo que ven los demás;
       tu card queda guardada en tu editor) y Pro se corta en el momento. Si no cancelas antes de que terminen los 30 días,
@@ -66,7 +66,7 @@ const CREEM_EN = (
     </p>
     <h2>14-day guarantee</h2>
     <p>If you&apos;re not happy, you can request a full refund within <b>14 days</b> of your purchase. No questions asked.</p>
-    <h2>Premium + 30 days of Pro (4.99 USD)</h2>
+    <h2>Premium + 30 days of Pro (4.99 USD; 2.99 USD until December 31, 2026)</h2>
     <p>
       Once that purchase is refunded, the account is no longer Premium (the badge and the Premium things are removed from
       what others see; your card stays saved in your editor) and Pro ends right away. Unless you cancel before the 30 days

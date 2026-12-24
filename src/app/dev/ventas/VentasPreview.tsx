@@ -5,7 +5,7 @@
  *  ?kept=free|premium|exPro[&s=…]                            «Guardamos tus cosas»
  *  ?nudge=<motivo>                                            recordatorio
  *  ?page=pro&s=out|bundle|premium|pro|owned[&from=<motivo>&plan=premium|pro&msg=premDone|proDone|failed|slow]  /pro
- *  ?xmas=ad|form|paid|got|done[&phone=1]                    Navidad: regalar Pro (y ?page=pro&gift=1)
+ *  ?xmas=ad|form|paid|got|done[&phone=1]                    Navidad: regalar Premium (y ?page=pro&gift=1)
  *  ?share=1                                                   «¡Tu card está lista!» + aviso al copiar el link (cuenta gratis)
  */
 import React, { useEffect, useState } from "react";
@@ -15,7 +15,7 @@ import { RecoveryNudge } from "@/components/sales/RecoveryNudge";
 import { ProPricing, type ProPagePreview } from "@/components/pro/ProPricing";
 import type { SaleReason } from "@/components/sales/salesCopy";
 import { CardReadySheet } from "@/components/explore/PhoneGuide";
-import { GiftForm, GiftPaid, ProGiftOpen, XmasAd } from "@/components/sales/ProGift";
+import { GiftForm, GiftPaid, PremiumGiftOpen, XmasAd } from "@/components/sales/PremiumGift";
 import { PaywallHost } from "@/components/pro/Paywall";
 
 const STATES: Record<string, Omit<SalePreview, "phone">> = {
@@ -49,11 +49,11 @@ export default function VentasPreview() {
   const phone = q.get("phone") === "1";
   const x = q.get("xmas");
   if (x) {
-    const pv = { phone, me: "luna" }, no = () => {}, code = "pro0123456789abcdef0123", got = { code, from: "luna", message: "¡Feliz Navidad! Ahora sí, ponle música a tu sala." };
+    const pv = { phone, me: "luna" }, no = () => {}, code = "pm0123456789abcdef0123", got = { code, from: "luna", message: "¡Feliz Navidad! Ahora sí, ponle holo a tu card." };
     return <div style={{ position: "fixed", inset: 0, background: "var(--ml-bg)" }}>
       {x === "ad" ? <XmasAd preview={pv} onClose={no} /> : x === "form" ? <GiftForm from="dev" preview={pv} onClose={no} />
         : x === "paid" ? <GiftPaid giftRef="" preview={{ ...pv, code, to: "mateo" }} onClose={no} />
-        : <ProGiftOpen gift={got} preview={pv} onClose={no} done0={x === "done"} />}
+        : <PremiumGiftOpen gift={got} preview={pv} onClose={no} done0={x === "done"} />}
     </div>;
   }
   const st = { open: true, ...STATES[q.get("s") ?? "bundle"], phone, nums: { haveImages: 3, haveStickers: 3 } };

@@ -37,6 +37,9 @@
 .sh-price__ring { position: absolute; inset: -6px -10px -8px -12px; width: calc(100% + 22px); height: calc(100% + 14px); color: var(--pink); pointer-events: none }
 [data-plan="premium"] .sh-price__ring, .pp-plan--premium .sh-price__ring { color: var(--violet) }
 .sh-price__side { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; min-width: 0; max-width: 170px }
+.sh-price__promo { flex: 1 0 100%; margin: 0 0 2px; text-align: center; font: 650 13px/1.3 var(--f-body); color: var(--ink-2) }
+.sh-price__promo s { margin-right: 4px; font: 800 16px/1 var(--f-display); color: var(--ink); text-decoration-color: #D42F3C; text-decoration-thickness: 2.5px }
+.pp-plan .sh-price__promo { margin-left: -10px; text-align: left }
 .sh-price__per { font: 700 13px/1.1 var(--f-body); color: var(--ink-2) }
 .sh-note { position: relative; font: 700 20px/1.05 var(--f-hand); color: var(--violet); transform: rotate(-3deg); text-wrap: balance }
 [data-plan="pro"] .sh-note, .pp-plan--pro .sh-note { color: #E0307E }
@@ -294,7 +297,7 @@
   .sh-btn, .sh-x, .pp-plan, .pp-faq summary::after { transition: none }
 }
 @media (max-width: 420px) {
-  .ml-sale[data-phone] .sh-price { flex-wrap: nowrap; gap: 12px }
+  .ml-sale[data-phone] .sh-price { flex-wrap: nowrap; gap: 12px } .ml-sale[data-phone] .sh-price[data-sale] { flex-wrap: wrap }
   .ml-sale[data-phone] .sh-price__amt { font-size: 26px; padding: 5px 10px }
   .ml-sale[data-phone] .sh-price__side { max-width: 150px }
   .ml-sale[data-phone] .sh-note { font-size: 18px }

@@ -131,19 +131,19 @@ export function pickOffer(plan: SalePlan, s: { open: boolean; premium: boolean; 
 }
 
 /** El botón de un paywall y el precio a la vista (cifra, período y una nota a mano), antes de ir a /pro. */
-export interface PaywallPrice { cta: string; amount: string; per: string; note: string }
-export function paywallCta(o: SaleOffer, lang: Lang, p: { premium: string; pro: string; days: number }): PaywallPrice {
+export interface PaywallPrice { cta: string; amount: string; per: string; note: string; was?: string }
+export function paywallCta(o: SaleOffer, lang: Lang, p: { premium: string; pro: string; days: number; was?: string }): PaywallPrice {
   const es = lang === "es";
   const usd = (x: string) => (es ? `${x} USD` : `$${x}`);
   const seePrem = es ? "Ver los planes" : "See the plans";
   switch (o) {
-    case "bundle": return { cta: seePrem, amount: usd(p.premium), per: es ? "una sola vez" : "one time",
+    case "bundle": return { cta: seePrem, amount: usd(p.premium), was: p.was, per: es ? "una sola vez" : "one time",
       note: es ? `¡y ${p.days} días de Pro de regalo!` : `plus ${p.days} days of Pro free!` };
-    case "premium": return { cta: seePrem, amount: usd(p.premium), per: es ? "una sola vez" : "one time",
+    case "premium": return { cta: seePrem, amount: usd(p.premium), was: p.was, per: es ? "una sola vez" : "one time",
       note: es ? "¡y es tuyo para siempre!" : "and it's yours forever!" };
     case "pro": return { cta: es ? "Ver myLand Pro" : "See myLand Pro", amount: usd(p.pro), per: es ? "al mes" : "a month",
       note: es ? "cancelas cuando quieras" : "cancel anytime" };
-    case "proNeedsPremium": return { cta: seePrem, amount: usd(p.premium), per: es ? "una sola vez" : "one time",
+    case "proNeedsPremium": return { cta: seePrem, amount: usd(p.premium), was: p.was, per: es ? "una sola vez" : "one time",
       note: es ? "primero Premium, Pro después" : "Premium first, Pro later" };
     default: return { cta: "", amount: "", per: "", note: "" };
   }

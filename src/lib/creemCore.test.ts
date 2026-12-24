@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bundleProductOk, checkoutBody, isCreemPlan, wantsBundle, payMode, planBlock, readStatus, safeOrigin, usdLabel, usesBundle, NO_STATUS } from "./creemCore";
+import { bundleProductOk, checkoutBody, isCreemPlan, wantsBundle, payMode, planBlock, readStatus, safeOrigin, usdLabel, usesBundle, creemPremiumUsd, NO_STATUS, XMAS_END } from "./creemCore";
 
 const products = { premium: "prod_prem", pro: "prod_pro", bundle: "prod_bundle", bundleDiscount: "BUNDLE2" };
 const ok = { allowed: true, premium: false, pro: false, customer: false, bundle_ok: false, paddle_pro: false };
@@ -98,8 +98,14 @@ test("real: la metadata dice live", () => {
 const GOOD = { id: "prod_bundle", billing_type: "recurring", price: 549, currency: "USD", trial_period_days: 30, trial_price: 499 };
 
 test("bundle: solo con la prueba paga de 4,99 USD por 30 días", () => {
-  assert.equal(bundleProductOk(GOOD), true);
-  assert.equal(bundleProductOk({ ...GOOD, currency: "usd" }), true);
+  const after = XMAS_END, promo = XMAS_END - 1;
+  assert.equal(bundleProductOk(GOOD, after), true);
+  assert.equal(bundleProductOk({ ...GOOD, currency: "usd" }, after), true);
+  // Navidad: se muestra 2,99, así que cobrar 4,99 no vale; al terminar, 2,99 sigue valiendo hasta que se suba en Creem.
+  assert.equal(creemPremiumUsd(promo), 2.99); assert.equal(creemPremiumUsd(after), 4.99);
+  assert.equal(bundleProductOk(GOOD, promo), false);
+  assert.equal(bundleProductOk({ ...GOOD, trial_price: 299 }, promo), true);
+  assert.equal(bundleProductOk({ ...GOOD, trial_price: 299 }, after), true);
   for (const bad of [
     { ...GOOD, trial_price: null },          // prueba Free (lo que pasó)
     { ...GOOD, trial_price: 0 },
@@ -110,7 +116,7 @@ test("bundle: solo con la prueba paga de 4,99 USD por 30 días", () => {
     { ...GOOD, currency: "EUR" },
     { ...GOOD, billing_type: "onetime" },
     {}, null, "x",
-  ]) assert.equal(bundleProductOk(bad), false, JSON.stringify(bad));
+  ]) assert.equal(bundleProductOk(bad, after), false, JSON.stringify(bad));
 });
 
 test("bundle sin verificar: Comprar Premium abre Premium solo", () => {

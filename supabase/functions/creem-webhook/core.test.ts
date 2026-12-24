@@ -55,15 +55,17 @@ test("real: el último cobro expandido de la suscripción llega con sus montos",
   assert.equal(bare.ok && bare.n.sub?.last_tx, null);
 });
 
-test("a Pro gift: kind by product, and who it is for from the metadata", () => {
+test("a Premium gift: the Premium product with our gift metadata, and who it is for", () => {
   const u = "11111111-2222-3333-4444-555555555555", to = "aaaaaaaa-2222-3333-4444-555555555555";
-  const ev = (product: string, meta: object) => JSON.stringify({ id: "evt_g", eventType: "checkout.completed", created_at: 1766600000000, object: {
-    id: "ch_1", mode: "prod", product: { id: product }, order: { id: "ord_1", product, status: "paid", type: "onetime", amount_paid: 349, currency: "USD", transaction: "tran_1" }, metadata: meta } });
-  const g = normalize(ev("prod_gift", { user_id: u, gift_to: to, message: "Feliz Navidad", gift_ref: to }), { ...P, gift: "prod_gift" });
+  const ev = (product: string, meta: object) => normalize(JSON.stringify({ id: "evt_g", eventType: "checkout.completed", created_at: 1766600000000, object: {
+    id: "ch_1", mode: "prod", product: { id: product }, order: { id: "ord_1", product, status: "paid", type: "onetime", amount_paid: 299, currency: "USD", transaction: "tran_1" }, metadata: meta } }), P);
+  const g = ev(P.premium, { user_id: u, kind: "gift", gift_to: to, message: "Feliz Navidad", gift_ref: to });
   assert.ok(g.ok); assert.equal(g.n.kind, "gift"); assert.deepEqual(g.n.gift, { to, message: "Feliz Navidad", ref: to });
-  const bad = normalize(ev("prod_gift", { user_id: u, gift_to: "x" }), { ...P, gift: "prod_gift" });
+  const bad = ev(P.premium, { user_id: u, kind: "gift", gift_to: "x" });
   assert.ok(bad.ok); assert.deepEqual(bad.n.gift, { to: null, message: null, ref: null });
-  // Without the product configured nothing is a gift.
-  const off = normalize(ev("prod_gift", { user_id: u }), P);
-  assert.ok(off.ok); assert.equal(off.n.kind, null); assert.equal(off.n.gift, undefined);
+  const own = ev(P.premium, { user_id: u, kind: "premium" });
+  assert.ok(own.ok); assert.equal(own.n.kind, "premium"); assert.equal(own.n.gift, undefined);
+  // The metadata never turns another product into a gift.
+  const pro = ev(P.pro, { user_id: u, kind: "gift" });
+  assert.ok(pro.ok); assert.equal(pro.n.kind, "pro");
 });

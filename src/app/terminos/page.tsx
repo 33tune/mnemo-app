@@ -22,7 +22,7 @@ const CREEM_ES = (
       de card, 3 stickers, 3 imágenes en la sala y el diseño de posts. Pro se contrata sobre Premium.
     </li>
     <li>
-      Comprar Premium incluye 30 días de Pro, una sola vez por cuenta: pagas 4,99 USD hoy (Premium de por vida + 30 días de
+      Comprar Premium incluye 30 días de Pro, una sola vez por cuenta: pagas 4,99 USD hoy, o 2,99 USD hasta el 31 de diciembre de 2026 (Premium de por vida + 30 días de
       Pro) y, si no cancelas antes de que terminen los 30 días, Pro se renueva solo cada mes a 3,49 USD (+ impuestos). Si
       cancelas, Premium no se pierde. Quien ya es Premium puede sumar Pro por 3,49 USD al mes desde el primer día.
     </li>
@@ -61,7 +61,7 @@ const CREEM_EN = (
       card effects, 3 stickers, 3 images in your space and post design. Pro is added on top of Premium.
     </li>
     <li>
-      Buying Premium includes 30 days of Pro, once per account: you pay 4.99 USD today (lifetime Premium + 30 days of Pro)
+      Buying Premium includes 30 days of Pro, once per account: you pay 4.99 USD today, or 2.99 USD until December 31, 2026 (lifetime Premium + 30 days of Pro)
       and, unless you cancel before the 30 days end, Pro renews automatically every month at 3.49 USD (+ taxes). If you
       cancel, you keep Premium. If you are already Premium, you can add Pro for 3.49 USD a month from day one.
     </li>

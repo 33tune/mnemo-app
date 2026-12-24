@@ -73,7 +73,7 @@ export function KeptNotice({ row, kind, onClose, preview }: { row: LockedRow; ki
       <p className="sh-warn">{es ? `Después del ${date} se borran.` : `After ${date} they're deleted.`}</p>
       {canBuy && (
         <>
-          <HandPrice amount={price.amount} per={price.per} note={price.note} />
+          <HandPrice amount={price.amount} per={price.per} note={price.note} was={price.was} />
           <button type="button" className="sh-btn sh-btn--pro" data-sale-go="" onClick={go} disabled={going}>
             {!going && <Sparkle className="sh-btn__spark" />}
             <span>{going ? (es ? "Abriendo…" : "Opening…") : (es ? "Recuperarlas con Pro" : "Get them back with Pro")}</span>

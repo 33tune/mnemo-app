@@ -28,3 +28,4 @@
 .lp-plan__btn--pro { background: #FF4F94; color: #fff }
 .lp-plans__fine { margin: 18px 0 0; color: rgba(246,243,248,.5); font: 500 12.5px/1.4 var(--font-sans, system-ui) }
 @media (max-width: 760px) { .lp-plans__row { grid-template-columns: 1fr } }
+.lp-plan__price s { font: 700 16px/1 var(--ml-display, system-ui); margin-right: 2px }

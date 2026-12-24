@@ -8,7 +8,7 @@
  * Everyone can try everything in their own editor: only the published copy is trimmed.
  */
 
-import { PREMIUM_USD_SHOWN } from "./payProvider";
+import { premiumUsd } from "./payProvider";
 
 /** Same moment as public._premium_from() in the database. */
 export const PREMIUM_FROM = Date.parse("2026-12-09T22:40:00Z");
@@ -93,8 +93,7 @@ export const showsBadge = (premium: boolean, proTier: string | null | undefined)
 
 /** Price shown (Paddle adds tax). Keep in step with Paddle and src/lib/paddle.ts. 2026-12-15: 4,99 with the Creem
  * test flag (payProvider.ts). */
-export const PREMIUM_USD = PREMIUM_USD_SHOWN;
-export const premiumPriceLabel = (lang: "es" | "en" = "es") => (lang === "es" ? PREMIUM_USD.toFixed(2).replace(".", ",") : PREMIUM_USD.toFixed(2));
+export const premiumPriceLabel = (lang: "es" | "en" = "es") => (lang === "es" ? premiumUsd().toFixed(2).replace(".", ",") : premiumUsd().toFixed(2));
 
 /* ── Galería comunitaria (2026-12-21): PREPARADA, APAGADA hasta que exista la galería ── */
 

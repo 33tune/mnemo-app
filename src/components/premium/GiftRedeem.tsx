@@ -9,8 +9,8 @@ import { createClient } from "@/lib/supabase/client";
 import { sessionUser } from "@/lib/supabase/sessionUser";
 import { loadMyPro } from "@/lib/pro";
 import { track } from "@/lib/track";
-import { PRO_GIFT_CODE } from "@/lib/proGift";
-import { ProGiftPage } from "@/components/sales/ProGift";
+import { PREMIUM_GIFT_CODE } from "@/lib/premiumGift";
+import { PremiumGiftPage } from "@/components/sales/PremiumGift";
 import { GiftIcon, OkIcon, PremiumBadge } from "./PremiumBits";
 
 /** A new account (sign-up ends in the editor, not here) is brought back to its gift once, from <PendingGiftBoot/>. */
@@ -38,8 +38,8 @@ const ERR: Record<string, string> = {
 };
 
 export function GiftRedeem({ code }: { code: string }) {
-  // Un mes de Pro de regalo (2026-12-24) tiene su propia pantalla; los de Premium siguen con esta.
-  if (PRO_GIFT_CODE.test(code)) return <ProGiftPage code={code} onSignup={() => { try { localStorage.setItem(PENDING, code); } catch { /* private mode */ } }} />;
+  // Los regalos de ahora (Creem, 2026-12-24) tienen su propia pantalla; los viejos de Paddle siguen con esta.
+  if (PREMIUM_GIFT_CODE.test(code)) return <PremiumGiftPage code={code} onSignup={() => { try { localStorage.setItem(PENDING, code); } catch { /* private mode */ } }} />;
   return <PremiumRedeem code={code} />;
 }
 function PremiumRedeem({ code }: { code: string }) {

@@ -9,7 +9,7 @@
 import React from "react";
 import { PremiumBadge } from "@/components/premium/PremiumBits";
 import { CREEM_TRIAL_DAYS, CREEM_USD, usdLabel } from "@/lib/creemCore";
-import { PREMIUM_USD_SHOWN } from "@/lib/payProvider";
+import { premiumUsd, premiumWasUsd } from "@/lib/payProvider";
 import { PRO_BADGE } from "@/lib/proCore";
 import { useLang } from "@/lib/i18n/useLang";
 import "./landingPlans.css";
@@ -38,7 +38,7 @@ export function LandingPlans() {
   const lang = useLang();
   const price: Record<PlanId, string> = {
     free: lang === "es" ? "0 USD" : "$0",
-    premium: lang === "es" ? `${usdLabel(PREMIUM_USD_SHOWN, "es")} USD` : `$${usdLabel(PREMIUM_USD_SHOWN, "en")}`,
+    premium: lang === "es" ? `${usdLabel(premiumUsd(), "es")} USD` : `$${usdLabel(premiumUsd(), "en")}`,
     pro: lang === "es" ? `${usdLabel(CREEM_USD.pro, "es")} USD` : `$${usdLabel(CREEM_USD.pro, "en")}`,
   };
   return (
@@ -55,7 +55,7 @@ export function LandingPlans() {
               <h3>{p.name}</h3>
               {p.id === "premium" && <span className="lp-plan__tag"><span data-no-i18n="">{CREEM_TRIAL_DAYS}</span> <span>días de Pro incluidos</span></span>}
             </header>
-            <p className="lp-plan__price"><b data-no-i18n="">{price[p.id]}</b> <span>{p.per}</span></p>
+            <p className="lp-plan__price">{p.id === "premium" && premiumWasUsd() != null && <><s data-no-i18n="">{usdLabel(premiumWasUsd()!, lang)}</s> </>}<b data-no-i18n="">{price[p.id]}</b> <span>{p.per}</span></p>
             <ul>{p.perks.map(x => <li key={x}>{x}</li>)}</ul>
             {p.href
               ? <a className={`lp-plan__btn lp-plan__btn--${p.id}`} href={p.href}>{p.cta}</a>

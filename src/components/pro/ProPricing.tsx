@@ -38,8 +38,9 @@ import { PlanShowcase } from "@/components/pro/PlanShowcase";
 import { pickOffer, plainTitle, premiumPerks, proPerks, safeBack, saleCopy, type Perk, type PerkKey, type SalePlan } from "@/components/sales/salesCopy";
 import { Fox, HandArrow, HandCheck, PerkIcon, Sparkle, type FoxPose } from "@/components/sales/Fox";
 import { HandPrice, Marked } from "@/components/sales/SaleWindow";
-import { GiftSection } from "@/components/sales/ProGift";
-import { GIFT_ON, isXmas } from "@/lib/proGift";
+import { GiftSection } from "@/components/sales/PremiumGift";
+import { GIFT_ON } from "@/lib/premiumGift";
+import { isXmas } from "@/lib/creemCore";
 
 type Me = { tier: ProTier; serial: number | null; until: string | null; source: string } | null;
 type SubRow = { tier: ProTier; status: string; period_end: string | null; cancel_at: string | null; cancel_url: string | null; update_url: string | null };
@@ -337,7 +338,7 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
     }
   };
 
-  // Regalar Pro (2026-12-24): con look de Navidad hasta Reyes; después queda la sección sola.
+  // Regalar Premium (2026-12-24): con look de Navidad mientras dura la promo; después queda la sección sola.
   const giftOn = preview ? !!preview.gift : GIFT_ON;
   const xmas = giftOn && isXmas();
   const live = subs.find(s => s.status === "active" || s.status === "trialing" || s.status === "past_due");
@@ -380,7 +381,7 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
       </header>
       <div className="pp-plan__body">
         <p className="pp-plan__pitch">{t.premPitch}</p>
-        <HandPrice amount={t.usd(prices.premium)} per={t.once} note={t.premNote} />
+        <HandPrice amount={t.usd(prices.premium)} per={t.once} note={t.premNote} was={isPrem ? undefined : prices.was} />
         <PerkList list={premiumPerks(lang, n)} hl={hl} soughtLabel={t.sought} />
         <div className="pp-plan__foot">
           {isPrem ? <p className="pp-owned"><PerkIcon k="check" size={18} />{t.owned}</p>

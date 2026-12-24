@@ -407,15 +407,18 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - «+» de las visitas (`onLeave`): solo se ve en el banco (`&visit=1&demo=1`); falta la base, el interruptor y moderarlo.
 - Falta (acordado): tema Escritorio con íconos coloreables y estéticas de un toque.
 
-## Navidad: regalar Pro (2026-12-24, rama `claude/pensive-curie-6e4c8f`, APAGADO)
-- Un mes de Pro de regalo: pago único de 3,49 USD en Creem, a un @ (lo ve al entrar) o por link (`/regalo/pro…`); los 30 días empiezan al
-  abrirlo. Pantallas en `src/components/sales/ProGift.tsx` (anuncio, formulario, pagado, abrir, sección de `/pro`); lógica en `src/lib/proGift.ts`;
-  pago en `/api/creem/gift`. Banco: `/dev/ventas?xmas=ad|form|paid|got|done&phone=1` y `?page=pro&gift=1`.
-- **Interruptor: `GIFT_PRO_PRODUCT` en `proGift.ts`** (el `prod_…` live). Vacío = sin regalos y con los anuncios de siempre. Prendido y hasta el
-  7/1/2027 (`XMAS_END`), en la sala propia el anuncio de Navidad reemplaza a los demás (1 por día, hasta 3); después vuelven solos y la sección queda.
-- Para prenderlo, en orden: producto en Creem live → migración `20261224150000_pro_gifts.sql` (**SIN APLICAR**) → secreto `CREEM_PRODUCT_GIFT` y
-  desplegar `creem-webhook` (verify_jwt apagado) → `GIFT_PRO_PRODUCT`. `creem_apply` no se toca: los regalos van a `creem_gift_apply`.
-- Los regalos viejos de Premium (`gift_codes`, `GiftDialog`) son solo de Paddle y siguen apagados con Creem.
+## Navidad: Premium a 2,99 y regalar Premium (2026-12-24, rama `claude/pensive-curie-6e4c8f`)
+- **Promo hasta el 31/12** (`XMAS_USD`, `XMAS_END` en `creemCore.ts`): Premium se muestra a 2,99 con el 4,99 tachado (`premiumUsd()` /
+  `premiumWasUsd()` en `payProvider.ts`) en paywalls, `/pro` y la landing; después vuelve solo a 4,99. En Creem son los productos de siempre y se
+  cambian A MANO: MyLand Premium (pago único) y el Trial period de Premium + Pro. El checkout nunca abre el bundle si cobra más de lo que se
+  muestra (`premiumCentsOk`: 499 o 299); si no coincide, vende Premium solo. La base da Premium desde 2,99 (`_creem_initial_ok`).
+- **Regalar Premium** = el mismo producto Premium con `metadata.kind = "gift"`: a un @ (lo ve al entrar) o por link (`/regalo/pm…`), de por vida.
+  Pantallas en `src/components/sales/PremiumGift.tsx`; lógica en `src/lib/premiumGift.ts` (interruptor `GIFT_READY`); pago en `/api/creem/gift`;
+  tabla `premium_gifts`. En la sala propia, durante la promo, su anuncio reemplaza a los demás (1 por día, hasta 3); la sección de `/pro` queda.
+  Banco: `/dev/ventas?xmas=ad|form|paid|got|done&phone=1` y `?page=pro&gift=1`.
+- **Orden para publicarlo**: migración `20261224150000_premium_gifts.sql` (**SIN APLICAR**) → desplegar `creem-webhook` (verify_jwt apagado) → `main`
+  → recién ahí bajar el Trial period en Creem a 2,99. `creem_apply` no se toca: los regalos van a `creem_gift_apply`.
+- Los regalos viejos (`gift_codes`, `GiftDialog`) son solo de Paddle y siguen apagados con Creem.
 
 ## Intereses (2026-12-22, ex «Vitrina»; en inglés «Interests»)
 - App del dorso + widget del Inicio + widget de la sala (compu): juegos, pelis, series, anime y libros favoritos, hasta 6 por

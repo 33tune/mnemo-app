@@ -1,10 +1,10 @@
 "use client";
 /**
- * Regalar Pro (Navidad, 2026-12-24), en la hoja de planes de siempre (SaleShell, sales.css) con rojo y pino:
+ * Regalar Premium (Navidad, 2026-12-24), en la hoja de planes de siempre (SaleShell, sales.css) con rojo y pino:
  *  - XmasAd: el anuncio al entrar (una vez por día, hasta 3) → GiftForm.
  *  - GiftForm: la etiqueta del regalo ES el formulario (Para / De / mensaje). A un @ o por link. Paga en Creem.
  *  - GiftPaid: al volver de pagar (/pro?gift=ref): listo + link para compartir.
- *  - ProGiftOpen: quien lo recibe (aviso al entrar, o /regalo/<código>) lo abre: empiezan los 30 días.
+ *  - PremiumGiftOpen: quien lo recibe (aviso al entrar, o /regalo/<código>) lo abre: Premium de por vida.
  * Textos en los dos idiomas acá mismo (como el resto de las pantallas de venta).
  */
 import React, { useEffect, useState } from "react";
@@ -14,9 +14,10 @@ import { useLang } from "@/lib/i18n/useLang";
 import type { Lang } from "@/lib/i18n/lang";
 import { usePhoneLayout } from "@/components/post/PostDesigner";
 import { track } from "@/lib/track";
-import { loadMyPro } from "@/lib/pro";
+import { loadMyPro, myPremiumNow } from "@/lib/pro";
 import { usdLabel } from "@/lib/creemCore";
-import { GIFT_DAYS, GIFT_MSG_MAX, GIFT_ON, GIFT_USD, adDue, cleanGiftHandle, xmasOn, type AdMem } from "@/lib/proGift";
+import { premiumUsd, premiumWasUsd } from "@/lib/payProvider";
+import { GIFT_MSG_MAX, GIFT_ON, adDue, cleanGiftHandle, xmasOn, type AdMem } from "@/lib/premiumGift";
 import { HandPrice, Marked, SaleShell } from "./SaleWindow";
 import { HandCheck, Sparkle } from "./Fox";
 
@@ -25,29 +26,30 @@ const readAd = (): AdMem | null => { try { return JSON.parse(localStorage.getIte
 const writeAd = (m: AdMem) => { try { localStorage.setItem(AD_KEY, JSON.stringify(m)); } catch { /* blocked */ } };
 export const xmasAdDue = () => xmasOn() && adDue(readAd(), Date.now());
 
-const price = (lang: Lang) => (lang === "es" ? `${usdLabel(GIFT_USD, lang)} USD` : `$${usdLabel(GIFT_USD, lang)}`);
+const price = (lang: Lang) => (lang === "es" ? `${usdLabel(premiumUsd(), lang)} USD` : `$${usdLabel(premiumUsd(), lang)}`);
+const was = (lang: Lang) => { const n = premiumWasUsd(); return n == null ? undefined : lang === "es" ? usdLabel(n, lang) : `$${usdLabel(n, lang)}`; };
 const giftLink = (code: string) => `${window.location.origin}/regalo/${code}`;
 
 function txt(lang: Lang) {
   const es = lang === "es", p = price(lang);
   return {
-    adTitle: es ? "Esta Navidad, *regala Pro*" : "This Christmas, *gift Pro*",
-    adSub: es ? "Un mes de myLand Pro para quien quieras: un amigo, tu crush o alguien que recién llega." : "A month of myLand Pro for anyone: a friend, your crush or someone who just joined.",
-    perks: es ? ["Música y mascotas en su sala", "Más imágenes y stickers", "Sus posts más arriba en el Feed"] : ["Music and pets in their room", "More images and stickers", "Their posts higher in the Feed"],
-    pick: es ? "Elegir a quién" : "Choose who", later: es ? "Ahora no" : "Not now",
-    once: es ? "una sola vez" : "one time", note: es ? "no se renueva" : "never renews",
-    formTitle: es ? "Regalar un mes de *Pro*" : "Gift a month of *Pro*",
+    adTitle: es ? "Esta Navidad, *regala Premium*" : "This Christmas, *gift Premium*",
+    adSub: es ? "Para un amigo, tu crush o alguien que recién llega. Le queda para siempre." : "For a friend, your crush or someone who just joined. It's theirs forever.",
+    perks: es ? ["Insignia al lado de su @", "Efectos para su card", "Stickers, imágenes y posts con estilo"] : ["Badge next to their @", "Effects for their card", "Stickers, images and styled posts"],
+    pick: es ? "Elegir a quién" : "Choose who", later: es ? "Ahora no" : "Not now", forMe: es ? "Lo quiero para mí" : "I want it for me",
+    once: es ? "una sola vez" : "one time", note: es ? "¡de por vida!" : "for life!",
+    formTitle: es ? "Regalar *Premium*" : "Gift *Premium*",
     toAt: es ? "A una cuenta" : "To an account", toLink: es ? "Con un link" : "With a link",
     para: es ? "Para" : "To", de: es ? "De" : "From", anyone: es ? "quien abra el link" : "whoever opens the link",
     ph: es ? "nombre de usuario" : "username", msg: es ? "Escribe un mensaje (opcional)" : "Write a message (optional)",
-    how: es ? "Lo ve al entrar a su myLand. Los 30 días empiezan cuando lo abre." : "They see it when they open myLand. The 30 days start when they open it.",
+    how: es ? "Lo ve al entrar a su myLand. Premium le queda para siempre." : "They see it when they open myLand. Premium is theirs forever.",
     howLink: es ? "Te damos un link para mandárselo por donde quieras. Lo usa una sola persona." : "You get a link to send anywhere. Only one person can use it.",
     pay: es ? `Pagar el regalo · ${p}` : `Pay for the gift · ${p}`, paying: es ? "Abriendo el pago…" : "Opening checkout…",
     fine: es ? "Pago único con Creem · + impuestos de tu país · 14 días de garantía" : "One payment with Creem · + your country's taxes · 14-day guarantee",
     err: {
       no_user: es ? "No existe una cuenta con ese @." : "There's no account with that @.",
       self: es ? "Ese @ es el tuyo." : "That @ is yours.",
-      has_pro: es ? "Ya tiene Pro. Elige otra cuenta o regálalo con un link." : "They already have Pro. Pick another account or gift it with a link.",
+      has_premium: es ? "Ya es Premium. Elige otra cuenta o regálalo con un link." : "They're already Premium. Pick another account or gift it with a link.",
       empty: es ? "Escribe el @ de la persona." : "Type the person's @.",
     } as Record<string, string>,
     failed: es ? "No se pudo abrir el pago. No se cobró nada: prueba de nuevo en un rato." : "Couldn't open the checkout. You weren't charged: try again in a bit.",
@@ -55,22 +57,22 @@ function txt(lang: Lang) {
     paidTitle: es ? "¡Tu regalo está *listo*!" : "Your gift is *ready*!",
     paidAt: (h: string) => (es ? `@${h} lo va a ver cuando entre a myLand. Si quieres avisarle ya, mándale este link:` : `@${h} will see it when they open myLand. Want to tell them now? Send this link:`),
     paidLink: es ? "Mándale este link a quien quieras. Funciona una sola vez." : "Send this link to anyone. It works once.",
-    slow: es ? "El pago salió bien, pero el regalo puede tardar unos minutos. Lo vas a ver en «Tus regalos», en la página de Pro." : "Your payment went through, but the gift can take a few minutes. You'll see it in «Your gifts» on the Pro page.",
+    slow: es ? "El pago salió bien, pero el regalo puede tardar unos minutos. Lo vas a ver en «Tus regalos», en la página de planes." : "Your payment went through, but the gift can take a few minutes. You'll see it in «Your gifts» on the plans page.",
     copy: es ? "Copiar link" : "Copy link", copied: es ? "Copiado" : "Copied", ok: es ? "Listo" : "Done",
-    secTitle: es ? "Regala *Pro* por Navidad" : "Gift *Pro* for Christmas", secTitleAll: es ? "Regala un mes de *Pro*" : "Gift a month of *Pro*",
-    secSub: es ? "Un mes para otra persona. Pago único: a ti no se te suscribe a nada." : "A month for someone else. One payment: you're not subscribed to anything.",
-    secCta: es ? `Regalar Pro · ${p}` : `Gift Pro · ${p}`,
+    secTitle: es ? "Regala *Premium* por Navidad" : "Gift *Premium* for Christmas", secTitleAll: es ? "Regala *Premium*" : "Gift *Premium*",
+    secSub: es ? "Para otra persona, de por vida. Es un pago único: no se te suscribe a nada." : "For someone else, for life. It's one payment: you're not subscribed to anything.",
+    secCta: es ? `Regalar · ${p}` : `Gift it · ${p}`,
     mine: es ? "Tus regalos" : "Your gifts", used: es ? "abierto" : "opened", open: es ? "sin abrir" : "not opened", back: es ? "cancelado" : "canceled", byLink: es ? "Link" : "Link",
-    gotTitle: (h: string) => (es ? `*${h}* te regaló Pro` : `*${h}* gifted you Pro`), someone: es ? "Alguien" : "Someone",
-    gotSub: es ? "30 días de myLand Pro. Empiezan cuando abras el regalo." : "30 days of myLand Pro. They start when you open the gift.",
+    gotTitle: (h: string) => (es ? `*${h}* te regaló Premium` : `*${h}* gifted you Premium`), someone: es ? "Alguien" : "Someone",
+    gotSub: es ? "Insignia, efectos de card, stickers y posts con tu estilo. Para siempre." : "Badge, card effects, stickers and posts in your style. Forever.",
     opn: es ? "Abrir mi regalo" : "Open my gift", opening: es ? "Abriendo…" : "Opening…", keep: es ? "Después" : "Later",
-    gotFine: es ? "No tienes que pagar nada y no se renueva." : "You don't pay anything and it won't renew.",
-    doneTitle: es ? "¡Ya eres *Pro*!" : "You're *Pro*!",
-    doneSub: (d: string) => (es ? `Tienes todo desbloqueado hasta el ${d}.` : `Everything is unlocked until ${d}.`), go: es ? "Ir a mi card" : "Go to my card",
+    gotFine: es ? "No tienes que pagar nada." : "You don't pay anything.",
+    doneTitle: es ? "¡Ya eres *Premium*!" : "You're *Premium*!",
+    doneSub: es ? "Tu insignia ya está al lado de tu @. Prende un efecto y estrénalo." : "Your badge is already next to your @. Turn on an effect and show it off.", go: es ? "Ir a mi card" : "Go to my card",
     badTitle: es ? "Este link no sirve" : "This link doesn't work", badSub: es ? "El regalo no existe, se canceló o ya se usó." : "The gift doesn't exist, was canceled or was already used.",
     signup: es ? "Crear mi cuenta y abrirlo" : "Create my account and open it", login: es ? "Ya tengo cuenta" : "I have an account",
     redeem: {
-      already_pro: es ? "Ya tienes Pro. El regalo queda guardado: ábrelo cuando se termine." : "You already have Pro. The gift is saved: open it when yours ends.",
+      already_premium: es ? "Ya eres Premium. Si te llegó por link, pásaselo a otra persona." : "You're already Premium. If you got a link, pass it on to someone else.",
       not_yours: es ? "Este regalo es para otra cuenta. Entra con la cuenta que lo recibió." : "This gift is for another account. Log in with the one that received it.",
       own_gift: es ? "Este regalo lo compraste tú: mándale el link a otra persona." : "You bought this gift: send the link to someone else.",
       used: es ? "Este regalo ya se usó." : "This gift was already used.", bad_code: es ? "Este regalo ya no sirve." : "This gift no longer works.",
@@ -98,7 +100,7 @@ function CopyLink({ code, lang }: { code: string; lang: Lang }) {
   );
 }
 
-export interface GiftPreview { phone?: boolean; me?: string }
+export interface GiftPreview { phone?: boolean; me?: string; premium?: boolean }
 
 /** El formulario (adentro de una SaleShell). */
 function GiftFormBody({ from, preview }: { from: string; preview?: GiftPreview }) {
@@ -176,8 +178,9 @@ export function XmasAd({ onClose, preview }: { onClose: () => void; preview?: Gi
         <h2 className="sh-title" id="xg-h"><Marked text={t.adTitle} /></h2>
         <p className="sh-sub">{t.adSub}</p>
         <ul className="sh-list">{t.perks.map(x => <li key={x}><HandCheck className="sh-list__check" /><span><b>{x}</b></span></li>)}</ul>
-        <HandPrice amount={price(lang)} per={t.once} note={t.note} />
+        <HandPrice amount={price(lang)} per={t.once} note={t.note} was={was(lang)} />
         <button type="button" className="sh-btn sh-btn--xmas" onClick={() => setForm(true)}><Sparkle className="sh-btn__spark" />{t.pick}</button>
+        {!(preview ? preview.premium : myPremiumNow()) && <button type="button" className="sh-details" onClick={() => { if (!preview) window.location.href = "/pro?from=premium&plan=premium&back=%2Fdashboard"; }}>{t.forMe}</button>}
         <button type="button" className="sh-later" onClick={close}>{t.later}</button>
       </>}
     </SaleShell>
@@ -197,7 +200,7 @@ export function GiftPaid({ giftRef, onClose, preview }: { giftRef: string; onClo
     const sb = createClient();
     void (async () => {
       for (let i = 0; i < 25 && alive; i++) {
-        const { data } = await sb.from("pro_gifts").select("code, to_user").eq("ref", giftRef).maybeSingle();
+        const { data } = await sb.from("premium_gifts").select("code, to_user").eq("ref", giftRef).maybeSingle();
         const g = data as { code: string; to_user: string | null } | null;
         if (g) {
           const { data: p } = g.to_user ? await sb.from("profiles").select("handle").eq("user_id", g.to_user).maybeSingle() : { data: null };
@@ -241,7 +244,7 @@ export function GiftSection({ signedIn, preview, xmas }: { signedIn: boolean; pr
     let alive = true;
     const sb = createClient();
     void (async () => {
-      const { data } = await sb.from("pro_gifts").select("id, code, to_user, message, created_at, redeemed_at, revoked_at").order("created_at", { ascending: false }).limit(20);
+      const { data } = await sb.from("premium_gifts").select("id, code, to_user, message, created_at, redeemed_at, revoked_at").order("created_at", { ascending: false }).limit(20);
       const rows = (data as GiftRow[] | null) ?? [];
       const ids = [...new Set(rows.map(g => g.to_user).filter((x): x is string => !!x))];
       const { data: ps } = ids.length ? await sb.from("profiles").select("user_id, handle").in("user_id", ids) : { data: [] };
@@ -279,27 +282,27 @@ export function GiftSection({ signedIn, preview, xmas }: { signedIn: boolean; pr
 }
 
 export interface GotGift { code: string; from: string | null; message: string | null }
-/** El regalo recibido: abrirlo prende los 30 días. */
-export function ProGiftOpen({ gift, onClose, preview, signedOut, done0 }: { gift: GotGift; onClose: () => void; preview?: GiftPreview; signedOut?: { signup: () => void; next: string }; done0?: boolean }) {
+/** El regalo recibido: abrirlo da Premium. */
+export function PremiumGiftOpen({ gift, onClose, preview, signedOut, done0 }: { gift: GotGift; onClose: () => void; preview?: GiftPreview; signedOut?: { signup: () => void; next: string }; done0?: boolean }) {
   const lang = useLang(), t = txt(lang);
   const live = usePhoneLayout(), phone = preview?.phone ?? live;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const [until, setUntil] = useState<string | null>(done0 ? new Date(Date.now() + GIFT_DAYS * 86_400_000).toISOString() : null);
+  const [done, setDone] = useState(!!done0);
   const open = async () => {
     if (preview) return;
     setBusy(true); setErr("");
-    const { data, error } = await createClient().rpc("redeem_pro_gift", { p_code: gift.code });
+    const { error } = await createClient().rpc("redeem_premium_gift", { p_code: gift.code });
     if (error) { const k = Object.keys(t.redeem).find(x => error.message.includes(x)); setErr(k ? t.redeem[k] : t.redeemFail); setBusy(false); return; }
-    track("gift_redeem", { plan: "pro" });
+    track("gift_redeem", { plan: "premium" });
     await loadMyPro(true);
-    setUntil((data as { until: string }).until); setBusy(false);
+    setDone(true); setBusy(false);
   };
   return (
-    <SaleShell onClose={onClose} labelId="xg-h" phone={phone} fox={until ? "boba" : "navidad"} plan="xmas">
-      {until ? <>
+    <SaleShell onClose={onClose} labelId="xg-h" phone={phone} fox={done ? "boba" : "navidad"} plan="xmas">
+      {done ? <>
         <h2 className="sh-title" id="xg-h"><Marked text={t.doneTitle} /></h2>
-        <p className="sh-sub">{t.doneSub(new Date(until).toLocaleDateString(lang, { day: "numeric", month: "long" }))}</p>
+        <p className="sh-sub">{t.doneSub}</p>
         <button type="button" className="sh-btn sh-btn--xmas" onClick={onClose}>{t.go}</button>
       </> : <>
         <h2 className="sh-title" id="xg-h" data-no-i18n><Marked text={t.gotTitle(gift.from ? `@${gift.from}` : t.someone)} /></h2>
@@ -317,13 +320,13 @@ export function ProGiftOpen({ gift, onClose, preview, signedOut, done0 }: { gift
 }
 
 type Info = { from: string | null; message: string | null; status: "open" | "used" | "revoked" };
-/** /regalo/<código> de un Pro de regalo. */
-export function ProGiftPage({ code, onSignup }: { code: string; onSignup: () => void }) {
+/** /regalo/<código> de un Premium de regalo. */
+export function PremiumGiftPage({ code, onSignup }: { code: string; onSignup: () => void }) {
   const lang = useLang(), t = txt(lang), phone = usePhoneLayout();
   const [st, setSt] = useState<{ info: Info | null; user: boolean } | null>(null);
   useEffect(() => {
     const sb = createClient();
-    void Promise.all([sessionUser(sb).catch(() => null), sb.rpc("pro_gift_info", { p_code: code }).then(r => (r.data as Info | null) ?? null, () => null)])
+    void Promise.all([sessionUser(sb).catch(() => null), sb.rpc("premium_gift_info", { p_code: code }).then(r => (r.data as Info | null) ?? null, () => null)])
       .then(([u, info]) => setSt({ info, user: !!u }));
   }, [code]);
   const home = () => { window.location.href = st?.user ? "/dashboard" : "/"; };
@@ -331,13 +334,13 @@ export function ProGiftPage({ code, onSignup }: { code: string; onSignup: () => 
   if (!st.info || st.info.status !== "open") {
     return <SaleShell onClose={home} labelId="xg-h" phone={phone} fox="sleep" plan="xmas"><h1 className="sh-title" id="xg-h">{t.badTitle}</h1><p className="sh-sub">{t.badSub}</p><button type="button" className="sh-btn sh-btn--xmas" onClick={home}>{t.ok}</button></SaleShell>;
   }
-  return <ProGiftOpen gift={{ code, from: st.info.from, message: st.info.message }} onClose={home} signedOut={st.user ? undefined : { signup: onSignup, next: encodeURIComponent(`/regalo/${code}`) }} />;
+  return <PremiumGiftOpen gift={{ code, from: st.info.from, message: st.info.message }} onClose={home} signedOut={st.user ? undefined : { signup: onSignup, next: encodeURIComponent(`/regalo/${code}`) }} />;
 }
 
 /** El regalo que me espera: una lectura por pestaña, solo con los regalos prendidos. */
 export async function myWaitingGift(): Promise<GotGift | null> {
   if (!GIFT_ON) return null;
   try { if (sessionStorage.getItem("ml_gift_seen")) return null; sessionStorage.setItem("ml_gift_seen", "1"); } catch { /* blocked */ }
-  const { data, error } = await createClient().rpc("my_pro_gift");
+  const { data, error } = await createClient().rpc("my_premium_gift");
   return error ? null : (data as GotGift | null);
 }
