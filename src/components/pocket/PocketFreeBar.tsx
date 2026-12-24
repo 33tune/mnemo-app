@@ -10,7 +10,7 @@ import type { PocketWidget } from "@/lib/pocketOs";
 import { PAPERS } from "@/lib/noteIt";
 import { uploadToStorage } from "@/lib/storage";
 import { fileFromSrc, myUserId, sizeOfSrc, usableAsIs } from "@/lib/boardPick";
-import { myLimits, myProNow } from "@/lib/pro";
+import { myLimits, myPremiumNow, myProNow, useMyPremium } from "@/lib/pro";
 import { openPaywall } from "@/components/pro/Paywall";
 import { ASSET } from "@/lib/siteAsset";
 import { SAMPLE_STICKERS } from "@/components/canvas/ProfileStickersMenu";
@@ -28,6 +28,7 @@ export default function PocketFreeBar({ free, widgets, hidden, startPanel, onAdd
   onStyle: () => void; onUndo?: () => void; onReset: () => void; onDone: () => void;
 }) {
   const edit = free.edit!;
+  const premium = useMyPremium();
   const [panel, setPanel] = useState<"widgets" | "stickers" | null>(startPanel ?? null);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -48,6 +49,7 @@ export default function PocketFreeBar({ free, widgets, hidden, startPanel, onAdd
   const addNote = () => { if (room()) put({ k: "n", id: newId(), ...spot(), w: 300, t: "", c: "yellow" }); };
   /** The account's sticker limit (the same number as the card's). */
   const stickerRoom = () => {
+    if (!myPremiumNow()) { openPaywall("pocketStickers"); return false; }
     if (!room()) return false;
     const max = myLimits().stickers;
     if (decoRef.current.filter(x => x.k === "s").length < max) return true;
@@ -93,7 +95,7 @@ export default function PocketFreeBar({ free, widgets, hidden, startPanel, onAdd
     onAddWidget(id, n);
   };
   const isSize = (k: keyof typeof SIZES) => !!cell && cell[2] === SIZES[k][0] && cell[3] === SIZES[k][1];
-  const title = msg ?? (busy ? "Subiendo…" : w ? w.label : d ? (d.k === "p" ? "Note it" : d.k === "n" ? "Notita" : "Sticker") : panel === "widgets" ? "Toca para poner o quitar" : panel === "stickers" ? "Agregar un sticker" : "Arrastra lo que quieras mover");
+  const title = msg ?? (busy ? "Subiendo…" : w ? w.label : d ? (d.k === "p" ? "Note it" : d.k === "n" ? "Notita" : "Sticker") : panel === "widgets" ? "Toca para poner o quitar" : panel === "stickers" ? (premium ? "Agregar un sticker" : "Stickers · con Premium") : "Arrastra lo que quieras mover");
   const closable = !!w || !!d || !!panel;
 
   return (
@@ -137,7 +139,7 @@ export default function PocketFreeBar({ free, widgets, hidden, startPanel, onAdd
       ) : panel === "stickers" ? (
         <div className="pf-row pf-row--scroll">
           <button type="button" className="pf-btn" disabled={busy} onClick={() => { if (stickerRoom()) file.current?.click(); }}><Icon n="plus" s={18} w={2} />Subir</button>
-          <button type="button" className="pf-btn" disabled={busy} onClick={() => setBoards(true)}><Icon n="board" s={18} w={2} />MyBoard</button>
+          <button type="button" className="pf-btn" disabled={busy} onClick={() => { if (stickerRoom()) setBoards(true); }}><Icon n="board" s={18} w={2} />MyBoard</button>
           {SAMPLE_STICKERS.map(s => (
             <button key={s.id} type="button" className="pf-btn pf-btn--pic" aria-label={s.label} onClick={() => { if (stickerRoom()) putSticker(`${ASSET}/editor/stickers/${s.id}.webp`, s.w, s.h); }}>
               <img src={`${ASSET}/editor/stickers/${s.id}.webp`} alt="" loading="lazy" draggable={false} />

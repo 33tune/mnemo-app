@@ -1,11 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { XMAS_END, isXmas } from "./creemCore";
-import { AD_GAP, adDue, cleanGiftHandle, cleanGiftMsg, giftCheckoutBody, giftProductOk } from "./premiumGift";
+import { cleanGiftHandle, cleanGiftMsg, giftCheckoutBody, giftProductOk } from "./premiumGift";
 
-test("the Christmas ad: once a day, three times, never after giving", () => {
-  assert.ok(adDue(null, 0)); assert.ok(!adDue({ n: 1, at: 0 }, AD_GAP - 1)); assert.ok(adDue({ n: 2, at: 0 }, AD_GAP));
-  assert.ok(!adDue({ n: 3, at: 0 }, AD_GAP * 9)); assert.ok(!adDue({ n: 1, at: 0, done: true }, AD_GAP * 9));
+test("the promo ends on its date", () => {
   assert.ok(isXmas(XMAS_END - 1)); assert.ok(!isXmas(XMAS_END));
 });
 test("only a one-time product at the price shown opens a checkout", () => {

@@ -314,14 +314,21 @@ export function playerChangeNeedsPlan(before: ProPlayer | undefined, after: ProP
   return after.tracks.length > b.tracks.length || after.tracks.some((t, i) => t.src !== left[i]?.src || t.title !== left[i]?.title);
 }
 
+const stickersOf = (p: PocketPrefs | undefined) => (cleanPocket(p).deco ?? []).filter(d => d.k === "s").map(d => d.id);
+
 /**
  * The editor's check before any card change is applied (CanvasBoard › enqueueOp, every account): a theme or icon change
  * needs Premium; turning the player on or saving its style / options / songs needs Pro / Fundador. Returns the paywall to open, or null = go ahead.
  * `plan` = the CURRENT account's plan from its store (loaded from the database).
  */
 export function pocketGate(cur: Pick<ProfileCardData, "pocket" | "proPlayer"> | undefined, patch: Partial<ProfileCardData>,
-  plan: { premium: boolean; tier: ProTier | null | undefined }): "pocket" | "music" | null {
+  plan: { premium: boolean; tier: ProTier | null | undefined }): "pocket" | "pocketStickers" | "music" | null {
   if (patch.pocket !== undefined && !plan.premium && pocketPremiumChange(cur?.pocket, patch.pocket)) return "pocket";
+  // Stickers on the back are Premium (2026-12-24): the ones already there stay and can be moved, resized or taken out.
+  if (patch.pocket !== undefined && !plan.premium) {
+    const had = new Set(stickersOf(cur?.pocket));
+    if (stickersOf(patch.pocket).some(id => !had.has(id))) return "pocketStickers";
+  }
   if (patch.proPlayer !== undefined && !playerAllowed(plan.tier) && playerChangeNeedsPlan(cur?.proPlayer, patch.proPlayer)) return "music";
   return null;
 }

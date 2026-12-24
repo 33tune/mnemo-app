@@ -1,7 +1,7 @@
 "use client";
 /**
  * Regalar Premium (Navidad, 2026-12-24), en la hoja de planes de siempre (SaleShell, sales.css) con rojo y pino:
- *  - XmasAd: el anuncio al entrar (una vez por día, hasta 3) → GiftForm.
+ *  - XmasAd: el anuncio, cada vez que entra a su sala hasta que termina la promo → GiftForm.
  *  - GiftForm: la etiqueta del regalo ES el formulario (Para / De / mensaje). A un @ o por link. Paga en Creem.
  *  - GiftPaid: al volver de pagar (/pro?gift=ref): listo + link para compartir.
  *  - PremiumGiftOpen: quien lo recibe (aviso al entrar, o /regalo/<código>) lo abre: Premium de por vida.
@@ -17,14 +17,9 @@ import { track } from "@/lib/track";
 import { loadMyPro, myPremiumNow } from "@/lib/pro";
 import { usdLabel } from "@/lib/creemCore";
 import { premiumUsd, premiumWasUsd } from "@/lib/payProvider";
-import { GIFT_MSG_MAX, GIFT_ON, adDue, cleanGiftHandle, xmasOn, type AdMem } from "@/lib/premiumGift";
+import { GIFT_MSG_MAX, GIFT_ON, cleanGiftHandle } from "@/lib/premiumGift";
 import { HandPrice, Marked, SaleShell } from "./SaleWindow";
 import { HandCheck, Sparkle } from "./Fox";
-
-const AD_KEY = "ml_xmas_2026";
-const readAd = (): AdMem | null => { try { return JSON.parse(localStorage.getItem(AD_KEY) ?? "null") as AdMem | null; } catch { return { n: 9, at: 0 }; } };
-const writeAd = (m: AdMem) => { try { localStorage.setItem(AD_KEY, JSON.stringify(m)); } catch { /* blocked */ } };
-export const xmasAdDue = () => xmasOn() && adDue(readAd(), Date.now());
 
 const price = (lang: Lang) => (lang === "es" ? `${usdLabel(premiumUsd(), lang)} USD` : `$${usdLabel(premiumUsd(), lang)}`);
 const was = (lang: Lang) => { const n = premiumWasUsd(); return n == null ? undefined : lang === "es" ? usdLabel(n, lang) : `$${usdLabel(n, lang)}`; };
@@ -173,7 +168,6 @@ export function XmasAd({ onClose, preview }: { onClose: () => void; preview?: Gi
   useEffect(() => {
     if (preview) return;
     void loadMyPro().then(() => setPrem(myPremiumNow()), () => setPrem(myPremiumNow()));
-    const m = readAd(); writeAd({ n: (m?.n ?? 0) + 1, at: Date.now() });
     track("paywall_open", { plan: "gift", from: "xmas", v: 6 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -215,7 +209,6 @@ export function GiftPaid({ giftRef, onClose, preview }: { giftRef: string; onClo
           const { data: p } = g.to_user ? await sb.from("profiles").select("handle").eq("user_id", g.to_user).maybeSingle() : { data: null };
           if (!alive) return;
           setSt({ code: g.code, to: (p as { handle: string } | null)?.handle ?? null });
-          writeAd({ n: 9, at: Date.now(), done: true });
           track("checkout_done", { plan: "gift", provider: "creem" });
           return;
         }

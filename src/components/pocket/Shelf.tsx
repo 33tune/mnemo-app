@@ -44,12 +44,12 @@ const hue = (s: string) => { let h = 0; for (const c of s) h = (h * 31 + c.charC
 export function Cover({ it, fave, className = "" }: { it: ShelfItem; fave?: boolean; className?: string }) {
   const [bad, setBad] = useState(false);
   return (
-    <span className={`sh-cover ${className}`} style={!it.img || bad ? { background: `linear-gradient(160deg, hsl(${hue(it.t)} 60% 55%), hsl(${(hue(it.t) + 50) % 360} 65% 32%))` } : undefined}>
+    <span className={`itr-cover ${className}`} style={!it.img || bad ? { background: `linear-gradient(160deg, hsl(${hue(it.t)} 60% 55%), hsl(${(hue(it.t) + 50) % 360} 65% 32%))` } : undefined}>
       {it.img && !bad
         // eslint-disable-next-line @next/next/no-img-element -- portada de un CDN público (no pasa por Vercel ni Supabase)
         ? <img src={it.img} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBad(true)} />
-        : <span className="sh-cover__ph"><G d={KIND_PATH[it.k]} s={18} w={2} /><span data-no-i18n="">{it.t}</span></span>}
-      {fave && <span className="sh-fave" aria-label="Favorito"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={CROWN} /></svg></span>}
+        : <span className="itr-cover__ph"><G d={KIND_PATH[it.k]} s={18} w={2} /><span data-no-i18n="">{it.t}</span></span>}
+      {fave && <span className="itr-fave" aria-label="Favorito"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={CROWN} /></svg></span>}
     </span>
   );
 }
@@ -98,9 +98,9 @@ export function ShelfApp({ shelf, owner, onSave }: { shelf: Shelf | undefined; o
   if (owner && pick) {
     return (
       <div className="sh" ref={root}>
-        <div className="sh-top"><button type="button" className="sh-round" onClick={() => setPick(false)} aria-label="Volver"><G d={BACK} s={18} w={2.4} /></button>
-          <h3 className="sh-h">¿Qué quieres agregar?</h3></div>
-        <div className="sh-scroll"><KindPicker shelf={shelf} onPick={k => { setAdding(k); setPick(false); }} /></div>
+        <div className="itr-top"><button type="button" className="itr-round" onClick={() => setPick(false)} aria-label="Volver"><G d={BACK} s={18} w={2.4} /></button>
+          <h3 className="itr-h">¿Qué quieres agregar?</h3></div>
+        <div className="itr-scroll"><KindPicker shelf={shelf} onPick={k => { setAdding(k); setPick(false); }} /></div>
       </div>
     );
   }
@@ -108,34 +108,34 @@ export function ShelfApp({ shelf, owner, onSave }: { shelf: Shelf | undefined; o
   const empty = !items.length;
   return (
     <div className="sh" ref={root}>
-      <div className="sh-scroll">
+      <div className="itr-scroll">
         {empty ? (
-          <div className="sh-empty">
+          <div className="itr-empty">
             <EmptyShelfArt />
-            <b className="sh-h">{owner ? "Muestra tus intereses" : "Todavía no sumó sus intereses"}</b>
-            <span className="sh-sub">{owner ? "Tus juegos, películas, series, anime y libros favoritos, para que te conozcan de un vistazo." : "Vuelve más adelante."}</span>
+            <b className="itr-h">{owner ? "Muestra tus intereses" : "Todavía no sumó sus intereses"}</b>
+            <span className="itr-sub">{owner ? "Tus juegos, películas, series, anime y libros favoritos, para que te conozcan de un vistazo." : "Vuelve más adelante."}</span>
             {owner && <KindPicker shelf={shelf} onPick={setAdding} />}
           </div>
         ) : (
           <>
             {tab === "all" && tops.length > 1 && (
-              <section className="sh-hero" aria-label="Favoritos">
-                <div className="sh-hero__head"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={CROWN} /></svg>Favoritos</div>
-                <div className="sh-top5" style={{ ["--n" as string]: tops.length }}>
+              <section className="itr-hero" aria-label="Favoritos">
+                <div className="itr-hero__head"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={CROWN} /></svg>Favoritos</div>
+                <div className="itr-top5" style={{ ["--n" as string]: tops.length }}>
                   {tops.map(it => (
-                    <button key={it.s + it.id} type="button" className="sh-top5__it" onClick={() => setOpen(it)} aria-label={`${it.t}, ${KIND[it.k].chip}`}>
+                    <button key={it.s + it.id} type="button" className="itr-top5__it" onClick={() => setOpen(it)} aria-label={`${it.t}, ${KIND[it.k].chip}`}>
                       <Cover it={it} />
-                      <span className="sh-top5__k" style={{ ["--k" as string]: KIND[it.k].c }}><i />{KIND[it.k].chip}</span>
+                      <span className="itr-top5__k" style={{ ["--k" as string]: KIND[it.k].c }}><i />{KIND[it.k].chip}</span>
                     </button>
                   ))}
                 </div>
               </section>
             )}
             {kinds.length > 1 && (
-              <div className="sh-chips" role="tablist" aria-label="Categorías">
-                <button type="button" role="tab" aria-selected={tab === "all"} className="sh-chip sh-chip--all" onClick={() => setTab("all")}>Todo</button>
+              <div className="itr-chips" role="tablist" aria-label="Categorías">
+                <button type="button" role="tab" aria-selected={tab === "all"} className="itr-chip itr-chip--all" onClick={() => setTab("all")}>Todo</button>
                 {kinds.map(k => (
-                  <button key={k} type="button" role="tab" aria-selected={tab === k} className="sh-chip" style={{ ["--k" as string]: KIND[k].c }} onClick={() => setTab(k)}>
+                  <button key={k} type="button" role="tab" aria-selected={tab === k} className="itr-chip" style={{ ["--k" as string]: KIND[k].c }} onClick={() => setTab(k)}>
                     <G d={KIND_PATH[k]} s={14} w={2.2} />{KIND[k].chip}
                   </button>
                 ))}
@@ -145,33 +145,33 @@ export function ShelfApp({ shelf, owner, onSave }: { shelf: Shelf | undefined; o
               const list = byKind(shelf, k);
               if (!list.length && !owner) return null;
               return (
-                <section key={k} className={`sh-row${tab !== "all" ? " sh-row--one" : ""}`}>
-                  <header className="sh-label" style={{ ["--k" as string]: KIND[k].c }}>
-                    <span className="sh-label__ic"><G d={KIND_PATH[k]} s={14} w={2} /></span>
-                    <span className="sh-label__t">{KIND[k].title}</span><em>{list.length}/{MAX_PER_KIND}</em>
-                    {tab === "all" && list.length > 0 && <button type="button" className="sh-more" onClick={() => setTab(k)} aria-label={`Ver todo: ${KIND[k].title}`}>Ver todo<G d={CHEV} s={13} w={2.4} /></button>}
+                <section key={k} className={`itr-row${tab !== "all" ? " itr-row--one" : ""}`}>
+                  <header className="itr-label" style={{ ["--k" as string]: KIND[k].c }}>
+                    <span className="itr-label__ic"><G d={KIND_PATH[k]} s={14} w={2} /></span>
+                    <span className="itr-label__t">{KIND[k].title}</span><em>{list.length}/{MAX_PER_KIND}</em>
+                    {tab === "all" && list.length > 0 && <button type="button" className="itr-more" onClick={() => setTab(k)} aria-label={`Ver todo: ${KIND[k].title}`}>Ver todo<G d={CHEV} s={13} w={2.4} /></button>}
                   </header>
-                  <div className={`sh-shelf${tab !== "all" ? " sh-shelf--grid" : ""}${edit ? " sh-shelf--edit" : ""}`}>
+                  <div className={`itr-shelf${tab !== "all" ? " itr-shelf--grid" : ""}${edit ? " itr-shelf--edit" : ""}`}>
                     {list.map((it, i) => (
-                      <div key={it.s + it.id} className="sh-item">
-                        <button type="button" className="sh-item__btn" onClick={() => (edit ? save(makeTop(shelf, it)) : setOpen(it))}
+                      <div key={it.s + it.id} className="itr-item">
+                        <button type="button" className="itr-item__btn" onClick={() => (edit ? save(makeTop(shelf, it)) : setOpen(it))}
                           aria-label={edit ? `${it.t}: hacerlo mi favorito` : it.t}>
                           <Cover it={it} fave={i === 0} />
-                          <span className="sh-item__t" data-no-i18n="">{it.t}</span>
+                          <span className="itr-item__t" data-no-i18n="">{it.t}</span>
                         </button>
-                        {edit && <button type="button" className="sh-x" aria-label={`Quitar ${it.t}`} onClick={() => save(removeItem(shelf, it))}><G d={CLOSE} s={12} w={3} /></button>}
+                        {edit && <button type="button" className="itr-x" aria-label={`Quitar ${it.t}`} onClick={() => save(removeItem(shelf, it))}><G d={CLOSE} s={12} w={3} /></button>}
                       </div>
                     ))}
                     {owner && !edit && list.length < MAX_PER_KIND && (
-                      <div className="sh-item">
-                        <button type="button" className="sh-item__btn sh-slot" style={{ ["--k" as string]: KIND[k].c }} onClick={() => setAdding(k)} aria-label={`Agregar ${KIND[k].one}`}>
-                          <span className="sh-cover sh-cover--slot"><G d={PLUS} s={20} w={2.2} /></span>
-                          <span className="sh-item__t sh-item__t--dim">Agregar</span>
+                      <div className="itr-item">
+                        <button type="button" className="itr-item__btn itr-slot" style={{ ["--k" as string]: KIND[k].c }} onClick={() => setAdding(k)} aria-label={`Agregar ${KIND[k].one}`}>
+                          <span className="itr-cover itr-cover--slot"><G d={PLUS} s={20} w={2.2} /></span>
+                          <span className="itr-item__t itr-item__t--dim">Agregar</span>
                         </button>
                       </div>
                     )}
                   </div>
-                  {tab === "all" && <div className="sh-plank" aria-hidden="true" />}
+                  {tab === "all" && <div className="itr-plank" aria-hidden="true" />}
                 </section>
               );
             })}
@@ -179,15 +179,15 @@ export function ShelfApp({ shelf, owner, onSave }: { shelf: Shelf | undefined; o
         )}
       </div>
       {owner && !empty && (
-        <div className="sh-foot">
-          {edit && <span className="sh-foot__tip">Toca una portada para que sea la primera de su repisa</span>}
-          <button type="button" className={`sh-btn${edit ? " sh-btn--on" : ""}`} onClick={() => setEdit(e => !e)} aria-pressed={edit}>{edit ? "Listo" : "Ordenar"}</button>
-          {!edit && <button type="button" className="sh-btn sh-btn--go" onClick={() => (tab === "all" ? setPick(true) : setAdding(tab))}><G d={PLUS} s={16} w={2.4} />Agregar</button>}
+        <div className="itr-foot">
+          {edit && <span className="itr-foot__tip">Toca una portada para que sea la primera de su repisa</span>}
+          <button type="button" className={`itr-btn${edit ? " itr-btn--on" : ""}`} onClick={() => setEdit(e => !e)} aria-pressed={edit}>{edit ? "Listo" : "Ordenar"}</button>
+          {!edit && <button type="button" className="itr-btn itr-btn--go" onClick={() => (tab === "all" ? setPick(true) : setAdding(tab))}><G d={PLUS} s={16} w={2.4} />Agregar</button>}
         </div>
       )}
       {open && <TradingCard it={open} owner={owner} fave={byKind(shelf, open.k)[0] && sameItem(byKind(shelf, open.k)[0], open)}
         onClose={() => setOpen(null)} onFave={() => { save(makeTop(shelf, open)); setOpen(null); }} onRemove={() => { save(removeItem(shelf, open)); setOpen(null); }} />}
-      {toast && <div className="sh-toast" role="status">{toast}</div>}
+      {toast && <div className="itr-toast" role="status">{toast}</div>}
     </div>
   );
 }
@@ -195,14 +195,14 @@ export function ShelfApp({ shelf, owner, onSave }: { shelf: Shelf | undefined; o
 /** «¿Qué quieres sumar?»: 5 stickers grandes. */
 function KindPicker({ shelf, onPick }: { shelf: Shelf | undefined; onPick: (k: ShelfKind) => void }) {
   return (
-    <div className="sh-kinds">
+    <div className="itr-kinds">
       {SHELF_KINDS.map(k => {
         const n = byKind(shelf, k).length;
         return (
-          <button key={k} type="button" className="sh-kind" style={{ ["--k" as string]: KIND[k].c }} onClick={() => onPick(k)}>
-            <span className="sh-kind__ic"><G d={KIND_PATH[k]} s={20} w={2} /></span>
-            <span className="sh-kind__txt"><b>{KIND[k].title}</b><span>{KIND[k].ask}</span></span>
-            <span className="sh-kind__n">{n}/{MAX_PER_KIND}</span>
+          <button key={k} type="button" className="itr-kind" style={{ ["--k" as string]: KIND[k].c }} onClick={() => onPick(k)}>
+            <span className="itr-kind__ic"><G d={KIND_PATH[k]} s={20} w={2} /></span>
+            <span className="itr-kind__txt"><b>{KIND[k].title}</b><span>{KIND[k].ask}</span></span>
+            <span className="itr-kind__n">{n}/{MAX_PER_KIND}</span>
             <G d={CHEV} s={16} w={2.2} />
           </button>
         );
@@ -216,17 +216,17 @@ function TradingCard({ it, owner, fave, onClose, onFave, onRemove }: { it: Shelf
   const close = useRef<HTMLButtonElement>(null);
   useEffect(() => { close.current?.focus(); const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); }; addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [onClose]);
   return (
-    <div className="sh-detail" role="dialog" aria-modal="true" aria-label={it.t} onClick={onClose}>
-      <div className="sh-card" style={{ ["--k" as string]: KIND[it.k].c }} onClick={e => e.stopPropagation()}>
-        <button ref={close} type="button" className="sh-round sh-card__close" aria-label="Cerrar" onClick={onClose}><G d={CLOSE} s={14} w={2.8} /></button>
-        <div className="sh-card__art"><Cover it={it} fave={fave} /></div>
-        <div className="sh-card__band"><G d={KIND_PATH[it.k]} s={14} w={2.2} />{KIND[it.k].chip}{fave && <span className="sh-card__fav">Favorito</span>}</div>
-        <b className="sh-card__t" data-no-i18n="">{it.t}</b>
-        <span className="sh-card__m" data-no-i18n="">{[it.y, it.by].filter(Boolean).join(" · ")}</span>
-        <div className="sh-card__row">
-          <a className="sh-btn sh-btn--ink" href={itemHref(it)} target="_blank" rel="noopener noreferrer" aria-label={`Ver en ${SRC_LABEL[it.s]}`}><G d={OUT} s={14} w={2.4} />{owner ? "Ver" : `Ver en ${SRC_LABEL[it.s]}`}</a>
-          {owner && !fave && <button type="button" className="sh-btn sh-btn--ink" onClick={onFave} aria-label="Hacerlo mi favorito"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={CROWN} /></svg>Favorito</button>}
-          {owner && <button type="button" className="sh-btn sh-btn--ink" onClick={onRemove}>Quitar</button>}
+    <div className="itr-detail" role="dialog" aria-modal="true" aria-label={it.t} onClick={onClose}>
+      <div className="itr-card" style={{ ["--k" as string]: KIND[it.k].c }} onClick={e => e.stopPropagation()}>
+        <button ref={close} type="button" className="itr-round itr-card__close" aria-label="Cerrar" onClick={onClose}><G d={CLOSE} s={14} w={2.8} /></button>
+        <div className="itr-card__art"><Cover it={it} fave={fave} /></div>
+        <div className="itr-card__band"><G d={KIND_PATH[it.k]} s={14} w={2.2} />{KIND[it.k].chip}{fave && <span className="itr-card__fav">Favorito</span>}</div>
+        <b className="itr-card__t" data-no-i18n="">{it.t}</b>
+        <span className="itr-card__m" data-no-i18n="">{[it.y, it.by].filter(Boolean).join(" · ")}</span>
+        <div className="itr-card__row">
+          <a className="itr-btn itr-btn--ink" href={itemHref(it)} target="_blank" rel="noopener noreferrer" aria-label={`Ver en ${SRC_LABEL[it.s]}`}><G d={OUT} s={14} w={2.4} />{owner ? "Ver" : `Ver en ${SRC_LABEL[it.s]}`}</a>
+          {owner && !fave && <button type="button" className="itr-btn itr-btn--ink" onClick={onFave} aria-label="Hacerlo mi favorito"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={CROWN} /></svg>Favorito</button>}
+          {owner && <button type="button" className="itr-btn itr-btn--ink" onClick={onRemove}>Quitar</button>}
         </div>
       </div>
     </div>
@@ -236,7 +236,7 @@ function TradingCard({ it, owner, fave, onClose, onFave, onRemove }: { it: Shelf
 /** Una repisa vacía dibujada a mano. */
 function EmptyShelfArt() {
   return (
-    <svg className="sh-empty__art" width="150" height="96" viewBox="0 0 150 96" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg className="itr-empty__art" width="150" height="96" viewBox="0 0 150 96" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M10 80h130" /><path d="M18 80v8M132 80v8" strokeWidth="2" />
       <rect x="30" y="36" width="24" height="40" rx="3" strokeDasharray="3 4" strokeWidth="1.6" />
       <rect x="63" y="30" width="24" height="46" rx="3" strokeWidth="1.6" />
@@ -276,44 +276,44 @@ export function ShelfAdd({ kind, shelf, onKind, onBack, onToggle, demo, toast }:
   const has = useMemo(() => new Set(mine.map(x => x.s + x.id)), [mine]);
   return (
     <div className="sh sh--add" ref={root} style={{ ["--k" as string]: KIND[kind].c }}>
-      <div className="sh-top">
-        <button type="button" className="sh-round" onClick={onBack} aria-label="Volver"><G d={BACK} s={18} w={2.4} /></button>
-        <div className="sh-chips sh-chips--tight" role="tablist" aria-label="Qué buscas">
+      <div className="itr-top">
+        <button type="button" className="itr-round" onClick={onBack} aria-label="Volver"><G d={BACK} s={18} w={2.4} /></button>
+        <div className="itr-chips itr-chips--tight" role="tablist" aria-label="Qué buscas">
           {SHELF_KINDS.map(k => (
-            <button key={k} type="button" role="tab" aria-selected={kind === k} className="sh-chip" style={{ ["--k" as string]: KIND[k].c }} onClick={() => onKind(k)} aria-label={KIND[k].chip}>
-              <G d={KIND_PATH[k]} s={14} w={2.2} /><span className="sh-chip__txt">{KIND[k].chip}</span>
+            <button key={k} type="button" role="tab" aria-selected={kind === k} className="itr-chip" style={{ ["--k" as string]: KIND[k].c }} onClick={() => onKind(k)} aria-label={KIND[k].chip}>
+              <G d={KIND_PATH[k]} s={14} w={2.2} /><span className="itr-chip__txt">{KIND[k].chip}</span>
             </button>
           ))}
         </div>
       </div>
-      <label className="sh-search">
+      <label className="itr-search">
         <G d={SEARCH} s={18} w={2.4} />
         <input ref={inp} value={q} onChange={e => setQ(e.target.value)} placeholder={`Escribe el nombre de tu ${KIND[kind].one}`} aria-label={`Buscar ${KIND[kind].one}`} enterKeyHint="search" />
-        {q && <button type="button" className="sh-round sh-round--sm" onClick={() => setQ("")} aria-label="Borrar"><G d={CLOSE} s={12} w={2.8} /></button>}
+        {q && <button type="button" className="itr-round itr-round--sm" onClick={() => setQ("")} aria-label="Borrar"><G d={CLOSE} s={12} w={2.8} /></button>}
       </label>
-      <div className="sh-meter">
-        <span className="sh-meter__bar" aria-hidden="true"><i style={{ width: `${(mine.length / MAX_PER_KIND) * 100}%` }} /></span>
+      <div className="itr-meter">
+        <span className="itr-meter__bar" aria-hidden="true"><i style={{ width: `${(mine.length / MAX_PER_KIND) * 100}%` }} /></span>
         <em>{full ? `Repisa llena (${MAX_PER_KIND}/${MAX_PER_KIND}): quita una para sumar otra` : `${mine.length} de ${MAX_PER_KIND} en tu repisa`}</em>
       </div>
-      <div className="sh-scroll">
-        {busy && <div className="sh-hint"><span className="sh-spin" aria-hidden="true" />Buscando…</div>}
-        {err && <div className="sh-hint">No se pudo buscar. Prueba de nuevo.</div>}
-        {!busy && hits && !hits.length && <div className="sh-hint">Sin resultados. Prueba con otro nombre.</div>}
-        {!hits && !busy && <div className="sh-hint">Escribe al menos 2 letras para buscar.</div>}
+      <div className="itr-scroll">
+        {busy && <div className="itr-hint"><span className="itr-spin" aria-hidden="true" />Buscando…</div>}
+        {err && <div className="itr-hint">No se pudo buscar. Prueba de nuevo.</div>}
+        {!busy && hits && !hits.length && <div className="itr-hint">Sin resultados. Prueba con otro nombre.</div>}
+        {!hits && !busy && <div className="itr-hint">Escribe al menos 2 letras para buscar.</div>}
         {hits && hits.map(h => {
           const key = h.s + h.id, on = has.has(key);
           return (
-            <button key={key} type="button" className={`sh-hit${on ? " sh-hit--on" : ""}${popped === key ? " sh-hit--pop" : ""}`} disabled={!on && full}
+            <button key={key} type="button" className={`itr-hit${on ? " itr-hit--on" : ""}${popped === key ? " itr-hit--pop" : ""}`} disabled={!on && full}
               aria-pressed={on} onClick={() => { if (!on) setPopped(key); onToggle(h); }}>
               <Cover it={h} />
-              <span className="sh-hit__txt"><b data-no-i18n="">{h.t}</b><span data-no-i18n="">{[h.y, h.by].filter(Boolean).join(" · ")}</span></span>
-              <span className="sh-hit__btn" aria-hidden="true"><G d={on ? CHECK : PLUS} s={18} w={3} /></span>
+              <span className="itr-hit__txt"><b data-no-i18n="">{h.t}</b><span data-no-i18n="">{[h.y, h.by].filter(Boolean).join(" · ")}</span></span>
+              <span className="itr-hit__btn" aria-hidden="true"><G d={on ? CHECK : PLUS} s={18} w={3} /></span>
             </button>
           );
         })}
       </div>
-      <div className="sh-attr">{`Datos de ${SOURCE_OF[kind]}`}</div>
-      {toast && <div className="sh-toast" role="status">{toast}</div>}
+      <div className="itr-attr">{`Datos de ${SOURCE_OF[kind]}`}</div>
+      {toast && <div className="itr-toast" role="status">{toast}</div>}
     </div>
   );
 }
@@ -325,16 +325,16 @@ export function ShelfWidget({ shelf, w, h, own }: { shelf: Shelf | undefined; w:
   const tops = SHELF_KINDS.map(k => items.find(i => i.k === k)).filter((x): x is ShelfItem => !!x);
   const list = tops.length >= 2 ? tops : items.slice(0, 5);
   if (!list.length) return (
-    <span className="sh-w sh-w--empty"><G d={SHELF_ICON} s={24} w={1.8} /><span>{own ? "Suma tus intereses" : "Sin intereses"}</span></span>
+    <span className="itr-w itr-w--empty"><G d={SHELF_ICON} s={24} w={1.8} /><span>{own ? "Suma tus intereses" : "Sin intereses"}</span></span>
   );
   const gap = 6, ch = Math.max(40, Math.min(h * 0.62, 140)), cw = ch / 1.5;
   const n = Math.max(1, Math.min(list.length, Math.floor((w - 32 + gap) / (cw + gap)) || 1));
   return (
-    <span className="sh-w">
-      <span className="sh-w__row" style={{ gap, height: ch }}>
-        {list.slice(0, n).map(it => <span key={it.s + it.id} className="sh-w__it" style={{ width: cw, height: ch }}><Cover it={it} /></span>)}
+    <span className="itr-w">
+      <span className="itr-w__row" style={{ gap, height: ch }}>
+        {list.slice(0, n).map(it => <span key={it.s + it.id} className="itr-w__it" style={{ width: cw, height: ch }}><Cover it={it} /></span>)}
       </span>
-      <span className="sh-w__plank" style={{ width: n * cw + (n - 1) * gap + 12 }} />
+      <span className="itr-w__plank" style={{ width: n * cw + (n - 1) * gap + 12 }} />
     </span>
   );
 }

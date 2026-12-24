@@ -390,3 +390,5 @@
 }
 .pp-gift__main .sh-btn s { margin-right: 2px; opacity: .8; text-decoration-thickness: 2.5px }
 .xg-second { margin-top: 12px; background: var(--paper-2); color: var(--ink) }
+/* Con el precio tachado: todo en una línea. */
+.sh-card .sh-price[data-sale] { gap: 10px 12px } .sh-card .sh-price[data-sale] .sh-price__amt { font-size: 27px; padding: 5px 10px } .sh-card .sh-price[data-sale] .sh-price__side { max-width: 96px }

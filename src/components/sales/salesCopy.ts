@@ -13,7 +13,7 @@ import type { FoxPose } from "./Fox";
 
 export type SalePlan = "premium" | "pro";
 export type SaleReason =
-  | "premium" | "ad" | "plans" | "effects" | "cardFx" | "stickers" | "images" | "postDesign" | "badge" | "publish" | "pocket"
+  | "premium" | "ad" | "plans" | "effects" | "cardFx" | "stickers" | "images" | "postDesign" | "badge" | "publish" | "pocket" | "pocketStickers"
   | "music" | "pets" | "notes" | "myboard" | "roomWidgets" | "proImages" | "proStickers" | "poster" | "decorator" | "general" | "views" | "share";
 
 export interface SaleNums {
@@ -57,6 +57,8 @@ export function saleCopy(reason: SaleReason | string, lang: Lang, n: SaleNums): 
       "Holo e insignia verificada en el link que vas a poner en tu bio.", "Holo and a verified badge on the link you're putting in your bio.");
     case "pocket": return p("premium", "alert", "theme", "Tu myLand con *tu propio tema*", "Your myLand with *its own theme*",
       "Temas e íconos para que tu espacio se vea como tú.", "Themes and icons so your space looks like you.");
+    case "pocketStickers": return p("premium", "alert", "deco", "Ponle *stickers* a tu pocket", "Put *stickers* on your pocket",
+      "Sube los tuyos, muévelos y gíralos como quieras.", "Upload your own, move them and turn them any way you like.");
     case "music": return p("pro", "music", "music", "Que suene *tu canción*", "Play *your song*",
       "Música en tu perfil con reproductor WMP, iPod o Cassette.", "Music on your profile with a WMP, iPod or Cassette player.");
     case "pets": return p("pro", "point", "pets", "Una *mascota* para tu perfil", "A *pet* for your profile",

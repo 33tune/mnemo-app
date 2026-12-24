@@ -40,6 +40,7 @@ export const EN: Record<string, string> = {
   "Arrastra lo que quieras mover": "Drag anything to move it",
   "Agregar un widget": "Add a widget",
   "Agregar un sticker": "Add a sticker",
+  "Stickers · con Premium": "Stickers · with Premium",
   "Notita": "Note",
   "Escribe tu notita": "Write your note",
   "Color del papel": "Paper color",

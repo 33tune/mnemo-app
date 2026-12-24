@@ -378,8 +378,8 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   y stickers (subir, MyBoard, de la casa) con mover / tamaño / giro (dos dedos). Barra: Widgets, Notita, Stickers, Estilo
   (= Personalizar), Deshacer. Guarda solo.
 - Datos sin migración, gratis: `card.pocket.lay` (una disposición para todos los temas) y `card.pocket.deco` (máx. 20).
-  Sin `lay` se dibuja el tema como siempre: nada cambia hasta que la dueña mueve algo. Stickers = `myLimits().stickers`
-  (cuenta aparte de los de la card). Notitas gratis para todas.
+  Sin `lay` se dibuja el tema como siempre: nada cambia hasta que la dueña mueve algo. **Stickers del pocket = Premium**
+  (toda cuenta sin Premium, `pocketGate` › `pocketStickers`; tope `myLimits().stickers`). Notitas y todo el tema Dock, gratis.
 - Lógica pura `src/lib/pocketFree.ts` (tests); `PocketFree.tsx` (`Stage`: dibuja y arrastra), `PocketFreeBar.tsx` (barra).
   Cada tema da su `area` y su `tile`. App nueva: sumarla también a `NEW_SIZE`. Banco: `/dev/pocket-real?s=home&l=…`.
 - **Inicio sin barras (propuesta, 2026-12-24)**: en los 6 temas se fueron encabezado y barras; un botón despliega las apps a
@@ -414,7 +414,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   muestra (`premiumCentsOk`: 499 o 299); si no coincide, vende Premium solo. La base da Premium desde 2,99 (`_creem_initial_ok`).
 - **Regalar Premium** = el mismo producto Premium con `metadata.kind = "gift"`: a un @ (lo ve al entrar) o por link (`/regalo/pm…`), de por vida.
   Pantallas en `src/components/sales/PremiumGift.tsx`; lógica en `src/lib/premiumGift.ts` (interruptor `GIFT_READY`); pago en `/api/creem/gift`;
-  tabla `premium_gifts`. En la sala propia, durante la promo, su anuncio reemplaza a los demás (1 por día, hasta 3); la sección de `/pro` queda.
+  tabla `premium_gifts`. En la sala propia, durante la promo, su anuncio (descuento para quien no es Premium, regalar para quien ya lo es) sale CADA vez que entra (pedido del usuario) y reemplaza a los demás; la sección de `/pro` queda.
   Banco: `/dev/ventas?xmas=ad|form|paid|got|done&phone=1` y `?page=pro&gift=1`.
 - Migración `20261224150000_premium_gifts.sql` y `creem-webhook` nuevos: aplicados el 2026-12-24. `creem_apply` no se tocó: los regalos van a `creem_gift_apply`.
 - **Al terminar (1/1/2027)**: el usuario vuelve a poner 4,99 en Creem en los dos productos (Premium y el Trial period de Premium + Pro).
@@ -425,7 +425,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   categoría; el primero de cada una = «Favoritos». Id interno `shelf` (`card.shelf`, sin migración: se guarda con la card).
   `src/lib/shelf.ts` (datos y reglas, `IMG_HOSTS`), `src/lib/shelfSearch.ts` (búsqueda desde el navegador: Open Library,
   AniList, TVmaze, TMDB si `NEXT_PUBLIC_TMDB_KEY` o iTunes, RAWG si `NEXT_PUBLIC_RAWG_KEY` o Wikipedia), `Shelf.tsx`,
-  `shelf.css` (hereda letra/tinta/acento del tema; nada torcido ni cartoon: el usuario lo pidió así). Gratis para todos.
+  `shelf.css` (clases `itr-`: con `sh-` pisaba los paywalls de `sales.css`; hereda letra/tinta/acento del tema; nada torcido ni cartoon: el usuario lo pidió así). Gratis para todos.
   Portadas desde CDNs públicos (no Supabase ni Vercel). Una visita ve la app solo si tiene algo. Banco: `/dev/vitrina`.
 
 ## Prueba A/B «primero el Feed» (2026-12-23, en `main`)

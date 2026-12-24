@@ -19,8 +19,8 @@ import type { SaleReason } from "@/components/sales/salesCopy";
 /** Pro reasons (images, stickers, music, notes, pets: more than Premium gives) and, since 2026-12-10, Premium ones
  * (premium, cardFx, postDesign, badge, publish, effects — text effects are Premium now) plus "gift". */
 export type PaywallReason = "images" | "stickers" | "music" | "effects" | "notes" | "pets" | "myboard" | "roomWidgets"
-  | "premium" | "cardFx" | "postDesign" | "badge" | "publish" | "gift" | "pocket" | "views" | "share";
-const PREMIUM_REASONS = new Set<PaywallReason>(["premium", "cardFx", "postDesign", "badge", "publish", "effects", "pocket", "views", "share"]);
+  | "premium" | "cardFx" | "postDesign" | "badge" | "publish" | "gift" | "pocket" | "pocketStickers" | "views" | "share";
+const PREMIUM_REASONS = new Set<PaywallReason>(["premium", "cardFx", "postDesign", "badge", "publish", "effects", "pocket", "pocketStickers", "views", "share"]);
 export type ProSegment = "poster" | "decorator" | "general";
 const EVT = "mnemo:paywall";
 export const openPaywall = (reason: PaywallReason) => { if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EVT, { detail: reason })); };

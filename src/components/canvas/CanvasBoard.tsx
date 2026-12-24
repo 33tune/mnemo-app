@@ -1,5 +1,5 @@
 "use client";
-import { PremiumGiftOpen, XmasAd, myWaitingGift, xmasAdDue, type GotGift } from "@/components/sales/PremiumGift";
+import { PremiumGiftOpen, XmasAd, myWaitingGift, type GotGift } from "@/components/sales/PremiumGift";
 import { xmasOn } from "@/lib/premiumGift";
 import { askPocketWidgets } from "@/components/pocket/pocketStart";
 import { sessionUser } from "@/lib/supabase/sessionUser";
@@ -1234,7 +1234,7 @@ export default function CanvasBoard({
   const [xmasAd, setXmasAd] = useState(false);
   const [gotGift, setGotGift] = useState<GotGift | null>(null);
   /** True = the season's ad takes this visit's turn (the usual news and Pro ad stay quiet). */
-  const xmasTurn = () => { if (!xmasOn()) return false; if (xmasAdDue()) setXmasAd(true); return true; };
+  const xmasTurn = () => { if (!xmasOn()) return false; setXmasAd(true); return true; };
   useEffect(() => {
     if (!canEdit || !authResolved) return;
     void myWaitingGift().then(g => { if (g) setGotGift(g); }, () => undefined);

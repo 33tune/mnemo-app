@@ -11,10 +11,6 @@ export const GIFT_MSG_MAX = 140;
 export const GIFT_ON = CREEM_LIVE && GIFT_READY;
 export const xmasOn = () => GIFT_ON && isXmas();
 
-/** El anuncio: 1 vez por día y hasta 3 veces por navegador; quien ya regaló no lo ve más. */
-export interface AdMem { n: number; at: number; done?: boolean }
-export const AD_CAP = 3, AD_GAP = 20 * 3_600_000;
-export const adDue = (m: AdMem | null, now: number) => !m || (!m.done && m.n < AD_CAP && now - m.at >= AD_GAP);
 
 export const cleanGiftMsg = (v: unknown) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, GIFT_MSG_MAX) : "");
 export const cleanGiftHandle = (v: unknown) => (typeof v === "string" ? v.trim().replace(/^@/, "").toLowerCase().slice(0, 40) : "");

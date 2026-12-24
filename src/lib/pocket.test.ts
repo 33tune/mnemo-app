@@ -124,6 +124,12 @@ test("editor gate: what each plan may save", () => {
   assert.equal(pocketGate(cur, { pocket: { ic: "pixel" } }, free), null);
   assert.equal(pocketGate(cur, { pocket: { l: "mosaico" } }, free), "pocket");
   assert.equal(pocketGate(cur, { pocket: { l: "mosaico" } }, prem), null);
+  // Stickers on the back: Premium. One that was already there can be moved or taken out.
+  const st = (id: string, x0 = 500) => ({ k: "s" as const, id, x: x0, y: 400, w: 300, a: 1, src: "https://a.co/x.webp" });
+  assert.equal(pocketGate(cur, { pocket: { deco: [st("a")] } }, free), "pocketStickers");
+  assert.equal(pocketGate(cur, { pocket: { deco: [st("a")] } }, prem), null);
+  assert.equal(pocketGate({ pocket: { deco: [st("a")] } }, { pocket: { deco: [st("a", 200)] } }, free), null);
+  assert.equal(pocketGate(cur, { pocket: { deco: [{ k: "n", id: "b", x: 500, y: 400, w: 300, t: "hola", c: "yellow" }] } }, free), null);
   // A wallpaper change from a card that already has a theme (e.g. an ex-Premium) doesn't count as turning it on.
   assert.equal(pocketGate({ pocket: { t: "lumia" } }, { pocket: { t: "lumia", wp: "nube" } }, free), null);
   // Player: Pro / Fundador only, Premium is not enough (today's matrix).
