@@ -38,6 +38,7 @@ import { Icon, cVars, palColor, lookVars, phoneClass, wallCss, type IconName } f
 import { HOME_SLOTS, WIDGETS, orderFor, resolveOs, type OsLayout, type PocketWidget } from "@/lib/pocketOs";
 import { useFavorite } from "@/hooks/useFavorite";
 import { FRAMES, HOMES, WIDGET_NAME, WidgetBody, frameInkOf, useThemeFonts, type OsHomeData } from "./PocketThemes";
+import { PocketDock } from "./PocketDock";
 import { Stage, type FreeCtl, type FreeSel, type Tile } from "./PocketFree";
 import { addCell, seedLay, visibleLay, type PocketLay } from "@/lib/pocketFree";
 import { NotePile, PocketNotesWindow, usePocketNotes } from "./PocketNotes";
@@ -75,6 +76,8 @@ export interface PocketOSProps {
   onUploadSong?: (file: File) => Promise<{ src: string; title: string } | null>;
   /** Back to the front. */
   onFlip: () => void;
+  /** A visit leaves a note or a sticker on this back (only when its owner turned it on). */
+  onLeave?: (what: "note" | "sticker") => void;
   startApp?: PocketApp;
   /** A new value = go to startApp again (the editor's «Muro» while the phone is open). */
   startKey?: number;
@@ -199,7 +202,7 @@ export default function PocketOS(p: PocketOSProps) {
   // Always the last render's: an upload that ends later never writes over what was moved meanwhile.
   const writeRef = useRef(writeNow);
   useEffect(() => { writeRef.current = writeNow; });
-  const free: FreeCtl | undefined = editing || prefs.lay ? {
+  const free: FreeCtl = {
     lay, deco,
     edit: editing ? {
       sel: fsel, select: setFsel,
@@ -210,7 +213,7 @@ export default function PocketOS(p: PocketOSProps) {
         writeRef.current({ deco: d }, typed ? `t:${typed.id}` : "");
       },
     } : undefined,
-  } : undefined;
+  };
   const startEdit = () => { setStack(["home"]); setHist([]); lastTag.current = ""; setFsel(null); setEditing(true); };
   const endEdit = () => { setEditing(false); setFsel(null); };
   const undoEdit = () => {
@@ -332,9 +335,9 @@ export default function PocketOS(p: PocketOSProps) {
   const shelfApp = <ShelfApp shelf={cleanShelf(shown.shelf)} owner={editable} onSave={s => saveFree({ shelf: s })} />;
   const appsList = <AppsList apps={apps} open={open} />;
   const data: OsHomeData = {
-    r: os ?? resolveOs("mosaico", undefined), order, free, own: p.own, handle: p.ownerHandle, posts: p.w.posts, count: p.count, friends: friends.list, friendsCount: friends.ids.length,
+    r: os ?? resolveOs("mosaico", undefined), order, free, apps, onLeave: p.onLeave, own: p.own, handle: p.ownerHandle, posts: p.w.posts, count: p.count, friends: friends.list, friendsCount: friends.ids.length,
     music: mp3.music, hasMp3: apps.includes("mp3"), notes: { on: apps.includes("notes"), list: notes.board?.notes ?? [], count: notes.count, pending: notes.pending },
-    board: apps.includes("board") ? board : null, shelf: cleanShelf(shown.shelf), fav, open: s => open(s as Screen), onEdit: editable && !editing ? startEdit : undefined, onFlip: p.onFlip,
+    board: apps.includes("board") ? board : null, shelf: cleanShelf(shown.shelf), fav, open: s => open(s as Screen), onEdit: editable && !editing ? startEdit : undefined, onTheme: editable && !editing ? () => open("settings") : undefined, onFlip: p.onFlip,
   };
   const OsHome = os ? HOMES[layout as OsLayout] : null;
   const settingsApp = editable && (
@@ -381,11 +384,10 @@ export default function PocketOS(p: PocketOSProps) {
       <div className="pk-wallpaper" aria-hidden="true" />
       {screen === "home" ? (
         <div className="pf-dock">
-          <StatusBar />
-          <div className="pk-screen"><Home {...phoneProps} handle={p.ownerHandle} photo={p.card.photo} w={p.w} count={p.count} music={mp3.music} tracks={tracks}
-            friends={friends.list} friendsCount={friends.ids.length} notes={notes} onEdit={data.onEdit} fav={fav} onFlip={p.onFlip} data={data} /></div>
-          <NavBar look={look} screen={screen} back={back} home={home} apps={() => open("apps")} />
-          {free && <DockStage free={free} look={look} w={p.w} count={p.count} d={data} open={open} />}
+          <DockStage free={free} look={look} w={p.w} count={p.count} d={data} open={open} />
+          <PocketDock kind="dock" handle={p.ownerHandle} open={id => open(id as Screen)} onFlip={p.onFlip} onEdit={data.onEdit} onTheme={data.onTheme} fav={fav} onLeave={p.onLeave}
+            vars={{ "--pd-ink": "var(--pk-ink)", "--pd-acc": "var(--pk-accent)", "--pd-bg": "var(--pk-dock-bg)", "--pd-soft": "var(--pk-dock-soft)", "--pd-sh": "0 0 0 1px var(--pk-dock-soft), 0 10px 30px rgba(0,0,0,.3)", "--pd-r": "28px" }}
+            apps={apps.filter(a => a !== "apps" && a !== "settings").map(id => ({ id, label: APP_META[id].label, icon: <span className="pk-app__icon" style={cVars(palColor(look, look.iconPal, id))}><Icon n={APP_META[id].icon} s={24} w={2} /></span> }))} />
         </div>
       ) : <>
       {!full && <StatusBar />}
@@ -562,7 +564,7 @@ function DockStage({ free, look, w: wall, count, d, open }: { free: FreeCtl; loo
       : id === "friends" && small ? <FriendsTile look={look} open={open} friends={d.friends} count={d.friendsCount} />
       : <DockTile id={id} look={look} d={d} big={false} open={open} size={[w, h]} /> };
   };
-  return <Stage free={free} area={{ x: 14, y: 74, w: 352, h: 390 }} gap={8} tile={tile} name={id => WIDGET_NAME[id]} open={id => open(id)} />;
+  return <Stage free={free} area={{ x: 10, y: 10, w: 360, h: 528 }} gap={8} tile={tile} name={id => WIDGET_NAME[id]} open={id => open(id)} />;
 }
 function HomeHead({ handle, photo, onEdit, fav, onFlip }: { handle: string; photo: unknown } & HomeActs) {
   const ph = photoOf(photo);

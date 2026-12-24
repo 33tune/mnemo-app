@@ -26,6 +26,7 @@ import { hs, hslHex, onAccent, toHsl, wallpaperNames, type OsApp, type OsLayout,
 import type { Music } from "./PocketMp3";
 import { NotePile } from "./PocketNotes";
 import { Stage, type FreeCtl, type Tile } from "./PocketFree";
+import { PocketDock, type DockKind } from "./PocketDock";
 import { ShelfWidget } from "./Shelf";
 import type { Shelf } from "@/lib/shelf";
 
@@ -42,8 +43,11 @@ export interface OsHomeData {
   order: PocketWidget[];
   /** The owner's own arrangement and decoration; without it, the theme's slots. */
   free?: FreeCtl;
+  /** Every app there is now: what the dock offers. */
+  apps: readonly string[];
+  onLeave?: (what: "note" | "sticker") => void;
   fav?: { liked: boolean; toggle: () => void };
-  open: (s: OsScreen) => void; onEdit?: () => void; onFlip: () => void;
+  open: (s: OsScreen) => void; onEdit?: () => void; onTheme?: () => void; onFlip: () => void;
 }
 
 // ── Fonts: only the open theme's, once ──────────────────────────────────────────────────────────────────────────────
@@ -257,6 +261,15 @@ function FreeIcon({ id, d, w, h, edge, label }: { id: PocketWidget; d: OsHomeDat
     </span>
   );
 }
+/** The theme's hidden apps (PocketDock) with the theme's own icons. */
+function HomeDock({ d, kind, vars, size, low, tile }: { d: OsHomeData; kind: DockKind; vars: Record<string, string>; size: number; low?: boolean; tile?: boolean }) {
+  return <PocketDock kind={kind} vars={vars} handle={d.handle} open={id => d.open(id as OsScreen)} onFlip={d.onFlip} onEdit={d.onEdit} onTheme={d.onTheme} fav={d.fav} onLeave={d.onLeave}
+    apps={(Object.keys(WIDGET_NAME) as PocketWidget[]).filter(id => d.apps.includes(id)).map(id => {
+      const i = d.r.icon(id, tile ? 84 : size, vars["--pd-line"]);
+      return { id, label: (low ? WL : WIDGET_NAME)[id], n: countOf(d, id) || undefined, style: tile ? { background: i.bg, color: i.fg, boxShadow: i.sh } : undefined,
+        icon: tile ? <Svg d={i.d} s={size} w={1.9} /> : <span style={{ width: size, height: size, borderRadius: i.r, background: i.bg, boxShadow: i.sh, color: i.fg, display: "grid", placeItems: "center" }}><Svg d={i.d} s={size * 0.52} /></span> };
+    })} />;
+}
 const nameOf = (id: PocketWidget) => WIDGET_NAME[id];
 /** The count shown next to a widget's name. */
 const countOf = (d: OsHomeData, id: PocketWidget) => (id === "wall" ? d.count : id === "friends" ? d.friendsCount : id === "notes" ? d.notes.count : id === "board" ? d.board?.imgs.length ?? 0 : id === "shelf" ? d.shelf?.items.length ?? 0 : 0);
@@ -325,22 +338,16 @@ export function MosaicoHome(d: OsHomeData) {
   if (!own && favTile) cells.push(appsTile(true));
   return (
     <div className="os-root" style={{ fontFamily: v.font, color: v.ink, background: v.bg }}>
-      <div className="pf-head" style={{ position: "absolute", left: 14, right: 10, top: 10, display: "flex", alignItems: "center", gap: 8 }}>
+      {!d.free && <div className="pf-head" style={{ position: "absolute", left: 14, right: 10, top: 10, display: "flex", alignItems: "center", gap: 8 }}>
         <span style={{ font: "600 12px var(--font-mono),monospace", color: v.sub }} data-no-i18n="">{tagOf(own, d.handle)}</span>
         <span style={{ flex: 1 }} />
         {d.onEdit && <button type="button" className="os-press" onClick={d.onEdit} aria-label="Personalizar tu pocket" style={{ ...btn, width: 44, height: 44, background: v.acc, color: v.onAcc, borderRadius: v.tr, display: "flex", alignItems: "center", justifyContent: "center" }}><Svg d={D.pencil} s={19} /></button>}
         <FlipBtn onFlip={d.onFlip} style={{ borderRadius: v.tr, color: v.ink, boxShadow: `inset 0 0 0 2px ${v.ink}` }} />
-      </div>
+      </div>}
       {d.free ? <>
-        <div style={{ position: "absolute", left: 14, top: 55, fontSize: 32, fontWeight: 300, letterSpacing: "-.02em", lineHeight: 1 }}>inicio</div>
-        <div style={{ position: "absolute", left: 12, right: 12, bottom: 10, height: 40, display: "flex", gap: v.gap }}>
-          {([["apps", "todas las apps", () => d.open("apps"), tileOf("apps").bg, tileOf("apps").fg, D.next], ...(d.fav ? [["fav", d.fav.liked ? "favorito" : "+ favorito", d.fav.toggle, v.acc, v.onAcc, D.star]] : [])] as [string, string, () => void, string, string, string][])
-            .map(([k, t, go, bg, fg, ic]) => <button key={k} type="button" className="os-press" onClick={go} aria-pressed={k === "fav" ? d.fav!.liked : undefined}
-              style={{ ...btn, flex: 1, background: bg, color: fg, borderRadius: v.tr, padding: "0 12px", display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 14, fontWeight: 600 }}>
-              {t}<Svg d={ic} s={18} fill={k === "fav" && d.fav!.liked ? "currentColor" : undefined} /></button>)}
-        </div>
-        <Stage free={d.free} area={{ x: 12, y: 96, w: 356, h: 446 }} gap={g} name={nameOf} open={d.open}
+        <Stage free={d.free} area={{ x: 10, y: 10, w: 360, h: 528 }} gap={g} name={nameOf} open={d.open}
           tile={(id, w, h, icon) => (icon ? { body: <FreeIcon id={id} d={d} w={w} h={h} label={{ fontWeight: 600 }} /> } : tile(id, w, h))} />
+        <HomeDock d={d} kind="mosaico" size={30} low tile vars={{ "--pd-ink": v.ink, "--pd-acc": v.acc, "--pd-bg": r.dark || r.wp >= 2 ? "#1d1d21" : "#fff", "--pd-sh": "0 4px 16px rgba(0,0,0,.35)", "--pd-r": v.tr, "--pd-br": v.tr, "--pd-gap": v.gap, "--pd-wall": r.dark || r.wp >= 2 ? "#0b0b0d" : "#f2f2f4" }} />
       </> : <div className="os-scroll" style={{ position: "absolute", left: 0, right: 0, top: 56, bottom: 0, padding: "0 12px 16px" }}>
         <div style={{ fontSize: 40, fontWeight: 300, letterSpacing: "-.02em", lineHeight: 1, margin: "2px 0 14px 2px" }}>inicio</div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gridAutoRows: rh, gap: v.gap, gridAutoFlow: "row dense" }}>{cells}</div>
@@ -451,21 +458,21 @@ export function KawaiiHome(d: OsHomeData) {
         <svg className="os-tw" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style={{ position: "absolute", left: 356, top: 236 }}><path d="M7 0v14M0 7h14" stroke={v.line} strokeWidth="2" /></svg>
         <svg className="os-tw" width="10" height="10" viewBox="0 0 14 14" aria-hidden="true" style={{ position: "absolute", left: 236, top: 56, animationDelay: "-1s" }}><path d="M7 0v14M0 7h14" stroke="#fff" strokeWidth="2" /></svg>
       </>}
-      <div className="pf-head" style={{ position: "absolute", left: 10, right: 10, top: 10, height: 44, display: "flex", alignItems: "center", gap: 8 }}>
+      {!d.free && <div className="pf-head" style={{ position: "absolute", left: 10, right: 10, top: 10, height: 44, display: "flex", alignItems: "center", gap: 8 }}>
         <span style={{ height: 30, padding: "0 10px", display: "flex", alignItems: "center", gap: 6, background: v.paper, boxShadow: v.frameS, borderRadius: v.radS, fontSize: 14 }} data-no-i18n=""><Svg d={D.heart} s={14} fill={v.acc} />{tagOf(own, d.handle)}</span>
         <span style={{ flex: 1 }} />
         {d.onEdit && <button type="button" className="os-step" onClick={d.onEdit} aria-label="Personalizar tu pocket" style={{ ...btn, width: 44, height: 44, background: v.acc, color: "#fff", boxShadow: v.frameS, borderRadius: v.radS, display: "flex", alignItems: "center", justifyContent: "center" }}><Svg d={D.pencil} s={18} w={2.4} /></button>}
         <FlipBtn onFlip={d.onFlip} style={{ background: v.paper, color: v.ink, boxShadow: v.frameS, borderRadius: v.radS }} />
-      </div>
-      <div style={{ position: "absolute", left: 6, top: 64, width: 74, display: "flex", flexDirection: "column", gap: 4 }}>
+      </div>}
+      {!d.free && <div style={{ position: "absolute", left: 6, top: 64, width: 74, display: "flex", flexDirection: "column", gap: 4 }}>
         {ids.map(id => { const i = r.icon(id, 44, v.line); return (
           <button key={id} type="button" className="os-step" onClick={() => d.open(id)} style={{ ...btn, width: 74, height: 72, color: v.ink, display: "flex", flexDirection: "column", alignItems: "center", gap: 5 }}>
             <span style={{ width: 44, height: 44, borderRadius: i.r, background: i.bg, boxShadow: i.sh, display: "flex", alignItems: "center", justifyContent: "center", color: i.fg }}><Svg d={i.d} s={22} /></span>
             <span style={{ fontSize: 12, background: v.paper, padding: "0 4px" }}>{label[id]}</span>
           </button>); })}
-      </div>
+      </div>}
       {d.free
-        ? <Stage free={d.free} area={{ x: 88, y: 66, w: 282, h: 472 }} gap={12} name={nameOf} open={d.open}
+        ? <Stage free={d.free} area={{ x: 12, y: 66, w: 356, h: 520 }} gap={12} name={nameOf} open={d.open}
             tile={(id, w, h, icon) => {
               if (icon) return { body: <FreeIcon id={id} d={d} w={w} h={h} edge={v.line} label={{ background: v.paper }} /> };
               const pol = h > w * 1.15 && w < 200;
@@ -476,11 +483,11 @@ export function KawaiiHome(d: OsHomeData) {
             return <Slot key={id} id={id} d={d} className="os-step" style={{ ...t.style, position: "absolute", left: x, top: y, width: w, height: h }}>{t.body}</Slot>;
           })}
       {!d.free && v.deco && polIdx >= 0 && polIdx < d.order.length && <KawaiiStar fill={v.night ? v.acc : "#FFE066"} line={v.line} style={{ left: slots[polIdx][0] + 112, top: slots[polIdx][1] - 14, zIndex: 3 }} />}
-      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 52, background: v.bar, boxShadow: `inset 0 2px 0 ${v.line}`, display: "flex", alignItems: "center", gap: 8, padding: "0 10px" }}>
+      {d.free ? <HomeDock d={d} kind="kawaii" size={40} low vars={{ "--pd-ink": v.ink, "--pd-acc": v.acc, "--pd-bg": v.paper, "--pd-soft": v.soft, "--pd-line": v.line, "--pd-sh": v.frameS, "--pd-r": v.rad, "--pd-br": v.radS }} /> : <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 52, background: v.bar, boxShadow: `inset 0 2px 0 ${v.line}`, display: "flex", alignItems: "center", gap: 8, padding: "0 10px" }}>
         <button type="button" className="os-step" onClick={() => d.open("apps")} style={{ ...btn, height: 36, padding: "0 12px", background: v.paper, color: v.ink, fontSize: 14, boxShadow: v.frameS, borderRadius: v.radS, display: "flex", alignItems: "center", gap: 6 }}><Svg d={D.heart} s={14} fill={v.acc} />todas las apps</button>
         <span style={{ flex: 1 }} />
         {d.fav && <button type="button" className="os-step" onClick={d.fav.toggle} aria-pressed={d.fav.liked} style={{ ...btn, height: 36, padding: "0 12px", background: v.acc, color: "#fff", fontSize: 14, boxShadow: v.frameS, borderRadius: v.radS }}>{d.fav.liked ? "favorito" : "+ favorito"}</button>}
-      </div>
+      </div>}
     </div>
   );
 }
@@ -559,18 +566,15 @@ export function GrillaHome(d: OsHomeData) {
     </button>); });
   return (
     <div className="os-root" style={{ fontFamily: "Verdana,Tahoma,Geneva,sans-serif", color: v.ink, background: v.wall }}>
-      <div className="pf-head" style={{ position: "absolute", left: 10, right: 10, top: 10, height: 44, display: "flex", alignItems: "center", gap: 8 }}>
+      {!d.free && <div className="pf-head" style={{ position: "absolute", left: 10, right: 10, top: 10, height: 44, display: "flex", alignItems: "center", gap: 8 }}>
         <span style={{ font: `13px ${v.pix}`, letterSpacing: ".02em" }} data-no-i18n="">{tagOf(own, d.handle)}</span>
         <span style={{ flex: 1 }} />
         {d.onEdit && <button type="button" onClick={d.onEdit} aria-label="Personalizar tu pocket" style={{ ...btn, width: 44, height: 44, background: v.acc, color: v.onAcc, boxShadow: `inset 0 0 0 2px ${v.edge}`, display: "flex", alignItems: "center", justifyContent: "center" }}><Svg d={D.pencil} s={18} w={2.4} /></button>}
         <FlipBtn onFlip={d.onFlip} style={{ background: v.cell, color: v.ink, boxShadow: `inset 0 0 0 2px ${v.edge}` }} />
-      </div>
+      </div>}
       {d.free ? <>
-        <div style={{ position: "absolute", left: 10, right: 10, bottom: 14, height: 56, boxSizing: "border-box", border: `${v.L}px solid ${v.edge}`, background: v.edge, display: "flex", gap: v.L }}>
-          {navRow}
-          {d.fav && <button type="button" className="os-cell" onClick={d.fav.toggle} aria-pressed={d.fav.liked} aria-label="Agregar a favoritos" style={{ ...btn, width: 52, background: v.acc, color: v.onAcc, display: "flex", alignItems: "center", justifyContent: "center" }}><Svg d={D.star} s={20} fill={d.fav.liked ? "currentColor" : undefined} /></button>}
-        </div>
-        <Stage free={d.free} area={{ x: 10 + v.L, y: 62 + v.L, w: 360 - 2 * v.L, h: 462 - 2 * v.L }} gap={v.L} name={nameOf} open={d.open}
+        <HomeDock d={d} kind="grilla" size={34} vars={{ "--pd-ink": v.ink, "--pd-acc": v.accInk, "--pd-bg": v.cell, "--pd-line": v.edge, "--pd-sh": `0 0 0 ${v.L}px ${v.edge}`, "--pd-br": "0", "--pd-l": `${v.L}px`, "--pd-font": v.pix }} />
+        <Stage free={d.free} area={{ x: 10 + v.L, y: 62 + v.L, w: 360 - 2 * v.L, h: 528 - 2 * v.L }} gap={v.L} name={nameOf} open={d.open}
           tile={(id, w, h, icon) => {
             const t = icon ? { style: { background: v.cell, color: v.ink }, body: <FreeIcon id={id} d={d} w={w} h={h} edge={v.edge} label={{ font: `11px ${v.pix}` }} /> } : tile(id, w, h);
             return { ...t, className: "os-cell", style: { ...t.style, boxShadow: `0 0 0 ${v.L}px ${v.edge}` } };
@@ -660,7 +664,7 @@ export function FotoblogHome(d: OsHomeData) {
   });
   return (
     <div className="os-root" style={{ fontFamily: v.font, fontSize: 12.5, color: v.txt, background: v.wall, boxShadow: "inset 0 0 0 1px rgba(0,0,0,.3)" }}>
-      <div className="pf-head" style={{ position: "absolute", left: 0, right: 0, top: 0, height: 58, background: v.head, display: "flex", alignItems: "center", gap: 8, padding: "0 10px 0 14px", color: "#fff", boxSizing: "border-box", borderBottom: `2px solid ${v.head2}` }}>
+      {!d.free && <div className="pf-head" style={{ position: "absolute", left: 0, right: 0, top: 0, height: 58, background: v.head, display: "flex", alignItems: "center", gap: 8, padding: "0 10px 0 14px", color: "#fff", boxSizing: "border-box", borderBottom: `2px solid ${v.head2}` }}>
         <div style={{ flex: 1, display: "flex", flexDirection: "column", lineHeight: 1.15, minWidth: 0 }}>
           <b style={{ font: "bold 17px Verdana,sans-serif", letterSpacing: "-.02em" }} className="os-ell" data-no-i18n="">{d.handle}<span style={{ color: v.hi }}>*</span></b>
           <span style={{ fontSize: 11, opacity: 0.85 }} data-no-i18n="">{tagOf(own, d.handle)}</span>
@@ -668,13 +672,10 @@ export function FotoblogHome(d: OsHomeData) {
         {d.onEdit && <button type="button" onClick={d.onEdit} aria-label="Personalizar tu pocket" style={{ ...btn, width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <span style={{ height: 26, padding: "0 8px", background: "linear-gradient(180deg,#fff,#dcdcdc)", border: "1px solid #666", color: "#222", font: "11px Verdana,sans-serif", display: "flex", alignItems: "center", gap: 4 }}><Svg d={D.pencil} s={12} w={2.4} />editar</span></button>}
         <FlipBtn onFlip={d.onFlip} style={{ color: "#fff" }} />
-      </div>
+      </div>}
       {d.free ? <>
-        <div style={{ position: "absolute", left: 8, right: 8, bottom: 8, height: 40, boxSizing: "border-box", border: v.bd, background: v.box, display: "flex" }}>
-          {([["apps", "Todas las apps", () => d.open("apps")], ...(d.fav ? [["fav", d.fav.liked ? "Ya es tu favorito" : "Agregar a favoritos", d.fav.toggle]] : [])] as [string, string, () => void][]).map(([k, t, go], n) => (
-            <button key={k} type="button" onClick={go} style={{ ...btn, flex: 1, borderLeft: n ? `1px solid ${v.rule}` : 0, font: "12.5px Verdana,sans-serif", color: v.link, textDecoration: "underline" }}>{t}</button>))}
-        </div>
-        <Stage free={d.free} area={{ x: 8, y: 66, w: 364, h: 478 }} gap={8} name={nameOf} open={d.open}
+        <HomeDock d={d} kind="fotoblog" size={28} vars={{ "--pd-ink": v.txt, "--pd-acc": v.link, "--pd-bg": v.box, "--pd-soft": v.rule, "--pd-rule": v.rule, "--pd-btn": v.head, "--pd-sh": `0 0 0 1px ${v.line},0 8px 22px rgba(0,0,0,.35)`, "--pd-bsh": `inset 0 0 0 1px ${v.head2},0 2px 6px rgba(0,0,0,.3)`, "--pd-br": "4px" }} />
+        <Stage free={d.free} area={{ x: 8, y: 62, w: 364, h: 528 }} gap={8} name={nameOf} open={d.open}
           tile={(id, w, h, icon) => {
             if (icon) return { style: { border: v.bd, boxSizing: "border-box", background: v.box }, body: <FreeIcon id={id} d={d} w={w} h={h} label={{ color: v.link, textDecoration: "underline", fontSize: 11.5 }} /> };
             const marco = id === "board" && v.marco && h > 90, bw = w - 2 - (marco ? 12 : 0), bh = h - 26 - (marco ? 12 : 0);
@@ -773,25 +774,25 @@ export function AeroHome(d: OsHomeData) {
       <span className="os-shine" aria-hidden="true" style={{ position: "absolute", left: -60, top: 120, width: 520, height: 90, transform: "rotate(-18deg)", background: "linear-gradient(180deg,transparent,rgba(255,255,255,.55),transparent)", pointerEvents: "none" }} />
       <span className="os-bub" aria-hidden="true" style={{ left: 34, top: 560, width: 22, height: 22 }} />
       <span className="os-bub" aria-hidden="true" style={{ left: 318, top: 620, width: 14, height: 14, animationDelay: "-5s" }} />
-      <div className="pf-head" style={{ position: "absolute", left: 10, right: 10, top: 10, display: "flex", alignItems: "center", gap: 8 }}>
+      {!d.free && <div className="pf-head" style={{ position: "absolute", left: 10, right: 10, top: 10, display: "flex", alignItems: "center", gap: 8 }}>
         <span style={{ height: 30, padding: "0 12px", borderRadius: 15, display: "flex", alignItems: "center", fontSize: 13.5, color: r.dark ? "#fff" : "#0e2236",
           background: "linear-gradient(180deg,rgba(255,255,255,.65),rgba(255,255,255,.25) 50%,rgba(255,255,255,.1) 51%,rgba(255,255,255,.3))", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.7),0 0 0 1px rgba(0,0,0,.25)" }} data-no-i18n="">{tagOf(own, d.handle)}</span>
         <span style={{ flex: 1 }} />
         {d.onEdit && <button type="button" className="os-press" onClick={d.onEdit} aria-label="Personalizar tu pocket" style={{ ...btn, width: 44, height: 44, ...orb(v), display: "flex", alignItems: "center", justifyContent: "center" }}><Svg d={D.pencil} s={18} w={2.4} /></button>}
         <FlipBtn onFlip={d.onFlip} style={orb(v)} />
-      </div>
+      </div>}
       {d.free
-        ? <Stage free={d.free} area={{ x: 8, y: 62, w: 364, h: 474 }} gap={8} name={nameOf} open={d.open}
+        ? <Stage free={d.free} area={{ x: 8, y: 8, w: 364, h: 532 }} gap={8} name={nameOf} open={d.open}
             tile={(id, w, h, icon) => (icon ? { body: <FreeIcon id={id} d={d} w={w} h={h} label={{ color: "#fff", textShadow: "0 1px 3px rgba(0,0,0,.8)" }} /> } : tile(id, w, h))} />
         : d.order.map((id, k) => { const [x, y, w, h] = slots[k], t = tile(id, w, h);
             return <Slot key={id} id={id} d={d} label={WIDGET_NAME[id]} style={{ ...t.style, position: "absolute", left: x, top: y, width: w, height: h }}>{t.body}</Slot>; })}
-      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 56, background: "linear-gradient(180deg,rgba(90,100,112,.85),rgba(28,34,42,.92) 50%,rgba(8,12,16,.95))", boxShadow: "inset 0 1px 0 rgba(255,255,255,.4),0 -1px 0 rgba(0,0,0,.5)", display: "flex", alignItems: "center", gap: 6, padding: "0 10px" }}>
+      {d.free ? <HomeDock d={d} kind="aero" size={34} vars={{ "--pd-ink": "#fff", "--pd-acc": v.accInk, "--pd-btn": orb(v).background as string, "--pd-bsh": orb(v).boxShadow as string, "--pd-bg": `${v.glass},${r.dark ? "rgba(20,28,38,.9)" : "rgba(214,234,250,.92)"}`, "--pd-sh": "0 0 0 1px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.5),0 12px 30px rgba(0,0,0,.35)", "--pd-r": "9px", "--pd-pane": v.pane, "--pd-pink": v.paneInk, "--pd-wink": v.tInk, "--pd-soft": "rgba(90,160,230,.22)" }} /> : <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 56, background: "linear-gradient(180deg,rgba(90,100,112,.85),rgba(28,34,42,.92) 50%,rgba(8,12,16,.95))", boxShadow: "inset 0 1px 0 rgba(255,255,255,.4),0 -1px 0 rgba(0,0,0,.5)", display: "flex", alignItems: "center", gap: 6, padding: "0 10px" }}>
         <button type="button" className="os-press" onClick={() => d.open("apps")} aria-label="Todas las apps" style={{ ...btn, width: 48, height: 48, flex: "none", borderRadius: "50%", background: `radial-gradient(circle at 50% 18%,rgba(255,255,255,.9),rgba(255,255,255,0) 50%),radial-gradient(circle at 50% 100%,${v.accLight},${v.acc} 65%,#0b1c2c)`, boxShadow: `0 0 0 1px rgba(0,0,0,.6),0 0 12px ${v.accGlow}`, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff" }}><Svg d={D.apps} s={20} /></button>
         {(d.free ? (Object.keys(d.free.lay) as PocketWidget[]) : d.order).slice(0, d.fav ? 4 : 6).map(id => { const x = r.icon(id, 40); return (
           <button key={id} type="button" className="os-press" onClick={() => d.open(id)} aria-label={WIDGET_NAME[id]} style={{ ...btn, width: 44, height: 44, borderRadius: x.r, background: x.bg, boxShadow: x.sh, display: "flex", alignItems: "center", justifyContent: "center", color: x.fg }}><Svg d={x.d} s={20} /></button>); })}
         <span style={{ flex: 1 }} />
         {d.fav && <button type="button" className="os-press" onClick={d.fav.toggle} aria-pressed={d.fav.liked} style={{ ...btn, height: 36, padding: "0 10px", borderRadius: 6, background: "linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,.12) 50%,rgba(255,255,255,.04) 51%,rgba(255,255,255,.16))", boxShadow: "0 0 0 1px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.3)", color: "#fff", font: "500 13px Ubuntu,Calibri,sans-serif", display: "flex", alignItems: "center", gap: 5 }}><Svg d={D.star} s={13} w={2.4} fill={d.fav.liked ? "currentColor" : undefined} />Favorito</button>}
-      </div>
+      </div>}
     </div>
   );
 }

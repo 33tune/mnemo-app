@@ -10,7 +10,7 @@
  * release only.
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { COLS, DECO_W, MIN_CELL, ROWS, clampCell, isIconCell, placeCell, turn, type Cell, type Deco, type PocketLay } from "@/lib/pocketFree";
+import { COLS, DECO_W, DECO_Y, MAX_ROWS, MIN_CELL, ROWS, clampCell, isIconCell, placeCell, turn, type Cell, type Deco, type PocketLay } from "@/lib/pocketFree";
 import type { PocketWidget } from "@/lib/pocketOs";
 import { paperOf } from "@/lib/noteIt";
 import { boardPic } from "@/lib/myBoard";
@@ -29,6 +29,11 @@ export interface Tile { style?: React.CSSProperties; className?: string; body: R
   after?: React.ReactNode }
 export interface Area { x: number; y: number; w: number; h: number }
 
+/** Dragging against the top or bottom edge moves the page. */
+function edgeScroll(el: HTMLElement, y: number) {
+  const r = el.getBoundingClientRect();
+  if (y > r.bottom - 46) el.scrollTop += 7; else if (y < r.top + 46) el.scrollTop -= 7;
+}
 type Corner = "nw" | "ne" | "sw" | "se";
 const CORNERS: readonly Corner[] = ["nw", "ne", "sw", "se"];
 
@@ -37,6 +42,7 @@ export function Stage({ free, area, gap, tile, name, open }: {
   name: (id: PocketWidget) => string; open: (id: PocketWidget) => void;
 }) {
   const { edit } = free;
+  const scroll = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const cw = (area.w + gap) / COLS, ch = (area.h + gap) / ROWS;
   const [pre, setPre] = useState<{ id: PocketWidget; lay: PocketLay; held: boolean; full: boolean } | null>(null);
@@ -49,11 +55,12 @@ export function Stage({ free, area, gap, tile, name, open }: {
     e.preventDefault(); e.stopPropagation();
     edit.select(`w:${id}`);
     const box = (e.currentTarget as HTMLElement).closest<HTMLElement>("[data-free]")!;
-    const c = free.lay[id]!, k = scale(), x0 = e.clientX, y0 = e.clientY;
+    const c = free.lay[id]!, k = scale(), x0 = e.clientX, y0 = e.clientY, sc = scroll.current!, s0 = sc.scrollTop;
     let last = "", next: PocketLay | null = null, moving = false;
     const move = (ev: PointerEvent) => {
       if (ev.pointerId !== e.pointerId) return;
-      const dx = (ev.clientX - x0) / k, dy = (ev.clientY - y0) / k;
+      if (moving) edgeScroll(sc, ev.clientY);
+      const dx = (ev.clientX - x0) / k, dy = (ev.clientY - y0) / k + sc.scrollTop - s0;
       if (!moving && Math.hypot(dx, dy) < 5) return;
       moving = true;
       if (!corner) box.style.transform = `translate(${dx}px,${dy}px) scale(1.03)`;
@@ -66,7 +73,7 @@ export function Stage({ free, area, gap, tile, name, open }: {
         const x1 = corner.includes("w") ? Math.max(0, Math.min(r - MIN_CELL, Math.round(c[0] + X))) : c[0];
         const y1 = corner.includes("n") ? Math.max(0, Math.min(b - MIN_CELL, Math.round(c[1] + Y))) : c[1];
         const x2 = corner.includes("e") ? Math.min(COLS, Math.max(c[0] + MIN_CELL, Math.round(r + X))) : r;
-        const y2 = corner.includes("s") ? Math.min(ROWS, Math.max(c[1] + MIN_CELL, Math.round(b + Y))) : b;
+        const y2 = corner.includes("s") ? Math.min(MAX_ROWS, Math.max(c[1] + MIN_CELL, Math.round(b + Y))) : b;
         to = [x1, y1, x2 - x1, y2 - y1];
       }
       if (String(to) === last) return;
@@ -96,11 +103,17 @@ export function Stage({ free, area, gap, tile, name, open }: {
   };
 
   const lay = pre?.lay ?? free.lay;
+  // As long as what is on it (all of it while editing); the space at the end keeps the last one clear of the dock.
+  const foot = Math.max(12, PH - area.y - area.h);
+  const rows = edit ? MAX_ROWS : Math.max(ROWS, ...Object.values(free.lay).map(c => c[1] + c[3]));
+  const low = edit ? 0 : Math.max(0, ...free.deco.map(d => (d.y / 1000) * PH + ((d.w / 1000) * PW * (d.k === "s" ? d.a : 1)) / 2));
+  const height = Math.max(PH, area.y + rows * ch - gap + foot, low + foot);
   const ids = Object.keys(free.lay) as PocketWidget[];
   return (
-    <div ref={root} className={`pf-stage${edit ? " pf-stage--edit" : ""}`} data-pocket-stage="">
+    <div ref={scroll} className="pf-scroll">
+    <div ref={root} className={`pf-stage${edit ? " pf-stage--edit" : ""}`} data-pocket-stage="" style={{ height }}>
       {edit && <div className="pf-catch" onPointerDown={() => edit.select(null)} />}
-      {edit && pre && <span className="pf-grid" aria-hidden="true" style={{ left: area.x - gap / 2, top: area.y - gap / 2, width: cw * COLS, height: ch * ROWS, backgroundSize: `${cw}px ${ch}px` }} />}
+      {edit && pre && <span className="pf-grid" aria-hidden="true" style={{ left: area.x - gap / 2, top: area.y - gap / 2, width: cw * COLS, height: ch * MAX_ROWS, backgroundSize: `${cw}px ${ch}px` }} />}
       <DecoLayer free={free} back scale={scale} />
       {pre?.held && <span className={`pf-ghost${pre.full ? " pf-ghost--no" : ""}`} aria-hidden="true" style={px(lay[pre.id]!)} />}
       {ids.map(id => {
@@ -122,6 +135,7 @@ export function Stage({ free, area, gap, tile, name, open }: {
         );
       })}
       <DecoLayer free={free} scale={scale} />
+    </div>
     </div>
   );
 }
@@ -173,7 +187,7 @@ function DecoItem({ d: saved, free, scale }: { d: Deco; free: FreeCtl; scale: ()
     const [ax, ay] = mid(a), [bx, by] = mid(b);
     const dx = (bx - ax) / k, dy = (by - ay) / k;
     if (!latest.current && a.length < 2 && Math.hypot(dx, dy) < 4) return;
-    const n: Deco = { ...f.d, x: lim(f.d.x + (dx / PW) * 1000, 0, 1000), y: lim(f.d.y + (dy / PH) * 1000, 0, 1000) };
+    const n: Deco = { ...f.d, x: lim(f.d.x + (dx / PW) * 1000, 0, 1000), y: lim(f.d.y + (dy / PH) * 1000, 0, DECO_Y) };
     if (a.length >= 2 && b.length >= 2) {
       const v = (p: [number, number][]) => [p[1][0] - p[0][0], p[1][1] - p[0][1]];
       const [ux, uy] = v(a), [vx, vy] = v(b);
@@ -212,7 +226,7 @@ function DecoItem({ d: saved, free, scale }: { d: Deco; free: FreeCtl; scale: ()
     if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); e.stopPropagation(); edit.select(null); edit.setDeco(free.deco.filter(x => x.id !== saved.id)); return; }
     if (!v) return;
     e.preventDefault(); e.stopPropagation();
-    edit.setDeco(free.deco.map(x => (x.id === saved.id ? { ...x, x: lim(x.x + v[0], 0, 1000), y: lim(x.y + v[1], 0, 1000) } : x)));
+    edit.setDeco(free.deco.map(x => (x.id === saved.id ? { ...x, x: lim(x.x + v[0], 0, 1000), y: lim(x.y + v[1], 0, DECO_Y) } : x)));
   };
 
   // A picture that is gone (its file was deleted) leaves nothing on the visit's side; the owner can still pick and delete it.

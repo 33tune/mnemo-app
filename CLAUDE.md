@@ -382,6 +382,11 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   (cuenta aparte de los de la card). Notitas gratis para todas.
 - Lógica pura `src/lib/pocketFree.ts` (tests); `PocketFree.tsx` (`Stage`: dibuja y arrastra), `PocketFreeBar.tsx` (barra).
   Cada tema da su `area` y su `tile`. App nueva: sumarla también a `NEW_SIZE`. Banco: `/dev/pocket-real?s=home&l=…`.
+- **Inicio sin barras (propuesta, 2026-12-24)**: en los 6 temas se fueron encabezado y barras; un botón despliega las apps a
+  la manera de cada tema (`PocketDock.tsx`, CSS `.pd--<tema>`; arriba en Kawaii/Grilla/Fotoblog, abajo en los demás) y
+  otro vuelve a la card. El Inicio siempre se dibuja con el `Stage` (sin `lay`, desde `seedLay`) y scrollea: `ROWS` = lo que
+  entra, `MAX_ROWS` = 24, notitas hasta `DECO_Y`. El código viejo de cada tema (ramas `!d.free`) quedó sin uso: borrarlo al aprobar.
+- «+» de las visitas (`onLeave`): solo se ve en el banco (`&visit=1&demo=1`); falta la base, el interruptor y moderarlo.
 - Falta (acordado): tema Escritorio con íconos coloreables y estéticas de un toque.
 
 ## Intereses (2026-12-22, ex «Vitrina»; en inglés «Interests»)

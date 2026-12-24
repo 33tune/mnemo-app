@@ -4,7 +4,7 @@
 
 /* ── Themes ─────────────────────────────────────────────────────────────────────────────────────────────────── */
 .pk-os { background: none; }
-.os-root { position: absolute; inset: 0; overflow: hidden; isolation: isolate; }
+.os-root { position: absolute; inset: 0; overflow: hidden; overflow: clip; isolation: isolate; }
 .os-root button { -webkit-tap-highlight-color: transparent; }
 .os-root button:focus-visible, .os-app button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .os-scroll { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; box-sizing: border-box; }
@@ -335,3 +335,109 @@
 @media (prefers-reduced-motion: reduce) {
   .pk-arranging > .os-root, .pk-arranging > .pf-dock, .pf-stage--edit .pf-box, .pf-ghost { transition: none; }
 }
+
+/* ── The Inicio's scroll and its dock (PocketDock.tsx) ─────────────────────────────────────────── */
+.pf-scroll { position: absolute; inset: 0; z-index: 3; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.pf-scroll::-webkit-scrollbar { display: none; }
+.pf-scroll > .pf-stage { position: relative; }
+.pd { position: absolute; inset: 0; z-index: 12; pointer-events: none; color: var(--pd-ink); font-size: 13px;
+  --pd-pop: cubic-bezier(.2,.9,.3,1.12); --pd-out: cubic-bezier(.16,1,.3,1); }
+.pk-arranging .pd { display: none; }
+.pd button { font: inherit; color: inherit; border: 0; margin: 0; padding: 0; cursor: pointer; background: none; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+.pd button:focus-visible { outline: 2px solid var(--pd-acc); outline-offset: 2px; }
+.pd .pd__out { position: absolute; inset: 0; cursor: default; background: rgba(0,0,0,.28); animation: pd-fade .16s ease-out; }
+.pd .pd__out:focus-visible { outline: none; }
+.pd .pd__btn { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; background: var(--pd-btn, var(--pd-bg)); box-shadow: var(--pd-bsh, var(--pd-sh)); border-radius: var(--pd-br, 50%); transition: transform .14s ease; }
+.pd .pd__btn:active, .pd .pd__app:active, .pd .pd__act:active { transform: scale(.95); }
+.pd .pd__main { position: absolute; left: 10px; }
+.pd__side { position: absolute; right: 10px; display: flex; gap: 8px; }
+.pd--top .pd__main, .pd--top .pd__side { top: 10px; }
+.pd--bottom .pd__main, .pd--bottom .pd__side { bottom: 10px; }
+.pd__panel { position: absolute; left: 10px; pointer-events: auto; background: var(--pd-bg); box-shadow: var(--pd-sh); border-radius: var(--pd-r, 0); }
+.pd--top .pd__panel { top: 62px; transform-origin: 22px 0; }
+.pd--bottom .pd__panel { bottom: 62px; transform-origin: 22px 100%; }
+.pd__apps { display: grid; }
+.pd .pd__app { position: relative; display: flex; align-items: center; min-height: 44px; }
+.pd__icon { flex: none; display: grid; place-items: center; }
+.pd__label { white-space: nowrap; }
+.pd .pd__act { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; white-space: nowrap; }
+.pd__acts { display: flex; }
+.pd__acts .pd__act { flex: 1; }
+.pd .pd__panel--leave { left: auto; right: 10px; padding: 10px 10px 8px; transform-origin: calc(100% - 74px) 0; animation: pd-grow .2s var(--pd-out); }
+.pd--bottom .pd__panel--leave { transform-origin: calc(100% - 74px) 100%; }
+.pd__q { display: block; padding: 2px 6px 6px; opacity: .75; }
+
+/* Dock: a glass tray that comes up from the edge */
+.pd--dock .pd__panel, .pd--dock .pd__btn { -webkit-backdrop-filter: blur(22px) saturate(1.4); backdrop-filter: blur(22px) saturate(1.4); }
+.pd--dock .pd__main { left: 50%; width: 76px; margin-left: -38px; border-radius: 22px; }
+.pd--dock .pd__panel:not(.pd__panel--leave) { right: 10px; padding: 14px 8px 8px; animation: pd-rise .3s var(--pd-out); }
+.pd--dock .pd__apps { grid-template-columns: repeat(4, 1fr); gap: 12px 0; }
+.pd--dock .pd__app { flex-direction: column; gap: 5px; font-size: 12px; animation: pd-up .28s var(--pd-out) backwards; }
+.pd--dock .pd__acts { margin-top: 10px; gap: 8px; }
+.pd--dock .pd__act { border-radius: 16px; background: var(--pd-soft); }
+
+/* Mosaico: the tiles turn in one by one */
+.pd--mosaico .pd__panel:not(.pd__panel--leave) { left: 0; right: 0; bottom: 0; padding: 10px 10px 64px; border-radius: 0; background: var(--pd-wall); box-shadow: 0 -8px 24px rgba(0,0,0,.35); animation: pd-rise .24s var(--pd-out); }
+.pd--mosaico .pd__btn { z-index: 1; }
+.pd--mosaico .pd__apps { grid-template-columns: repeat(3, 1fr); gap: var(--pd-gap); perspective: 700px; }
+.pd--mosaico .pd__app { height: 92px; border-radius: var(--pd-r); animation: pd-turn .3s var(--pd-out) backwards; transform-origin: 50% 100%; }
+.pd--mosaico .pd__icon { position: absolute; left: 0; right: 0; top: 18px; }
+.pd--mosaico .pd__label { position: absolute; left: 10px; bottom: 8px; font-size: 13.5px; font-weight: 600; text-transform: lowercase; }
+.pd--mosaico .pd__app .pd__n { position: absolute; right: 10px; bottom: 8px; font-size: 13.5px; }
+.pd--mosaico .pd__acts { margin-top: var(--pd-gap); gap: var(--pd-gap); }
+.pd--mosaico .pd__act { background: var(--pd-bg); border-radius: var(--pd-r); box-shadow: var(--pd-sh); }
+
+/* Kawaii: the column drops from its button and the icons pop */
+.pd--kawaii .pd__panel:not(.pd__panel--leave) { width: 84px; padding: 8px 4px; animation: pd-drop .24s var(--pd-out); }
+.pd--kawaii .pd__apps { gap: 2px; }
+.pd--kawaii .pd__app { flex-direction: column; justify-content: center; gap: 3px; height: 60px; animation: pd-popin .26s var(--pd-pop) backwards; }
+.pd--kawaii .pd__label { font-size: 12px; line-height: 1.1; }
+.pd--kawaii .pd__n { display: none; }
+.pd--kawaii .pd__panel:not(.pd__panel--leave) .pd__acts { flex-direction: column; margin: 6px 4px 0; border-top: 2px solid var(--pd-line); }
+.pd--kawaii .pd__panel:not(.pd__panel--leave) .pd__act { flex: none; min-height: 44px; padding: 0; gap: 5px; font-size: 12px; }
+
+/* Grilla: the cells open row by row, in steps */
+.pd--grilla .pd__panel:not(.pd__panel--leave) { right: 10px; padding: var(--pd-l); background: var(--pd-line); animation: pd-wipe .22s steps(6); }
+.pd--grilla .pd__apps { grid-template-columns: repeat(3, 1fr); gap: var(--pd-l); }
+.pd--grilla .pd__app { flex-direction: column; justify-content: center; gap: 7px; height: 92px; background: var(--pd-bg); }
+.pd--grilla .pd__label { font-size: 11.5px; }
+.pd--grilla .pd__n { position: absolute; right: 7px; top: 5px; color: var(--pd-acc); font-size: 11.5px; }
+.pd--grilla .pd__label, .pd--grilla .pd__n, .pd--grilla .pd__act, .pd--grilla .pd__q { font-family: var(--pd-font); }
+.pd--grilla .pd__acts { margin-top: var(--pd-l); gap: var(--pd-l); }
+.pd--grilla .pd__act { background: var(--pd-bg); font-size: 11.5px; }
+
+/* Fotoblog: a site's menu, a list of links */
+.pd--fotoblog .pd__main { width: auto; padding: 0 14px 0 11px; font-weight: 700; }
+.pd--fotoblog .pd__panel:not(.pd__panel--leave) { width: 214px; animation: pd-drop .2s ease-out; }
+.pd--fotoblog .pd__app { width: 100%; gap: 10px; padding: 0 12px; height: 46px; border-bottom: 1px solid var(--pd-rule); }
+.pd--fotoblog .pd__label { color: var(--pd-acc); text-decoration: underline; flex: 1; text-align: left; }
+.pd--fotoblog .pd__n { opacity: .7; font-size: 12px; }
+.pd--fotoblog .pd__act { justify-content: flex-start; font-size: 12.5px; }
+
+/* Aero: the start menu */
+.pd--aero .pd__panel:not(.pd__panel--leave) { width: 236px; padding: 7px; animation: pd-grow .2s var(--pd-out); }
+.pd--aero .pd__who { display: block; padding: 5px 8px 9px; font-weight: 700; font-size: 14px; color: var(--pd-wink); }
+.pd--aero .pd__apps { background: var(--pd-pane); color: var(--pd-pink); border-radius: 5px; padding: 4px; box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
+.pd--aero .pd__app { width: 100%; height: 48px; gap: 11px; padding: 0 8px; border-radius: 4px; font-size: 14px; }
+.pd--aero .pd__app .pd__label { flex: 1; text-align: left; }
+.pd--aero .pd__n { opacity: .65; }
+.pd--aero .pd__acts { margin-top: 6px; }
+.pd--aero .pd__act { border-radius: 5px; color: var(--pd-wink); box-shadow: inset 0 0 0 1px rgba(255,255,255,.35), 0 0 0 1px rgba(0,0,0,.25); }
+.pd--aero .pd__panel--leave .pd__q { color: var(--pd-wink); }
+.pd--aero .pd__panel--leave .pd__acts { gap: 6px; }
+@media (hover: hover) {
+  .pd--aero .pd__app:hover, .pd--fotoblog .pd__app:hover, .pd--kawaii .pd__app:hover, .pd--fotoblog .pd__act:hover { background: var(--pd-soft); }
+  .pd--grilla .pd__app:hover, .pd--grilla .pd__act:hover, .pd--mosaico .pd__app:hover { filter: brightness(1.12); }
+}
+@keyframes pd-fade { from { opacity: 0; } }
+@keyframes pd-rise { from { opacity: 0; transform: translateY(40px); } }
+@keyframes pd-up { from { opacity: 0; transform: translateY(16px); } }
+@keyframes pd-turn { from { opacity: 0; transform: rotateX(80deg); } }
+@keyframes pd-drop { from { opacity: 0; transform: scaleY(.2); } }
+@keyframes pd-popin { from { opacity: 0; transform: translateY(-10px) scale(.5); } }
+@keyframes pd-wipe { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+@keyframes pd-grow { from { opacity: 0; transform: scale(.7); } }
+@media (prefers-reduced-motion: reduce) { .pd * { animation: none !important; transition: none !important; } }
+.pd--fotoblog .pd__btn { color: #fff !important; }
+.pk-phone { --pk-dock-bg: rgba(24,24,28,.72); --pk-dock-soft: rgba(255,255,255,.14); }
+.pk-phone.pk-t-light { --pk-dock-bg: rgba(250,250,252,.78); --pk-dock-soft: rgba(0,0,0,.09); }

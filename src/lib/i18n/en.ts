@@ -55,6 +55,8 @@ export const EN: Record<string, string> = {
   "Notita: arrastra para mover": "Note: drag to move",
   "Sticker: arrastra para mover": "Sticker: drag to move",
   "Mover y decorar": "Move and decorate",
+  "Decorar": "Decorate", "Menú": "Menu", "Deja algo aquí": "Leave something here", "Abrir aplicaciones": "Open apps", "Cerrar aplicaciones": "Close apps", "Aplicaciones": "Apps",
+  "Dejar una notita o un sticker": "Leave a note or a sticker",
   "Mueve y agranda tus widgets, suma notitas y stickers": "Move and resize your widgets, add notes and stickers",
   "Elige qué widgets se ven en el inicio de tu pocket. Los que saques siguen en Todas las apps.": "Choose which widgets show on your pocket's home. The ones you remove stay in All apps.",
   // Pocket OS 2: temas, MyBoard, Note it en el dorso (2026-12-17)

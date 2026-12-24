@@ -17,6 +17,10 @@ import type { Paper } from "@/lib/noteIt";
 export const COLS = 12;
 export const ROWS = 16;
 /** The smallest a widget gets: an app icon. */
+/** The Inicio scrolls: half a screen more of rows under the first ROWS (which are what fits at once). */
+export const MAX_ROWS = 24;
+/** How far down a sticker or note may be (thousandths of the phone's height). */
+export const DECO_Y = 1360;
 export const MIN_CELL = 3;
 /** x, y, w, h in cells. */
 export type Cell = [number, number, number, number];
@@ -27,14 +31,14 @@ const hit = (a: Cell, b: Cell) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[
 const clampN = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 /** Inside the grid, never under the minimum. */
 export function clampCell(c: Cell): Cell {
-  const w = clampN(Math.round(c[2]), MIN_CELL, COLS), h = clampN(Math.round(c[3]), MIN_CELL, ROWS);
-  return [clampN(Math.round(c[0]), 0, COLS - w), clampN(Math.round(c[1]), 0, ROWS - h), w, h];
+  const w = clampN(Math.round(c[2]), MIN_CELL, COLS), h = clampN(Math.round(c[3]), MIN_CELL, MAX_ROWS);
+  return [clampN(Math.round(c[0]), 0, COLS - w), clampN(Math.round(c[1]), 0, MAX_ROWS - h), w, h];
 }
 
 /** The free place of this size nearest to (x, y), or null. */
 export function nearestFree(taken: readonly Cell[], w: number, h: number, x: number, y: number): Cell | null {
   let best: Cell | null = null, d = Infinity;
-  for (let j = 0; j + h <= ROWS; j++) for (let i = 0; i + w <= COLS; i++) {
+  for (let j = 0; j + h <= MAX_ROWS; j++) for (let i = 0; i + w <= COLS; i++) {
     const k = (i - x) ** 2 + (j - y) ** 2;
     if (k >= d) continue;
     const c: Cell = [i, j, w, h];
@@ -156,7 +160,7 @@ export function cleanDeco(raw: unknown): Deco[] | undefined {
     if (typeof o.id !== "string" || !/^[\w-]{1,40}$/.test(o.id) || out.some(d => d.id === o.id)) continue;
     if (![o.x, o.y, o.w].every(n => typeof n === "number" && isFinite(n))) continue;
     const r = typeof o.r === "number" && isFinite(o.r) ? turn(o.r) : 0;
-    const base: DecoBase = { id: o.id, x: clampN(Math.round(o.x as number), 0, 1000), y: clampN(Math.round(o.y as number), 0, 1000), w: clampN(Math.round(o.w as number), ...DECO_W),
+    const base: DecoBase = { id: o.id, x: clampN(Math.round(o.x as number), 0, 1000), y: clampN(Math.round(o.y as number), 0, DECO_Y), w: clampN(Math.round(o.w as number), ...DECO_W),
       ...(r ? { r } : {}), ...(o.b === 1 ? { b: 1 as const } : {}) };
     if (o.k === "s" && typeof o.src === "string" && o.src.length <= 600 && /^(https:\/\/|\/(?!\/))[^\s"'()<>\\]+$/.test(o.src)) {
       out.push({ ...base, k: "s", src: o.src, a: typeof o.a === "number" && isFinite(o.a) ? clampN(o.a, 0.1, 10) : 1 });
