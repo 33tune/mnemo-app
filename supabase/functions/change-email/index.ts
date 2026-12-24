@@ -1,4 +1,4 @@
-// Cambiar el correo de la cuenta (2026-12-23), una vez cada 14 días. PROPUESTA: sin publicar.
+// Cambiar el correo de la cuenta (2026-12-23), una vez cada 14 días. Publicada el 2026-12-24.
 //   { action: "start", email, password } → revisa clave, límites y que el correo esté libre; manda un código al NUEVO.
 //   { action: "confirm", code }          → cambia el correo y avisa al anterior.
 // Reglas en la base: 20261223120000_email_change.sql. Mails como send-email: Resend y, si falla, Brevo.

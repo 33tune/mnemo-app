@@ -1,4 +1,4 @@
--- Cambiar el correo de la cuenta, una vez cada 14 días (2026-12-23). PROPUESTA: SIN APLICAR.
+-- Cambiar el correo de la cuenta, una vez cada 14 días (2026-12-23). Aplicada el 2026-12-24.
 -- Orden: 1) publicar la edge function `change-email`; 2) aplicar esta migración (la opción aparece sola en Vos › Cuenta).
 -- Una fila por persona y solo al pedir un cambio: sin tareas programadas ni trabajo de fondo. Solo la edge function
 -- (service_role) toca la tabla y las funciones `_email_change_*`.

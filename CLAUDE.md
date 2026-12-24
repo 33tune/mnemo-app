@@ -398,8 +398,9 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   textos largos por palabras (`postFxPieces.ts`).
 - Vos › Cuenta: «Cambiar mi @» (`handleChange.ts`) y «Cambiar mi correo» (`emailChange.ts`; aparece solo si la base tiene
   `my_email_change`). Registro: un correo con error de tipeo se frena (`emailTypo.ts`; `.con` nunca pasa).
-- **Propuestas SIN APLICAR**: `20261223120000_email_change.sql` + edge function `change-email` (publicar primero la
-  función) y `20261223130000_sticker_list_fast.sql` (Explorar › Stickers: 4,3 s → ~0,2 s).
+- **Cambiar el correo: activo (2026-12-24, OK del usuario)**: `20261223120000_email_change.sql` (tabla `email_changes`)
+  y edge function `change-email`. Para apagarlo: borrar `my_email_change()` (la opción desaparece sola).
+- **SIN APLICAR**: `20261223130000_sticker_list_fast.sql` (Explorar › Stickers: 4,3 s → ~0,2 s).
 - **Explorar › Stickers apagado (2026-12-24, pedido del usuario)**: `STICKERS_ON = false` en `src/lib/stickerWall.ts`
   (sin pestaña; `/api/stickers` no consulta la base). Los stickers de las cards siguen igual. Para volver: aplicar antes
   la migración `sticker_list_fast` (la consulta vieja da error 500).
