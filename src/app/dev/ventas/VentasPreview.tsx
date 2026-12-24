@@ -49,7 +49,7 @@ export default function VentasPreview() {
   const phone = q.get("phone") === "1";
   const x = q.get("xmas");
   if (x) {
-    const pv = { phone, me: "luna" }, no = () => {}, code = "pm0123456789abcdef0123", got = { code, from: "luna", message: "¡Feliz Navidad! Ahora sí, ponle holo a tu card." };
+    const pv = { phone, me: "luna", premium: q.get("prem") === "1" }, no = () => {}, code = "pm0123456789abcdef0123", got = { code, from: "luna", message: "¡Feliz Navidad! Ahora sí, ponle holo a tu card." };
     return <div style={{ position: "fixed", inset: 0, background: "var(--ml-bg)" }}>
       {x === "ad" ? <XmasAd preview={pv} onClose={no} /> : x === "form" ? <GiftForm from="dev" preview={pv} onClose={no} />
         : x === "paid" ? <GiftPaid giftRef="" preview={{ ...pv, code, to: "mateo" }} onClose={no} />

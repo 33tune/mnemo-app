@@ -372,7 +372,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Consumo: favoritos (`useFavorite`) y Note it del dorso con caché de 3 min en el navegador; la imagen del board en el
   Inicio es la copia a400.
 
-## Pocket libre (2026-12-24, rama `claude/pensive-curie-6e4c8f`, sin mergear)
+## Pocket libre (2026-12-24)
 - Reemplaza a «Ordenar el inicio». Lápiz del dorso (o mantener apretado) = editar el Inicio en su lugar: widgets movibles
   y con tamaño libre en los 6 temas (grilla 12×16, se empujan sin encimarse; el mínimo = ícono de la app), notitas propias
   y stickers (subir, MyBoard, de la casa) con mover / tamaño / giro (dos dedos). Barra: Widgets, Notita, Stickers, Estilo
@@ -407,7 +407,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - «+» de las visitas (`onLeave`): solo se ve en el banco (`&visit=1&demo=1`); falta la base, el interruptor y moderarlo.
 - Falta (acordado): tema Escritorio con íconos coloreables y estéticas de un toque.
 
-## Navidad: Premium a 2,99 y regalar Premium (2026-12-24, rama `claude/pensive-curie-6e4c8f`)
+## Navidad: Premium a 2,99 y regalar Premium (2026-12-24)
 - **Promo hasta el 31/12** (`XMAS_USD`, `XMAS_END` en `creemCore.ts`): Premium se muestra a 2,99 con el 4,99 tachado (`premiumUsd()` /
   `premiumWasUsd()` en `payProvider.ts`) en paywalls, `/pro` y la landing; después vuelve solo a 4,99. En Creem son los productos de siempre y se
   cambian A MANO: MyLand Premium (pago único) y el Trial period de Premium + Pro. El checkout nunca abre el bundle si cobra más de lo que se
@@ -416,8 +416,8 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   Pantallas en `src/components/sales/PremiumGift.tsx`; lógica en `src/lib/premiumGift.ts` (interruptor `GIFT_READY`); pago en `/api/creem/gift`;
   tabla `premium_gifts`. En la sala propia, durante la promo, su anuncio reemplaza a los demás (1 por día, hasta 3); la sección de `/pro` queda.
   Banco: `/dev/ventas?xmas=ad|form|paid|got|done&phone=1` y `?page=pro&gift=1`.
-- **Orden para publicarlo**: migración `20261224150000_premium_gifts.sql` (**SIN APLICAR**) → desplegar `creem-webhook` (verify_jwt apagado) → `main`
-  → recién ahí bajar el Trial period en Creem a 2,99. `creem_apply` no se toca: los regalos van a `creem_gift_apply`.
+- Migración `20261224150000_premium_gifts.sql` y `creem-webhook` nuevos: aplicados el 2026-12-24. `creem_apply` no se tocó: los regalos van a `creem_gift_apply`.
+- **Al terminar (1/1/2027)**: el usuario vuelve a poner 4,99 en Creem en los dos productos (Premium y el Trial period de Premium + Pro).
 - Los regalos viejos (`gift_codes`, `GiftDialog`) son solo de Paddle y siguen apagados con Creem.
 
 ## Intereses (2026-12-22, ex «Vitrina»; en inglés «Interests»)

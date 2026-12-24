@@ -37,9 +37,11 @@
 .sh-price__ring { position: absolute; inset: -6px -10px -8px -12px; width: calc(100% + 22px); height: calc(100% + 14px); color: var(--pink); pointer-events: none }
 [data-plan="premium"] .sh-price__ring, .pp-plan--premium .sh-price__ring { color: var(--violet) }
 .sh-price__side { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; min-width: 0; max-width: 170px }
-.sh-price__promo { flex: 1 0 100%; margin: 0 0 2px; text-align: center; font: 650 13px/1.3 var(--f-body); color: var(--ink-2) }
-.sh-price__promo s { margin-right: 4px; font: 800 16px/1 var(--f-display); color: var(--ink); text-decoration-color: #D42F3C; text-decoration-thickness: 2.5px }
-.pp-plan .sh-price__promo { margin-left: -10px; text-align: left }
+.sh-price__was { font: 800 30px/1 var(--f-display); letter-spacing: -.02em; color: var(--ink-2); text-decoration-line: line-through; text-decoration-color: #D42F3C; text-decoration-thickness: 4px; white-space: nowrap }
+.sh-price__promo { flex: 1 0 100%; margin: 2px 0 0; text-align: center; font: 600 14px/1.3 var(--f-body); color: var(--ink-2) }
+.sh-price__promo b { padding: 2px 8px; border-radius: 6px; font-weight: 800; color: #fff; background: #D42F3C }
+.pp-plan .sh-price__was { font-size: 36px }
+.pp-plan .sh-price__promo { text-align: left }
 .sh-price__per { font: 700 13px/1.1 var(--f-body); color: var(--ink-2) }
 .sh-note { position: relative; font: 700 20px/1.05 var(--f-hand); color: var(--violet); transform: rotate(-3deg); text-wrap: balance }
 [data-plan="pro"] .sh-note, .pp-plan--pro .sh-note { color: #E0307E }
@@ -297,7 +299,7 @@
   .sh-btn, .sh-x, .pp-plan, .pp-faq summary::after { transition: none }
 }
 @media (max-width: 420px) {
-  .ml-sale[data-phone] .sh-price { flex-wrap: nowrap; gap: 12px } .ml-sale[data-phone] .sh-price[data-sale] { flex-wrap: wrap }
+  .ml-sale[data-phone] .sh-price { flex-wrap: nowrap; gap: 12px } .ml-sale[data-phone] .sh-price[data-sale] { flex-wrap: wrap } .ml-sale[data-phone] .sh-price[data-sale] .sh-price__side { max-width: 104px }
   .ml-sale[data-phone] .sh-price__amt { font-size: 26px; padding: 5px 10px }
   .ml-sale[data-phone] .sh-price__side { max-width: 150px }
   .ml-sale[data-phone] .sh-note { font-size: 18px }
@@ -386,3 +388,5 @@
 @media (max-width: 760px) {
   .pp-gift { margin-bottom: 40px; padding: 18px 16px } .pp-gift__main { grid-template-columns: 1fr; text-align: center } .pp-gift__main .sh-btn { width: 100% }
 }
+.pp-gift__main .sh-btn s { margin-right: 2px; opacity: .8; text-decoration-thickness: 2.5px }
+.xg-second { margin-top: 12px; background: var(--paper-2); color: var(--ink) }

@@ -87,14 +87,16 @@ export function PlanStamp({ plan }: { plan: SalePlan }) {
 /** El precio encerrado en un círculo a mano, con el período y una nota con flechita. */
 export function HandPrice({ amount, per, note, was }: { amount: string; per: string; note?: string; was?: string }) {
   const es = useLang() === "es";
+  const off = Math.round((1 - premiumUsd() / (premiumWasUsd() ?? premiumUsd())) * 100);
   return (
     <div className="sh-price" data-sale={was ? "" : undefined}>
-      {was && <p className="sh-price__promo"><s title={es ? "Precio normal" : "Regular price"}>{was}</s> {es ? "Precio de Navidad hasta el 31 de diciembre" : "Christmas price until December 31"}</p>}
+      {was && <s className="sh-price__was" title={es ? "Precio normal" : "Regular price"}>{was}</s>}
       <span className="sh-price__amt">{amount}<Scribble className="sh-price__ring" /></span>
       <span className="sh-price__side">
         <span className="sh-price__per">{per}</span>
         {note && <span className="sh-note">{note}</span>}
       </span>
+      {was && <p className="sh-price__promo"><b>{es ? `${off}% de descuento` : `${off}% off`}</b> {es ? "hasta el 31 de diciembre" : "until December 31"}</p>}
     </div>
   );
 }

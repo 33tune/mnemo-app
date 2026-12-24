@@ -1,4 +1,4 @@
--- Navidad 2026: Premium a 2,99 USD (hasta el 31/12) y regalar Premium. SIN APLICAR hasta el OK del usuario.
+-- Navidad 2026: Premium a 2,99 USD (hasta el 31/12) y regalar Premium. Aplicada el 2026-12-24.
 --  * _creem_initial_ok(): Premium se da desde 2,99 USD antes de impuestos (antes 4,99). Vale para Premium solo y para la prueba
 --    paga de Premium + Pro. Queda así después de la promo: el precio lo pone el producto en Creem.
 --  * Regalo: el MISMO producto Premium (pago único), con metadata.kind = 'gift'. Para un @ (lo ve al entrar) o un link que usa la

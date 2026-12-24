@@ -33,10 +33,13 @@ const giftLink = (code: string) => `${window.location.origin}/regalo/${code}`;
 function txt(lang: Lang) {
   const es = lang === "es", p = price(lang);
   return {
+    saleTitle: es ? `Descuento de Navidad: *Premium a ${usdLabel(premiumUsd(), lang)}*` : `Christmas sale: *Premium for ${p}*`,
+    saleSub: es ? "Para ti o para regalar. Pagas una vez y es para siempre." : "For you or as a gift. Pay once, keep it forever.",
+    myPerks: es ? ["Insignia al lado de tu @", "Efectos para tu card", "Stickers, imágenes y posts con estilo"] : ["Badge next to your @", "Effects for your card", "Stickers, images and styled posts"],
     adTitle: es ? "Esta Navidad, *regala Premium*" : "This Christmas, *gift Premium*",
     adSub: es ? "Para un amigo, tu crush o alguien que recién llega. Le queda para siempre." : "For a friend, your crush or someone who just joined. It's theirs forever.",
     perks: es ? ["Insignia al lado de su @", "Efectos para su card", "Stickers, imágenes y posts con estilo"] : ["Badge next to their @", "Effects for their card", "Stickers, images and styled posts"],
-    pick: es ? "Elegir a quién" : "Choose who", later: es ? "Ahora no" : "Not now", forMe: es ? "Lo quiero para mí" : "I want it for me",
+    pick: es ? "Elegir a quién" : "Choose who", later: es ? "Ahora no" : "Not now", forMe: es ? "Lo quiero para mí" : "I want it for me", giveIt: es ? "Regalárselo a alguien" : "Gift it to someone",
     once: es ? "una sola vez" : "one time", note: es ? "¡de por vida!" : "for life!",
     formTitle: es ? "Regalar *Premium*" : "Gift *Premium*",
     toAt: es ? "A una cuenta" : "To an account", toLink: es ? "Con un link" : "With a link",
@@ -61,7 +64,7 @@ function txt(lang: Lang) {
     copy: es ? "Copiar link" : "Copy link", copied: es ? "Copiado" : "Copied", ok: es ? "Listo" : "Done",
     secTitle: es ? "Regala *Premium* por Navidad" : "Gift *Premium* for Christmas", secTitleAll: es ? "Regala *Premium*" : "Gift *Premium*",
     secSub: es ? "Para otra persona, de por vida. Es un pago único: no se te suscribe a nada." : "For someone else, for life. It's one payment: you're not subscribed to anything.",
-    secCta: es ? `Regalar · ${p}` : `Gift it · ${p}`,
+    give: es ? "Regalar ·" : "Gift it ·",
     mine: es ? "Tus regalos" : "Your gifts", used: es ? "abierto" : "opened", open: es ? "sin abrir" : "not opened", back: es ? "cancelado" : "canceled", byLink: es ? "Link" : "Link",
     gotTitle: (h: string) => (es ? `*${h}* te regaló Premium` : `*${h}* gifted you Premium`), someone: es ? "Alguien" : "Someone",
     gotSub: es ? "Insignia, efectos de card, stickers y posts con tu estilo. Para siempre." : "Badge, card effects, stickers and posts in your style. Forever.",
@@ -165,22 +168,28 @@ export function XmasAd({ onClose, preview }: { onClose: () => void; preview?: Gi
   const lang = useLang(), t = txt(lang);
   const live = usePhoneLayout(), phone = preview?.phone ?? live;
   const [form, setForm] = useState(false);
+  // Quien no es Premium ve el descuento para sí; quien ya lo es, solo regalar. Se espera a saberlo para no cambiar en pantalla.
+  const [prem, setPrem] = useState<boolean | null>(preview ? !!preview.premium : null);
   useEffect(() => {
     if (preview) return;
+    void loadMyPro().then(() => setPrem(myPremiumNow()), () => setPrem(myPremiumNow()));
     const m = readAd(); writeAd({ n: (m?.n ?? 0) + 1, at: Date.now() });
     track("paywall_open", { plan: "gift", from: "xmas", v: 6 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const close = () => { if (!preview) track("paywall_close", { plan: "gift", from: "xmas", how: form ? "form" : "later" }); onClose(); };
+  if (prem === null) return null;
   return (
     <SaleShell onClose={close} labelId="xg-h" phone={phone} fox="navidad" plan="xmas">
       {form ? <GiftFormBody from="xmas" preview={preview} /> : <>
-        <h2 className="sh-title" id="xg-h"><Marked text={t.adTitle} /></h2>
-        <p className="sh-sub">{t.adSub}</p>
-        <ul className="sh-list">{t.perks.map(x => <li key={x}><HandCheck className="sh-list__check" /><span><b>{x}</b></span></li>)}</ul>
+        <h2 className="sh-title" id="xg-h"><Marked text={prem ? t.adTitle : t.saleTitle} /></h2>
+        <p className="sh-sub">{prem ? t.adSub : t.saleSub}</p>
+        <ul className="sh-list">{(prem ? t.perks : t.myPerks).map(x => <li key={x}><HandCheck className="sh-list__check" /><span><b>{x}</b></span></li>)}</ul>
         <HandPrice amount={price(lang)} per={t.once} note={t.note} was={was(lang)} />
-        <button type="button" className="sh-btn sh-btn--xmas" onClick={() => setForm(true)}><Sparkle className="sh-btn__spark" />{t.pick}</button>
-        {!(preview ? preview.premium : myPremiumNow()) && <button type="button" className="sh-details" onClick={() => { if (!preview) window.location.href = "/pro?from=premium&plan=premium&back=%2Fdashboard"; }}>{t.forMe}</button>}
+        {prem ? <button type="button" className="sh-btn sh-btn--xmas" onClick={() => setForm(true)}><Sparkle className="sh-btn__spark" />{t.pick}</button> : <>
+          <button type="button" className="sh-btn sh-btn--xmas" onClick={() => { if (preview) return; track("paywall_close", { plan: "premium", from: "xmas", how: "buy", to: "pro_page" }); window.location.href = "/pro?from=premium&plan=premium&back=%2Fdashboard"; }}><Sparkle className="sh-btn__spark" />{t.forMe}</button>
+          <button type="button" className="sh-btn xg-second" onClick={() => setForm(true)}>{t.giveIt}</button>
+        </>}
         <button type="button" className="sh-later" onClick={close}>{t.later}</button>
       </>}
     </SaleShell>
@@ -265,7 +274,7 @@ export function GiftSection({ signedIn, preview, xmas }: { signedIn: boolean; pr
           <h2 id="pp-gift-t"><Marked text={xmas ? t.secTitle : t.secTitleAll} /></h2>
           <p>{t.secSub}</p>
         </div>
-        <button type="button" className="sh-btn sh-btn--xmas" onClick={start}>{t.secCta}</button>
+        <button type="button" className="sh-btn sh-btn--xmas" onClick={start}><span>{t.give} {was(lang) && <s>{was(lang)}</s>} {price(lang)}</span></button>
       </div>
       {mine.length > 0 && (
         <details className="pp-gift__mine">
