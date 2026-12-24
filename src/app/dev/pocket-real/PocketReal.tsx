@@ -3,6 +3,7 @@
  * ?l=dock|mosaico|kawaii|grilla|fotoblog|aero · ?dark=1 · ?c=%23000000 (color del tema) · ?wp=N (fondo del tema)
  * ?news=desk|phone (el aviso de novedades) · ?ink=%23000000 (Dock: color de letra) · ?bg=%23000000 (Dock: fondo propio) · ?th=light|dark (Dock) · ?s=settings|home
  * &skin=… (&sc, &sv) = el reproductor con canciones de muestra · &lay={"mp3":[x,y,w,h],…} = la disposición
+ * &closed=1 = el dorso cerrado a las visitas (aviso con «Activar»)
  * &free=1 = dueña sin Premium (prueba y paywall).
  * Lo que se edita queda solo en esta página (no se guarda nada). &visit=1 = como lo ve una visita.
  */
@@ -34,7 +35,7 @@ export default function PocketReal() {
   const card = {
     id: "c1", handle: "nico", name: "nico", photo: "", x: 0, y: 0, w: 360, h: 560,
     pocket: { l, ...(os ? { os } : {}), ...(bg ? { wp: "own" } : {}), ...(q.get("th") ? { th: q.get("th") } : {}) },
-    commentsBox: { ...(bg ? { bg } : {}), ...(ink ? { color: ink } : {}) },
+    commentsBox: { ...(q.get("closed") ? { hidden: true } : {}), ...(bg ? { bg } : {}), ...(ink ? { color: ink } : {}) },
     ...(q.get("demo") ? { pocket: { l, ...(os ? { os } : {}), ...DEMO } } : {}),
     // &skin=ipod|wmp|bb|min · &sc / &sv = sus opciones · &mp=x,y,w,h (celdas) con un Inicio de muestra
     ...(q.get("skin") ? { proPlayer: { on: true, skin: q.get("skin"), look: { [q.get("skin")!]: { c: q.get("sc") ?? undefined, v: q.get("sv") ?? undefined } },

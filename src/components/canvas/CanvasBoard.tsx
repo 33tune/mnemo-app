@@ -1850,7 +1850,8 @@ export default function CanvasBoard({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editingObject]);
   const wallCard = visProfiles[0] as ProfileCardData | undefined;
-  const wallOn = wallShown(wallCard) && !!wallOwnerId;
+  // Closed to visits (commentsBox.hidden): its owner still gets in from the editor — the switch to open it again is inside.
+  const wallOn = (canEdit ? !!wallCard : wallShown(wallCard)) && !!wallOwnerId;
   const wallButtonProp = useMemo(
     () => (wallOn ? { onFlip: toggleWall, active: editingObject === "wallButton" } : undefined),
     [wallOn, toggleWall, editingObject],
@@ -2108,16 +2109,24 @@ export default function CanvasBoard({
   deskPanelRef.current = deskShell ? toggleDeskPanel : null;
   // The back of the card floats over everything (WallPanel's z-index): any panel or window that opens turns the card
   // back to its front, so the Feed, Explorar, Post… are on top and the card is as it was.
-  const anyPanelOpen = feedOpen || exploreOpen || proOpen || widgetsOpen || !!vosOpen || noticesOn || composeOpen || shareOpen || discordOpen || bugOpen
-    || (phoneEdit && (phoneTab === "social" || phoneTab === "pro"));
+  const openPanels = Object.entries({ feedOpen, exploreOpen, proOpen, widgetsOpen, vosOpen: !!vosOpen, noticesOn, composeOpen, shareOpen, discordOpen, bugOpen,
+    phoneTab: !!phoneEdit && (phoneTab === "social" || phoneTab === "pro") }).filter(([, on]) => on).map(([k]) => k).join();
   // The timed paywall waits while something else is on screen (a window, a panel, the guide, another notice).
   paywallBusyRef.current = composeOpen || shareOpen || discordOpen || bugOpen || updateOpen || newsOpen || plansOpen || tourOn || readyOpen
     || !!lockedRow || firstPostOpen;
-  const panelWasOpen = useRef(anyPanelOpen);
+  const panelsBefore = useRef(openPanels);
   useEffect(() => {
-    if (anyPanelOpen && !panelWasOpen.current && wallOpen) setWallClosing(true);
-    panelWasOpen.current = anyPanelOpen;
-  }, [anyPanelOpen, wallOpen]);
+    // ANY panel that opens, even with another one already open (Post over Explorar left the back on top of both).
+    const before = panelsBefore.current.split(",");
+    if (wallOpen && openPanels && openPanels.split(",").some(k => !before.includes(k))) setWallClosing(true);
+    panelsBefore.current = openPanels;
+  }, [openPanels, wallOpen]);
+  // And the other way: turning the card closes what was open.
+  useEffect(() => {
+    if (!wallOpen) return;
+    closeDeskPanels(); setComposeOpen(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wallOpen, wallNonce]);
   /** Compu: back to Inicio (the room as visitors see it); nothing stays selected. */
   const goDeskHome = () => { setSelectedIds(new Set()); closeInspector(); setMenuOpen(false); setAddingText(false); setDeskHome(true); };
   const openDeskEditor = () => { closeDeskPanels(); if (wallOpen) setWallClosing(true); setDeskHome(false); };
@@ -6151,7 +6160,9 @@ export default function CanvasBoard({
           // 2026-11-30: only the open sheet takes room under the wall (the Studio and the tabs hide while it shows;
           // reserving the Studio's 252 px made YOUR wall smaller and higher than everyone else's).
           // MyLand OS (Etapa 3a): in the Estudio's Muro the wall leaves room for its Dock / window.
-          bottom={phoneEdit && !phonePreview && (phoneSheetOpen || studioScope === "muro") ? phoneSheetH : 0}
+          bottom={phoneEdit && !phonePreview && (phoneSheetOpen || studioScope === "muro") ? phoneSheetH
+            // The Dock stays reachable: its Muro button also turns the card back.
+            : !phoneEdit && !mobileFit && (deskHome || (!canEdit && currentUserId)) ? DESK_DOCK_H - 8 : 0}
           top={phoneEdit && !phonePreview ? phoneBarH : 0}
         />
       )}

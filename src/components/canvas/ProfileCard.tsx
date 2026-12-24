@@ -1054,7 +1054,7 @@ function ProfileCard({
   const buttonStyle = resolveLinkButtonStyle(card.linkButtonStyle, baseColor);
   const composed = layout === "free" ? undefined
     : profileLayout(card, {
-      w: card.w, h: cardH, measure, viewCount, favCount, commentCount,
+      w: card.w, h: cardH, measure, viewCount, favCount, commentCount, showWall: !!wallButton,
       drag: drag ?? undefined,
       // Continuity while the shape of things changes under the pointer.
       prev: drag || isResizing ? lastLayoutRef.current?.rects : undefined,
@@ -1293,7 +1293,7 @@ function ProfileCard({
   // ── Render ────────────────────────────────────────────────────────────────
 
   // Muro v3: the wall button at the engine's place (a legacy "free" card: the top-right corner).
-  const wallRect = composed?.rects.wall ?? (card.commentsBox?.hidden ? undefined
+  const wallRect = composed?.rects.wall ?? (card.commentsBox?.hidden && !wallButton ? undefined
     : { x: card.w - 20 - wallButtonSize(card), y: 20, w: wallButtonSize(card), h: wallButtonSize(card) });
   const wallDraggable = layout !== "free" && (phoneEditor || isPfpAnchorDraggable(canInteract, layout, isSel));
   const wallButtonEl = wallButton && wallRect ? (

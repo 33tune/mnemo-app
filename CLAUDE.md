@@ -394,6 +394,13 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   «Volver al orden original» no lo muestra. Se quitaron de la UI: «Barra de abajo» (`nav`, lo trae el estilo rápido), «Mostrar mis
   Fragmentos» (sale solo si alguien lo tenía apagado) y el interruptor de Note it (se prende al poner su widget).
 - Estudio del celular › Widgets abre el dorso en Editar › Widgets (`pocketStart.ts`). Banco: `/dev/pocket-real?s=home&free=1`.
+- **Widgets sin nombre (2026-12-24)**: en ningún tema llevan título. MP3 = mini reproductor que funciona (`MiniPlayer.tsx`,
+  `pocket-mini.css`): los 4 modelos, dos diseños según la forma (cuadrado / alargado, `isLong`), se escala entero. Note it = la pila suelta.
+  Los dos sin marco (`bareTile`). Un widget vacío dice qué es.
+- **Dorso cerrado a las visitas** (`commentsBox.hidden`, 73 cuentas): el dueño siempre tiene el botón en el editor y adentro ve
+  «Tus visitas no pueden entrar aquí · Activar» (antes no podía volver a entrar para prenderlo: caso @joha).
+- **Dorso y paneles**: girar la card cierra los paneles y el escritor; abrir cualquier panel (aunque haya otro) la da vuelta; en la compu
+  el dorso deja libre el Dock. Banco: `/dev/pocket-real?s=home&skin=wmp&lay={"mp3":[0,0,12,3]}` · `&closed=1`.
 - «+» de las visitas (`onLeave`): solo se ve en el banco (`&visit=1&demo=1`); falta la base, el interruptor y moderarlo.
 - Falta (acordado): tema Escritorio con íconos coloreables y estéticas de un toque.
 

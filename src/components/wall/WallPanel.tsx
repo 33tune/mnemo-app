@@ -184,7 +184,10 @@ export default function WallPanel(p: WallPanelProps) {
     setPhase("out");
     const ms = reduced() ? 1 : TURN_MS;
     const a = shell.current ? turn(shell.current, 0, -90, ms, "cubic-bezier(.55,0,.9,.45)", true) : null;
+    let done = false;
     const back = () => {
+      if (done) return;
+      done = true;
       const el = p.getCard();
       if (el) { el.style.visibility = ""; el.removeAttribute("data-fx-paused"); }
       cardAnim.current?.cancel();
@@ -192,7 +195,8 @@ export default function WallPanel(p: WallPanelProps) {
       if (el) turn(el, 90, 0, reduced() ? 1 : TURN_MS + 60, "cubic-bezier(.12,.6,.3,1)", false);
       p.onClosed();
     };
-    if (a) a.onfinish = back; else back();
+    // The timer: an animation the browser drops (hidden tab, power saving) must not leave the back open for good.
+    if (a) { a.onfinish = back; window.setTimeout(back, ms + 400); } else back();
   };
   useEffect(() => { if (p.closing) close(); });
   useEffect(() => {

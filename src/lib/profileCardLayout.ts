@@ -293,6 +293,8 @@ export interface ProfileLayoutOptions {
   viewCount?: number;
   favCount?: number;
   commentCount?: number;
+  /** Editor: the wall button keeps its place even with the wall closed to visits (its owner still gets in). */
+  showWall?: boolean;
 }
 
 /** Every present block's size model at card width `w`. */
@@ -504,7 +506,7 @@ export function profileLayout(card: ProfileCardData, o: ProfileLayoutOptions & {
   const wallDrag = o.drag?.key === "wall" ? o.drag : undefined;
   const drag = wallDrag ? undefined : o.drag;
   const solved = solveLayout(solveInput(card, b, W, H, drag, o.prev, drag ? getFreeformCardBounds().maxH : undefined));
-  if (!card.commentsBox?.hidden) {
+  if (!card.commentsBox?.hidden || o.showWall) {
     const size = wallButtonSize(card);
     const want = wallDrag ? { x: wallDrag.x, y: wallDrag.y } : wallDesired(card, size, W, H, b.pad);
     solved.rects = { ...solved.rects, wall: placeInFreeSpace(want, size, Object.values(solved.rects) as Rect[], W, Math.max(H, solved.neededH), b.pad) };

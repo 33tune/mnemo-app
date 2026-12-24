@@ -140,7 +140,7 @@ export function WidgetBody({ id, d, w, h, t }: { id: PocketWidget; d: OsHomeData
     const p = d.posts[0];
     if (t.hero && w >= 300 && h >= 130) {
       return (
-        <span style={{ ...fill, padding: "12px 12px 34px", display: "flex", flexDirection: "column", color: t.ink, textAlign: "left" }}>
+        <span style={{ ...fill, padding: 12, display: "flex", flexDirection: "column", color: t.ink, textAlign: "left" }}>
           {p ? <>
             <span style={{ font: "500 12px var(--font-mono),monospace", opacity: 0.85 }} data-no-i18n="">@{p.author.handle} · {timeAgo(p.createdAt)}</span>
             <span className={h >= 200 ? "os-clamp3" : "os-clamp2"} style={{ fontSize: 20, fontWeight: 500, lineHeight: 1.25, marginTop: 6, maxWidth: 320 }} data-no-i18n="">{p.body}</span>
@@ -199,6 +199,14 @@ export function WidgetBody({ id, d, w, h, t }: { id: PocketWidget; d: OsHomeData
   }
   if (id === "shelf") return <ShelfWidget shelf={d.shelf} w={w} h={h} own={d.own} />;
   if (id === "board") {
+    // Nothing in it yet: it says what it is (there is no name around it).
+    if (!coverPic(d.board, 0)) {
+      return (
+        <span style={{ ...fill, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, padding: 8, color: t.ink, fontSize: fs, lineHeight: 1.25, textAlign: "center" }}>
+          <Svg d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z" s={24} w={2} /><span data-no-i18n={d.board ? "" : undefined}>{d.board ? d.board.name : d.own ? "Crea tu primer board" : "Sin boards"}</span>
+        </span>
+      );
+    }
     const many = w >= 200 && h >= 110 && (d.board ? coverOf(d.board).length : 0) >= 3;
     if (many) {
       return (
@@ -313,25 +321,10 @@ export function MosaicoHome(d: OsHomeData) {
   const tileOf = (id: OsApp) => r.icon(id, 84);
   const tile = (id: PocketWidget, w: number, h: number): Tile => {
     const t = tileOf(id);
-    const bleed = id === "board" || (id === "notes" && h >= 120), hero = id === "wall" && w >= 300 && h >= 130;
     const tok: Tok = { ink: t.fg, acc: id === "board" ? t.bg : t.fg, faceR: 0, hero: true, live: v.live, play: { background: "transparent", boxShadow: `inset 0 0 0 2px ${t.fg}`, color: t.fg } };
-    const n = countOf(d, id);
     return {
       style: { overflow: "hidden", background: t.bg, borderRadius: v.tr, boxShadow: t.sh, color: id === "board" ? "#fff" : t.fg },
-      body: <>
-        {bleed ? <WidgetBody id={id} d={d} w={w} h={h} t={tok} />
-          : <span style={hero ? fill : { position: "absolute", left: 4, right: 4, top: 6, bottom: 26 }}>
-              <WidgetBody id={id} d={d} w={hero ? w : w - 8} h={hero ? h : h - 32} t={tok} /></span>}
-        {id === "board"
-          ? <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "24px 10px 8px", background: "linear-gradient(180deg,transparent,rgba(0,0,0,.65))", textAlign: "left", display: "flex", flexDirection: "column" }}>
-              <span className="os-ell" style={{ fontSize: 12, opacity: 0.85 }} data-no-i18n="">{boardLabel(d)}{d.board ? ` · ${d.board.imgs.length}` : ""}</span><span style={{ fontSize: 14, fontWeight: 600 }}>myboard</span>
-            </span>
-          : <span style={{ position: "absolute", left: 10, right: 10, bottom: 7, display: "flex", alignItems: "flex-end", zIndex: 2 }}>
-              <span style={{ fontSize: 14, fontWeight: 600, flex: 1 }}>{WL[id]}</span>
-              {n > 0 && id !== "mp3" && <span style={{ fontSize: hero ? 28 : 22, fontWeight: 300, lineHeight: 1 }}>{n}</span>}
-            </span>}
-        {id === "notes" && d.notes.pending > 0 && <span className="os-dot" style={{ right: 8, top: 8 }} aria-label="Notitas para aprobar" />}
-      </>,
+      body: <WidgetBody id={id} d={d} w={w} h={h} t={tok} />,
     };
   };
   const widget = (id: PocketWidget, k: number) => {
@@ -448,23 +441,11 @@ export function KawaiiHome(d: OsHomeData) {
   const polIdx = slots.findIndex(s => s[4]);
   // The first tall and narrow one wears the star.
   const firstPol = d.free && (Object.keys(d.free.lay) as PocketWidget[]).find(id => { const c = d.free!.lay[id]!; return c[2] <= 7 && c[3] * 29.5 > c[2] * 23.5 * 1.15 && c[3] > 3; });
-  const tile = (id: PocketWidget, w: number, h: number, pol: boolean, bh: number): Tile => {
-    const n = countOf(d, id), style: React.CSSProperties = { background: v.paper, boxShadow: v.frame, borderRadius: v.rad, overflow: "hidden", color: v.ink };
-    if (pol) {
-      const iw = w - 16, ih = h - 40;
-      return { style, className: "os-step", body: <>
-        <span style={{ position: "absolute", left: 8, top: 8, width: iw, height: ih, borderRadius: v.radImg, overflow: "hidden", background: v.soft }}><WidgetBody id={id} d={d} w={iw} h={ih} t={tok} /></span>
-        <span className="os-ell" style={{ position: "absolute", left: 8, right: 8, bottom: 9, fontSize: 12.5, textAlign: "center" }} data-no-i18n="">{id === "board" ? `myboard · ${boardLabel(d)}` : `${WL[id]}${n ? ` · ${n}` : ""}`}</span>
-      </> };
-    }
-    return { style, className: "os-step", body: <>
-      <span style={{ position: "absolute", left: 0, right: 0, top: 0, height: bh, background: v.bar, color: v.barInk, display: "flex", alignItems: "center", gap: 6, padding: "0 6px", fontSize: 12.5 }}>
-        <span className="os-ell" style={{ flex: 1, textAlign: "left" }} data-no-i18n="">{id === "board" ? `myboard · ${boardLabel(d)}` : WL[id]}{id !== "wall" && id !== "board" && n ? ` · ${n}` : ""}</span>
-        {id === "wall" && n > 0 && <span style={{ background: "#D9201F", color: "#fff", padding: "0 5px" }}>{n}</span>}
-        {id === "notes" && d.notes.pending > 0 && <span style={{ width: 8, height: 8, background: "#D9201F" }} aria-label="Notitas para aprobar" />}
-      </span>
-      <span style={{ position: "absolute", left: 0, right: 0, top: bh, bottom: 0 }}><WidgetBody id={id} d={d} w={w} h={h - bh} t={tok} /></span>
-    </> };
+  // The narrow ones look like a print: a border around what is inside.
+  const tile = (id: PocketWidget, w: number, h: number, pol: boolean): Tile => {
+    const m = pol ? 8 : 0;
+    return { style: { background: v.paper, boxShadow: v.frame, borderRadius: v.rad, overflow: "hidden", color: v.ink }, className: "os-step", body:
+      <span style={{ position: "absolute", inset: m, borderRadius: m ? v.radImg : undefined, overflow: "hidden", background: m ? v.soft : undefined }}><WidgetBody id={id} d={d} w={w - 2 * m} h={h - 2 * m} t={tok} /></span> };
   };
   return (
     <div className="os-root" style={{ fontFamily: v.font, color: v.ink, background: v.wall }}>
@@ -491,10 +472,10 @@ export function KawaiiHome(d: OsHomeData) {
             tile={bareTile(d, (id, w, h, icon) => {
               if (icon) return { body: <FreeIcon id={id} d={d} w={w} h={h} edge={v.line} label={{ background: v.paper }} /> };
               const pol = h > w * 1.15 && w < 200;
-              return { ...tile(id, w, h, pol, 22), after: pol && v.deco && id === firstPol ? <KawaiiStar fill={v.night ? v.acc : "#FFE066"} line={v.line} style={{ right: -14, top: -14 }} /> : undefined };
+              return { ...tile(id, w, h, pol), after: pol && v.deco && id === firstPol ? <KawaiiStar fill={v.night ? v.acc : "#FFE066"} line={v.line} style={{ right: -14, top: -14 }} /> : undefined };
             })} />
         : d.order.map((id, k) => {
-            const [x, y, w, h, pol] = slots[k], t = tile(id, w, h, pol, k === 0 ? 24 : 22);
+            const [x, y, w, h, pol] = slots[k], t = tile(id, w, h, pol);
             return <Slot key={id} id={id} d={d} className="os-step" style={{ ...t.style, position: "absolute", left: x, top: y, width: w, height: h }}>{t.body}</Slot>;
           })}
       {!d.free && v.deco && polIdx >= 0 && polIdx < d.order.length && <KawaiiStar fill={v.night ? v.acc : "#FFE066"} line={v.line} style={{ left: slots[polIdx][0] + 112, top: slots[polIdx][1] - 14, zIndex: 3 }} />}
@@ -554,25 +535,16 @@ export function GrillaHome(d: OsHomeData) {
     const i = k - 2, last = i === right.length - 1, a = i + 1, b = last ? 5 : i + 2;
     return { gc: "3", gr: `${a}/${b}`, w: cw, h: rowH(a, b) };
   };
-  const label = (id: PocketWidget) => `${v.N(GR_NUM[id])}${WL[id]}`;
   const tile = (id: PocketWidget, w: number, h: number): Tile => {
-    const mp3 = id === "mp3", n = countOf(d, id);
+    const mp3 = id === "mp3";
     const tok: Tok = { ink: mp3 ? v.onAcc : v.ink, acc: v.accInk, faceR: 0, faceSh: `0 0 0 1px ${v.edge}`, eq: true, pileEdge: v.edge, pileCount: true, fs: 12.5,
       play: { background: "transparent", color: mp3 ? v.onAcc : v.ink, boxShadow: `inset 0 0 0 2px ${mp3 ? v.onAcc : v.edge}`, borderRadius: 0 } };
     const style: React.CSSProperties = { overflow: "hidden", background: mp3 ? v.acc : v.cell, color: mp3 ? v.onAcc : v.ink };
     if (id === "board") return { style, body: <>
       <WidgetBody id={id} d={d} w={w} h={h} t={{ ...tok, acc: v.acc }} />
       {w > 200 && h > 130 && coverPic(d.board, 1, 240) && <img src={coverPic(d.board, 1, 240)!} alt="" style={{ position: "absolute", right: 8, top: 8, width: 70, height: 88, objectFit: "cover", boxShadow: `0 0 0 2px ${v.cell},0 0 0 4px ${v.edge}`, transform: "rotate(3deg)" }} />}
-      <span className="os-ell" style={{ position: "absolute", left: 0, bottom: 0, maxWidth: "100%", boxSizing: "border-box", padding: "5px 8px", background: v.cell, color: v.ink, boxShadow: `inset 0 2px 0 ${v.edge},inset -2px 0 0 ${v.edge}`, font: `12px ${v.pix}`, textAlign: "left" }} data-no-i18n="">{label(id)}{w > 200 ? ` · ${boardLabel(d)}` : ""}</span>
     </> };
-    return { style, body: <>
-      <span style={{ position: "absolute", left: 8, right: 8, top: 6, display: "flex", alignItems: "center", gap: 8, font: `11px ${v.pix}`, zIndex: 1 }}>
-        <span className="os-ell" style={{ flex: 1, textAlign: "left" }}>{label(id)}</span>
-        {id === "wall" && n > 0 && <span style={{ background: "#D9201F", color: "#fff", padding: "1px 6px" }}>{n}</span>}
-        {id === "friends" && <span>{n}</span>}
-      </span>
-      <span style={{ position: "absolute", left: 0, right: 0, top: 20, bottom: 0 }}><WidgetBody id={id} d={d} w={w} h={h - 20} t={tok} /></span>
-    </> };
+    return { style, body: <WidgetBody id={id} d={d} w={w} h={h} t={tok} /> };
   };
   const navRow = nav.map(([t, id]) => { const i = r.icon(id, 28, v.edge); return (
     <button key={id} type="button" className="os-cell" onClick={() => d.open(id)} style={{ ...btn, ...cell, ...(d.free ? { flex: 1, minWidth: 0 } : { gridRow: 5 }), padding: "0 7px", display: "flex", alignItems: "center", gap: 7 }}>
@@ -693,9 +665,8 @@ export function FotoblogHome(d: OsHomeData) {
         <Stage free={d.free} area={{ x: 8, y: 46, w: 364, h: 546 }} gap={8} name={nameOf} open={d.open}
           tile={bareTile(d, (id, w, h, icon) => {
             if (icon) return { style: { border: v.bd, boxSizing: "border-box", background: v.box }, body: <FreeIcon id={id} d={d} w={w} h={h} label={{ color: v.link, textDecoration: "underline", fontSize: 11.5 }} /> };
-            const marco = id === "board" && v.marco && h > 90, bw = w - 2 - (marco ? 12 : 0), bh = h - 26 - (marco ? 12 : 0);
+            const marco = id === "board" && v.marco && h > 90, bw = w - 2 - (marco ? 12 : 0), bh = h - 2 - (marco ? 12 : 0);
             return { style: { border: v.bd, boxSizing: "border-box", background: v.box, overflow: "hidden", display: "flex", flexDirection: "column" }, body: <>
-              <div className="os-ell" style={{ ...band, flex: "none" }} data-no-i18n="">{w < 240 ? (id === "mp3" ? "MP3" : `${WIDGET_NAME[id]}${countOf(d, id) ? ` (${countOf(d, id)})` : ""}`) : title(id)}</div>
               <div style={{ position: "relative", flex: 1, minHeight: 0, ...(marco ? { margin: 6, background: "#fff" } : {}) }}><WidgetBody id={id} d={d} w={bw} h={bh} t={{ ...tok, names: h > 90, acc: id === "board" ? v.band : v.link }} /></div>
             </> };
           })} />
@@ -762,26 +733,16 @@ const MP3_PANE = "linear-gradient(180deg,#0d2238,#1c4a73)";
 export function AeroHome(d: OsHomeData) {
   const { r, own } = d, v = aeroVars(r);
   const slots = AE_SLOTS[Math.min(5, Math.max(1, d.order.length))];
-  const title = (id: PocketWidget) => id === "wall" ? `Muro${d.count ? ` · ${d.count}` : ""}` : id === "board" ? `MyBoard · ${boardLabel(d)}` : id === "mp3" ? "MP3"
-    : id === "friends" ? `Amigos · ${d.friendsCount}` : id === "shelf" ? "Intereses" : `Note it · ${d.notes.count}`;
   const tile = (id: PocketWidget, w: number, h: number): Tile => {
-    const ic = r.icon(id, 16), mp3 = id === "mp3";
+    const mp3 = id === "mp3";
     const tok: Tok = { ink: mp3 ? "#fff" : v.paneInk, acc: mp3 ? "#fff" : v.accInk, faceR: 4, faceSh: "0 0 0 1px rgba(0,0,0,.2)", fs: 13,
       play: { background: "radial-gradient(circle at 50% 18%,rgba(255,255,255,.9),rgba(255,255,255,0) 50%),radial-gradient(circle at 50% 100%,#a6f06a,#2f8a1c 70%)", boxShadow: "0 0 0 1px rgba(0,0,0,.5),0 0 14px rgba(120,230,90,.5)", color: "#fff" } };
-    return { style: { borderRadius: 8, padding: "0 5px 5px", boxSizing: "border-box", background: v.glass,
+    return { style: { borderRadius: 8, padding: 5, boxSizing: "border-box", background: v.glass,
         boxShadow: "0 0 0 1px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.55),0 8px 22px rgba(0,30,60,.35)", display: "flex", flexDirection: "column" }, body: <>
-        <div style={{ height: 28, flex: "none", display: "flex", alignItems: "center", gap: 6, paddingLeft: 3 }}>
-          <span style={{ width: 16, height: 16, borderRadius: ic.r, background: ic.bg === "transparent" ? "rgba(255,255,255,.5)" : ic.bg, boxShadow: ic.sh, display: "flex", alignItems: "center", justifyContent: "center", color: ic.fg }}><Svg d={ic.d} s={10} w={3} /></span>
-          <span style={{ flex: 1, fontSize: 13, color: v.tInk, textShadow: `0 0 8px ${v.tGlow},0 0 2px ${v.tGlow}`, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} data-no-i18n="">{title(id)}</span>
-          <span aria-hidden="true" style={{ display: "flex", height: 18, borderRadius: "0 0 4px 4px", overflow: "hidden", boxShadow: "0 0 0 1px rgba(0,0,0,.5)", alignSelf: "flex-start" }}>
-            <span style={{ width: w < 200 ? 0 : 24, background: GLASS_BTN, boxShadow: "inset -1px 0 0 rgba(0,0,0,.25)" }} />
-            <span style={{ width: w < 200 ? 30 : 40, background: RED_BTN, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff" }}><Svg d={D.close} s={9} w={4} /></span>
-          </span>
-        </div>
         <div style={{ flex: 1, minHeight: 0, position: "relative", borderRadius: 2, overflow: "hidden", background: mp3 ? MP3_PANE : v.pane, boxShadow: "0 0 0 1px rgba(0,0,0,.4)" }}>
-          <WidgetBody id={id} d={d} w={w - 10} h={h - 33} t={tok} />
+          <WidgetBody id={id} d={d} w={w - 10} h={h - 10} t={tok} />
         </div>
-        {id === "notes" && d.notes.pending > 0 && <span className="os-dot" style={{ right: 6, top: 34 }} aria-label="Notitas para aprobar" />}
+        {id === "notes" && d.notes.pending > 0 && <span className="os-dot" style={{ right: 6, top: 6 }} aria-label="Notitas para aprobar" />}
     </> };
   };
   return (

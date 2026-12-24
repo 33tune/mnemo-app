@@ -518,3 +518,7 @@
 .pz--try .pz__page { padding-bottom: 76px !important; }
 .pz .pz__dk { margin: 0; } .pz__dk .pk-app__icon { margin: -6px; }
 .pz .pk-fine__body .mn-fontstrip__item[data-on] { background: #fff !important; color: #141318 !important; box-shadow: none !important; }
+.pk-closed { position: absolute; left: 12px; right: 12px; bottom: 64px; z-index: 9; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 14px; background: rgba(20,20,24,.94); color: #fff; font: 500 13px var(--font-sans), system-ui, sans-serif; box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 8px 24px rgba(0,0,0,.35); }
+.pk-closed span { flex: 1; } .pk-closed button { height: 34px; padding: 0 14px; border: 0; border-radius: 17px; background: #fff; color: #141318; font: 600 13px var(--font-sans), system-ui, sans-serif; cursor: pointer; }
+.pk-tile--gen > .pk-tile__body { margin: -10px -12px; } .pk-mini__end { border: 0; background: none; color: inherit; width: 100%; cursor: pointer; }
+.pf-tile .pk-tile--wall { padding-top: 6px; }

@@ -317,7 +317,15 @@ export default function PocketOS(p: PocketOSProps) {
       onRemoveWidget={id => { const l = { ...lay }; delete l[id]; writeRef.current({ lay: l, hide: id === "wall" ? undefined : [...new Set([...(prefs.hide ?? []), id])] }); }}
       onStyle={() => { endEdit(); setLookAt(null); setStack(["home", "settings"]); }} onUndo={hist.length ? undoEdit : undefined} onReset={resetEdit} onDone={endEdit} />
   );
+  // The owner turned «Pueden dar vuelta tu card» off: only they get here, and they see it (2026-12-24, @joha).
+  const closedBar = editable && !editing && !trial && screen === "home" && !!shown.commentsBox?.hidden && (
+    <div className="pk-closed" role="status">
+      <span>Tus visitas no pueden entrar aquí</span>
+      <button type="button" onClick={() => { const box = { ...shown.commentsBox }; delete box.hidden; saveFree({ commentsBox: Object.keys(box).length ? box : undefined }); }}>Activar</button>
+    </div>
+  );
   const tryBars = <>
+    {closedBar}
     {trial && <TryBar what="Premium" onApply={applyTrial} onDiscard={() => setTrial(null)} />}
     {screen === "mp3" && mp3.trying && <TryBar what="Pro" onApply={mp3.apply} onDiscard={mp3.discard} />}
   </>;
@@ -546,8 +554,7 @@ function DockTile({ id, look, d, big, open, size }: { id: PocketWidget; look: Po
   const tok = { ink: "var(--pk-on, #fff)", acc: "var(--pk-on, #fff)", faceR: "var(--pk-av-r)", play: { background: "rgba(255,255,255,.24)", color: "var(--pk-on, #fff)", boxShadow: "inset 0 0 0 1.5px currentColor" } };
   return (
     <section className={`pk-tile pk-tile--gen${big ? " pk-tile--genbig" : ""}`} style={cVars(palColor(look, look.tilePal, id))} aria-label={APP_META[id].label}>
-      <div className="pk-tile__label"><Icon n={APP_META[id].icon} s={14} w={2} />{APP_META[id].label}{id === "notes" && d.notes.count ? ` · ${d.notes.count}` : ""}</div>
-      <div className="pk-tile__body"><WidgetBody id={id} d={d} w={size ? size[0] : big ? 352 : 160} h={size ? size[1] - 32 : big ? 190 : 88} t={tok} /></div>
+      <div className="pk-tile__body"><WidgetBody id={id} d={d} w={size ? size[0] : big ? 352 : 160} h={size ? size[1] : big ? 190 : 88} t={tok} /></div>
       <button type="button" className="pk-tile__open" onClick={() => open(id)} aria-label={`Abrir ${APP_META[id].label}`} />
     </section>
   );
@@ -561,7 +568,7 @@ function DockStage({ free, look, w: wall, count, d, open }: { free: FreeCtl; loo
     const small = w < 200 && h >= 104;
     return { live: true, body: id === "wall" && w >= 200 && h >= 110 ? <WallTile look={look} open={open} w={wall} count={count} />
       : id === "mp3" && small ? <Mp3Tile look={look} open={open} m={d.music} />
-      : id === "friends" && small ? <FriendsTile look={look} open={open} friends={d.friends} count={d.friendsCount} />
+      : id === "friends" && small && d.friends.length ? <FriendsTile look={look} open={open} friends={d.friends} count={d.friendsCount} />
       : <DockTile id={id} look={look} d={d} big={false} open={open} size={[w, h]} /> };
   };
   return <Stage free={free} area={{ x: 10, y: 8, w: 360, h: 546 }} gap={8} tile={bareTile(d, tile)} name={id => WIDGET_NAME[id]} open={id => open(id)} />;
@@ -635,9 +642,6 @@ function WallTile({ look, open, w, count, preview }: { look: PocketLook; open: (
   const posts = w.posts.slice(0, 6);
   return (
     <section className="pk-tile pk-tile--wall" style={cVars(palColor(look, look.tilePal, "wall"))} aria-label="Muro: posts recientes">
-      <button type="button" className="pk-tile__head" onClick={() => open("wall")} disabled={preview}>
-        <Icon n="wall" s={16} w={2} /><span>Muro</span>{count > 0 && <span className="pk-tile__count">{count}</span>}<span className="pk-tile__more">Ver todo</span>
-      </button>
       <div className="pk-wallfeed" tabIndex={0} aria-label="Posts recientes (desliza)" onWheel={e => e.stopPropagation()} onTouchMove={e => e.stopPropagation()}>
         {posts.map(post => (
           <button type="button" key={`${post.id}-${post.repost?.id ?? ""}`} className="pk-mini" onClick={() => open("wall")}>
@@ -649,8 +653,8 @@ function WallTile({ look, open, w, count, preview }: { look: PocketLook; open: (
             <span className="pk-mini__likes"><Icon n="heart" s={11} w={2.2} />{post.likes}</span>
           </button>
         ))}
-        {w.loaded && !posts.length && <div className="pk-mini__end">Todavía no hay posts</div>}
-        {posts.length > 0 && <div className="pk-mini__end">Toca para ver el muro completo</div>}
+        {w.loaded && !posts.length && <button type="button" className="pk-mini__end" onClick={() => open("wall")}>Todavía no hay posts</button>}
+        {posts.length > 0 && <button type="button" className="pk-mini__end" onClick={() => open("wall")}>Ver el muro completo</button>}
       </div>
     </section>
   );
@@ -680,7 +684,6 @@ function FriendsTile({ look, open, friends, count, preview }: { look: PocketLook
         <div className="pk-flipper__a">{friends.slice(0, 9).map(f => <Avatar key={f.id} a={{ ...f, pfpRadius: "var(--pk-av-r)" }} size={28} />)}</div>
         <div className="pk-flipper__b"><b>{count}</b><span>{count === 1 ? "mejor amigo" : "mejores amigos"}</span></div>
       </div>
-      <div className="pk-tile__label pk-tile__label--bottom"><Icon n="friends" s={14} w={2} />Amigos</div>
       <button type="button" className="pk-tile__open" onClick={() => open("friends")} disabled={preview} aria-label="Abrir Mejores amigos" />
     </section>
   );
