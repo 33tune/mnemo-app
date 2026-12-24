@@ -412,7 +412,9 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - **Egress medido** (~6,6 GB/día de Storage): música 2,1, imágenes originales 2,5 (1,1 son GIF), copias 0,9, landing 0,7,
   Explorar 0,6. Música de la sala con `preload="none"` (baja al empezar a sonar). Perfil público en compu: fotos,
   stickers e imágenes chicas usan la copia guardada (`deskPictures`, solo si existe; fondos siempre original).
-- Pendiente (necesita OK): ~1.300 fotos de perfil sin copia s240 (casi todas del 7 al 13/12) → el Feed manda la original.
+- **Copias de fotos de perfil (hecho, 2026-12-24)**: 1.230 fotos sin copia s240 (casi todas del 7 al 13/12) ya la tienen
+  (138 KB → 7 KB en promedio), con `thumbs-put` y dos tablas temporales ya borradas. 17 originales dañados quedaron igual.
+- Falta medir el egress un día después del deploy (24/12).
 
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).
