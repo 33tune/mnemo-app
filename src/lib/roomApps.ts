@@ -119,6 +119,20 @@ export const raiseApp = (list: readonly RoomApp[], id: RoomAppId): RoomApp[] => 
 /** Lo que se guarda: undefined cuando no queda ninguna (la card no carga un campo vacío). */
 export const roomAppsValue = (list: readonly RoomApp[]): RoomApp[] | undefined => (list.length ? [...list] : undefined);
 
+/** La card se recentró para otra pantalla: los widgets (sus lugares están en px de la sala, guardados en la card) se
+ * mueven lo mismo que las imágenes. Sin esto quedaban atrás y se desordenaban (2026-12-24). El reproductor sin lugar
+ * propio sigue a la card solo. null = nada que mover. */
+export function shiftWidgets<P extends { x?: number; y?: number }>(card: { roomApps?: unknown; proPlayer?: P }, dx: number, dy: number): { roomApps?: RoomApp[]; proPlayer?: P } | null {
+  const out: { roomApps?: RoomApp[]; proPlayer?: P } = {};
+  const apps = cleanRoomApps(card.roomApps);
+  if (apps) out.roomApps = apps.map(a => ({ ...a, x: Math.round(a.x + dx), y: Math.round(a.y + dy) }));
+  const p = card.proPlayer;
+  if (p && (typeof p.x === "number" || typeof p.y === "number")) {
+    out.proPlayer = { ...p, ...(typeof p.x === "number" ? { x: Math.round(p.x + dx) } : {}), ...(typeof p.y === "number" ? { y: Math.round(p.y + dy) } : {}) };
+  }
+  return out.roomApps || out.proPlayer ? out : null;
+}
+
 // ── Capas: los widgets entre las imágenes ──────────────────────────────────────────────────────────────────────
 /** Id de un widget en el panel Capas (nunca choca con un elemento: esos son UUID o «tipo-número»). */
 export const WIDGET_LAYER_PREFIX = "rw:";

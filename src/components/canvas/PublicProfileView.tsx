@@ -12,7 +12,7 @@
 import { useEffect, useMemo, useState } from "react";
 import CanvasBoard from "@/components/canvas/CanvasBoard";
 import { fitRoomToCard } from "@/lib/mobileFit";
-import { phonePictures } from "@/lib/thumbImages";
+import { deskPictures, phonePictures } from "@/lib/thumbImages";
 import { isMobileUserAgent } from "@/lib/deviceGate";
 import { createClient } from "@/lib/supabase/client";
 import type { CanvasState } from "@/types";
@@ -39,7 +39,8 @@ export default function PublicProfileView({ state, ready, handle, ownerUserId }:
 
   const fit = useMemo(() => (mobile ? fitRoomToCard(state) : null), [mobile, state]);
   const initialState = useMemo(
-    () => (fit ? phonePictures(fit.state, process.env.NEXT_PUBLIC_SUPABASE_URL || "", new Set(ready)) : state),
+    () => (fit ? phonePictures(fit.state, process.env.NEXT_PUBLIC_SUPABASE_URL || "", new Set(ready))
+      : deskPictures(state, process.env.NEXT_PUBLIC_SUPABASE_URL || "", new Set(ready))),
     [fit, state, ready],
   );
   if (mobile === null) return null;

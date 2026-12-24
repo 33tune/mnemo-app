@@ -405,6 +405,15 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   (sin pestaña; `/api/stickers` no consulta la base). Los stickers de las cards siguen igual. Para volver: aplicar antes
   la migración `sticker_list_fast` (la consulta vieja da error 500).
 
+## Widgets que se desordenaban y egress (2026-12-24)
+- **Widgets**: al recentrar la card para otra pantalla, `shiftRoom` movía imágenes y textos pero no `roomApps` ni
+  `proPlayer` (viven dentro de la card). Ahora van juntos (`shiftWidgets` en `roomApps.ts`). Ese movimiento usa
+  `enqueueOp(..., { system: true })`: sin paywall, porque al cargar el plan todavía no se leyó.
+- **Egress medido** (~6,6 GB/día de Storage): música 2,1, imágenes originales 2,5 (1,1 son GIF), copias 0,9, landing 0,7,
+  Explorar 0,6. Música de la sala con `preload="none"` (baja al empezar a sonar). Perfil público en compu: fotos,
+  stickers e imágenes chicas usan la copia guardada (`deskPictures`, solo si existe; fondos siempre original).
+- Pendiente (necesita OK): ~1.300 fotos de perfil sin copia s240 (casi todas del 7 al 13/12) → el Feed manda la original.
+
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).
 - Fuentes de Google que no cargan (`@import` perdido en `globals.css`): arreglarlo cambia el aspecto de muchas cards.

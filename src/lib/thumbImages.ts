@@ -152,6 +152,33 @@ export function phonePictures<T extends Pics>(state: T, supabaseUrl: string, rea
   return { ...state, profiles, images, ...(state.wallpaper !== undefined ? { wallpaper } : {}) } as T;
 }
 
+/** The computer's public profile (2026-12-24, Supabase egress): a picture shown at half the size of a stored copy or
+ * less uses that copy (2 px per CSS px: the same sharpness on a retina screen). Only copies that exist (`ready`);
+ * anything bigger, and every background (wallpaper, card), keeps its original. */
+export function deskPictures<T extends Pics>(state: T, supabaseUrl: string, ready: Set<string>): T {
+  if (!ready.size) return state;
+  const pic = (u: unknown, cssPx: number) => {
+    const px = Math.ceil(cssPx * 2);
+    return typeof u === "string" && px <= 960 && isOwnStorageUrl(u, supabaseUrl) ? animThumbUrl(u, px, ready) : u;
+  };
+  const side = (w: unknown, h: unknown) => Math.max(Number(w) || 9999, Number(h) || 9999);
+  const profiles = (state.profiles ?? []).map(p => {
+    const out: Record<string, unknown> = { ...p };
+    if (Number(p.pfpSizePx) > 0) out.photo = pic(p.photo, Number(p.pfpSizePx));
+    const logo = p.logo as Record<string, unknown> | undefined;
+    if (logo) out.logo = { ...logo, url: pic(logo.url, side(logo.w, logo.h)) };
+    if (Array.isArray(p.stickers)) {
+      out.stickers = (p.stickers as Array<Record<string, unknown>>).map(s => {
+        const w = (Number(s.w) || 9) * (Number(p.w) || 9999);
+        return { ...s, src: pic(s.src, Math.max(w, w / (Number(s.aspect) > 0 ? Number(s.aspect) : 1))) };
+      });
+    }
+    return out;
+  });
+  const images = (state.images ?? []).map(i => ({ ...i, src: pic(i.src, side(i.w, i.h)) }));
+  return { ...state, profiles, images } as T;
+}
+
 /** Small round avatars (Feed, walls, lists, 2026-12-11, Supabase egress): the stored still copy (s240, a few KB)
  * instead of the card's full photo (up to 600 KB for a 32 px circle). A GIF photo shows still here (its card keeps
  * the animation). If the copy is missing, ThumbFallback shows the original. */

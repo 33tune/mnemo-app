@@ -78,7 +78,7 @@ import { useUiFlags } from "@/lib/uiFlags";
 import WidgetsPanel from "@/components/pro/WidgetsPanel";
 import { pocketSettingsAtWidgets } from "@/components/pocket/PocketSettings";
 import { RoomAppsLayer } from "@/components/roomapps/RoomApps";
-import { cleanRoomApps, freeSpot, placeApp, roomAppsValue, widgetLayerId, widgetLayers, widgetOfLayerId, type RoomApp, type RoomAppId } from "@/lib/roomApps";
+import { cleanRoomApps, freeSpot, placeApp, roomAppsValue, shiftWidgets, widgetLayerId, widgetLayers, widgetOfLayerId, type RoomApp, type RoomAppId } from "@/lib/roomApps";
 import { useProOf } from "@/components/pro/ProBits";
 import { PAUSE_ROOM_MUSIC } from "@/components/pro/RetroPlayer";
 import { OPEN_PRO_STUDIO } from "@/components/pro/DesignPicker";
@@ -2854,10 +2854,11 @@ export default function CanvasBoard({
     const cur = elementsRef.current.find(e => e.elementType === "profile" && e.id === op.id) as unknown as ProfileCardData | undefined;
     return pocketGate(cur, op.patch, { premium: myPremiumNow(), tier: myProNow()?.tier });
   }
-  function enqueueOp(op: CanvasOp, opts: { record?: boolean } = {}) {
+  /** `system`: the app's own re-centering, not a choice of the person — no paywall (the plan may not be read yet). */
+  function enqueueOp(op: CanvasOp, opts: { record?: boolean; system?: boolean } = {}) {
     if (!canEdit) return;
-    if (premiumLockedForMe()) { const why = premiumBlock(op); if (why) { openPaywall(why); return; } }
-    { const why = pocketBlock(op); if (why) { openPaywall(why); return; } }
+    if (!opts.system && premiumLockedForMe()) { const why = premiumBlock(op); if (why) { openPaywall(why); return; } }
+    if (!opts.system) { const why = pocketBlock(op); if (why) { openPaywall(why); return; } }
     userInteractedRef.current = true;
     if (opts.record !== false) recordOp(op);
     if (!firstEditRef.current && currentUserId) {
@@ -3952,6 +3953,10 @@ export default function CanvasBoard({
       .filter(e => e.elementType !== "profile" && Number.isFinite((e as { x?: number }).x) && Number.isFinite((e as { y?: number }).y))
       .map(e => ({ id: e.id, elementType: e.elementType, x: Math.round((e as { x: number }).x + dx), y: Math.round((e as { y: number }).y + dy) }));
     if (moves.length) enqueueOp({ type: "move_elements", moves }, { record: false });
+    // The widgets live inside the card (roomApps / proPlayer) with places of the room: they go along (2026-12-24).
+    const card = elementsRef.current.find(e => e.elementType === "profile") as unknown as ProfileCardData | undefined;
+    const widgets = card && shiftWidgets(card, dx, dy);
+    if (card && widgets) enqueueOp({ type: "update_profile", id: card.id, patch: widgets }, { record: false, system: true });
   }
   // Phone: the gallery that a tap on an empty photo opens (handleProfileClick).
   const phonePhotoInputRef = useRef<HTMLInputElement>(null);
@@ -6447,7 +6452,7 @@ export default function CanvasBoard({
           ref={spaceAudioRef}
           key={spaceMusic.url}
           src={spaceMusic.url}
-          preload="auto"
+          preload="none" /* 2026-12-24 (egress): the song downloads when it starts, not on every visit */
           style={{ display: "none" }}
           onError={() => {}}
         />

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isOwnStorageUrl, thumbify, thumbUrl, liteEffects, phonePictures, originalSrc, animThumbUrl } from "./thumbImages";
+import { isOwnStorageUrl, thumbify, thumbUrl, liteEffects, phonePictures, deskPictures, originalSrc, animThumbUrl } from "./thumbImages";
 import { resourcesOf } from "./resources";
 
 const SB = "https://abc.supabase.co";
@@ -67,4 +67,25 @@ test("phonePictures: own pictures become animated thumbs at about their shown si
   const res = resourcesOf(p.stickers, out.images as never);
   assert.equal(res[0].src, own);
   assert.equal(res.length, 1); // same file once (s1 and i1 share it); the local sticker is not http
+});
+
+test("deskPictures: small pictures use an existing copy, big ones and backgrounds keep the original", () => {
+  const state = {
+    wallpaper: U("u/w.webp"),
+    images: [{ src: U("u/a.webp"), w: 180, h: 120 }, { src: U("u/b.webp"), w: 300, h: 400 }, { src: U("u/c.webp"), w: 700, h: 300 }, { src: U("u/no.webp"), w: 100, h: 100 }],
+    profiles: [{ w: 600, h: 600, photo: U("u/p.webp"), pfpSizePx: 136, stickers: [{ src: U("u/s.webp"), w: 0.2, aspect: 1 }], effects: { bg: { image: U("u/bg.webp") } } }],
+  };
+  const names = ["a", "b", "c", "p", "s", "bg", "w"].flatMap(n => [400, 960].map(w => `u/${n}.webp.v1a${w}.webp`));
+  const same = deskPictures(state, SB, new Set());
+  assert.equal(same, state);
+  const out = deskPictures(state, SB, new Set(names));
+  // The module's own project is another one in tests: the route URL shows which size was asked for.
+  assert.match(out.images[0].src, /w=400/);
+  assert.match(out.images[1].src, /w=960/);
+  assert.equal(out.images[2].src, U("u/c.webp"));
+  assert.match(out.profiles[0].photo, /w=400/);
+  assert.match(out.profiles[0].stickers[0].src, /w=240|w=400/);
+  assert.equal(out.profiles[0].effects.bg.image, U("u/bg.webp"));
+  assert.equal(out.wallpaper, U("u/w.webp"));
+  assert.equal(originalSrc(out.images[0].src), U("u/a.webp"));
 });

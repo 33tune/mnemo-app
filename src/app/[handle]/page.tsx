@@ -2,7 +2,6 @@ import { notFound, redirect } from "next/navigation";
 import { unstable_cache } from "next/cache";
 import { createClient as createPublicClient } from "@supabase/supabase-js";
 import PublicProfileView from "@/components/canvas/PublicProfileView";
-import { fitRoomToCard } from "@/lib/mobileFit";
 import { publicStateOf } from "@/lib/publishedState";
 import { dropOutsideRoom } from "@/lib/roomBounds";
 import { collectStoragePaths } from "@/lib/storage/extractAssetPaths";
@@ -34,9 +33,9 @@ const loadProfile = unstable_cache(async (handle: string): Promise<Loaded> => {
     .order("created_at", { ascending: true }).limit(1).maybeSingle();
   if (e2) throw new Error(e2.message);
   if (!canvas) return { profile: profile as ProfileRow, data: null, ready: [] };
-  // Which of its pictures already have their stored copies (the phone view uses them).
+  // Which of its pictures already have their stored copies (the phone view and, for small pictures, the computer).
   const state = dropOutsideRoom(withLists(publicStateOf(canvas.data)));
-  const names = [...collectStoragePaths(fitRoomToCard({ ...state, musicCards: [] }).state)]
+  const names = [...collectStoragePaths({ ...state, musicCards: [] })]
     .filter(n => n.startsWith("canvas-assets/")).map(n => n.slice("canvas-assets/".length));
   let ready: string[] = [];
   if (names.length) {
