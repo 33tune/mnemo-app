@@ -73,7 +73,7 @@
 .sh-card__body { overflow-y: auto; overscroll-behavior: contain; padding: 22px 22px 10px; text-align: center; border-radius: 19px }
 /* El zorrito se apoya sobre el borde de arriba (su base = el borde). */
 .sh-card__fox { position: absolute; z-index: 2; right: 54px; bottom: calc(100% - 1px); animation: sh-rise 380ms 180ms var(--ml-ease-out, ease-out) both }
-.sh-card[data-fox="peek"] .sh-card__fox { right: 40px; bottom: calc(100% - 4px) }
+.sh-card[data-fox="peek"] .sh-card__fox, .sh-card[data-fox="navidad"] .sh-card__fox { right: 40px; bottom: calc(100% - 4px) }
 .sh-card[data-fox="point"] .sh-card__fox { right: auto; left: 22px }
 .sh-card[data-fox="sleep"] .sh-card__fox { right: 34px; bottom: calc(100% - 3px) }
 .sh-card .sh-x { position: absolute; z-index: 3; top: -15px; right: -13px }
@@ -335,3 +335,51 @@
   .pv-tile { flex: 0 0 230px; scroll-snap-align: start }
 }
 @media (prefers-reduced-motion: reduce) { .pv-pop { animation: none } }
+
+/* ── Navidad: regalar Pro (2026-12-24, ProGift.tsx) ─────────────────────── */
+.ml-sale[data-plan="xmas"], .ml-pro4 { --red: #D42F3C; --pine: #1E5B45; --red-2: #FFC9CC }
+.ml-sale[data-plan="xmas"] .sh-card { --tilt: 0deg; box-shadow: 8px 8px 0 var(--red) }
+.ml-sale[data-plan="xmas"][data-phone] .sh-card { box-shadow: 0 6px 0 var(--red) }
+.ml-sale[data-plan="xmas"] .sh-mark, .pp-gift .sh-mark { --mk: var(--red-2) }
+.ml-sale[data-plan="xmas"] .sh-list__check, .ml-sale[data-plan="xmas"] .sh-note { color: var(--pine) }
+.ml-sale[data-plan="xmas"] .sh-price__ring { color: var(--red) }
+.sh-btn--xmas { background: var(--red); color: #fff }
+.ml-sale[data-plan="xmas"][data-phone] .sh-card .sh-x { top: -16px; right: 8px }
+.ml-sale[data-plan="xmas"][data-phone] .sh-card__fox { right: 62px }
+.xg { margin: 0 }
+.xg-seg { display: flex; margin: 0 0 12px; border: 2.5px solid var(--ink); border-radius: 12px; overflow: hidden }
+.xg-seg button { flex: 1; min-height: 42px; padding: 0 8px; border: 0; cursor: pointer; font: 800 14.5px/1 var(--f-display); color: var(--ink); background: var(--paper-2) }
+.xg-seg button + button { border-left: 2.5px solid var(--ink) }
+.xg-seg button[aria-pressed="true"] { background: var(--pine); color: #fff }
+.xg-seg button:focus-visible, .xg-link button:focus-visible { outline: 3px solid var(--violet); outline-offset: -3px }
+.xg-tag { position: relative; padding: 24px 16px 12px; text-align: left; border: 2.5px solid var(--ink); border-radius: 16px; background: var(--paper-2) }
+.xg-tag__hole { position: absolute; top: 8px; left: 50%; width: 12px; height: 12px; margin-left: -6px; border: 2.5px solid var(--ink); border-radius: 50%; background: var(--red) }
+.xg-row { display: flex; align-items: baseline; gap: 10px; margin: 0; min-height: 40px; border-bottom: 1.5px solid rgba(27,19,32,.18) }
+.xg-row > span:first-child { flex: none; width: 44px; font: 700 21px/40px var(--f-hand); color: var(--pine) }
+.xg-at { display: flex; flex: 1; min-width: 0; align-items: baseline; font: 750 17px/40px var(--f-body); color: var(--ink) }
+.xg-at input { flex: 1; min-width: 0; height: 40px; padding: 0 0 0 1px; border: 0; outline: 0; background: none; font: inherit; color: inherit }
+.xg-row:focus-within { border-bottom-color: var(--pine); box-shadow: 0 1.5px 0 var(--pine) }
+.xg-at input::placeholder, .xg-tag textarea::placeholder { color: #857A8A; font-weight: 500 }
+.xg-fix { min-width: 0; font: 650 16px/1.3 var(--f-body); color: var(--ink-2); overflow-wrap: anywhere }
+.xg-tag textarea { display: block; width: 100%; margin-top: 8px; padding: 4px 0; border: 0; outline: 0; resize: none; background: none; font: 500 16px/1.4 var(--f-body); color: var(--ink) }
+.xg-msg { margin: 4px 0 6px; text-align: center; font: 700 22px/1.2 var(--f-hand); color: var(--ink); overflow-wrap: anywhere }
+.xg-err { margin: 8px 0 0; font: 650 13.5px/1.35 var(--f-body); color: #B3202C } .xg-err:empty { display: none }
+.xg-how { margin: 10px 0 14px; font: 500 13.5px/1.4 var(--f-body); color: var(--ink-2); text-wrap: pretty }
+.xg-tag + .xg-err:empty + .sh-btn { margin-top: 16px }
+.xg-link { display: flex; margin: 0 0 16px; border: 2.5px solid var(--ink); border-radius: 12px; overflow: hidden; background: var(--paper-2) }
+.xg-link input { flex: 1; min-width: 0; height: 44px; padding: 0 12px; border: 0; outline: 0; background: none; font: 500 16px var(--f-body); color: var(--ink-2); text-overflow: ellipsis }
+.xg-link button { flex: none; padding: 0 14px; border: 0; border-left: 2.5px solid var(--ink); cursor: pointer; font: 800 14px var(--f-display); color: #fff; background: var(--pine) }
+/* /pro */
+.pp-gift { position: relative; max-width: 760px; margin: 0 auto 56px; padding: 20px 22px; border: 3px solid var(--ink); border-radius: 20px; background: var(--paper-2); box-shadow: 6px 6px 0 var(--red) }
+.pp-hero:has(+ .pp-gift) { margin-bottom: 26px }
+.pp-gift__main { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 14px 24px }
+.pp-gift h2 { margin: 0 0 4px; font: 850 30px/1.05 var(--f-display); letter-spacing: -.02em; text-wrap: balance }
+.pp-gift p { margin: 0; font: 500 15px/1.4 var(--f-body); color: var(--ink-2); text-wrap: pretty }
+.pp-gift__main .sh-btn { width: auto; white-space: nowrap }
+.pp-gift__mine { margin-top: 14px; padding-top: 12px; border-top: 1.5px solid rgba(27,19,32,.18); font: 600 14px/1.4 var(--f-body) }
+.pp-gift__mine summary { cursor: pointer; min-height: 28px }
+.pp-gift__mine ul { display: grid; gap: 10px; margin: 8px 0 0; padding: 0; list-style: none }
+.pp-gift__mine li { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px } .pp-gift__mine li .xg-link { grid-column: 1 / -1; margin: 0 } .pp-gift__mine li span { color: var(--ink-2) }
+@media (max-width: 760px) {
+  .pp-gift { margin-bottom: 40px; padding: 18px 16px } .pp-gift__main { grid-template-columns: 1fr; text-align: center } .pp-gift__main .sh-btn { width: 100% }
+}

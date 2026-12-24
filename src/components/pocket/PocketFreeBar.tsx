@@ -5,7 +5,7 @@
  * its own; «Deshacer» goes back one step.
  */
 import React, { useRef, useState } from "react";
-import { DECO_NOTE_MAX, MAX_DECO, SIZES, addCell, decoSide, sizeTo, type Deco, type DecoNote, type DecoSticker } from "@/lib/pocketFree";
+import { DECO_NOTE_MAX, MAX_DECO, SIZES, addCell, decoSide, ownDeco, sizeTo, type Deco, type DecoNote, type DecoSticker } from "@/lib/pocketFree";
 import type { PocketWidget } from "@/lib/pocketOs";
 import { PAPERS } from "@/lib/noteIt";
 import { uploadToStorage } from "@/lib/storage";
@@ -43,8 +43,8 @@ export default function PocketFreeBar({ free, widgets, hidden, startPanel, onAdd
   const put = (x: Deco) => { edit.setDeco([...decoRef.current, x]); setPanel(null); edit.select(`d:${x.id}`); };
   const change = (patch: Partial<DecoNote> | Partial<DecoSticker>) => { if (d) edit.setDeco(free.deco.map(x => (x.id === d.id ? { ...x, ...patch } as Deco : x))); };
   // Each new one a little lower than the last, so they never hide each other.
-  const spot = () => { const n = decoRef.current.length % 5; return { x: 500, y: 380 + n * 50 }; };
-  const room = () => { if (decoRef.current.length < MAX_DECO) return true; say(`Hasta ${MAX_DECO} entre notitas y stickers`); return false; };
+  const spot = () => { const n = ownDeco(decoRef.current).length % 5; return { x: 500, y: 380 + n * 50 }; };
+  const room = () => { if (ownDeco(decoRef.current).length < MAX_DECO) return true; say(`Hasta ${MAX_DECO} entre notitas y stickers`); return false; };
   const addNote = () => { if (room()) put({ k: "n", id: newId(), ...spot(), w: 300, t: "", c: "yellow" }); };
   /** The account's sticker limit (the same number as the card's). */
   const stickerRoom = () => {
@@ -85,13 +85,15 @@ export default function PocketFreeBar({ free, widgets, hidden, startPanel, onAdd
     const n = wid && sizeTo(free.lay, wid, k);
     if (n) edit.setLay(n); else say("No entra: achica o quita otro widget");
   };
+  const has = (id: PocketWidget) => (id === "notes" ? free.deco.some(x => x.k === "p") : !!free.lay[id]);
   const addWidget = (id: PocketWidget) => {
+    if (id === "notes") { onAddWidget(id, free.lay); return; }
     const n = addCell(free.lay, id);
     if (!n) { say("No queda lugar: achica o quita otro widget"); return; }
     onAddWidget(id, n);
   };
   const isSize = (k: keyof typeof SIZES) => !!cell && cell[2] === SIZES[k][0] && cell[3] === SIZES[k][1];
-  const title = msg ?? (busy ? "Subiendo…" : w ? w.label : d ? (d.k === "n" ? "Notita" : "Sticker") : panel === "widgets" ? "Toca para poner o quitar" : panel === "stickers" ? "Agregar un sticker" : "Arrastra lo que quieras mover");
+  const title = msg ?? (busy ? "Subiendo…" : w ? w.label : d ? (d.k === "p" ? "Note it" : d.k === "n" ? "Notita" : "Sticker") : panel === "widgets" ? "Toca para poner o quitar" : panel === "stickers" ? "Agregar un sticker" : "Arrastra lo que quieras mover");
   const closable = !!w || !!d || !!panel;
 
   return (
@@ -118,14 +120,15 @@ export default function PocketFreeBar({ free, widgets, hidden, startPanel, onAdd
               {PAPERS.map(p => <button key={p.id} type="button" role="radio" aria-checked={d.c === p.id} aria-label={p.label} style={{ background: p.bg }} onClick={() => change({ c: p.id })} />)}
             </span>
           </>}
-          {d.k === "s" && <button type="button" className="pf-btn pf-btn--sm" disabled={!d.r} onClick={() => change({ r: undefined })}><Icon n="undo" s={15} w={2.2} />Enderezar</button>}
+          {d.k !== "n" && <button type="button" className="pf-btn pf-btn--sm" disabled={!d.r} onClick={() => change({ r: undefined })}><Icon n="undo" s={15} w={2.2} />Enderezar</button>}
           {d.k === "s" && <button type="button" className="pf-btn pf-btn--sm" onClick={() => edit.setDeco(decoSide(free.deco, d.id, !d.b))}><Icon n="apps" s={15} w={2.2} />{d.b ? "Delante" : "Detrás"}</button>}
-          <button type="button" className={d.k === "n" ? "pf-ic" : "pf-btn pf-btn--sm"} aria-label="Borrar" onClick={() => { edit.select(null); edit.setDeco(free.deco.filter(x => x.id !== d.id)); }}><Icon n="trash" s={16} w={2} />{d.k === "s" && "Borrar"}</button>
+          {d.k === "p" ? <button type="button" className="pf-btn pf-btn--sm" onClick={() => { edit.select(null); onRemoveWidget("notes"); }}><Icon n="close" s={15} w={2.4} />Quitar</button>
+          : <button type="button" className={d.k === "n" ? "pf-ic" : "pf-btn pf-btn--sm"} aria-label="Borrar" onClick={() => { edit.select(null); edit.setDeco(free.deco.filter(x => x.id !== d.id)); }}><Icon n="trash" s={16} w={2} />{d.k === "s" && "Borrar"}</button>}
         </div>
       ) : panel === "widgets" ? (
         <div className="pf-wg" role="group" aria-label="Widgets de tu inicio">
-          {widgets.map(x => { const on = !!free.lay[x.id] && !hidden.includes(x.id); return (
-            <button key={x.id} type="button" aria-pressed={on} onClick={() => (on ? onRemoveWidget(x.id) : free.lay[x.id] ? onAddWidget(x.id, free.lay) : addWidget(x.id))}>
+          {widgets.map(x => { const on = has(x.id) && !hidden.includes(x.id); return (
+            <button key={x.id} type="button" aria-pressed={on} onClick={() => (on ? onRemoveWidget(x.id) : has(x.id) ? onAddWidget(x.id, free.lay) : addWidget(x.id))}>
               <Icon n={x.icon} s={22} w={1.9} /><span>{x.label}</span><i aria-hidden="true"><Icon n={on ? "check" : "plus"} s={12} w={3} /></i>
             </button>); })}
           <p className="pf-wg__note">Al quitar uno, tus visitas dejan de verlo. El Muro sigue en el menú.</p>

@@ -520,5 +520,11 @@
 .pz .pk-fine__body .mn-fontstrip__item[data-on] { background: #fff !important; color: #141318 !important; box-shadow: none !important; }
 .pk-closed { position: absolute; left: 12px; right: 12px; bottom: 64px; z-index: 9; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 14px; background: rgba(20,20,24,.94); color: #fff; font: 500 13px var(--font-sans), system-ui, sans-serif; box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 8px 24px rgba(0,0,0,.35); }
 .pk-closed span { flex: 1; } .pk-closed button { height: 34px; padding: 0 14px; border: 0; border-radius: 17px; background: #fff; color: #141318; font: 600 13px var(--font-sans), system-ui, sans-serif; cursor: pointer; }
-.pk-tile--gen > .pk-tile__body { margin: -10px -12px; } .pk-mini__end { border: 0; background: none; color: inherit; width: 100%; cursor: pointer; }
-.pf-tile .pk-tile--wall { padding-top: 6px; }
+.pk-tile--gen > .pk-tile__body { margin: 4px -12px -10px; } .pk-mini__end { border: 0; background: none; color: inherit; width: 100%; cursor: pointer; }
+.pf-tile .pk-tile--wall { padding-top: 14px; }
+/* A widget's name: tiny, one line, and the pile of Note it, loose. */
+.pf-name { position: absolute; left: 9px; right: 9px; top: 1px; z-index: 1; height: 13px; overflow: hidden; white-space: nowrap; text-align: left; font-size: 9.5px; font-weight: 600; line-height: 13px; letter-spacing: .01em; opacity: .78; pointer-events: none; }
+.pf-under { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; box-sizing: border-box; }
+.pf-tile .pk-tile--friends { padding-top: 15px; }
+.pf-deco--pile { pointer-events: auto; z-index: 1; } .pf-stage--edit .pf-deco--pile > .pk-pile { pointer-events: none; }
+.pf-tile .pk-flipper__a { padding: 14px 0 6px; }

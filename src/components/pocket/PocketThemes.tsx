@@ -140,7 +140,7 @@ export function WidgetBody({ id, d, w, h, t }: { id: PocketWidget; d: OsHomeData
     const p = d.posts[0];
     if (t.hero && w >= 300 && h >= 130) {
       return (
-        <span style={{ ...fill, padding: 12, display: "flex", flexDirection: "column", color: t.ink, textAlign: "left" }}>
+        <span style={{ ...fill, padding: "4px 12px 10px", display: "flex", flexDirection: "column", color: t.ink, textAlign: "left" }}>
           {p ? <>
             <span style={{ font: "500 12px var(--font-mono),monospace", opacity: 0.85 }} data-no-i18n="">@{p.author.handle} · {timeAgo(p.createdAt)}</span>
             <span className={h >= 200 ? "os-clamp3" : "os-clamp2"} style={{ fontSize: 20, fontWeight: 500, lineHeight: 1.25, marginTop: 6, maxWidth: 320 }} data-no-i18n="">{p.body}</span>
@@ -151,7 +151,7 @@ export function WidgetBody({ id, d, w, h, t }: { id: PocketWidget; d: OsHomeData
     const n = Math.max(1, Math.floor((h - 10) / (t.bubble ? 46 : 52)));
     const posts = d.posts.slice(0, n);
     return (
-      <span style={{ ...fill, padding: "8px 9px", display: "flex", flexDirection: "column", gap: 8, fontSize: fs, lineHeight: 1.38, color: t.ink, textAlign: "left" }}>
+      <span style={{ ...fill, padding: "4px 9px 6px", display: "flex", flexDirection: "column", gap: 8, fontSize: fs, lineHeight: 1.38, color: t.ink, textAlign: "left" }}>
         {posts.map((q, k) => t.bubble
           ? <span key={q.id} className="os-clamp2" style={{ flex: "none", alignSelf: k % 2 ? "flex-end" : "flex-start", maxWidth: "88%", padding: "5px 8px", background: k % 2 ? t.bubble.b : t.bubble.a, boxShadow: `0 0 0 2px ${t.bubble.edge}` }} data-no-i18n="">
               <span style={{ color: t.acc }}>@{q.author.handle}</span> {q.body}</span>
@@ -281,15 +281,18 @@ function HomeDock({ d, kind, vars, size, low, tile }: { d: OsHomeData; kind: Doc
         icon: tile ? <Svg d={i.d} s={size} w={1.9} /> : <span style={{ width: size, height: size, borderRadius: i.r, background: i.bg, boxShadow: i.sh, color: i.fg, display: "grid", placeItems: "center" }}><Svg d={i.d} s={size * 0.52} /></span> };
     })} />;
 }
-/** MP3 and Note it have no frame or name in any theme: the player itself, and the loose pile (as in the room). */
-export function bareTile(d: OsHomeData, tile: (id: PocketWidget, w: number, h: number, icon: boolean) => Tile) {
+/** A widget's name: one tiny line at the top of its frame. */
+const NAME_H = 13;
+/** MP3 has no frame or name in any theme: it is the player itself. The rest carry their name, tiny (`pad`: the theme's own
+ * frame around what is inside; `ink`: the name's color when the frame is not the widget's). Note it is loose (PocketFree). */
+export function bareTile(d: OsHomeData, tile: (id: PocketWidget, w: number, h: number, icon: boolean) => Tile, o: { pad?: number; ink?: string; named?: boolean } = {}) {
   return (id: PocketWidget, w: number, h: number, icon: boolean): Tile => {
-    if (icon || (id !== "mp3" && id !== "notes")) return tile(id, w, h, icon);
-    if (id === "mp3") return { className: "pf-tile--bare", live: true, body: <MiniPlayer music={d.music} w={w} h={h} open={() => d.open("mp3")} /> };
-    const s = Math.round(Math.max(30, Math.min((h - 10) / 1.18, (w - 4) / 1.36)));
-    return { className: "pf-tile--bare", body: <>
-      <NotePile notes={d.notes.list} x={Math.round((w - s) / 2)} y={Math.round((h - s) / 2) + 2} s={s} />
-      {d.notes.pending > 0 && <span className="os-dot" style={{ right: 4, top: 4 }} aria-label="Notitas para aprobar" />}
+    if (!icon && id === "mp3") return { className: "pf-tile--bare", live: true, body: <MiniPlayer music={d.music} w={w} h={h} open={() => d.open("mp3")} /> };
+    if (icon || o.named) return tile(id, w, h, icon);
+    const pad = o.pad ?? 0, t = tile(id, w, h - NAME_H + pad, icon);
+    return { ...t, body: <>
+      <span className="pf-name" style={o.ink ? { color: o.ink } : undefined}>{WIDGET_NAME[id]}</span>
+      <span className="pf-under" style={{ top: NAME_H, padding: pad ? `0 ${pad}px ${pad}px` : undefined }}>{t.body}</span>
     </> };
   };
 }
@@ -445,7 +448,7 @@ export function KawaiiHome(d: OsHomeData) {
   const tile = (id: PocketWidget, w: number, h: number, pol: boolean): Tile => {
     const m = pol ? 8 : 0;
     return { style: { background: v.paper, boxShadow: v.frame, borderRadius: v.rad, overflow: "hidden", color: v.ink }, className: "os-step", body:
-      <span style={{ position: "absolute", inset: m, borderRadius: m ? v.radImg : undefined, overflow: "hidden", background: m ? v.soft : undefined }}><WidgetBody id={id} d={d} w={w - 2 * m} h={h - 2 * m} t={tok} /></span> };
+      <span style={{ position: "absolute", inset: m ? `2px ${m}px ${m}px` : 0, borderRadius: m ? v.radImg : undefined, overflow: "hidden", background: m ? v.soft : undefined }}><WidgetBody id={id} d={d} w={w - 2 * m} h={h - 2 * m} t={tok} /></span> };
   };
   return (
     <div className="os-root" style={{ fontFamily: v.font, color: v.ink, background: v.wall }}>
@@ -759,7 +762,7 @@ export function AeroHome(d: OsHomeData) {
       </div>}
       {d.free
         ? <Stage free={d.free} area={{ x: 8, y: 8, w: 364, h: 546 }} gap={8} name={nameOf} open={d.open}
-            tile={bareTile(d, (id, w, h, icon) => (icon ? { body: <FreeIcon id={id} d={d} w={w} h={h} label={{ color: "#fff", textShadow: "0 1px 3px rgba(0,0,0,.8)" }} /> } : tile(id, w, h)))} />
+            tile={bareTile(d, (id, w, h, icon) => (icon ? { body: <FreeIcon id={id} d={d} w={w} h={h} label={{ color: "#fff", textShadow: "0 1px 3px rgba(0,0,0,.8)" }} /> } : tile(id, w, h)), { pad: 5, ink: v.tInk })} />
         : d.order.map((id, k) => { const [x, y, w, h] = slots[k], t = tile(id, w, h);
             return <Slot key={id} id={id} d={d} label={WIDGET_NAME[id]} style={{ ...t.style, position: "absolute", left: x, top: y, width: w, height: h }}>{t.body}</Slot>; })}
       {d.free ? <HomeDock d={d} kind="aero" size={34} vars={{ "--pd-ink": "#fff", "--pd-acc": v.accInk, "--pd-btn": orb(v).background as string, "--pd-bsh": orb(v).boxShadow as string, "--pd-bg": `${v.glass},${r.dark ? "rgba(20,28,38,.9)" : "rgba(214,234,250,.92)"}`, "--pd-sh": "0 0 0 1px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.5),0 12px 30px rgba(0,0,0,.35)", "--pd-r": "9px", "--pd-pane": v.pane, "--pd-pink": v.paneInk, "--pd-wink": v.tInk, "--pd-soft": "rgba(90,160,230,.22)" }} /> : <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 56, background: "linear-gradient(180deg,rgba(90,100,112,.85),rgba(28,34,42,.92) 50%,rgba(8,12,16,.95))", boxShadow: "inset 0 1px 0 rgba(255,255,255,.4),0 -1px 0 rgba(0,0,0,.5)", display: "flex", alignItems: "center", gap: 6, padding: "0 10px" }}>

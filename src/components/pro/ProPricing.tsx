@@ -38,6 +38,8 @@ import { PlanShowcase } from "@/components/pro/PlanShowcase";
 import { pickOffer, plainTitle, premiumPerks, proPerks, safeBack, saleCopy, type Perk, type PerkKey, type SalePlan } from "@/components/sales/salesCopy";
 import { Fox, HandArrow, HandCheck, PerkIcon, Sparkle, type FoxPose } from "@/components/sales/Fox";
 import { HandPrice, Marked } from "@/components/sales/SaleWindow";
+import { GiftSection } from "@/components/sales/ProGift";
+import { GIFT_ON, isXmas } from "@/lib/proGift";
 
 type Me = { tier: ProTier; serial: number | null; until: string | null; source: string } | null;
 type SubRow = { tier: ProTier; status: string; period_end: string | null; cancel_at: string | null; cancel_url: string | null; update_url: string | null };
@@ -52,7 +54,7 @@ const creemRow = (c: CreemSubRow): SubRow => ({
 });
 
 /** Estado forzado para la vista previa (/dev/ventas): la misma página sin leer la base. */
-export interface ProPagePreview { signedIn: boolean; premium: boolean; pro: boolean; bundle: boolean; from?: string; plan?: SalePlan; msg?: "" | "slow" | "failed" | "premDone" | "proDone" }
+export interface ProPagePreview { signedIn: boolean; premium: boolean; pro: boolean; bundle: boolean; from?: string; plan?: SalePlan; msg?: "" | "slow" | "failed" | "premDone" | "proDone"; gift?: boolean }
 
 const PROVIDER = CREEM_ON ? "Creem" : "Paddle";
 
@@ -335,6 +337,9 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
     }
   };
 
+  // Regalar Pro (2026-12-24): con look de Navidad hasta Reyes; después queda la sección sola.
+  const giftOn = preview ? !!preview.gift : GIFT_ON;
+  const xmas = giftOn && isXmas();
   const live = subs.find(s => s.status === "active" || s.status === "trialing" || s.status === "past_due");
   const open = preview ? true : CREEM_ON || !!PADDLE_TOKEN;
   const isPrem = premium || !!me;
@@ -352,7 +357,7 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
   const hl = fromCopy?.hl;
   // El plan destacado: el que pide la URL o el motivo; si no, el que esta cuenta puede comprar ahora.
   const featured: SalePlan = isPrem ? "pro" : (q.plan ?? fromCopy?.plan ?? "premium");
-  const heroFox: FoxPose = msg === "premDone" || msg === "proDone" ? "boba" : msg === "failed" ? "dizzy" : offer === "closed" ? "sleep" : fromCopy ? (fromCopy.fox === "peek" ? "point" : fromCopy.fox) : "point";
+  const heroFox: FoxPose = msg === "premDone" || msg === "proDone" ? "boba" : msg === "failed" ? "dizzy" : offer === "closed" ? "sleep" : xmas ? "navidad" : fromCopy ? (fromCopy.fox === "peek" ? "point" : fromCopy.fox) : "point";
 
   // Botón de cada plan según el estado real de la cuenta.
   const premAction: Action | null = !isPrem && open ? { kind: "premium", label: t.ctaPremium, sub: t.ctaPremiumSub(offer === "bundle"), run: () => { void buyPrem(); } } : null;
@@ -426,7 +431,7 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
   }, [featured, isPrem, isPro]);
 
   return (
-    <main className="ml-pro4" data-no-i18n lang={lang} data-has-bar={mainAction && !done && !footSeen ? "" : undefined}>
+    <main className="ml-pro4" data-no-i18n lang={lang} data-xmas={xmas ? "" : undefined} data-has-bar={mainAction && !done && !footSeen ? "" : undefined}>
       <header className="pp-top">
         <a href="/" className="pp-brand">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/app/icon-192.png" alt="" width={22} height={22} />myLand</a>
         <div className="pp-top__r">
@@ -487,6 +492,8 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
 
         {waiting && <div className="pp-status pp-status--wide" role="status"><span className="pp-spin" aria-hidden /><div><strong>{t.activating}</strong></div></div>}
         {(msg === "slow" || msg === "failed") && <div className="pp-status pp-status--wide pp-status--warn" role="alert">{t[msg]}</div>}
+
+        {giftOn && !done && <GiftSection signedIn={!!user} xmas={xmas} preview={preview ? { me: "luna" } : undefined} />}
 
         {!done && !me && <PlanShowcase lang={lang} />}
 

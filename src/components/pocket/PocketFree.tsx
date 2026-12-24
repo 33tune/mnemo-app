@@ -10,16 +10,19 @@
  * release only.
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { COLS, DECO_W, DECO_Y, MAX_ROWS, MIN_CELL, ROWS, clampCell, isIconCell, placeCell, turn, type Cell, type Deco, type PocketLay } from "@/lib/pocketFree";
+import { COLS, DECO_W, DECO_Y, MAX_ROWS, MIN_CELL, PILE_A, PILE_S, ROWS, clampCell, isIconCell, placeCell, turn, type Cell, type Deco, type PocketLay } from "@/lib/pocketFree";
 import type { PocketWidget } from "@/lib/pocketOs";
-import { paperOf } from "@/lib/noteIt";
+import { paperOf, type Note } from "@/lib/noteIt";
 import { boardPic } from "@/lib/myBoard";
+import { NotePile } from "./PocketNotes";
 
 const PW = 380, PH = 600;
 /** What is picked while editing: a widget (w:id) or a sticker / note (d:id). */
 export type FreeSel = `w:${PocketWidget}` | `d:${string}` | null;
 export interface FreeCtl {
   lay: PocketLay; deco: Deco[];
+  /** What the Note it pile (a deco of kind "p") shows and opens. */
+  pile?: { notes: Note[]; pending: number; open: () => void };
   edit?: { sel: FreeSel; select: (s: FreeSel) => void; setLay: (l: PocketLay) => void; setDeco: (d: Deco[]) => void };
 }
 export interface Tile { style?: React.CSSProperties; className?: string; body: React.ReactNode;
@@ -106,7 +109,7 @@ export function Stage({ free, area, gap, tile, name, open }: {
   // As long as what is on it (all of it while editing); the space at the end keeps the last one clear of the dock.
   const foot = Math.max(12, PH - area.y - area.h);
   const rows = edit ? MAX_ROWS : Math.max(ROWS, ...Object.values(free.lay).map(c => c[1] + c[3]));
-  const low = edit ? 0 : Math.max(0, ...free.deco.map(d => (d.y / 1000) * PH + ((d.w / 1000) * PW * (d.k === "s" ? d.a : 1)) / 2));
+  const low = edit ? 0 : Math.max(0, ...free.deco.map(d => (d.y / 1000) * PH + ((d.w / 1000) * PW * hOf(d)) / 2));
   const height = Math.max(PH, area.y + rows * ch - gap + foot, low + foot);
   const ids = Object.keys(free.lay) as PocketWidget[];
   return (
@@ -140,6 +143,8 @@ export function Stage({ free, area, gap, tile, name, open }: {
   );
 }
 
+/** Height / width. */
+const hOf = (d: Deco) => (d.k === "s" ? d.a : d.k === "p" ? PILE_A : 1);
 /** The stickers and notes of one side (under / over the widgets). A visit's taps go through them. */
 function DecoLayer({ free, back, scale }: { free: FreeCtl; back?: boolean; scale: () => number }) {
   return <>{free.deco.filter(d => !!d.b === !!back).map(d => <DecoItem key={d.id} d={d} free={free} scale={scale} />)}</>;
@@ -156,7 +161,7 @@ function DecoItem({ d: saved, free, scale }: { d: Deco; free: FreeCtl; scale: ()
   const el = useRef<HTMLDivElement>(null);
   const pts = useRef(new Map<number, [number, number]>());
   const d = live ?? saved, on = edit?.sel === `d:${saved.id}`;
-  const w = (d.w / 1000) * PW, h = d.k === "s" ? w * d.a : w;
+  const w = (d.w / 1000) * PW, h = w * hOf(d);
   const latest = useRef<Deco | null>(null);
   const show = (n: Deco) => { latest.current = n; setLive(n); };
   const commit = () => {
@@ -223,7 +228,7 @@ function DecoItem({ d: saved, free, scale }: { d: Deco; free: FreeCtl; scale: ()
   const keys = (e: React.KeyboardEvent) => {
     const v = ({ ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] } as Record<string, [number, number]>)[e.key];
     if (!edit) return;
-    if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); e.stopPropagation(); edit.select(null); edit.setDeco(free.deco.filter(x => x.id !== saved.id)); return; }
+    if ((e.key === "Delete" || e.key === "Backspace") && saved.k !== "p") { e.preventDefault(); e.stopPropagation(); edit.select(null); edit.setDeco(free.deco.filter(x => x.id !== saved.id)); return; }
     if (!v) return;
     e.preventDefault(); e.stopPropagation();
     edit.setDeco(free.deco.map(x => (x.id === saved.id ? { ...x, x: lim(x.x + v[0], 0, 1000), y: lim(x.y + v[1], 0, DECO_Y) } : x)));
@@ -232,12 +237,18 @@ function DecoItem({ d: saved, free, scale }: { d: Deco; free: FreeCtl; scale: ()
   // A picture that is gone (its file was deleted) leaves nothing on the visit's side; the owner can still pick and delete it.
   if (broken && !edit) return null;
   const paper = d.k === "n" ? paperOf(d.c) : null;
+  const ps = w * PILE_S, pile = free.pile;
   return (
-    <div ref={el} className={`pf-deco${on ? " pf-deco--sel" : ""}${d.b ? " pf-deco--back" : ""}`} data-deco={saved.id}
+    <div ref={el} className={`pf-deco${d.k === "p" ? " pf-deco--pile" : ""}${on ? " pf-deco--sel" : ""}${d.b ? " pf-deco--back" : ""}`} data-deco={saved.id}
       style={{ left: (d.x / 1000) * PW - w / 2, top: (d.y / 1000) * PH - h / 2, width: w, height: h, transform: d.r ? `rotate(${d.r}deg)` : undefined }}
       onPointerDown={edit ? down : undefined} onPointerMove={edit ? move : undefined} onPointerUp={edit ? up : undefined} onPointerCancel={edit ? up : undefined}
-      {...(edit ? { tabIndex: 0, role: "button", "aria-label": d.k === "n" ? "Notita: arrastra para mover" : "Sticker: arrastra para mover", onKeyDown: keys, onFocus: () => edit.select(`d:${saved.id}`) } : {})}>
-      {d.k === "s"
+      {...(edit ? { tabIndex: 0, role: "button", "aria-label": d.k === "p" ? "Note it: arrastra para mover" : d.k === "n" ? "Notita: arrastra para mover" : "Sticker: arrastra para mover", onKeyDown: keys, onFocus: () => edit.select(`d:${saved.id}`) } : {})}>
+      {d.k === "p" ? pile && <>
+          <NotePile notes={pile.notes} x={(w - ps) / 2} y={(h - ps) / 2 + ps * 0.02} s={Math.round(ps)} />
+          {pile.pending > 0 && <span className="os-dot" style={{ right: "8%", top: "4%" }} aria-label="Notitas para aprobar" />}
+          {!edit && <button type="button" className="os-cover" onClick={pile.open} aria-label="Abrir Note it" />}
+        </>
+        : d.k === "s"
         ? <img src={/\.gif($|\?)/i.test(d.src) ? d.src : boardPic(d.src, w > 200 ? 960 : 400)} alt="" draggable={false} loading="lazy"
             onError={e => { const i = e.currentTarget; if (i.src !== d.src && !i.dataset.o) { i.dataset.o = "1"; i.src = d.src; } else setBroken(true); }} />
         : <span className="pf-note" data-no-i18n="" style={{ background: paper!.bg, color: paper!.ink, fontSize: Math.max(8, w * noteSize(d.t)) }}>{d.t}</span>}

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { COLS, MAX_ROWS, addCell, cleanDeco, cleanLay, decoSide, placeCell, seedLay, sizeTo, turn, visibleLay, type Cell, type Deco, type PocketLay } from "./pocketFree";
+import { COLS, MAX_DECO, MAX_ROWS, PILE_ID, addCell, ownDeco, pileFromCell, cleanDeco, cleanLay, decoSide, placeCell, seedLay, sizeTo, turn, visibleLay, type Cell, type Deco, type PocketLay } from "./pocketFree";
 import { LAYOUTS, WIDGETS, type PocketWidget } from "./pocketOs";
 import { applyThemePatch, cleanPocket, pocketPremiumChange } from "./pocket";
 
@@ -68,4 +68,13 @@ test("arrangement and decoration are free and survive a quick style", () => {
   assert.equal(pocketPremiumChange({}, pocket), false);
   const p = applyThemePatch({ pocket }, "pastel").pocket!;
   assert.deepEqual([p.lay, p.deco], [pocket.lay, pocket.deco]);
+});
+
+test("Note it is a loose pile: one at most, over any widget, outside the decoration limit", () => {
+  const p = { k: "p", id: "x", x: 500, y: 300, w: 400, r: 20 };
+  assert.deepEqual(cleanDeco([p, p]), [{ k: "p", id: PILE_ID, x: 500, y: 300, w: 400, r: 20 }]);
+  const notes = Array.from({ length: MAX_DECO + 3 }, (_, i) => ({ k: "n", id: `n${i}`, x: 1, y: 1, w: 300, t: "", c: "yellow" }));
+  const out = cleanDeco([...notes.slice(0, MAX_DECO), p])!;
+  assert.equal(out.length, MAX_DECO + 1); assert.equal(ownDeco(out).length, MAX_DECO);
+  for (const l of LAYOUTS) { const c = seedLay(l, WIDGETS).notes; if (!c) continue; const q = pileFromCell(c, l); assert.ok(q.x > 0 && q.x < 1000 && q.y > 0 && q.w >= 150, `${l} ${JSON.stringify(q)}`); }
 });

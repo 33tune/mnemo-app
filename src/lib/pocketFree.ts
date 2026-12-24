@@ -144,7 +144,26 @@ interface DecoBase {
 }
 export interface DecoSticker extends DecoBase { k: "s"; src: string; /** height / width */ a: number }
 export interface DecoNote extends DecoBase { k: "n"; t: string; c: Paper }
-export type Deco = DecoSticker | DecoNote;
+/** Note it's pile of notes: loose like a sticker (any place, size and turn, over the widgets). One at most. */
+export interface DecoPile extends DecoBase { k: "p" }
+export type Deco = DecoSticker | DecoNote | DecoPile;
+export const PILE_ID = "noteit";
+/** The pile's height / width, and its front paper's side / width (NotePile turns the other two around it). */
+export const PILE_A = 0.87, PILE_S = 0.735;
+/** Where each theme's grid goes on the 380 × 600 phone (x, y, w, h, gap): the Stage's area. */
+const AREA: Record<PocketLayout, [number, number, number, number, number]> = {
+  dock: [10, 8, 360, 546, 8], mosaico: [10, 8, 360, 546, 6], kawaii: [12, 48, 354, 540, 12], grilla: [12, 48, 356, 542, 2], fotoblog: [8, 46, 364, 546, 8], aero: [8, 8, 364, 546, 8],
+};
+/** Note it's cell of the theme's order (or of an older save) as a loose pile that fills it. */
+export function pileFromCell(c: Cell, layout: PocketLayout): DecoPile {
+  const [ax, ay, aw, ah, gap] = AREA[layout], cw = (aw + gap) / COLS, ch = (ah + gap) / ROWS;
+  const w = c[2] * cw - gap, h = c[3] * ch - gap, pw = Math.min(w * 1.06, (h * 1.04) / PILE_A);
+  return { k: "p", id: PILE_ID, x: Math.round(((ax + c[0] * cw + w / 2) / 380) * 1000), y: Math.round(((ay + c[1] * ch + h / 2) / 600) * 1000), w: Math.round((pw / 380) * 1000) };
+}
+/** The pile when it is added from the bar. */
+export const NEW_PILE: DecoPile = { k: "p", id: PILE_ID, x: 500, y: 420, w: 460 };
+/** Stickers and notes, without the pile (it is an app, not decoration: it does not count for the limit). */
+export const ownDeco = (l: readonly Deco[]) => l.filter(d => d.k !== "p");
 export const MAX_DECO = 20;
 export const DECO_NOTE_MAX = 120;
 export const DECO_W: [number, number] = [60, 1000];
@@ -154,7 +173,7 @@ export const turn = (r: number) => { const t = Math.round(((r % 360) + 540) % 36
 export function cleanDeco(raw: unknown): Deco[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const out: Deco[] = [];
-  for (const v of raw.slice(0, MAX_DECO)) {
+  for (const v of raw.slice(0, MAX_DECO + 1)) {
     if (!v || typeof v !== "object") continue;
     const o = v as Record<string, unknown>;
     if (typeof o.id !== "string" || !/^[\w-]{1,40}$/.test(o.id) || out.some(d => d.id === o.id)) continue;
@@ -162,6 +181,8 @@ export function cleanDeco(raw: unknown): Deco[] | undefined {
     const r = typeof o.r === "number" && isFinite(o.r) ? turn(o.r) : 0;
     const base: DecoBase = { id: o.id, x: clampN(Math.round(o.x as number), 0, 1000), y: clampN(Math.round(o.y as number), 0, DECO_Y), w: clampN(Math.round(o.w as number), ...DECO_W),
       ...(r ? { r } : {}), ...(o.b === 1 ? { b: 1 as const } : {}) };
+    if (o.k === "p") { if (!out.some(d => d.k === "p")) out.push({ ...base, id: PILE_ID, k: "p" }); continue; }
+    if (ownDeco(out).length >= MAX_DECO) continue;
     if (o.k === "s" && typeof o.src === "string" && o.src.length <= 600 && /^(https:\/\/|\/(?!\/))[^\s"'()<>\\]+$/.test(o.src)) {
       out.push({ ...base, k: "s", src: o.src, a: typeof o.a === "number" && isFinite(o.a) ? clampN(o.a, 0.1, 10) : 1 });
     } else if (o.k === "n") {

@@ -97,7 +97,7 @@ export function HandPrice({ amount, per, note }: { amount: string; per: string; 
 
 /** La tarjeta de papel (compu centrada, celular abajo) con el zorrito sobre el borde. Esc y tocar afuera cierran. */
 export function SaleShell({ onClose, children, labelId, phone, fox, plan }: {
-  title?: string; onClose: (how: CloseHow) => void; children: React.ReactNode; labelId: string; phone: boolean; fox?: FoxPose; plan?: SalePlan;
+  title?: string; onClose: (how: CloseHow) => void; children: React.ReactNode; labelId: string; phone: boolean; fox?: FoxPose; plan?: SalePlan | "xmas";
 }) {
   const lang = useLang();
   useEffect(() => {
@@ -105,7 +105,7 @@ export function SaleShell({ onClose, children, labelId, phone, fox, plan }: {
     window.addEventListener("keydown", key, true);
     return () => window.removeEventListener("keydown", key, true);
   }, [onClose]);
-  const foxW = !fox ? 0 : fox === "peek" ? (phone ? 132 : 148) : fox === "sleep" ? (phone ? 132 : 146) : (phone ? 108 : 120);
+  const foxW = !fox ? 0 : fox === "peek" || fox === "navidad" ? (phone ? 132 : 148) : fox === "sleep" ? (phone ? 132 : 146) : (phone ? 108 : 120);
   return (
     <div className="ml-sale" data-mnemo-ui="" data-export-skip="" data-no-i18n="" data-phone={phone ? "" : undefined} data-plan={plan} lang={lang}
       onMouseDown={e => { if (e.target === e.currentTarget) onClose("scrim"); }}>

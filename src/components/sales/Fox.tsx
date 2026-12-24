@@ -5,6 +5,7 @@
  *  - peek: asomado (bienvenida, anuncios)       - alert: sorpresa (tocó algo bloqueado)
  *  - point: señala con estrella (Pro, el plan)  - music: de espaldas con nota (música)
  *  - boba: festeja con su bebida (compra lista) - sleep: dormido (cosas guardadas, pagos apagados)
+ *  - navidad: «peek» con gorro (Navidad 2026)
  *  - dizzy: mareado (el pago no se pudo abrir)
  * Cada archivo termina justo en su base (2026-12-19, v4): el borde de abajo del dibujo se apoya sobre una línea de la
  * interfaz (el borde de una tarjeta, la línea de una sección). «peek» termina a la mitad de su repisa: esa repisa se
@@ -13,11 +14,11 @@
  */
 import React from "react";
 
-export type FoxPose = "peek" | "alert" | "point" | "music" | "boba" | "sleep" | "dizzy";
+export type FoxPose = "peek" | "alert" | "point" | "music" | "boba" | "sleep" | "dizzy" | "navidad";
 
 /** Tamaño real de cada archivo (para reservar el lugar y que no salte el diseño). */
 export const FOX_SIZE: Record<FoxPose, [number, number]> = {
-  peek: [354, 206], alert: [360, 306], point: [390, 312], music: [303, 299], boba: [330, 292], sleep: [369, 272], dizzy: [348, 292],
+  peek: [354, 206], alert: [360, 306], point: [390, 312], music: [303, 299], boba: [330, 292], sleep: [369, 272], dizzy: [348, 292], navidad: [354, 246],
 };
 
 export const foxSrc = (pose: FoxPose) => `/mascot/fox-${pose}.webp`;

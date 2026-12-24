@@ -397,12 +397,25 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - **Widgets sin nombre (2026-12-24)**: en ningún tema llevan título. MP3 = mini reproductor que funciona (`MiniPlayer.tsx`,
   `pocket-mini.css`): los 4 modelos, dos diseños según la forma (cuadrado / alargado, `isLong`), se escala entero. Note it = la pila suelta.
   Los dos sin marco (`bareTile`). Un widget vacío dice qué es.
+- **Título mini y Note it suelto (2026-12-24, corrige lo anterior)**: Muro, MyBoard, Amigos e Intereses llevan su nombre en una línea de 13 px
+  (`bareTile` / `.pf-name`); MP3 y Note it no. Note it salió de la grilla: es un `deco` de tipo `"p"` (uno, id `noteit`, no cuenta para el máximo
+  de 20) que se mueve, agranda, gira y se encima como un sticker. Sin guardar, sale donde el tema le da lugar (`pileFromCell`).
 - **Dorso cerrado a las visitas** (`commentsBox.hidden`, 73 cuentas): el dueño siempre tiene el botón en el editor y adentro ve
   «Tus visitas no pueden entrar aquí · Activar» (antes no podía volver a entrar para prenderlo: caso @joha).
 - **Dorso y paneles**: girar la card cierra los paneles y el escritor; abrir cualquier panel (aunque haya otro) la da vuelta; en la compu
   el dorso deja libre el Dock. Banco: `/dev/pocket-real?s=home&skin=wmp&lay={"mp3":[0,0,12,3]}` · `&closed=1`.
 - «+» de las visitas (`onLeave`): solo se ve en el banco (`&visit=1&demo=1`); falta la base, el interruptor y moderarlo.
 - Falta (acordado): tema Escritorio con íconos coloreables y estéticas de un toque.
+
+## Navidad: regalar Pro (2026-12-24, rama `claude/pensive-curie-6e4c8f`, APAGADO)
+- Un mes de Pro de regalo: pago único de 3,49 USD en Creem, a un @ (lo ve al entrar) o por link (`/regalo/pro…`); los 30 días empiezan al
+  abrirlo. Pantallas en `src/components/sales/ProGift.tsx` (anuncio, formulario, pagado, abrir, sección de `/pro`); lógica en `src/lib/proGift.ts`;
+  pago en `/api/creem/gift`. Banco: `/dev/ventas?xmas=ad|form|paid|got|done&phone=1` y `?page=pro&gift=1`.
+- **Interruptor: `GIFT_PRO_PRODUCT` en `proGift.ts`** (el `prod_…` live). Vacío = sin regalos y con los anuncios de siempre. Prendido y hasta el
+  7/1/2027 (`XMAS_END`), en la sala propia el anuncio de Navidad reemplaza a los demás (1 por día, hasta 3); después vuelven solos y la sección queda.
+- Para prenderlo, en orden: producto en Creem live → migración `20261224150000_pro_gifts.sql` (**SIN APLICAR**) → secreto `CREEM_PRODUCT_GIFT` y
+  desplegar `creem-webhook` (verify_jwt apagado) → `GIFT_PRO_PRODUCT`. `creem_apply` no se toca: los regalos van a `creem_gift_apply`.
+- Los regalos viejos de Premium (`gift_codes`, `GiftDialog`) son solo de Paddle y siguen apagados con Creem.
 
 ## Intereses (2026-12-22, ex «Vitrina»; en inglés «Interests»)
 - App del dorso + widget del Inicio + widget de la sala (compu): juegos, pelis, series, anime y libros favoritos, hasta 6 por
