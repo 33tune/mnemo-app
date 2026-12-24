@@ -26,34 +26,17 @@ import ProfileBackgroundMenu from "@/components/canvas/ProfileBackgroundMenu";
 import { CardEffectsSection } from "@/components/canvas/ProfileEffectsMenu";
 import { Choice, Icon, cVars, lookVars, palColor, wallCss } from "./pocketUi";
 import type { PocketPatch } from "./PocketOS";
-import { type PocketWidget } from "@/lib/pocketOs";
+import { LookShell, type LookSec, type LookUi } from "./PocketLookShell";
 import { ACC, FILL_NAMES, LAYOUTS, LAYOUT_META, OWN, SHAPE_NAMES, TINT_NAMES, resolveOs, type OsLayout, type OsLook, type PocketLayout } from "@/lib/pocketOs";
 import { wallpaperSwatches } from "./PocketThemes";
 import type { usePocketNotes } from "./PocketNotes";
 import { noteBoardChanged, setNoteMode, setNoteShown, type NoteMode } from "@/lib/noteIt";
 import { openPaywall } from "@/components/pro/Paywall";
 
-let startAtWidgets = false;
-/** The next Personalizar opens on «Widgets». */
-export function pocketSettingsAtWidgets() { startAtWidgets = true; }
-
-type SetTab = "temas" | "fondo" | "mosaicos" | "iconos" | "interfaz" | "widgets" | "visitas";
-const SET_TABS: { id: SetTab; label: string; premium?: boolean }[] = [
-  { id: "temas", label: "Estilos rápidos" }, { id: "fondo", label: "Fondo" }, { id: "mosaicos", label: "Mosaicos" },
-  { id: "iconos", label: "Íconos" }, { id: "interfaz", label: "Interfaz" }, { id: "widgets", label: "Widgets" }, { id: "visitas", label: "Muro y visitas" },
-];
-/** Personalizar of the 5 new themes (the design canvas's PersonalizarTema): every one is Premium but Widgets / visits. */
-type OsTab = "estilo" | "fondo" | "colores" | "iconos" | "widgets" | "visitas";
-const OS_TABS: { id: OsTab; label: string; premium?: boolean }[] = [
-  { id: "estilo", label: "Estilo", premium: true }, { id: "fondo", label: "Fondo", premium: true }, { id: "colores", label: "Colores", premium: true },
-  { id: "iconos", label: "Íconos", premium: true }, { id: "widgets", label: "Widgets" }, { id: "visitas", label: "Muro y visitas" },
-];
 const PAL_OPTS: [string, string][] = [["multi", "Uno por app"], ["pastel", "Pastel"], ["accent", "Mi color"], ["mono", "Grafito"]];
 const ACCENTS = ["#FF5C9A", "#C6FF3A", "#9ED8FF", "#1BA1E2", "#FFB43B", "#B98BFF", "#F5F5F7", "#121015"];
 
-/** «En tu inicio»: every widget the owner can show, in the Inicio's order, and which are on (at most HOME_SLOTS). */
-export type HomeWidgets = { list: { id: PocketWidget; label: string; icon: React.ComponentProps<typeof Icon>["n"]; desc: string }[]; on: PocketWidget[]; /** Off, and there is no room for them. */ blocked: PocketWidget[]; set: (on: PocketWidget[]) => void };
-export default function PocketSettings({ card, saved, look, premium, trying, onSave, onSaveFree, preview, notes, onArrange, home }: {
+export default function PocketSettings({ card, saved, look, premium, trying, onSave, onSaveFree, preview, notes, ui, onBack, onDone }: {
   /** The card as shown (with the try). */
   card: ProfileCardData;
   /** The card as saved. */
@@ -62,18 +45,13 @@ export default function PocketSettings({ card, saved, look, premium, trying, onS
   /** The owner has Premium (database). */
   premium: boolean;
   trying: boolean;
-  /** «Ordenar el inicio»: back to the Inicio with its widgets ready to swap (free). */
-  onArrange?: () => void;
-  home?: HomeWidgets;
+  ui: LookUi;
+  onBack: () => void; onDone: () => void;
   onSave: (patch: Pick<ProfileCardData, "pocket" | "commentsBox"> & PocketPatch, premium: boolean) => void;
   onSaveFree: (patch: PocketPatch) => void;
   preview: React.ReactNode;
   notes: ReturnType<typeof usePocketNotes>;
 }) {
-  // Celular (2026-12-21): «Widgets» del Estudio abre esta pestaña (en el celular los widgets son las apps del dorso).
-  const [atWidgets] = useState(() => { const w = startAtWidgets; startAtWidgets = false; return w; });
-  const [tab, setTab] = useState<SetTab>(atWidgets ? "widgets" : "temas");
-  const [osTab, setOsTab] = useState<OsTab>(atWidgets ? "widgets" : "estilo");
   const pocket = cleanPocket(card.pocket);
   const layout: PocketLayout = pocket.l ?? "dock";
   const box = card.commentsBox ?? {};
@@ -81,7 +59,6 @@ export default function PocketSettings({ card, saved, look, premium, trying, onS
   const res = useResourceSettings();
   const [upErr, setUpErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [homeOpen, setHomeOpen] = useState(false);
 
   const setPocket = (patch: Partial<PocketPrefs>) => {
     const next: PocketPrefs = { ...pocket, ...patch };
@@ -109,25 +86,16 @@ export default function PocketSettings({ card, saved, look, premium, trying, onS
   };
   const themePicker = (
     <>
-      <div className="pk-themeline">
-        <span>Tema{!premium && <em className="pk-prem"> · los nuevos son Premium</em>}</span>
-        {hasPrevSafe(pocket) && !trying && layout === "dock" && <button type="button" className="pk-linkbtn" onClick={() => { const r = restorePrevPatch(saved); if (r) onSaveFree(r); }}><Icon n="undo" s={13} w={2} />Mi estilo de antes</button>}
-      </div>
-      <div className="pk-layouts" role="radiogroup" aria-label="Tema">
+      <div className="pz__themes" role="radiogroup" aria-label="Tema">
         {LAYOUTS.map(l => (
           <button key={l} type="button" role="radio" aria-checked={layout === l} className={`pk-layout pk-layout--${l}`} onClick={() => pickLayout(l)}>
             <span className="pk-layout__art" aria-hidden="true"><i /><i /><i /><i /></span>
-            <span className="pk-layout__label">{layout === l && <Icon n="check" s={12} w={2.6} />}{LAYOUT_META[l].label}{l !== "dock" && !premium && <Icon n="lock" s={10} w={2.4} />}</span>
+            <span className="pk-layout__label">{LAYOUT_META[l].label}{l !== "dock" && !premium && <em className="pz__tag"><Icon n="lock" s={9} w={2.6} />Premium</em>}</span>
           </button>
         ))}
       </div>
-      {home && (
-        <button type="button" className="pk-arrangebtn" onClick={() => setHomeOpen(true)}>
-          <Icon n="apps" s={18} w={2} />
-          <span><b>Widgets del inicio</b><span>Elige cuáles se ven, muévelos y decora</span></span>
-          <Icon n="next" s={16} w={2.2} />
-        </button>
-      )}
+      {!premium && <p className="pk-note">Prueba cualquiera: solo tú lo ves hasta que toques «Aplicar».</p>}
+      {hasPrevSafe(pocket) && !trying && layout === "dock" && <button type="button" className="pk-linkbtn" onClick={() => { const r = restorePrevPatch(saved); if (r) onSaveFree(r); }}><Icon n="undo" s={13} w={2} />Mi estilo de antes</button>}
     </>
   );
   const widgets = <WidgetsTab notes={notes} />;
@@ -175,16 +143,10 @@ export default function PocketSettings({ card, saved, look, premium, trying, onS
     onSaveFree({ wallEffects: Object.keys(next).length ? next : undefined });
   };
 
-  // «Widgets del inicio»: its own screen (the tabs' area is too short for a list), same bar and boxes as Personalizar.
-  if (homeOpen && home) return (
-    <div className="pk-appview">
-      <div className="pk-appbar" style={cVars(palColor(look, look.iconPal, "settings"))}>
-        <button type="button" className="pk-appbar__icon pk-appbar__back" onClick={() => setHomeOpen(false)} aria-label="Volver a Personalizar"><Icon n="back" s={16} w={2.2} /></button>
-        <h2 className="pk-appbar__title">Widgets del inicio</h2>
-      </div>
-      <div className="pk-scroll pk-set"><HomeTab home={home} onArrange={onArrange} /></div>
-    </div>
-  );
+  const visits = <><VisitsTab box={box} pocket={pocket} wall={wall} res={res} free={free} onSaveFree={onSaveFree} setBox={setBox} />{widgets}</>;
+  const dot = (c: string) => <i className="pz__dot" style={{ background: c }} />;
+  const shell = (secs: LookSec[]) => <LookShell ui={ui} secs={secs} preview={preview} onBack={onBack} onDone={onDone} />;
+  const V = wall.off ? "Solo tú escribes" : "Todos escriben";
   if (layout !== "dock") {
     const L = layout as OsLayout;
     const r = resolveOs(L, osLook);
@@ -193,37 +155,9 @@ export default function PocketSettings({ card, saved, look, premium, trying, onS
     const wpOf = (k: number) => (k === photoAt ? 3 : k);
     const curWp = L === "mosaico" ? Math.min(r.wp, 2) : r.wp;
     const icon = (k: number, f: number, size: number) => resolveOs(L, { ...(osLook ?? {}), sh: k, fi: f }).icon("wall", size);
-    return (
-      <div className="pk-appview">
-        <div className="pk-appbar" style={cVars(palColor(look, look.iconPal, "settings"))}>
-          <span className="pk-appbar__icon"><Icon n="settings" s={16} w={2} /></span>
-          <h2 className="pk-appbar__title">Personalizar</h2>
-        </div>
-        <div className="pk-preview" aria-label="Vista previa del inicio"><div className="pk-preview__inner">{preview}</div></div>
-        {themePicker}
-        <div className="pk-skins pk-settabs" role="tablist" aria-label="Qué personalizar">
-          {OS_TABS.map(t => (
-            <button key={t.id} type="button" role="tab" aria-selected={osTab === t.id} onClick={() => setOsTab(t.id)}
-              ref={el => { if (el && osTab === t.id) el.parentElement?.scrollTo({ left: el.offsetLeft - 14 }); }}>
-              {t.label}{t.premium && !premium && <Icon n="lock" s={10} w={2.4} />}
-            </button>
-          ))}
-        </div>
-        <div className="pk-scroll pk-set">
-          {osTab === "estilo" && (
-            <>
-              <p className="pk-note">{LAYOUT_META[L].intro}</p>
-              {OWN[L].map(o => (
-                <React.Fragment key={o.id}>
-                  <div className="pk-section">{o.label}</div>
-                  <Choice value={String(r.own[o.id])} locked={!premium} onChange={v => setOs({ o: { ...(osLook?.o ?? {}), [o.id]: Number(v) } })}
-                    options={o.opts.map((t, k) => [String(k), t] as [string, string])} />
-                </React.Fragment>
-              ))}
-            </>
-          )}
-          {osTab === "fondo" && (
-            <>
+    return shell([
+      { id: "tema", label: "Tema", value: LAYOUT_META[L].label, body: themePicker },
+      { id: "fondo", label: "Fondo", value: wps[Math.min(curWp, photoAt)]?.name, body: <>
               <div className="pk-section">Fondo de pantalla</div>
               <div className="pk-wps" role="radiogroup" aria-label="Fondo de pantalla">
                 {wps.map((w, k) => (
@@ -234,10 +168,8 @@ export default function PocketSettings({ card, saved, look, premium, trying, onS
                 ))}
               </div>
               <p className="pk-note">«Tu foto» pone el fondo de tu card detrás de tu pocket.</p>
-            </>
-          )}
-          {osTab === "colores" && (
-            <>
+      </> },
+      { id: "colores", label: "Colores", value: dot(r.accHex), body: <>
               <div className="pk-section">Modo</div>
               <Choice value={r.dark ? "dark" : "light"} locked={!premium} onChange={v => setOs({ dk: v === "dark" })} options={[["dark", "Oscuro"], ["light", "Claro"]]} />
               <div className="pk-section">Color</div>
@@ -246,10 +178,8 @@ export default function PocketSettings({ card, saved, look, premium, trying, onS
                 <label className="pk-sw-custom" aria-label="Tu color"><input type="color" value={r.accHex} onChange={e => setOs({ c: e.target.value })} /></label>
               </div>
               <p className="pk-note">Un solo color arma todos los tonos del tema.</p>
-            </>
-          )}
-          {osTab === "iconos" && (
-            <>
+      </> },
+      { id: "iconos", label: "Íconos", value: SHAPE_NAMES[r.shape], body: <>
               <div className="pk-section">Forma</div>
               <div className="pk-icopick" role="radiogroup" aria-label="Forma de los íconos">
                 {SHAPE_NAMES.map((n, k) => { const x = icon(k, r.fill, 40); return (
@@ -266,37 +196,23 @@ export default function PocketSettings({ card, saved, look, premium, trying, onS
               </div>
               <div className="pk-section">Color de los íconos</div>
               <Choice value={String(r.tint)} locked={!premium} onChange={v => setOs({ ti: Number(v) })} options={TINT_NAMES.map((t, k) => [String(k), t] as [string, string])} />
-            </>
-          )}
-          {osTab === "widgets" && widgets}
-          {osTab === "visitas" && <VisitsTab box={box} pocket={pocket} wall={wall} res={res} free={free} onSaveFree={onSaveFree} setBox={setBox} />}
-          {!premium && osTab !== "widgets" && osTab !== "visitas" && (
-            <p className="pk-note">Los temas nuevos son de Premium. Pruébalos acá: solo tú los ves y nada se guarda hasta que toques «Aplicar».</p>
-          )}
-        </div>
-      </div>
-    );
+      </> },
+      { id: "detalles", label: "Detalles", value: null, body: <>
+              {OWN[L].map(o => (
+                <React.Fragment key={o.id}>
+                  <div className="pk-section">{o.label}</div>
+                  <Choice value={String(r.own[o.id])} locked={!premium} onChange={v => setOs({ o: { ...(osLook?.o ?? {}), [o.id]: Number(v) } })}
+                    options={o.opts.map((t, k) => [String(k), t] as [string, string])} />
+                </React.Fragment>
+              ))}
+      </> },
+      { id: "visitas", label: "Visitas", value: V, body: visits },
+    ]);
   }
-
-  return (
-    <div className="pk-appview">
-      <div className="pk-appbar" style={cVars(palColor(look, look.iconPal, "settings"))}>
-        <span className="pk-appbar__icon"><Icon n="settings" s={16} w={2} /></span>
-        <h2 className="pk-appbar__title">Personalizar</h2>
-      </div>
-      <div className="pk-preview" aria-label="Vista previa del inicio"><div className="pk-preview__inner">{preview}</div></div>
+  return shell([
+    { id: "tema", label: "Tema", value: LAYOUT_META.dock.label, body: <>
       {themePicker}
-      <div className="pk-skins pk-settabs" role="tablist" aria-label="Qué personalizar">
-        {SET_TABS.map(t => (
-          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-            ref={el => { if (el && tab === t.id) el.parentElement?.scrollTo({ left: el.offsetLeft - 14 }); }}>
-            {t.label}{t.premium && !premium && <Icon n="lock" s={10} w={2.4} />}
-          </button>
-        ))}
-      </div>
-      <div className="pk-scroll pk-set">
-        {tab === "temas" && (
-          <>
+      <div className="pk-section">Estilos rápidos</div>
             <div className="pk-themes" role="radiogroup" aria-label="Temas">
               {POCKET_THEMES.map(t => (
                 <ThemeCard key={t.id} id={t.id} label={t.label} active={(pocket.t ?? "myland") === t.id}
@@ -305,10 +221,8 @@ export default function PocketSettings({ card, saved, look, premium, trying, onS
             </div>
             <p className="pk-note">Estilo actual: <b>{themeOf(pocket.t).label}</b></p>
             <p className="pk-note">Un estilo cambia fondo, mosaicos, íconos, letra y colores juntos. Después puedes tocar cualquier detalle.</p>
-          </>
-        )}
-        {tab === "fondo" && (
-          <>
+    </> },
+    { id: "fondo", label: "Fondo", value: look.wallpaper === "card" ? "Como la card" : look.wallpaper === "own" ? "Tu fondo" : WALLPAPERS[look.wallpaper as keyof typeof WALLPAPERS]?.label, body: <>
             <div className="pk-section">Fondo de pantalla</div>
             <div className="pk-wps" role="radiogroup" aria-label="Fondo de pantalla">
               <button type="button" role="radio" aria-checked={look.wallpaper === "card"} onClick={() => pickWallpaper("card")}><span className="pk-wps__card" />Como la card</button>
@@ -344,29 +258,8 @@ export default function PocketSettings({ card, saved, look, premium, trying, onS
                 <div className="pk-fine__body" data-mnemo-ui=""><CardEffectsSection effective={wallFx} raw={wallFx} onChange={setOwnFx} /></div></details>
             )}
             <p className="pk-note">El fondo es gratis para todos.</p>
-          </>
-        )}
-        {tab === "mosaicos" && (
-          <>
-            <div className="pk-section">Estilo</div>
-            <Choice value={look.tileStyle} onChange={v => free({ tile: v as TileStyle })} options={[["solid", "Sólido"], ["glass", "Vidrio"], ["outline", "Contorno"], ["bevel", "Biselado"]]} />
-            <div className="pk-section">Colores</div>
-            <Choice value={look.tilePal} onChange={v => free({ tp: v as Pal })} options={PAL_OPTS} />
-            <label className="pk-switch"><span>Mosaicos vivos<em>se mueven y muestran lo nuevo</em></span>
-              <input type="checkbox" checked={look.live} onChange={e => free({ live: e.target.checked })} /><i aria-hidden="true" /></label>
-          </>
-        )}
-        {tab === "iconos" && (
-          <>
-            <div className="pk-section">Estilo de íconos</div>
-            <Choice value={look.iconStyle} onChange={v => free({ ic: v as IconStyle })} options={[["gel", "Gel"], ["flat", "Plano"], ["bb", "Clásico"], ["line", "Línea"], ["pixel", "Pixel"]]} />
-            <div className="pk-section">Color de íconos</div>
-            <Choice value={look.iconPal} onChange={v => free({ ip: v as Pal })} options={PAL_OPTS} />
-            <p className="pk-note">Se usan igual en el inicio, en la barra de cada app y en Mejores amigos.</p>
-          </>
-        )}
-        {tab === "interfaz" && (
-          <>
+    </> },
+    { id: "colores", label: "Colores", value: dot(look.accent), body: <>
             <div className="pk-section">Modo</div>
             <Choice value={look.theme} onChange={v => free({ th: v as "dark" | "light" })} options={[["dark", "Oscuro"], ["light", "Claro"]]} />
             <div className="pk-section">Mi color <em>acento y «Mi color»</em></div>
@@ -380,6 +273,22 @@ export default function PocketSettings({ card, saved, look, premium, trying, onS
               {["#F5F5F7", "#17151c", "#E9FFE0", "#FFE1EE", "#9ED8FF"].map(c => <button key={c} type="button" role="radio" aria-checked={box.color === c} aria-label={c} style={{ background: c }} onClick={() => onSaveFree({ commentsBox: setBox({ color: c }) })} />)}
               <label className="pk-sw-custom" aria-label="Otro color de texto"><input type="color" value={box.color ?? wallLook.color} onChange={e => onSaveFree({ commentsBox: setBox({ color: e.target.value }) })} /></label>
             </div>
+
+            <div className="pk-section">Color de los widgets</div>
+            <Choice value={look.tilePal} onChange={v => free({ tp: v as Pal })} options={PAL_OPTS} />
+
+    </> },
+    { id: "iconos", label: "Íconos", value: ({ gel: "Gel", flat: "Plano", bb: "Clásico", line: "Línea", pixel: "Pixel" } as Record<IconStyle, string>)[look.iconStyle], body: <>
+            <div className="pk-section">Estilo de íconos</div>
+            <Choice value={look.iconStyle} onChange={v => free({ ic: v as IconStyle })} options={[["gel", "Gel"], ["flat", "Plano"], ["bb", "Clásico"], ["line", "Línea"], ["pixel", "Pixel"]]} />
+            <div className="pk-section">Color de íconos</div>
+            <Choice value={look.iconPal} onChange={v => free({ ip: v as Pal })} options={PAL_OPTS} />
+            <p className="pk-note">Se usan igual en el inicio, en la barra de cada app y en Mejores amigos.</p>
+    </> },
+    { id: "detalles", label: "Detalles", value: null, body: <>
+            <div className="pk-section">Estilo de los widgets</div>
+            <Choice value={look.tileStyle} onChange={v => free({ tile: v as TileStyle })} options={[["solid", "Sólido"], ["glass", "Vidrio"], ["outline", "Contorno"], ["bevel", "Biselado"]]} />
+
             <div className="pk-section">Letra</div>
             <div className="pk-fine__body pk-fine__body--flat" data-mnemo-ui="">
               <FontField label="Letra del celular" value={box.font ?? wallLook.font} fonts={CANVAS_FONTS} sample={`@${card.handle || "tu"}`}
@@ -389,13 +298,11 @@ export default function PocketSettings({ card, saved, look, premium, trying, onS
             <input className="pk-range" type="range" min={COMMENTS_RADIUS.min} max={COMMENTS_RADIUS.max} step={1} value={Math.min(COMMENTS_RADIUS.max, look.radius)} onChange={e => onSaveFree({ commentsBox: setBox({ radius: Number(e.target.value) }) })} aria-label="Redondez de las esquinas" />
             <div className="pk-section">Barra de abajo</div>
             <Choice value={look.nav} onChange={v => free({ nav: v as PocketPrefs["nav"] })} options={[["pearl", "Perla"], ["keys", "Teclas"], ["bar", "Mínima"]]} />
-          </>
-        )}
-        {tab === "widgets" && widgets}
-        {tab === "visitas" && <VisitsTab box={box} pocket={pocket} wall={wall} res={res} free={free} onSaveFree={onSaveFree} setBox={setBox} />}
-      </div>
-    </div>
-  );
+            <label className="pk-switch"><span>Widgets vivos<em>se mueven y muestran lo nuevo</em></span>
+              <input type="checkbox" checked={look.live} onChange={e => free({ live: e.target.checked })} /><i aria-hidden="true" /></label>
+    </> },
+    { id: "visitas", label: "Visitas", value: V, body: visits },
+  ]);
 }
 
 /** A theme's mini home, drawn from its own values (no phone mounted for it). */
@@ -446,33 +353,7 @@ function VisitsTab({ box, pocket, wall, res, free, onSaveFree, setBox }: {
 }
 
 /** Widgets: Note it (its switch and who writes; free for everyone since 2026-12-22). */
-/** «En tu inicio»: a switch per widget; one with no room left is blocked, and at least one stays. */
-function HomeTab({ home, onArrange }: { home: HomeWidgets; onArrange?: () => void }) {
-  return (
-    <>
-      <div className="pk-section pk-section--first">En tu inicio</div>
-      <p className="pk-note pk-note--top">Elige qué widgets se ven en el inicio de tu pocket. Los que saques siguen en Todas las apps.</p>
-      {home.list.map(w => {
-        const on = home.on.includes(w.id), last = on && home.on.length === 1, blocked = home.blocked.includes(w.id);
-        return (
-          <label key={w.id} className={`pk-switch pk-switch--tight pk-switch--icon${blocked ? " is-blocked" : ""}`}>
-            <span className="pk-switch__ic" aria-hidden="true"><Icon n={w.icon} s={16} w={2} /></span>
-            <span>{w.label}<em>{blocked ? "No queda lugar: saca o achica otro" : w.desc}</em></span>
-            <input type="checkbox" checked={on} disabled={last || blocked}
-              onChange={e => home.set(e.target.checked ? [...home.on, w.id] : home.on.filter(x => x !== w.id))} /><i aria-hidden="true" />
-          </label>
-        );
-      })}
-      {onArrange && (
-        <button type="button" className="pk-arrangebtn pk-arrangebtn--in" onClick={onArrange}>
-          <Icon n="apps" s={18} w={2} />
-          <span><b>Mover y decorar</b><span>Mueve y agranda tus widgets, suma notitas y stickers</span></span>
-          <Icon n="next" s={16} w={2.2} />
-        </button>
-      )}
-    </>
-  );
-}
+/** Note it: its switch and who writes (free for everyone since 2026-12-22). */
 function WidgetsTab({ notes }: { notes: ReturnType<typeof usePocketNotes> }) {
   const b = notes.board;
   const [err, setErr] = useState<string | null>(null);

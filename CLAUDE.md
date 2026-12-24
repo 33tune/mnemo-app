@@ -386,6 +386,10 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   la manera de cada tema (`PocketDock.tsx`, CSS `.pd--<tema>`; arriba en Kawaii/Grilla/Fotoblog, abajo en los demás) y
   otro vuelve a la card. El Inicio siempre se dibuja con el `Stage` (sin `lay`, desde `seedLay`) y scrollea: `ROWS` = lo que
   entra, `MAX_ROWS` = 24, notitas hasta `DECO_Y`. El código viejo de cada tema (ramas `!d.free`) quedó sin uso: borrarlo al aprobar.
+- **Personalizar nuevo (propuesta, sin elegir)**: 6 secciones iguales en todos los temas (Tema, Fondo, Colores, Íconos, Detalles,
+  Visitas) armadas en `PocketSettings.tsx`; el marco es `PocketLookShell.tsx` con 3 opciones (`lookUi` a / b / c; banco `&ui=`). Al
+  elegir: borrar las otras dos y, si es la «a», que el acceso desde el editor (`startApp = settings`) abra editar + hoja.
+  Los widgets se ponen y sacan en Editar › Widgets (`PocketFreeBar`). El lápiz volvió al lado de «volver a la card».
 - «+» de las visitas (`onLeave`): solo se ve en el banco (`&visit=1&demo=1`); falta la base, el interruptor y moderarlo.
 - Falta (acordado): tema Escritorio con íconos coloreables y estéticas de un toque.
 

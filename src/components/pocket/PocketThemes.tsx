@@ -47,7 +47,7 @@ export interface OsHomeData {
   apps: readonly string[];
   onLeave?: (what: "note" | "sticker") => void;
   fav?: { liked: boolean; toggle: () => void };
-  open: (s: OsScreen) => void; onEdit?: () => void; onTheme?: () => void; onFlip: () => void;
+  open: (s: OsScreen) => void; onEdit?: () => void; onFlip: () => void;
 }
 
 // ── Fonts: only the open theme's, once ──────────────────────────────────────────────────────────────────────────────
@@ -263,7 +263,7 @@ function FreeIcon({ id, d, w, h, edge, label }: { id: PocketWidget; d: OsHomeDat
 }
 /** The theme's hidden apps (PocketDock) with the theme's own icons. */
 function HomeDock({ d, kind, vars, size, low, tile }: { d: OsHomeData; kind: DockKind; vars: Record<string, string>; size: number; low?: boolean; tile?: boolean }) {
-  return <PocketDock kind={kind} vars={vars} handle={d.handle} open={id => d.open(id as OsScreen)} onFlip={d.onFlip} onEdit={d.onEdit} onTheme={d.onTheme} fav={d.fav} onLeave={d.onLeave}
+  return <PocketDock kind={kind} vars={vars} handle={d.handle} open={id => d.open(id as OsScreen)} onFlip={d.onFlip} onEdit={d.onEdit} fav={d.fav} onLeave={d.onLeave}
     apps={(Object.keys(WIDGET_NAME) as PocketWidget[]).filter(id => d.apps.includes(id)).map(id => {
       const i = d.r.icon(id, tile ? 84 : size, vars["--pd-line"]);
       return { id, label: (low ? WL : WIDGET_NAME)[id], n: countOf(d, id) || undefined, style: tile ? { background: i.bg, color: i.fg, boxShadow: i.sh } : undefined,
@@ -345,7 +345,7 @@ export function MosaicoHome(d: OsHomeData) {
         <FlipBtn onFlip={d.onFlip} style={{ borderRadius: v.tr, color: v.ink, boxShadow: `inset 0 0 0 2px ${v.ink}` }} />
       </div>}
       {d.free ? <>
-        <Stage free={d.free} area={{ x: 10, y: 10, w: 360, h: 528 }} gap={g} name={nameOf} open={d.open}
+        <Stage free={d.free} area={{ x: 10, y: 8, w: 360, h: 546 }} gap={g} name={nameOf} open={d.open}
           tile={(id, w, h, icon) => (icon ? { body: <FreeIcon id={id} d={d} w={w} h={h} label={{ fontWeight: 600 }} /> } : tile(id, w, h))} />
         <HomeDock d={d} kind="mosaico" size={30} low tile vars={{ "--pd-ink": v.ink, "--pd-acc": v.acc, "--pd-bg": r.dark || r.wp >= 2 ? "#1d1d21" : "#fff", "--pd-sh": "0 4px 16px rgba(0,0,0,.35)", "--pd-r": v.tr, "--pd-br": v.tr, "--pd-gap": v.gap, "--pd-wall": r.dark || r.wp >= 2 ? "#0b0b0d" : "#f2f2f4" }} />
       </> : <div className="os-scroll" style={{ position: "absolute", left: 0, right: 0, top: 56, bottom: 0, padding: "0 12px 16px" }}>
@@ -472,7 +472,7 @@ export function KawaiiHome(d: OsHomeData) {
           </button>); })}
       </div>}
       {d.free
-        ? <Stage free={d.free} area={{ x: 12, y: 66, w: 356, h: 520 }} gap={12} name={nameOf} open={d.open}
+        ? <Stage free={d.free} area={{ x: 12, y: 48, w: 354, h: 540 }} gap={12} name={nameOf} open={d.open}
             tile={(id, w, h, icon) => {
               if (icon) return { body: <FreeIcon id={id} d={d} w={w} h={h} edge={v.line} label={{ background: v.paper }} /> };
               const pol = h > w * 1.15 && w < 200;
@@ -574,7 +574,7 @@ export function GrillaHome(d: OsHomeData) {
       </div>}
       {d.free ? <>
         <HomeDock d={d} kind="grilla" size={34} vars={{ "--pd-ink": v.ink, "--pd-acc": v.accInk, "--pd-bg": v.cell, "--pd-line": v.edge, "--pd-sh": `0 0 0 ${v.L}px ${v.edge}`, "--pd-br": "0", "--pd-l": `${v.L}px`, "--pd-font": v.pix }} />
-        <Stage free={d.free} area={{ x: 10 + v.L, y: 62 + v.L, w: 360 - 2 * v.L, h: 528 - 2 * v.L }} gap={v.L} name={nameOf} open={d.open}
+        <Stage free={d.free} area={{ x: 10 + v.L, y: 46 + v.L, w: 360 - 2 * v.L, h: 546 - 2 * v.L }} gap={v.L} name={nameOf} open={d.open}
           tile={(id, w, h, icon) => {
             const t = icon ? { style: { background: v.cell, color: v.ink }, body: <FreeIcon id={id} d={d} w={w} h={h} edge={v.edge} label={{ font: `11px ${v.pix}` }} /> } : tile(id, w, h);
             return { ...t, className: "os-cell", style: { ...t.style, boxShadow: `0 0 0 ${v.L}px ${v.edge}` } };
@@ -675,7 +675,7 @@ export function FotoblogHome(d: OsHomeData) {
       </div>}
       {d.free ? <>
         <HomeDock d={d} kind="fotoblog" size={28} vars={{ "--pd-ink": v.txt, "--pd-acc": v.link, "--pd-bg": v.box, "--pd-soft": v.rule, "--pd-rule": v.rule, "--pd-btn": v.head, "--pd-sh": `0 0 0 1px ${v.line},0 8px 22px rgba(0,0,0,.35)`, "--pd-bsh": `inset 0 0 0 1px ${v.head2},0 2px 6px rgba(0,0,0,.3)`, "--pd-br": "4px" }} />
-        <Stage free={d.free} area={{ x: 8, y: 62, w: 364, h: 528 }} gap={8} name={nameOf} open={d.open}
+        <Stage free={d.free} area={{ x: 8, y: 46, w: 364, h: 546 }} gap={8} name={nameOf} open={d.open}
           tile={(id, w, h, icon) => {
             if (icon) return { style: { border: v.bd, boxSizing: "border-box", background: v.box }, body: <FreeIcon id={id} d={d} w={w} h={h} label={{ color: v.link, textDecoration: "underline", fontSize: 11.5 }} /> };
             const marco = id === "board" && v.marco && h > 90, bw = w - 2 - (marco ? 12 : 0), bh = h - 26 - (marco ? 12 : 0);
@@ -782,7 +782,7 @@ export function AeroHome(d: OsHomeData) {
         <FlipBtn onFlip={d.onFlip} style={orb(v)} />
       </div>}
       {d.free
-        ? <Stage free={d.free} area={{ x: 8, y: 8, w: 364, h: 532 }} gap={8} name={nameOf} open={d.open}
+        ? <Stage free={d.free} area={{ x: 8, y: 8, w: 364, h: 546 }} gap={8} name={nameOf} open={d.open}
             tile={(id, w, h, icon) => (icon ? { body: <FreeIcon id={id} d={d} w={w} h={h} label={{ color: "#fff", textShadow: "0 1px 3px rgba(0,0,0,.8)" }} /> } : tile(id, w, h))} />
         : d.order.map((id, k) => { const [x, y, w, h] = slots[k], t = tile(id, w, h);
             return <Slot key={id} id={id} d={d} label={WIDGET_NAME[id]} style={{ ...t.style, position: "absolute", left: x, top: y, width: w, height: h }}>{t.body}</Slot>; })}

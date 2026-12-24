@@ -38,6 +38,7 @@ import { Icon, cVars, palColor, lookVars, phoneClass, wallCss, type IconName } f
 import { HOME_SLOTS, WIDGETS, orderFor, resolveOs, type OsLayout, type PocketWidget } from "@/lib/pocketOs";
 import { useFavorite } from "@/hooks/useFavorite";
 import { FRAMES, HOMES, WIDGET_NAME, WidgetBody, frameInkOf, useThemeFonts, type OsHomeData } from "./PocketThemes";
+import type { LookUi } from "./PocketLookShell";
 import { PocketDock } from "./PocketDock";
 import { Stage, type FreeCtl, type FreeSel, type Tile } from "./PocketFree";
 import { addCell, seedLay, visibleLay, type PocketLay } from "@/lib/pocketFree";
@@ -76,6 +77,8 @@ export interface PocketOSProps {
   onUploadSong?: (file: File) => Promise<{ src: string; title: string } | null>;
   /** Back to the front. */
   onFlip: () => void;
+  /** Personalizar's frame (being picked; the bench passes it). */
+  lookUi?: LookUi;
   /** A visit leaves a note or a sticker on this back (only when its owner turned it on). */
   onLeave?: (what: "note" | "sticker") => void;
   startApp?: PocketApp;
@@ -175,6 +178,9 @@ export default function PocketOS(p: PocketOSProps) {
   // ── Pocket libre (free): widgets anywhere and any size, stickers and notes (pocketFree.ts). Until the owner changes
   // something the theme's slots are drawn, and editing starts from them. ──
   const [editing, setEditing] = useState(false);
+  /** Editing, on the look's sheet instead of the widgets' bar (frame a). */
+  const [styling, setStyling] = useState(false);
+  const ui = p.lookUi ?? "a";
   const [fsel, setFsel] = useState<FreeSel>(null);
   const lay = useMemo(() => {
     if (!prefs.lay) return seedLay(layout, order);
@@ -204,7 +210,7 @@ export default function PocketOS(p: PocketOSProps) {
   useEffect(() => { writeRef.current = writeNow; });
   const free: FreeCtl = {
     lay, deco,
-    edit: editing ? {
+    edit: editing && !styling ? {
       sel: fsel, select: setFsel,
       setLay: l => writeRef.current({ lay: l }),
       setDeco: d => {
@@ -214,8 +220,8 @@ export default function PocketOS(p: PocketOSProps) {
       },
     } : undefined,
   };
-  const startEdit = () => { setStack(["home"]); setHist([]); lastTag.current = ""; setFsel(null); setEditing(true); };
-  const endEdit = () => { setEditing(false); setFsel(null); };
+  const startEdit = () => { setStack(["home"]); setHist([]); lastTag.current = ""; setFsel(null); setStyling(false); setEditing(true); };
+  const endEdit = () => { setEditing(false); setStyling(false); setFsel(null); };
   const undoEdit = () => {
     const last = hist[hist.length - 1];
     if (!last) return;
@@ -241,24 +247,6 @@ export default function PocketOS(p: PocketOSProps) {
   } : {};
 
   const list = orderFor(layout, prefs.ord, homeAvail).map(id => ({ id, label: APP_META[id].label, icon: APP_META[id].icon, desc: WIDGET_DESC[id] }));
-  const shownIds = prefs.lay ? avail.filter(w => lay[w]) : order;
-  const onHome = {
-    list, on: shownIds,
-    blocked: homeAvail.filter(w => !shownIds.includes(w) && (prefs.lay ? !addCell(lay, w) : shownIds.length >= HOME_SLOTS)),
-    set: (on: PocketWidget[]) => {
-      if (on.includes("notes")) notesOn();
-      if (prefs.lay) {
-        let l: PocketLay = Object.fromEntries(Object.entries(lay).filter(([k]) => on.includes(k as PocketWidget)));
-        for (const id of on) l = addCell(l, id) ?? l;
-        writeNow({ lay: l });
-        return;
-      }
-      // Only what is offered now changes; a widget not offered now (Note it off, no MP3) keeps its saved state.
-      const off = [...(prefs.off ?? []).filter(w => !avail.includes(w) && !on.includes(w)), ...avail.filter(w => !on.includes(w))];
-      saveFree({ pocket: { ...cleanPocket(shown.pocket), off: off.length ? off : undefined } });
-    },
-  };
-
   const open = (s: Screen) => {
     if (editing) return;
     if (s !== "home" && !apps.includes(s)) return;
@@ -310,7 +298,7 @@ export default function PocketOS(p: PocketOSProps) {
     setTrial(null);
   }, [trial, p]);
 
-  const full = screen === "mp3";
+  const full = screen === "mp3" || screen === "settings";
   const phoneProps = { look, prefs, open, apps, own: p.own };
   const notesWindow = notesOpen && <PocketNotesWindow notes={notes} owner={p.ownerUserId} ownerHandle={p.ownerHandle} isOwner={p.own} onClose={() => setNotesOpen(false)} />;
   // Inside a theme's frame, today's apps take the frame's ink (Dock: today's).
@@ -318,7 +306,7 @@ export default function PocketOS(p: PocketOSProps) {
   const editBar = editing && free && (
     <PocketFreeBar free={free} widgets={list} onAddWidget={(id, l) => { if (id === "notes") notesOn(); writeRef.current({ lay: l }); }}
       onRemoveWidget={id => { const l = { ...lay }; delete l[id]; writeRef.current({ lay: l }); }}
-      onStyle={() => { endEdit(); setStack(["home", "settings"]); }} onUndo={hist.length ? undoEdit : undefined} onReset={resetEdit} onDone={endEdit} />
+      onStyle={() => { if (ui === "a") { setFsel(null); setStyling(true); } else { endEdit(); setStack(["home", "settings"]); } }} onUndo={hist.length ? undoEdit : undefined} onReset={resetEdit} onDone={endEdit} />
   );
   const tryBars = <>
     {trial && <TryBar what="Premium" onApply={applyTrial} onDiscard={() => setTrial(null)} />}
@@ -337,15 +325,18 @@ export default function PocketOS(p: PocketOSProps) {
   const data: OsHomeData = {
     r: os ?? resolveOs("mosaico", undefined), order, free, apps, onLeave: p.onLeave, own: p.own, handle: p.ownerHandle, posts: p.w.posts, count: p.count, friends: friends.list, friendsCount: friends.ids.length,
     music: mp3.music, hasMp3: apps.includes("mp3"), notes: { on: apps.includes("notes"), list: notes.board?.notes ?? [], count: notes.count, pending: notes.pending },
-    board: apps.includes("board") ? board : null, shelf: cleanShelf(shown.shelf), fav, open: s => open(s as Screen), onEdit: editable && !editing ? startEdit : undefined, onTheme: editable && !editing ? () => open("settings") : undefined, onFlip: p.onFlip,
+    board: apps.includes("board") ? board : null, shelf: cleanShelf(shown.shelf), fav, open: s => open(s as Screen), onEdit: editable && !editing ? startEdit : undefined, onFlip: p.onFlip,
   };
   const OsHome = os ? HOMES[layout as OsLayout] : null;
   const settingsApp = editable && (
     <PocketSettings card={shown} saved={p.card} look={look} premium={p.ownerPremium} trying={!!trial} onSave={save} onSaveFree={saveFree}
-      notes={notes} onArrange={startEdit} home={onHome}
+      notes={notes} ui={ui} onBack={ui === "a" ? () => setStyling(false) : startEdit} onDone={() => { endEdit(); home(); }}
       preview={OsHome && data
         ? <div className={`${phoneClass(look)} pk-os pk-os--${layout}`} style={lookVars(look)}><OsHome {...data} free={free && { ...free, edit: undefined }} open={() => {}} onEdit={undefined} /></div>
-        : <HomePreview {...phoneProps} handle={p.ownerHandle} photo={p.card.photo} />} />
+        : <div className={phoneClass(look)} style={lookVars(look)}>
+            <div className="pk-wallpaper" aria-hidden="true" />
+            <div className="pf-dock"><DockStage free={{ ...free, edit: undefined }} look={look} w={p.w} count={p.count} d={data} open={() => {}} /></div>
+          </div>} />
   );
 
   // ── The 5 new themes: their own Inicio and their own frame around an open app ──
@@ -373,7 +364,7 @@ export default function PocketOS(p: PocketOSProps) {
             {!full && <NavBar look={look} screen={screen} back={back} home={home} apps={() => open("apps")} />}
           </>
         )}
-        {editing ? editBar : tryBars}
+        {editing ? (styling ? <>{settingsApp}{trial && tryBars}</> : editBar) : tryBars}
         {notesWindow}
       </div>
     );
@@ -385,7 +376,7 @@ export default function PocketOS(p: PocketOSProps) {
       {screen === "home" ? (
         <div className="pf-dock">
           <DockStage free={free} look={look} w={p.w} count={p.count} d={data} open={open} />
-          <PocketDock kind="dock" handle={p.ownerHandle} open={id => open(id as Screen)} onFlip={p.onFlip} onEdit={data.onEdit} onTheme={data.onTheme} fav={fav} onLeave={p.onLeave}
+          <PocketDock kind="dock" handle={p.ownerHandle} open={id => open(id as Screen)} onFlip={p.onFlip} onEdit={data.onEdit} fav={fav} onLeave={p.onLeave}
             vars={{ "--pd-ink": "var(--pk-ink)", "--pd-acc": "var(--pk-accent)", "--pd-bg": "var(--pk-dock-bg)", "--pd-soft": "var(--pk-dock-soft)", "--pd-sh": "0 0 0 1px var(--pk-dock-soft), 0 10px 30px rgba(0,0,0,.3)", "--pd-r": "28px" }}
             apps={apps.filter(a => a !== "apps" && a !== "settings").map(id => ({ id, label: APP_META[id].label, icon: <span className="pk-app__icon" style={cVars(palColor(look, look.iconPal, id))}><Icon n={APP_META[id].icon} s={24} w={2} /></span> }))} />
         </div>
@@ -417,7 +408,7 @@ export default function PocketOS(p: PocketOSProps) {
       </div>
       {!full && <NavBar look={look} screen={screen} back={back} home={home} apps={() => open("apps")} />}
       </>}
-      {editing ? editBar : tryBars}
+      {editing ? (styling ? <>{settingsApp}{trial && tryBars}</> : editBar) : tryBars}
       {notesWindow}
     </div>
   );
@@ -564,7 +555,7 @@ function DockStage({ free, look, w: wall, count, d, open }: { free: FreeCtl; loo
       : id === "friends" && small ? <FriendsTile look={look} open={open} friends={d.friends} count={d.friendsCount} />
       : <DockTile id={id} look={look} d={d} big={false} open={open} size={[w, h]} /> };
   };
-  return <Stage free={free} area={{ x: 10, y: 10, w: 360, h: 528 }} gap={8} tile={tile} name={id => WIDGET_NAME[id]} open={id => open(id)} />;
+  return <Stage free={free} area={{ x: 10, y: 8, w: 360, h: 546 }} gap={8} tile={tile} name={id => WIDGET_NAME[id]} open={id => open(id)} />;
 }
 function HomeHead({ handle, photo, onEdit, fav, onFlip }: { handle: string; photo: unknown } & HomeActs) {
   const ph = photoOf(photo);

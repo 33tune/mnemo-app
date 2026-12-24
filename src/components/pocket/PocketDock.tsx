@@ -10,7 +10,6 @@ import React, { useEffect, useRef, useState } from "react";
 const P = {
   apps: "M5 5h4v4H5zM15 5h4v4h-4zM5 15h4v4H5zM15 15h4v4h-4z", close: "M6 6l12 12M18 6L6 18", pencil: "M4 20l4-1 11-11-3-3L5 16z", plus: "M12 5v14M5 12h14",
   flip: "M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5", star: "M12 4l2.5 5 5.5.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.5-.8z",
-  theme: "M12 3a9 9 0 0 0 0 18c1.8 0 2-1.4 1.3-2.4-.9-1.4 0-2.6 1.5-2.6H17a4 4 0 0 0 4-4c0-5-4-9-9-9zM7.5 12h.01M10 7.7h.01M15 8h.01",
   note: "M5 4h14v10l-5 6H5zM14 20v-6h5", sticker: "M12 3a9 9 0 1 0 9 9c-5 0-9-4-9-9zM12 3l9 9",
 };
 const Ic = ({ d, s = 20, on }: { d: string; s?: number; on?: boolean }) => (
@@ -20,14 +19,14 @@ export type DockKind = "dock" | "mosaico" | "kawaii" | "grilla" | "fotoblog" | "
 export interface DockApp { id: string; label: string; icon: React.ReactNode; n?: number; style?: React.CSSProperties }
 export interface DockProps {
   kind: DockKind; vars: Record<string, string>; apps: DockApp[]; handle: string;
-  open: (id: string) => void; onFlip: () => void; onEdit?: () => void; onTheme?: () => void; fav?: { liked: boolean; toggle: () => void };
+  open: (id: string) => void; onFlip: () => void; onEdit?: () => void; fav?: { liked: boolean; toggle: () => void };
   /** A visit may leave a note or a sticker here (the owner turned it on). */
   onLeave?: (what: "note" | "sticker") => void;
 }
 /** Where the button is: the widgets start under it (top) or end over it (bottom). */
 export const DOCK_TOP: Record<DockKind, boolean> = { dock: false, mosaico: false, kawaii: true, grilla: true, fotoblog: true, aero: false };
 
-export function PocketDock({ kind, vars, apps, handle, open, onFlip, onEdit, onTheme, fav, onLeave }: DockProps) {
+export function PocketDock({ kind, vars, apps, handle, open, onFlip, onEdit, fav, onLeave }: DockProps) {
   const [on, setOn] = useState<"apps" | "leave" | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const main = useRef<HTMLButtonElement>(null);
@@ -40,8 +39,6 @@ export function PocketDock({ kind, vars, apps, handle, open, onFlip, onEdit, onT
   }, [on]);
   const act = (f: () => void) => () => { setOn(null); f(); };
   const acts = [
-    ...(onEdit ? [{ k: "edit", t: "Decorar", d: P.pencil, f: act(onEdit), on: false }] : []),
-    ...(onTheme ? [{ k: "theme", t: "Tema", d: P.theme, f: act(onTheme), on: false }] : []),
     ...(fav ? [{ k: "fav", t: "Favorito", d: P.star, f: fav.toggle, on: fav.liked }] : []),
   ];
   return (
@@ -72,11 +69,12 @@ export function PocketDock({ kind, vars, apps, handle, open, onFlip, onEdit, onT
         </div>
       )}
       <button ref={main} type="button" className="pd__btn pd__main" onClick={() => setOn(o => (o === "apps" ? null : "apps"))} aria-expanded={on === "apps"} aria-label={on === "apps" ? "Cerrar aplicaciones" : "Abrir aplicaciones"}>
-        <Ic d={on === "apps" ? P.close : P.apps} />{kind === "fotoblog" && <span>Menú</span>}
+        <Ic d={on === "apps" ? P.close : P.apps} s={18} />{kind === "fotoblog" && <span>Menú</span>}
       </button>
       <span className="pd__side">
         {onLeave && <button type="button" className="pd__btn" onClick={() => setOn(o => (o === "leave" ? null : "leave"))} aria-expanded={on === "leave"} aria-label="Dejar una notita o un sticker"><Ic d={on === "leave" ? P.close : P.plus} /></button>}
-        <button type="button" className="pd__btn" onClick={onFlip} aria-label="Volver al frente de la card"><Ic d={P.flip} /></button>
+        {onEdit && <button type="button" className="pd__btn" onClick={act(onEdit)} aria-label="Editar tu pocket" title="Editar"><Ic d={P.pencil} s={17} /></button>}
+        <button type="button" className="pd__btn" onClick={onFlip} aria-label="Volver al frente de la card"><Ic d={P.flip} s={18} /></button>
       </span>
     </div>
   );

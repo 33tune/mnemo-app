@@ -42,7 +42,7 @@ export default function PocketReal() {
       <div style={{ position: "relative", width: 380, height: 600, borderRadius: 28, overflow: "hidden", background: bg ?? "#151517" }}>
         <PocketOS card={card} ownerUserId={OWNER} ownerHandle="nico" own={!q.get("visit")} ownerPremium ownerPlayer={false} w={w} count={0}
           wallInk={ink ?? (light ? "#17151c" : "#F5F5F7")} wallBg={bg ?? "#151517"} wallAccent="#c6ff3a" backLight={light}
-          resources={[]} onPatch={q.get("visit") ? undefined : x => setEdits(e => ({ ...e, ...x }))} onFlip={() => {}} onLeave={q.get("visit") ? () => {} : undefined} startApp={(q.get("s") ?? "settings") === "settings" ? "settings" : undefined} />
+          resources={[]} onPatch={q.get("visit") ? undefined : x => setEdits(e => ({ ...e, ...x }))} onFlip={() => {}} lookUi={(q.get("ui") as "a" | "b" | "c" | null) ?? undefined} onLeave={q.get("visit") ? () => {} : undefined} startApp={(q.get("s") ?? "settings") === "settings" ? "settings" : undefined} />
       </div>
     </div>
   );

@@ -88,11 +88,10 @@ export default function PocketFreeBar({ free, widgets, onAddWidget, onRemoveWidg
   const addWidget = (id: PocketWidget) => {
     const n = addCell(free.lay, id);
     if (!n) { say("No queda lugar: achica o quita otro widget"); return; }
-    onAddWidget(id, n); setPanel(null); edit.select(`w:${id}`);
+    onAddWidget(id, n);
   };
-  const out = widgets.filter(x => !free.lay[x.id]);
   const isSize = (k: keyof typeof SIZES) => !!cell && cell[2] === SIZES[k][0] && cell[3] === SIZES[k][1];
-  const title = msg ?? (busy ? "Subiendo…" : w ? w.label : d ? (d.k === "n" ? "Notita" : "Sticker") : panel === "widgets" ? "Agregar un widget" : panel === "stickers" ? "Agregar un sticker" : "Arrastra lo que quieras mover");
+  const title = msg ?? (busy ? "Subiendo…" : w ? w.label : d ? (d.k === "n" ? "Notita" : "Sticker") : panel === "widgets" ? "Toca para poner o quitar" : panel === "stickers" ? "Agregar un sticker" : "Arrastra lo que quieras mover");
   const closable = !!w || !!d || !!panel;
 
   return (
@@ -124,10 +123,12 @@ export default function PocketFreeBar({ free, widgets, onAddWidget, onRemoveWidg
           <button type="button" className={d.k === "n" ? "pf-ic" : "pf-btn pf-btn--sm"} aria-label="Borrar" onClick={() => { edit.select(null); edit.setDeco(free.deco.filter(x => x.id !== d.id)); }}><Icon n="trash" s={16} w={2} />{d.k === "s" && "Borrar"}</button>
         </div>
       ) : panel === "widgets" ? (
-        <div className="pf-row pf-row--scroll">
-          {out.map(x => <button key={x.id} type="button" className="pf-btn" onClick={() => addWidget(x.id)}><Icon n={x.icon} s={18} w={2} />{x.label}</button>)}
-          {!out.length && <span className="pf-bar__empty">Ya están todos en tu inicio</span>}
-          <button type="button" className="pf-btn" onClick={() => { setPanel(null); onReset(); }}><Icon n="undo" s={18} w={2} />Volver al original</button>
+        <div className="pf-wg" role="group" aria-label="Widgets de tu inicio">
+          {widgets.map(x => { const on = !!free.lay[x.id]; return (
+            <button key={x.id} type="button" aria-pressed={on} onClick={() => (on ? onRemoveWidget(x.id) : addWidget(x.id))}>
+              <Icon n={x.icon} s={22} w={1.9} /><span>{x.label}</span><i aria-hidden="true"><Icon n={on ? "check" : "plus"} s={12} w={3} /></i>
+            </button>); })}
+          <button type="button" className="pf-wg__reset" onClick={() => { setPanel(null); onReset(); }}><Icon n="undo" s={16} w={2} />Volver al orden original</button>
         </div>
       ) : panel === "stickers" ? (
         <div className="pf-row pf-row--scroll">

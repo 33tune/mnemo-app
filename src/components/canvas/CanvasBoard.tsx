@@ -76,7 +76,6 @@ import { RecoveryNudge, NUDGE_TO_PAYWALL, nudgePlan } from "@/components/sales/R
 import { nudgeDue } from "@/lib/paywallMemory";
 import { useUiFlags } from "@/lib/uiFlags";
 import WidgetsPanel from "@/components/pro/WidgetsPanel";
-import { pocketSettingsAtWidgets } from "@/components/pocket/PocketSettings";
 import { RoomAppsLayer } from "@/components/roomapps/RoomApps";
 import { cleanRoomApps, freeSpot, placeApp, roomAppsValue, shiftWidgets, widgetLayerId, widgetLayers, widgetOfLayerId, type RoomApp, type RoomAppId } from "@/lib/roomApps";
 import { useProOf } from "@/components/pro/ProBits";
@@ -4509,7 +4508,7 @@ export default function CanvasBoard({
     if (studioWin?.app === a.id) { setStudioWin(null); return; }
     if (a.sala === "room") { setStudioWin(null); setStudioSel(null); setPhoneSheetOpen(true); openRoom(); return; }
     // Celular: «Widgets» = Personalizar › Widgets del dorso (no hay widgets de sala en el celular).
-    if (a.sala === "pets" && uiFlags?.widgets) { pocketSettingsAtWidgets(); openPocketSettings(); return; }
+    if (a.sala === "pets" && uiFlags?.widgets) { openPocketSettings(); return; }
     if (a.sala === "pets" || a.sala === "versions") { setProTab(a.sala === "pets" ? "mascota" : "salas"); openPro(); return; }
     if (a.pocket) { openPocketSettings(); return; }
     openStudioWin({ app: a.id, tab: a.tabs[0]?.id ?? a.id });
