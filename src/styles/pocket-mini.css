@@ -1,0 +1,81 @@
+/* Pocket OS › the MP3 widget (MiniPlayer.tsx): the four players in small, square and long. Colors come from pocket-mp3.css. */
+.mp { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.mp-dev { position: absolute !important; inset: 0; box-sizing: border-box; display: flex !important; overflow: hidden; text-align: left; }
+.mp--sq { flex-direction: column; } .mp--long { flex-direction: row; align-items: stretch; }
+.mp-b { border: 0; padding: 0; background: none; color: inherit; display: grid; place-items: center; cursor: pointer; position: relative; }
+.mp-b::after { content: ""; position: absolute; inset: -5px; } /* finger room */
+.mp-b:disabled { opacity: .45; cursor: default; } .mp-b:active:not(:disabled) { filter: brightness(.85); }
+.mp-title { display: block; font-size: 12px; font-weight: 700; line-height: 1.25; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.mp-by { display: block; font-size: 10px; line-height: 1.3; opacity: .72; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.mp-seek { display: block; flex: none; height: 5px; border-radius: 3px; background: rgba(0,0,0,.4); overflow: hidden; cursor: pointer; }
+.mp-seek i { display: block; height: 100%; background: currentColor; }
+.mp-times { display: flex; justify-content: space-between; font-size: 9px; font-variant-numeric: tabular-nums; }
+.mp-art { flex: none; display: grid; place-items: center; color: rgba(255,255,255,.8); }
+.mp [role="button"] { cursor: pointer; min-width: 0; }
+
+/* iPod */
+.mp-ipod { padding: 8px !important; gap: 8px; border-radius: 16px; background: var(--ip-body); align-items: center; box-shadow: inset 0 0 0 1px var(--ip-edge), inset 0 1px 0 rgba(255,255,255,.5), 0 3px 10px rgba(0,0,0,.35) !important; }
+.mp-lcd { flex: 1; align-self: stretch; min-height: 0; border-radius: 5px; padding: 6px 8px; display: flex; flex-direction: column; justify-content: center; gap: 2px; font-family: "Helvetica Neue", Arial, sans-serif; box-shadow: 0 0 0 2px #1a1b1d, inset 0 1px 4px rgba(0,0,0,.3); }
+.mp-lcd .mp-seek { margin-top: 5px; height: 6px; border-radius: 0; background: none; box-shadow: inset 0 0 0 1px #5d6670; }
+.pk-lcd--color .mp-seek i { background: linear-gradient(#a7d1ff, #2f7ae0 60%, #1d5fbd); }
+.mp-wheel { flex: none; position: relative; width: 80px; height: 80px; border-radius: 50%; background: var(--ip-wheel); color: var(--ip-key); box-shadow: inset 0 0 0 1px var(--ip-edge); }
+.mp--long .mp-wheel { width: 76px; height: 76px; }
+.mp-wheel::before { content: ""; position: absolute; inset: 27px; border-radius: 50%; background: var(--ip-center); box-shadow: 0 0 0 1px var(--ip-edge); }
+.mp-menu { position: absolute; left: 0; right: 0; top: 8px; text-align: center; font: 700 8px "Helvetica Neue", Arial, sans-serif; letter-spacing: .04em; cursor: pointer; }
+.mp-wheel .mp-b { position: absolute; width: 22px; height: 22px; } .mp-wheel .mp-b::after { inset: -2px; }
+.mp-wheel .mp-b--prev { left: 4px; top: 29px; } .mp-wheel .mp-b--next { right: 4px; top: 29px; } .mp-wheel .mp-b--pp { left: 29px; bottom: 3px; }
+.mp--long .mp-wheel .mp-b--prev, .mp--long .mp-wheel .mp-b--next { top: 27px; } .mp--long .mp-wheel .mp-b--pp { left: 27px; } .mp--long .mp-wheel::before { inset: 25px; }
+
+/* Windows Media Player */
+.mp-wmp { padding: 6px !important; gap: 6px; border-radius: 9px; font-family: Tahoma, "Segoe UI", sans-serif; background: linear-gradient(180deg, var(--wf1), var(--wf2) 30%, var(--wf3)) !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.35), 0 0 0 1px rgba(0,0,0,.45), 0 3px 10px rgba(0,0,0,.35) !important; }
+.mp-vis { position: relative; flex: 1; min-height: 0; border-radius: 4px; overflow: hidden; background: #000; color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
+.mp-viz { position: absolute; inset: 8px 8px 0; display: flex; align-items: flex-end; gap: 2px; }
+.mp-viz i { flex: 1; transform-origin: bottom; transform: scaleY(.45); background: linear-gradient(0deg, #1ee04a, #b6f42a 55%, #ffd42a 78%, #ff4422); }
+.mp-viz svg { width: 100%; height: 80%; } .mp-viz path { fill: none; stroke-width: 3; }
+.mp-viz--ambient { inset: 0; background: radial-gradient(circle at 20% 30%, #2a5cff, transparent 55%), radial-gradient(circle at 85% 40%, #ff2ab0, transparent 50%), radial-gradient(circle at 50% 100%, #18e0a0, transparent 55%); }
+.mp-dev.on .mp-viz i { animation: mp-bar .55s ease-in-out infinite alternate; }
+@keyframes mp-bar { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
+.mp-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 7px 5px; background: linear-gradient(transparent, rgba(0,0,0,.85) 55%); }
+.mp-wmp .mp-seek { box-shadow: inset 0 1px 2px #000; } .mp-wmp .mp-seek i { background: linear-gradient(#b9f5ff, #3fb8ff 50%, #0d7fd6); }
+.pk-wmp--olive .mp-seek i { background: linear-gradient(#f0ffc0, #a7cb45 50%, #6b8a23); } .pk-wmp--silver .mp-seek i { background: linear-gradient(#fff, #b7bccc 50%, #7d8299); }
+.mp-ctl { flex: none; display: flex; align-items: center; justify-content: center; gap: 7px; position: relative; color: #fff; }
+.mp-ctl .mp-b { width: 26px; height: 20px; border-radius: 10px; background: linear-gradient(180deg, rgba(255,255,255,.35), rgba(0,0,0,.25)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.4), 0 1px 2px rgba(0,0,0,.4); }
+.mp-ctl .mp-b--pp { width: 36px; height: 36px; border-radius: 50%; background: var(--wgel); box-shadow: inset 0 2px 2px rgba(255,255,255,.6), 0 0 0 1.5px rgba(0,0,0,.35), 0 2px 5px rgba(0,0,0,.4); }
+.mp-clock { position: absolute; right: 2px; font-size: 9px; font-variant-numeric: tabular-nums; } .pk-wmp--silver .mp-ctl { color: #2b2c3a; } .pk-wmp--silver .mp-b--pp { color: #fff; }
+.mp-wmp.mp--long { display: grid !important; grid-template-columns: auto minmax(0,1fr); grid-template-rows: minmax(0,1fr) auto; column-gap: 8px; }
+.mp-wmp.mp--long .mp-vis { grid-column: 2; grid-row: 1; } .mp-wmp.mp--long .mp-seek { grid-column: 2; grid-row: 2; } .mp-wmp.mp--long .mp-ctl { grid-column: 1; grid-row: 1 / 3; gap: 4px; }
+.mp-wmp.mp--long .mp-clock { display: none; } .mp-wmp.mp--long .mp-ctl .mp-b:not(.mp-b--pp) { width: 20px; }
+
+/* BlackBerry */
+.mp-bb { padding: 7px !important; gap: 7px; border-radius: 14px; box-shadow: inset 0 0 0 1px #55585f, inset 0 0 0 2px #0b0c0d, inset 0 2px 0 rgba(255,255,255,.18), 0 3px 10px rgba(0,0,0,.4) !important; }
+.mp-led { position: absolute; right: 10px; top: 4px; width: 9px; height: 2.5px; border-radius: 2px; background: #33363c; z-index: 2; } .mp-bb.on .mp-led { background: var(--bb-led); box-shadow: 0 0 6px var(--bb-led); }
+.mp-scr { flex: 1; min-height: 0; align-self: stretch; display: flex; align-items: center; gap: 8px; padding: 7px; border-radius: 5px; overflow: hidden; background: linear-gradient(180deg, #27374f, #0a0f18 70%); box-shadow: 0 0 0 1px #000, inset 0 0 0 1px rgba(255,255,255,.08); }
+.mp-meta { min-width: 0; flex: 1; } .mp-bb .mp-meta .mp-seek { margin-top: 5px; height: 4px; background: rgba(255,255,255,.18); } .mp-bb .mp-seek i { background: #6fb0ff; }
+.mp-bb .mp-art { width: 40px; height: 40px; border-radius: 3px; }
+.mp-bb.mp--sq .mp-scr { flex-direction: column; align-items: stretch; gap: 5px; } .mp-bb.mp--sq .mp-art { width: auto; flex: 1; min-height: 0; height: auto; } .mp-bb.mp--sq .mp-meta { flex: none; }
+.mp-keys { flex: none; display: flex; align-items: center; justify-content: center; gap: 5px; align-self: stretch; }
+.mp-keys .mp-b { width: 38px; height: 26px; border-radius: 6px; color: #dfe4ec; background: linear-gradient(180deg, #44474e, #1f2125); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 0 0 1px #08090a; }
+.mp-keys .mp-ball { width: 30px; height: 30px; border-radius: 50%; color: #1b1e24; background: radial-gradient(circle at 38% 30%, #fff, #c9ced7 45%, #7e8593 90%); box-shadow: 0 0 0 2px #08090a, 0 0 0 3px #4a4d53; margin: 0 4px; } .mp-bb.on .mp-ball { box-shadow: 0 0 0 2px #08090a, 0 0 0 3px #4a4d53, 0 0 10px var(--bb-led); }
+.mp-bb.mp--long .mp-keys .mp-b:not(.mp-ball) { width: 24px; }
+
+/* Minimal */
+.mp-min { padding: 10px; gap: 8px; border-radius: 16px; background: #0c0c0e; color: #fff; font-family: var(--font-sans), "Helvetica Neue", Arial, sans-serif; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08), 0 3px 10px rgba(0,0,0,.35); isolation: isolate; }
+.mp-min--cover::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgba(10,10,12,.35), rgba(10,10,12,.72)), var(--mart); }
+.mp-cover { flex: 1; min-height: 0; display: flex; gap: 10px; align-items: center; }
+.mp-min.mp--sq .mp-cover { flex-direction: column; align-items: stretch; gap: 7px; } .mp-min.mp--sq .mp-art { flex: 1; min-height: 0; border-radius: 9px; } .mp-min.mp--sq .mp-meta { flex: none; }
+.mp-min.mp--long { padding-bottom: 14px; } .mp-min.mp--long .mp-art { width: 50px; height: 50px; border-radius: 9px; }
+.mp-row { flex: none; display: flex; align-items: center; justify-content: center; gap: 14px; } .mp-min.mp--long .mp-row { gap: 8px; }
+.mp-row .mp-b { width: 22px; height: 22px; } .mp-row .mp-b--pp { width: 32px; height: 32px; border-radius: 50%; background: var(--mx); color: #0c0c0e; }
+.mp-min .mp-seek { height: 3px; background: rgba(255,255,255,.22); } .mp-min .mp-seek i { background: var(--mx); }
+.mp-min.mp--long .mp-seek { position: absolute; left: 10px; right: 10px; bottom: 7px; }
+
+/* No frame: only the player / the pile. */
+.pf-tile--bare { overflow: visible; background: none; }
+@media (prefers-reduced-motion: reduce) { .mp-dev.on .mp-viz i { animation: none; transform: scaleY(.8); } }
+
+.mp-lcd .mp-art { flex: 1; min-height: 0; margin-bottom: 5px; border-radius: 2px; } .pk-lcd--gray .mp-art { filter: grayscale(1) contrast(.9); }
+.mp-ipod.mp--sq { gap: 6px; } .mp-ipod.mp--sq .mp-lcd .mp-seek { margin-top: 3px; }
+/* A short row: the title needs the picture's place. */
+.mp--short .mp-art { display: none; } .mp--short.mp-bb { gap: 5px; } .mp--short .mp-keys { gap: 2px; } .mp--short.mp-min .mp-row { gap: 4px; }
+.mp--short.mp-wmp .mp-ctl { gap: 2px !important; } .mp--short.mp-wmp .mp-ctl .mp-b:not(.mp-b--pp) { width: 16px !important; } .mp--short.mp-wmp .mp-ctl .mp-b--pp { width: 32px; height: 32px; }
+.mp--short .mp-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 11px; }

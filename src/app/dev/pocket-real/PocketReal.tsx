@@ -2,6 +2,7 @@
 /**
  * ?l=dock|mosaico|kawaii|grilla|fotoblog|aero · ?dark=1 · ?c=%23000000 (color del tema) · ?wp=N (fondo del tema)
  * ?news=desk|phone (el aviso de novedades) · ?ink=%23000000 (Dock: color de letra) · ?bg=%23000000 (Dock: fondo propio) · ?th=light|dark (Dock) · ?s=settings|home
+ * &skin=… (&sc, &sv) = el reproductor con canciones de muestra · &lay={"mp3":[x,y,w,h],…} = la disposición
  * &free=1 = dueña sin Premium (prueba y paywall).
  * Lo que se edita queda solo en esta página (no se guarda nada). &visit=1 = como lo ve una visita.
  */
@@ -35,6 +36,10 @@ export default function PocketReal() {
     pocket: { l, ...(os ? { os } : {}), ...(bg ? { wp: "own" } : {}), ...(q.get("th") ? { th: q.get("th") } : {}) },
     commentsBox: { ...(bg ? { bg } : {}), ...(ink ? { color: ink } : {}) },
     ...(q.get("demo") ? { pocket: { l, ...(os ? { os } : {}), ...DEMO } } : {}),
+    // &skin=ipod|wmp|bb|min · &sc / &sv = sus opciones · &mp=x,y,w,h (celdas) con un Inicio de muestra
+    ...(q.get("skin") ? { proPlayer: { on: true, skin: q.get("skin"), look: { [q.get("skin")!]: { c: q.get("sc") ?? undefined, v: q.get("sv") ?? undefined } },
+      tracks: [{ id: "a", title: "Nettspend - FCK SWAG", src: "https://bench.local/a.mp3" }, { id: "b", title: "Otra canción", src: "https://bench.local/b.mp3" }] } } : {}),
+    ...(q.get("lay") ? { pocket: { l, ...(os ? { os } : {}), lay: JSON.parse(q.get("lay")!) } } : {}),
     ...edits,
   } as unknown as ProfileCardData;
   const light = !!bg && /^#(f|e|d|c)/i.test(bg);

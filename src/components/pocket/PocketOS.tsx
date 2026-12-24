@@ -37,7 +37,7 @@ import Mp3App, { type Music, type PlayerCfg, type Song } from "./PocketMp3";
 import { Icon, cVars, palColor, lookVars, phoneClass, wallCss, type IconName } from "./pocketUi";
 import { HOME_SLOTS, WIDGETS, orderFor, resolveOs, type OsLayout, type PocketWidget } from "@/lib/pocketOs";
 import { useFavorite } from "@/hooks/useFavorite";
-import { FRAMES, HOMES, WIDGET_NAME, WidgetBody, frameInkOf, useThemeFonts, type OsHomeData } from "./PocketThemes";
+import { FRAMES, HOMES, WIDGET_NAME, bareTile, WidgetBody, frameInkOf, useThemeFonts, type OsHomeData } from "./PocketThemes";
 import type { SecId } from "./PocketLookShell";
 import { takePocketWidgets } from "./pocketStart";
 import { PocketDock } from "./PocketDock";
@@ -564,7 +564,7 @@ function DockStage({ free, look, w: wall, count, d, open }: { free: FreeCtl; loo
       : id === "friends" && small ? <FriendsTile look={look} open={open} friends={d.friends} count={d.friendsCount} />
       : <DockTile id={id} look={look} d={d} big={false} open={open} size={[w, h]} /> };
   };
-  return <Stage free={free} area={{ x: 10, y: 8, w: 360, h: 546 }} gap={8} tile={tile} name={id => WIDGET_NAME[id]} open={id => open(id)} />;
+  return <Stage free={free} area={{ x: 10, y: 8, w: 360, h: 546 }} gap={8} tile={bareTile(d, tile)} name={id => WIDGET_NAME[id]} open={id => open(id)} />;
 }
 function HomeHead({ handle, photo, onEdit, fav, onFlip }: { handle: string; photo: unknown } & HomeActs) {
   const ph = photoOf(photo);

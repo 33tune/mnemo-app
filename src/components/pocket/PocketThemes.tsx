@@ -28,6 +28,7 @@ import { NotePile } from "./PocketNotes";
 import { Stage, type FreeCtl, type Tile } from "./PocketFree";
 import { PocketDock, type DockKind } from "./PocketDock";
 import { ShelfWidget } from "./Shelf";
+import MiniPlayer from "./MiniPlayer";
 import type { Shelf } from "@/lib/shelf";
 
 export type OsScreen = OsApp;
@@ -272,6 +273,18 @@ function HomeDock({ d, kind, vars, size, low, tile }: { d: OsHomeData; kind: Doc
         icon: tile ? <Svg d={i.d} s={size} w={1.9} /> : <span style={{ width: size, height: size, borderRadius: i.r, background: i.bg, boxShadow: i.sh, color: i.fg, display: "grid", placeItems: "center" }}><Svg d={i.d} s={size * 0.52} /></span> };
     })} />;
 }
+/** MP3 and Note it have no frame or name in any theme: the player itself, and the loose pile (as in the room). */
+export function bareTile(d: OsHomeData, tile: (id: PocketWidget, w: number, h: number, icon: boolean) => Tile) {
+  return (id: PocketWidget, w: number, h: number, icon: boolean): Tile => {
+    if (icon || (id !== "mp3" && id !== "notes")) return tile(id, w, h, icon);
+    if (id === "mp3") return { className: "pf-tile--bare", live: true, body: <MiniPlayer music={d.music} w={w} h={h} open={() => d.open("mp3")} /> };
+    const s = Math.round(Math.max(30, Math.min((h - 10) / 1.18, (w - 4) / 1.36)));
+    return { className: "pf-tile--bare", body: <>
+      <NotePile notes={d.notes.list} x={Math.round((w - s) / 2)} y={Math.round((h - s) / 2) + 2} s={s} />
+      {d.notes.pending > 0 && <span className="os-dot" style={{ right: 4, top: 4 }} aria-label="Notitas para aprobar" />}
+    </> };
+  };
+}
 const nameOf = (id: PocketWidget) => WIDGET_NAME[id];
 /** The count shown next to a widget's name. */
 const countOf = (d: OsHomeData, id: PocketWidget) => (id === "wall" ? d.count : id === "friends" ? d.friendsCount : id === "notes" ? d.notes.count : id === "board" ? d.board?.imgs.length ?? 0 : id === "shelf" ? d.shelf?.items.length ?? 0 : 0);
@@ -348,7 +361,7 @@ export function MosaicoHome(d: OsHomeData) {
       </div>}
       {d.free ? <>
         <Stage free={d.free} area={{ x: 10, y: 8, w: 360, h: 546 }} gap={g} name={nameOf} open={d.open}
-          tile={(id, w, h, icon) => (icon ? { body: <FreeIcon id={id} d={d} w={w} h={h} label={{ fontWeight: 600 }} /> } : tile(id, w, h))} />
+          tile={bareTile(d, (id, w, h, icon) => (icon ? { body: <FreeIcon id={id} d={d} w={w} h={h} label={{ fontWeight: 600 }} /> } : tile(id, w, h)))} />
         <HomeDock d={d} kind="mosaico" size={30} low tile vars={{ "--pd-ink": v.ink, "--pd-acc": v.acc, "--pd-bg": r.dark || r.wp >= 2 ? "#1d1d21" : "#fff", "--pd-sh": "0 4px 16px rgba(0,0,0,.35)", "--pd-r": v.tr, "--pd-br": v.tr, "--pd-gap": v.gap, "--pd-wall": r.dark || r.wp >= 2 ? "#0b0b0d" : "#f2f2f4" }} />
       </> : <div className="os-scroll" style={{ position: "absolute", left: 0, right: 0, top: 56, bottom: 0, padding: "0 12px 16px" }}>
         <div style={{ fontSize: 40, fontWeight: 300, letterSpacing: "-.02em", lineHeight: 1, margin: "2px 0 14px 2px" }}>inicio</div>
@@ -475,11 +488,11 @@ export function KawaiiHome(d: OsHomeData) {
       </div>}
       {d.free
         ? <Stage free={d.free} area={{ x: 12, y: 48, w: 354, h: 540 }} gap={12} name={nameOf} open={d.open}
-            tile={(id, w, h, icon) => {
+            tile={bareTile(d, (id, w, h, icon) => {
               if (icon) return { body: <FreeIcon id={id} d={d} w={w} h={h} edge={v.line} label={{ background: v.paper }} /> };
               const pol = h > w * 1.15 && w < 200;
               return { ...tile(id, w, h, pol, 22), after: pol && v.deco && id === firstPol ? <KawaiiStar fill={v.night ? v.acc : "#FFE066"} line={v.line} style={{ right: -14, top: -14 }} /> : undefined };
-            }} />
+            })} />
         : d.order.map((id, k) => {
             const [x, y, w, h, pol] = slots[k], t = tile(id, w, h, pol, k === 0 ? 24 : 22);
             return <Slot key={id} id={id} d={d} className="os-step" style={{ ...t.style, position: "absolute", left: x, top: y, width: w, height: h }}>{t.body}</Slot>;
@@ -577,10 +590,10 @@ export function GrillaHome(d: OsHomeData) {
       {d.free ? <>
         <HomeDock d={d} kind="grilla" size={34} vars={{ "--pd-ink": v.ink, "--pd-acc": v.accInk, "--pd-bg": v.cell, "--pd-line": v.edge, "--pd-sh": `0 0 0 ${v.L}px ${v.edge}`, "--pd-br": "0", "--pd-l": `${v.L}px`, "--pd-font": v.pix }} />
         <Stage free={d.free} area={{ x: 10 + v.L, y: 46 + v.L, w: 360 - 2 * v.L, h: 546 - 2 * v.L }} gap={v.L} name={nameOf} open={d.open}
-          tile={(id, w, h, icon) => {
+          tile={bareTile(d, (id, w, h, icon) => {
             const t = icon ? { style: { background: v.cell, color: v.ink }, body: <FreeIcon id={id} d={d} w={w} h={h} edge={v.edge} label={{ font: `11px ${v.pix}` }} /> } : tile(id, w, h);
             return { ...t, className: "os-cell", style: { ...t.style, boxShadow: `0 0 0 ${v.L}px ${v.edge}` } };
-          }} />
+          })} />
       </> : <div style={{ position: "absolute", left: 10, right: 10, top: 62, height: 524, boxSizing: "border-box", display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))",
         gridTemplateRows: `${cw}px ${cw}px ${cw}px 1fr 56px`, border: `${v.L}px solid ${v.edge}`, background: v.edge, gap: v.L }}>
         {d.order.map((id, k) => { const { gc, gr, w, h } = place(k), t = tile(id, w, h);
@@ -678,14 +691,14 @@ export function FotoblogHome(d: OsHomeData) {
       {d.free ? <>
         <HomeDock d={d} kind="fotoblog" size={28} vars={{ "--pd-ink": v.txt, "--pd-acc": v.link, "--pd-bg": v.box, "--pd-soft": v.rule, "--pd-rule": v.rule, "--pd-btn": v.head, "--pd-sh": `0 0 0 1px ${v.line},0 8px 22px rgba(0,0,0,.35)`, "--pd-bsh": `inset 0 0 0 1px ${v.head2},0 2px 6px rgba(0,0,0,.3)`, "--pd-br": "4px" }} />
         <Stage free={d.free} area={{ x: 8, y: 46, w: 364, h: 546 }} gap={8} name={nameOf} open={d.open}
-          tile={(id, w, h, icon) => {
+          tile={bareTile(d, (id, w, h, icon) => {
             if (icon) return { style: { border: v.bd, boxSizing: "border-box", background: v.box }, body: <FreeIcon id={id} d={d} w={w} h={h} label={{ color: v.link, textDecoration: "underline", fontSize: 11.5 }} /> };
             const marco = id === "board" && v.marco && h > 90, bw = w - 2 - (marco ? 12 : 0), bh = h - 26 - (marco ? 12 : 0);
             return { style: { border: v.bd, boxSizing: "border-box", background: v.box, overflow: "hidden", display: "flex", flexDirection: "column" }, body: <>
               <div className="os-ell" style={{ ...band, flex: "none" }} data-no-i18n="">{w < 240 ? (id === "mp3" ? "MP3" : `${WIDGET_NAME[id]}${countOf(d, id) ? ` (${countOf(d, id)})` : ""}`) : title(id)}</div>
               <div style={{ position: "relative", flex: 1, minHeight: 0, ...(marco ? { margin: 6, background: "#fff" } : {}) }}><WidgetBody id={id} d={d} w={bw} h={bh} t={{ ...tok, names: h > 90, acc: id === "board" ? v.band : v.link }} /></div>
             </> };
-          }} />
+          })} />
       </> : <div className="os-scroll" style={{ position: "absolute", left: 0, right: 0, top: 58, bottom: 0, padding: 8, boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 8 }}>
         {items}
         <div style={{ height: 4, flex: "none" }} />
@@ -785,7 +798,7 @@ export function AeroHome(d: OsHomeData) {
       </div>}
       {d.free
         ? <Stage free={d.free} area={{ x: 8, y: 8, w: 364, h: 546 }} gap={8} name={nameOf} open={d.open}
-            tile={(id, w, h, icon) => (icon ? { body: <FreeIcon id={id} d={d} w={w} h={h} label={{ color: "#fff", textShadow: "0 1px 3px rgba(0,0,0,.8)" }} /> } : tile(id, w, h))} />
+            tile={bareTile(d, (id, w, h, icon) => (icon ? { body: <FreeIcon id={id} d={d} w={w} h={h} label={{ color: "#fff", textShadow: "0 1px 3px rgba(0,0,0,.8)" }} /> } : tile(id, w, h)))} />
         : d.order.map((id, k) => { const [x, y, w, h] = slots[k], t = tile(id, w, h);
             return <Slot key={id} id={id} d={d} label={WIDGET_NAME[id]} style={{ ...t.style, position: "absolute", left: x, top: y, width: w, height: h }}>{t.body}</Slot>; })}
       {d.free ? <HomeDock d={d} kind="aero" size={34} vars={{ "--pd-ink": "#fff", "--pd-acc": v.accInk, "--pd-btn": orb(v).background as string, "--pd-bsh": orb(v).boxShadow as string, "--pd-bg": `${v.glass},${r.dark ? "rgba(20,28,38,.9)" : "rgba(214,234,250,.92)"}`, "--pd-sh": "0 0 0 1px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.5),0 12px 30px rgba(0,0,0,.35)", "--pd-r": "9px", "--pd-pane": v.pane, "--pd-pink": v.paneInk, "--pd-wink": v.tInk, "--pd-soft": "rgba(90,160,230,.22)" }} /> : <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 56, background: "linear-gradient(180deg,rgba(90,100,112,.85),rgba(28,34,42,.92) 50%,rgba(8,12,16,.95))", boxShadow: "inset 0 1px 0 rgba(255,255,255,.4),0 -1px 0 rgba(0,0,0,.5)", display: "flex", alignItems: "center", gap: 6, padding: "0 10px" }}>
