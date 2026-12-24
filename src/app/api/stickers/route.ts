@@ -3,7 +3,7 @@ import { unstable_cache } from "next/cache";
 import { createClient as createPublicClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { wallAuthors } from "@/server/wallAuthors";
-import { STICKER_TABS, type StickerItem, type StickerTab } from "@/lib/stickerWall";
+import { STICKERS_ON, STICKER_TABS, type StickerItem, type StickerTab } from "@/lib/stickerWall";
 
 const PAGE = 24;
 
@@ -21,6 +21,8 @@ const loadPage = unstable_cache(async (tab: string, seed: number | null, offset:
 // Explorar › Stickers (2026-11-28): the stickers people put on their cards
 // (sticker_list: verified, real profiles; still on the card; not hidden).
 export async function GET(req: Request) {
+  // Apagada: una pestaña vieja que la pida no llega a la base.
+  if (!STICKERS_ON) return NextResponse.json({ items: [], more: false }, { headers: { "Cache-Control": "private, no-store" } });
   const sp = new URL(req.url).searchParams;
   const tab = (STICKER_TABS.some(t => t.id === sp.get("tab")) ? sp.get("tab") : "para") as StickerTab;
   const offset = Math.max(0, Math.min(2000, Number(sp.get("offset")) || 0));

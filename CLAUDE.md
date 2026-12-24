@@ -35,7 +35,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   pantalla (`mobileFit.ts`).
 - **Dorso de la card = Muro** (posts 280/450/650 caracteres, respuestas, likes, reposts, Fragmentos/recursos).
 - **Feed** propio (`FeedPanel`, `feedLoad.ts`, `my_feed_v7` + `feed_discover_v6`), **Explorar** (fotos de cards,
-  `explore_cards`, pestañas Para ti / Nuevas / Más visitadas / Con holo / En vivo; Stickers), **Avisos**, presencia.
+  `explore_cards`, pestañas Para ti / Nuevas / Más visitadas / Con holo / En vivo; Stickers apagado), **Avisos**, presencia.
 - **Verificación**: Explorar, favoritos, likes y escribir en muros ajenos solo para cuentas verificadas.
 - **Moderación** de imágenes con OpenAI (`moderate-images`, cada 30 s): borrosa / borrada / avisos / baneo.
 - **Admin** en `/admin` (tabla `admins`): usuarios, ban, muros, reportes, métricas propias (`track()`), comunidad; las
@@ -399,7 +399,10 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Vos › Cuenta: «Cambiar mi @» (`handleChange.ts`) y «Cambiar mi correo» (`emailChange.ts`; aparece solo si la base tiene
   `my_email_change`). Registro: un correo con error de tipeo se frena (`emailTypo.ts`; `.con` nunca pasa).
 - **Propuestas SIN APLICAR**: `20261223120000_email_change.sql` + edge function `change-email` (publicar primero la
-  función) y `20261223130000_sticker_list_fast.sql` (Explorar › Stickers: 4,3 s → ~0,2 s; hoy da error 500).
+  función) y `20261223130000_sticker_list_fast.sql` (Explorar › Stickers: 4,3 s → ~0,2 s).
+- **Explorar › Stickers apagado (2026-12-24, pedido del usuario)**: `STICKERS_ON = false` en `src/lib/stickerWall.ts`
+  (sin pestaña; `/api/stickers` no consulta la base). Los stickers de las cards siguen igual. Para volver: aplicar antes
+  la migración `sticker_list_fast` (la consulta vieja da error 500).
 
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).

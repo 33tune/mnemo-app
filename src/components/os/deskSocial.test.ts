@@ -49,12 +49,16 @@ test("Feed: escritor, actualizar, tirar para actualizar, fijados, Descubrir y «
   assert.match(phone, /<FeedPanel mode="screen" embedded discover /);
 });
 
-test("Explorar: buscador, favoritos (con editar), Cards / Stickers, orden y grilla", () => {
+test("Explorar: buscador, favoritos (con editar), Stickers apagado, orden y grilla", () => {
   assert.match(explore, /Buscar @usuario o nombre/);
   assert.match(explore, /Tus favoritos/);
   assert.match(explore, /"Fijado" : "Fijar"/);
   assert.match(explore, /"Oculto" : "Visible"/);
-  assert.match(explore, /StickerWall/);
+  // 2026-12-24: Explorar › Stickers apagado (STICKERS_ON): sin pestañas y sin consulta a la base.
+  assert.match(read("src/lib/stickerWall.ts"), /STICKERS_ON: boolean = false/);
+  assert.match(explore, /\{STICKERS_ON && <div role="tablist" aria-label="Qué explorar"/);
+  assert.match(explore, /startTab \|\| !STICKERS_ON\) return "cards"/);
+  assert.match(read("src/app/api/stickers/route.ts"), /if \(!STICKERS_ON\) return/);
   assert.match(explore, /EXPLORE_TABS\.map/);
   assert.match(explore, /repeat\(auto-fill, minmax\(148px, 1fr\)\)/);
   // The grid leads: the favorites row is above the sort pills, the pills above the grid.

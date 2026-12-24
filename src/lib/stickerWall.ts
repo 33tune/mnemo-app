@@ -1,4 +1,8 @@
 /** Explorar › Stickers (2026-11-28). */
+
+/** 2026-12-24 (pedido del usuario): la sección está apagada. `true` la vuelve a mostrar; antes hay que aplicar
+ * 20261223130000_sticker_list_fast.sql (sin ella, la consulta pasa el límite de 3 s y da error). */
+export const STICKERS_ON: boolean = false;
 import type { PostAuthor } from "@/lib/wall";
 
 export type StickerTab = "para" | "nuevos" | "reposteados" | "vistos";
