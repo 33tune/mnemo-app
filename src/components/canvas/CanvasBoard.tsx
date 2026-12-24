@@ -1,4 +1,5 @@
 "use client";
+import { withAccountHandle } from "@/lib/cardHandle";
 import { sessionUser } from "@/lib/supabase/sessionUser";
 import { stampOps } from "@/lib/opStamp";
 import { THUMB_PATH } from "@/lib/thumbImages";
@@ -1533,7 +1534,7 @@ export default function CanvasBoard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [inSpace, texts, phoneAreaKey]);
   const visGalleries = useMemo(() => inSpace ? galleries.filter(g => g.isPublic)          : galleries,    [inSpace, galleries]);
-  const visProfiles  = useMemo(() => inSpace ? profiles.filter(p => p.isPublic)           : profiles,     [inSpace, profiles]);
+  const visProfiles  = useMemo(() => withAccountHandle(inSpace ? profiles.filter(p => p.isPublic) : profiles, userHandle), [inSpace, profiles, userHandle]);
 
   // ── myLand Pro (2026-11-30): the room owner's Pro (me in the editor) → player, pet, menu ──
   const myPro = useMyPro();

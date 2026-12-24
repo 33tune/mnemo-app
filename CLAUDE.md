@@ -415,6 +415,8 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - **Copias de fotos de perfil (hecho, 2026-12-24)**: 1.230 fotos sin copia s240 (casi todas del 7 al 13/12) ya la tienen
   (138 KB → 7 KB en promedio), con `thumbs-put` y dos tablas temporales ya borradas. 17 originales dañados quedaron igual.
 - Falta medir el egress un día después del deploy (24/12).
+- **@ de la card**: la card guarda una copia del @ (`handle`) que no cambia al cambiar el @ (181 salas con el viejo). Se corrige
+  al dibujar (`withAccountHandle` en `cardHandle.ts`, `ogCardOf`): manda siempre `profiles.handle`; nada se escribe en la sala.
 
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).

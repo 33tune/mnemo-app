@@ -30,13 +30,13 @@ export function drawableImage(url: unknown): string | null {
   return /\.(svg)(\?|$)/i.test(url) ? null : url;
 }
 
-export function ogCardOf(state: CanvasState, fallbackHandle: string): OgCard | null {
+export function ogCardOf(state: CanvasState, accountHandle: string): OgCard | null {
   const card = (state.profiles ?? []).find(p => p.isPublic) ?? (state.profiles ?? [])[0];
   if (!card) return null;
   const fx = getProfileCardEffects(card as ProfileCardData);
   const base = cardBaseColor(card as ProfileCardData, fx);
   const c = card as ProfileCardData & { nameColor?: string; handleColor?: string };
-  const handle = (card.handle || fallbackHandle || "").replace(/^@/, "");
+  const handle = (accountHandle || card.handle || "").replace(/^@/, "");
   return {
     name: (card.name || handle).slice(0, 60),
     handle,
