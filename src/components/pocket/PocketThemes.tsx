@@ -9,8 +9,10 @@
  * Widgets and slots: each theme has fixed SLOTS, from big to small; the Inicio's ORDER (card.pocket.ord, the same for
  * every theme, orderFor) says which widget goes in each. A theme draws only its slot's frame (bar, band, window…);
  * what is inside is WidgetBody, one for all themes, which adapts to the slot's size. A new app becomes a widget of
- * every theme by joining WIDGETS (pocketOs.ts) and WidgetBody. «Ordenar» (arrange) swaps two widgets: tap one, then
- * another, or drag one onto another.
+ * every theme by joining WIDGETS (pocketOs.ts) and WidgetBody.
+ *
+ * Pocket libre (2026-12-24): once the owner moves something (`free`), the slots give way to the Stage (PocketFree.tsx):
+ * the same frames at any place and size, plus stickers and notes. Each theme gives its area and how it draws a tile.
  */
 import React, { useEffect } from "react";
 import type { PostAuthor } from "@/lib/wall";
@@ -20,15 +22,14 @@ import { timeAgo } from "@/lib/comments";
 import { avatarSrc } from "@/lib/thumbImages";
 import { boardPic, coverOf, type Board } from "@/lib/myBoard";
 import { readableOn } from "@/lib/wall";
-import { hs, hslHex, isWidget, onAccent, toHsl, wallpaperNames, type OsApp, type OsLayout, type OsResolved, type PocketWidget } from "@/lib/pocketOs";
+import { hs, hslHex, onAccent, toHsl, wallpaperNames, type OsApp, type OsLayout, type OsResolved, type PocketWidget } from "@/lib/pocketOs";
 import type { Music } from "./PocketMp3";
 import { NotePile } from "./PocketNotes";
+import { Stage, type FreeCtl, type Tile } from "./PocketFree";
 import { ShelfWidget } from "./Shelf";
 import type { Shelf } from "@/lib/shelf";
 
 export type OsScreen = OsApp;
-/** «Ordenar el inicio»: the widget picked first, and the swap. */
-export interface Arrange { sel: PocketWidget | null; pick: (id: PocketWidget) => void; drop: (from: PocketWidget, to: PocketWidget) => void }
 export interface OsHomeData {
   r: OsResolved; own: boolean; handle: string;
   posts: WallState["posts"]; count: number;
@@ -39,7 +40,8 @@ export interface OsHomeData {
   shelf?: Shelf;
   /** The widgets shown, in the Inicio's order (big slot first). */
   order: PocketWidget[];
-  arrange?: Arrange;
+  /** The owner's own arrangement and decoration; without it, the theme's slots. */
+  free?: FreeCtl;
   fav?: { liked: boolean; toggle: () => void };
   open: (s: OsScreen) => void; onEdit?: () => void; onFlip: () => void;
 }
@@ -233,28 +235,29 @@ export function WidgetBody({ id, d, w, h, t }: { id: PocketWidget; d: OsHomeData
 /** The accent as hex for onAccent (themes pass hex or hsl()). */
 const toHex = (c: string) => (/^#[0-9a-f]{6}$/i.test(c) ? c : "#777777");
 
-/** The slot's tap layer: opens the app; in «Ordenar», picks / swaps (tap tap, or drag onto another on a computer). */
-export function SlotCover({ id, arrange, onOpen, label }: { id: PocketWidget; arrange?: Arrange; onOpen: () => void; label?: string }) {
-  const a = arrange, name = label ?? WIDGET_NAME[id];
-  return (
-    <button type="button" className="os-cover" data-no-i18n="" aria-label={a ? (a.sel === id ? `${name}: toca otro widget para cambiarlos` : `Mover ${name}`) : `Abrir ${name}`}
-      aria-pressed={a ? a.sel === id : undefined} draggable={!!a}
-      onClick={() => (a ? a.pick(id) : onOpen())}
-      onDragStart={a ? e => { e.dataTransfer.setData("text/plain", id); e.dataTransfer.effectAllowed = "move"; a.pick(id); } : undefined}
-      onDragOver={a ? e => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; } : undefined}
-      onDrop={a ? e => { e.preventDefault(); const f = e.dataTransfer.getData("text/plain"); if (isWidget(f) && f !== id) a.drop(f, id); } : undefined} />
-  );
-}
-/** A theme's slot: its frame, the widget, and the tap layer. */
+/** A theme's slot: its frame, the widget, and the tap layer that opens the app. */
 function Slot({ id, d, style, className, label, children }: { id: PocketWidget; d: OsHomeData; style: React.CSSProperties; className?: string; label?: string; children: React.ReactNode }) {
-  const a = d.arrange;
   return (
-    <div className={`os-slot${className ? ` ${className}` : ""}${a ? " os-wiggle" : ""}${a?.sel === id ? " os-slot--sel" : ""}`} style={style} data-slot={id}>
+    <div className={`os-slot${className ? ` ${className}` : ""}`} style={style} data-slot={id}>
       {children}
-      <SlotCover id={id} arrange={a} onOpen={() => d.open(id)} label={label} />
+      <button type="button" className="os-cover" data-no-i18n="" aria-label={`Abrir ${label ?? WIDGET_NAME[id]}`} onClick={() => d.open(id)} />
     </div>
   );
 }
+/** Pocket libre: a widget at its smallest = the app's icon and its name. */
+function FreeIcon({ id, d, w, h, edge, label }: { id: PocketWidget; d: OsHomeData; w: number; h: number; edge?: string; label?: React.CSSProperties }) {
+  const z = Math.round(Math.max(26, Math.min(w - 8, h - 20, 56))), i = d.r.icon(id, z, edge);
+  return (
+    <span style={{ ...fill, overflow: "visible", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4 }}>
+      <span style={{ position: "relative", width: z, height: z, flex: "none", borderRadius: i.r, background: i.bg, boxShadow: i.sh, color: i.fg, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <Svg d={i.d} s={Math.round(z * 0.5)} />
+        {id === "notes" && d.notes.pending > 0 && <span className="os-dot" style={{ right: -2, top: -2 }} aria-label="Notitas para aprobar" />}
+      </span>
+      <span style={{ fontSize: 12, lineHeight: "15px", whiteSpace: "nowrap", padding: "0 4px", ...label }}>{WL[id]}</span>
+    </span>
+  );
+}
+const nameOf = (id: PocketWidget) => WIDGET_NAME[id];
 /** The count shown next to a widget's name. */
 const countOf = (d: OsHomeData, id: PocketWidget) => (id === "wall" ? d.count : id === "friends" ? d.friendsCount : id === "notes" ? d.notes.count : id === "board" ? d.board?.imgs.length ?? 0 : id === "shelf" ? d.shelf?.items.length ?? 0 : 0);
 
@@ -280,13 +283,14 @@ export function MosaicoHome(d: OsHomeData) {
   const rest = d.order.slice(3);
   const span = (k: number): [number, number] => k === 0 ? [4, 2] : k === 1 ? [2, 2] : k === 2 ? [2, 1] : rest.length % 2 && k === d.order.length - 1 ? [4, 1] : [2, 2];
   const tileOf = (id: OsApp) => r.icon(id, 84);
-  const widget = (id: PocketWidget, k: number) => {
-    const [c, rw] = span(k), w = c * cw + (c - 1) * g, h = rw * rh + (rw - 1) * g, t = tileOf(id);
-    const bleed = id === "board" || (id === "notes" && rw === 2), hero = id === "wall" && c === 4 && rw === 2;
+  const tile = (id: PocketWidget, w: number, h: number): Tile => {
+    const t = tileOf(id);
+    const bleed = id === "board" || (id === "notes" && h >= 120), hero = id === "wall" && w >= 300 && h >= 130;
     const tok: Tok = { ink: t.fg, acc: id === "board" ? t.bg : t.fg, faceR: 0, hero: true, live: v.live, play: { background: "transparent", boxShadow: `inset 0 0 0 2px ${t.fg}`, color: t.fg } };
     const n = countOf(d, id);
-    return (
-      <Slot key={id} id={id} d={d} className="os-press" style={{ gridColumn: `span ${c}`, gridRow: `span ${rw}`, position: "relative", overflow: "hidden", background: t.bg, borderRadius: v.tr, boxShadow: t.sh, color: id === "board" ? "#fff" : t.fg }}>
+    return {
+      style: { overflow: "hidden", background: t.bg, borderRadius: v.tr, boxShadow: t.sh, color: id === "board" ? "#fff" : t.fg },
+      body: <>
         {bleed ? <WidgetBody id={id} d={d} w={w} h={h} t={tok} />
           : <span style={hero ? fill : { position: "absolute", left: 4, right: 4, top: 6, bottom: 26 }}>
               <WidgetBody id={id} d={d} w={hero ? w : w - 8} h={hero ? h : h - 32} t={tok} /></span>}
@@ -299,8 +303,12 @@ export function MosaicoHome(d: OsHomeData) {
               {n > 0 && id !== "mp3" && <span style={{ fontSize: hero ? 28 : 22, fontWeight: 300, lineHeight: 1 }}>{n}</span>}
             </span>}
         {id === "notes" && d.notes.pending > 0 && <span className="os-dot" style={{ right: 8, top: 8 }} aria-label="Notitas para aprobar" />}
-      </Slot>
-    );
+      </>,
+    };
+  };
+  const widget = (id: PocketWidget, k: number) => {
+    const [c, rw] = span(k), t = tile(id, c * cw + (c - 1) * g, rw * rh + (rw - 1) * g);
+    return <Slot key={id} id={id} d={d} className="os-press" style={{ ...t.style, position: "relative", gridColumn: `span ${c}`, gridRow: `span ${rw}` }}>{t.body}</Slot>;
   };
   const appsTile = (wide: boolean) => (
     <button key="apps" type="button" className="os-press" onClick={() => d.open("apps")} style={{ ...btn, background: tileOf("apps").bg, borderRadius: v.tr, boxShadow: tileOf("apps").sh, color: tileOf("apps").fg, gridColumn: `span ${wide ? 4 : 2}`, padding: 10, display: "flex", alignItems: "flex-end", justifyContent: "space-between" }}>
@@ -317,16 +325,26 @@ export function MosaicoHome(d: OsHomeData) {
   if (!own && favTile) cells.push(appsTile(true));
   return (
     <div className="os-root" style={{ fontFamily: v.font, color: v.ink, background: v.bg }}>
-      <div style={{ position: "absolute", left: 14, right: 10, top: 10, display: "flex", alignItems: "center", gap: 8, zIndex: 2 }}>
+      <div className="pf-head" style={{ position: "absolute", left: 14, right: 10, top: 10, display: "flex", alignItems: "center", gap: 8 }}>
         <span style={{ font: "600 12px var(--font-mono),monospace", color: v.sub }} data-no-i18n="">{tagOf(own, d.handle)}</span>
         <span style={{ flex: 1 }} />
         {d.onEdit && <button type="button" className="os-press" onClick={d.onEdit} aria-label="Personalizar tu pocket" style={{ ...btn, width: 44, height: 44, background: v.acc, color: v.onAcc, borderRadius: v.tr, display: "flex", alignItems: "center", justifyContent: "center" }}><Svg d={D.pencil} s={19} /></button>}
         <FlipBtn onFlip={d.onFlip} style={{ borderRadius: v.tr, color: v.ink, boxShadow: `inset 0 0 0 2px ${v.ink}` }} />
       </div>
-      <div className="os-scroll" style={{ position: "absolute", left: 0, right: 0, top: 56, bottom: 0, padding: "0 12px 16px" }}>
+      {d.free ? <>
+        <div style={{ position: "absolute", left: 14, top: 55, fontSize: 32, fontWeight: 300, letterSpacing: "-.02em", lineHeight: 1 }}>inicio</div>
+        <div style={{ position: "absolute", left: 12, right: 12, bottom: 10, height: 40, display: "flex", gap: v.gap }}>
+          {([["apps", "todas las apps", () => d.open("apps"), tileOf("apps").bg, tileOf("apps").fg, D.next], ...(d.fav ? [["fav", d.fav.liked ? "favorito" : "+ favorito", d.fav.toggle, v.acc, v.onAcc, D.star]] : [])] as [string, string, () => void, string, string, string][])
+            .map(([k, t, go, bg, fg, ic]) => <button key={k} type="button" className="os-press" onClick={go} aria-pressed={k === "fav" ? d.fav!.liked : undefined}
+              style={{ ...btn, flex: 1, background: bg, color: fg, borderRadius: v.tr, padding: "0 12px", display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 14, fontWeight: 600 }}>
+              {t}<Svg d={ic} s={18} fill={k === "fav" && d.fav!.liked ? "currentColor" : undefined} /></button>)}
+        </div>
+        <Stage free={d.free} area={{ x: 12, y: 96, w: 356, h: 446 }} gap={g} name={nameOf} open={d.open}
+          tile={(id, w, h, icon) => (icon ? { body: <FreeIcon id={id} d={d} w={w} h={h} label={{ fontWeight: 600 }} /> } : tile(id, w, h))} />
+      </> : <div className="os-scroll" style={{ position: "absolute", left: 0, right: 0, top: 56, bottom: 0, padding: "0 12px 16px" }}>
         <div style={{ fontSize: 40, fontWeight: 300, letterSpacing: "-.02em", lineHeight: 1, margin: "2px 0 14px 2px" }}>inicio</div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gridAutoRows: rh, gap: v.gap, gridAutoFlow: "row dense" }}>{cells}</div>
-      </div>
+      </div>}
     </div>
   );
 }
@@ -400,12 +418,32 @@ const KW_SLOTS: Record<number, [number, number, number, number, boolean][]> = {
 };
 export function KawaiiHome(d: OsHomeData) {
   const { r, own } = d, v = kawaiiVars(r);
-  const ids: OsApp[] = [...d.order, "apps"];
+  const ids: OsApp[] = [...(d.free ? (Object.keys(d.free.lay) as PocketWidget[]) : d.order), "apps"];
   const label: Record<string, string> = { ...WL, apps: "apps" };
   const slots = KW_SLOTS[Math.min(5, Math.max(1, d.order.length))];
   const tok: Tok = { ink: v.ink, acc: v.acc, faceR: 0, faceSh: `0 0 0 2px ${v.line}`, bubble: { a: v.soft, b: v.paper, edge: v.line }, pileEdge: v.line, fs: 12.5,
     play: { background: v.acc, color: "#fff", boxShadow: `0 0 0 2px ${v.line}`, borderRadius: v.radS } };
   const polIdx = slots.findIndex(s => s[4]);
+  // The first tall and narrow one wears the star.
+  const firstPol = d.free && (Object.keys(d.free.lay) as PocketWidget[]).find(id => { const c = d.free!.lay[id]!; return c[2] <= 7 && c[3] * 29.5 > c[2] * 23.5 * 1.15 && c[3] > 3; });
+  const tile = (id: PocketWidget, w: number, h: number, pol: boolean, bh: number): Tile => {
+    const n = countOf(d, id), style: React.CSSProperties = { background: v.paper, boxShadow: v.frame, borderRadius: v.rad, overflow: "hidden", color: v.ink };
+    if (pol) {
+      const iw = w - 16, ih = h - 40;
+      return { style, className: "os-step", body: <>
+        <span style={{ position: "absolute", left: 8, top: 8, width: iw, height: ih, borderRadius: v.radImg, overflow: "hidden", background: v.soft }}><WidgetBody id={id} d={d} w={iw} h={ih} t={tok} /></span>
+        <span className="os-ell" style={{ position: "absolute", left: 8, right: 8, bottom: 9, fontSize: 12.5, textAlign: "center" }} data-no-i18n="">{id === "board" ? `myboard · ${boardLabel(d)}` : `${WL[id]}${n ? ` · ${n}` : ""}`}</span>
+      </> };
+    }
+    return { style, className: "os-step", body: <>
+      <span style={{ position: "absolute", left: 0, right: 0, top: 0, height: bh, background: v.bar, color: v.barInk, display: "flex", alignItems: "center", gap: 6, padding: "0 6px", fontSize: 12.5 }}>
+        <span className="os-ell" style={{ flex: 1, textAlign: "left" }} data-no-i18n="">{id === "board" ? `myboard · ${boardLabel(d)}` : WL[id]}{id !== "wall" && id !== "board" && n ? ` · ${n}` : ""}</span>
+        {id === "wall" && n > 0 && <span style={{ background: "#D9201F", color: "#fff", padding: "0 5px" }}>{n}</span>}
+        {id === "notes" && d.notes.pending > 0 && <span style={{ width: 8, height: 8, background: "#D9201F" }} aria-label="Notitas para aprobar" />}
+      </span>
+      <span style={{ position: "absolute", left: 0, right: 0, top: bh, bottom: 0 }}><WidgetBody id={id} d={d} w={w} h={h - bh} t={tok} /></span>
+    </> };
+  };
   return (
     <div className="os-root" style={{ fontFamily: v.font, color: v.ink, background: v.wall }}>
       {v.night && <>
@@ -413,7 +451,7 @@ export function KawaiiHome(d: OsHomeData) {
         <svg className="os-tw" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style={{ position: "absolute", left: 356, top: 236 }}><path d="M7 0v14M0 7h14" stroke={v.line} strokeWidth="2" /></svg>
         <svg className="os-tw" width="10" height="10" viewBox="0 0 14 14" aria-hidden="true" style={{ position: "absolute", left: 236, top: 56, animationDelay: "-1s" }}><path d="M7 0v14M0 7h14" stroke="#fff" strokeWidth="2" /></svg>
       </>}
-      <div style={{ position: "absolute", left: 10, right: 10, top: 10, height: 44, display: "flex", alignItems: "center", gap: 8 }}>
+      <div className="pf-head" style={{ position: "absolute", left: 10, right: 10, top: 10, height: 44, display: "flex", alignItems: "center", gap: 8 }}>
         <span style={{ height: 30, padding: "0 10px", display: "flex", alignItems: "center", gap: 6, background: v.paper, boxShadow: v.frameS, borderRadius: v.radS, fontSize: 14 }} data-no-i18n=""><Svg d={D.heart} s={14} fill={v.acc} />{tagOf(own, d.handle)}</span>
         <span style={{ flex: 1 }} />
         {d.onEdit && <button type="button" className="os-step" onClick={d.onEdit} aria-label="Personalizar tu pocket" style={{ ...btn, width: 44, height: 44, background: v.acc, color: "#fff", boxShadow: v.frameS, borderRadius: v.radS, display: "flex", alignItems: "center", justifyContent: "center" }}><Svg d={D.pencil} s={18} w={2.4} /></button>}
@@ -426,31 +464,18 @@ export function KawaiiHome(d: OsHomeData) {
             <span style={{ fontSize: 12, background: v.paper, padding: "0 4px" }}>{label[id]}</span>
           </button>); })}
       </div>
-      {d.order.map((id, k) => {
-        const [x, y, w, h, pol] = slots[k];
-        const n = countOf(d, id);
-        if (pol) {
-          const iw = w - 16, ih = h - 40;
-          return (
-            <Slot key={id} id={id} d={d} className="os-step" style={{ position: "absolute", left: x, top: y, width: w, height: h, background: v.paper, boxShadow: v.frame, borderRadius: v.rad, overflow: "hidden", color: v.ink }}>
-              <span style={{ position: "absolute", left: 8, top: 8, width: iw, height: ih, borderRadius: v.radImg, overflow: "hidden", background: v.soft }}><WidgetBody id={id} d={d} w={iw} h={ih} t={tok} /></span>
-              <span className="os-ell" style={{ position: "absolute", left: 8, right: 8, bottom: 9, fontSize: 12.5, textAlign: "center" }} data-no-i18n="">{id === "board" ? `myboard · ${boardLabel(d)}` : `${WL[id]}${n ? ` · ${n}` : ""}`}</span>
-            </Slot>
-          );
-        }
-        const bh = k === 0 ? 24 : 22;
-        return (
-          <Slot key={id} id={id} d={d} className="os-step" style={{ position: "absolute", left: x, top: y, width: w, height: h, background: v.paper, boxShadow: v.frame, borderRadius: v.rad, overflow: "hidden", color: v.ink }}>
-            <span style={{ position: "absolute", left: 0, right: 0, top: 0, height: bh, background: v.bar, color: v.barInk, display: "flex", alignItems: "center", gap: 6, padding: "0 6px", fontSize: 12.5 }}>
-              <span className="os-ell" style={{ flex: 1, textAlign: "left" }} data-no-i18n="">{id === "board" ? `myboard · ${boardLabel(d)}` : WL[id]}{id !== "wall" && id !== "board" && n ? ` · ${n}` : ""}</span>
-              {id === "wall" && n > 0 && <span style={{ background: "#D9201F", color: "#fff", padding: "0 5px" }}>{n}</span>}
-              {id === "notes" && d.notes.pending > 0 && <span style={{ width: 8, height: 8, background: "#D9201F" }} aria-label="Notitas para aprobar" />}
-            </span>
-            <span style={{ position: "absolute", left: 0, right: 0, top: bh, bottom: 0 }}><WidgetBody id={id} d={d} w={w} h={h - bh} t={tok} /></span>
-          </Slot>
-        );
-      })}
-      {v.deco && polIdx >= 0 && polIdx < d.order.length && <KawaiiStar fill={v.night ? v.acc : "#FFE066"} line={v.line} style={{ left: slots[polIdx][0] + 112, top: slots[polIdx][1] - 14, zIndex: 3 }} />}
+      {d.free
+        ? <Stage free={d.free} area={{ x: 88, y: 66, w: 282, h: 472 }} gap={12} name={nameOf} open={d.open}
+            tile={(id, w, h, icon) => {
+              if (icon) return { body: <FreeIcon id={id} d={d} w={w} h={h} edge={v.line} label={{ background: v.paper }} /> };
+              const pol = h > w * 1.15 && w < 200;
+              return { ...tile(id, w, h, pol, 22), after: pol && v.deco && id === firstPol ? <KawaiiStar fill={v.night ? v.acc : "#FFE066"} line={v.line} style={{ right: -14, top: -14 }} /> : undefined };
+            }} />
+        : d.order.map((id, k) => {
+            const [x, y, w, h, pol] = slots[k], t = tile(id, w, h, pol, k === 0 ? 24 : 22);
+            return <Slot key={id} id={id} d={d} className="os-step" style={{ ...t.style, position: "absolute", left: x, top: y, width: w, height: h }}>{t.body}</Slot>;
+          })}
+      {!d.free && v.deco && polIdx >= 0 && polIdx < d.order.length && <KawaiiStar fill={v.night ? v.acc : "#FFE066"} line={v.line} style={{ left: slots[polIdx][0] + 112, top: slots[polIdx][1] - 14, zIndex: 3 }} />}
       <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 52, background: v.bar, boxShadow: `inset 0 2px 0 ${v.line}`, display: "flex", alignItems: "center", gap: 8, padding: "0 10px" }}>
         <button type="button" className="os-step" onClick={() => d.open("apps")} style={{ ...btn, height: 36, padding: "0 12px", background: v.paper, color: v.ink, fontSize: 14, boxShadow: v.frameS, borderRadius: v.radS, display: "flex", alignItems: "center", gap: 6 }}><Svg d={D.heart} s={14} fill={v.acc} />todas las apps</button>
         <span style={{ flex: 1 }} />
@@ -508,50 +533,57 @@ export function GrillaHome(d: OsHomeData) {
     return { gc: "3", gr: `${a}/${b}`, w: cw, h: rowH(a, b) };
   };
   const label = (id: PocketWidget) => `${v.N(GR_NUM[id])}${WL[id]}`;
+  const tile = (id: PocketWidget, w: number, h: number): Tile => {
+    const mp3 = id === "mp3", n = countOf(d, id);
+    const tok: Tok = { ink: mp3 ? v.onAcc : v.ink, acc: v.accInk, faceR: 0, faceSh: `0 0 0 1px ${v.edge}`, eq: true, pileEdge: v.edge, pileCount: true, fs: 12.5,
+      play: { background: "transparent", color: mp3 ? v.onAcc : v.ink, boxShadow: `inset 0 0 0 2px ${mp3 ? v.onAcc : v.edge}`, borderRadius: 0 } };
+    const style: React.CSSProperties = { overflow: "hidden", background: mp3 ? v.acc : v.cell, color: mp3 ? v.onAcc : v.ink };
+    if (id === "board") return { style, body: <>
+      <WidgetBody id={id} d={d} w={w} h={h} t={{ ...tok, acc: v.acc }} />
+      {w > 200 && h > 130 && coverPic(d.board, 1, 240) && <img src={coverPic(d.board, 1, 240)!} alt="" style={{ position: "absolute", right: 8, top: 8, width: 70, height: 88, objectFit: "cover", boxShadow: `0 0 0 2px ${v.cell},0 0 0 4px ${v.edge}`, transform: "rotate(3deg)" }} />}
+      <span className="os-ell" style={{ position: "absolute", left: 0, bottom: 0, maxWidth: "100%", boxSizing: "border-box", padding: "5px 8px", background: v.cell, color: v.ink, boxShadow: `inset 0 2px 0 ${v.edge},inset -2px 0 0 ${v.edge}`, font: `12px ${v.pix}`, textAlign: "left" }} data-no-i18n="">{label(id)}{w > 200 ? ` · ${boardLabel(d)}` : ""}</span>
+    </> };
+    return { style, body: <>
+      <span style={{ position: "absolute", left: 8, right: 8, top: 6, display: "flex", alignItems: "center", gap: 8, font: `11px ${v.pix}`, zIndex: 1 }}>
+        <span className="os-ell" style={{ flex: 1, textAlign: "left" }}>{label(id)}</span>
+        {id === "wall" && n > 0 && <span style={{ background: "#D9201F", color: "#fff", padding: "1px 6px" }}>{n}</span>}
+        {id === "friends" && <span>{n}</span>}
+      </span>
+      <span style={{ position: "absolute", left: 0, right: 0, top: 20, bottom: 0 }}><WidgetBody id={id} d={d} w={w} h={h - 20} t={tok} /></span>
+    </> };
+  };
+  const navRow = nav.map(([t, id]) => { const i = r.icon(id, 28, v.edge); return (
+    <button key={id} type="button" className="os-cell" onClick={() => d.open(id)} style={{ ...btn, ...cell, ...(d.free ? { flex: 1, minWidth: 0 } : { gridRow: 5 }), padding: "0 7px", display: "flex", alignItems: "center", gap: 7 }}>
+      <span style={{ width: 28, height: 28, flex: "none", borderRadius: i.r, background: i.bg, boxShadow: i.sh, color: i.fg, display: "flex", alignItems: "center", justifyContent: "center" }}><Svg d={i.d} s={15} w={2.4} /></span>
+      <span style={{ font: `11px ${v.pix}`, textAlign: "left" }}>{t}</span>
+    </button>); });
   return (
     <div className="os-root" style={{ fontFamily: "Verdana,Tahoma,Geneva,sans-serif", color: v.ink, background: v.wall }}>
-      <div style={{ position: "absolute", left: 10, right: 10, top: 10, height: 44, display: "flex", alignItems: "center", gap: 8 }}>
+      <div className="pf-head" style={{ position: "absolute", left: 10, right: 10, top: 10, height: 44, display: "flex", alignItems: "center", gap: 8 }}>
         <span style={{ font: `13px ${v.pix}`, letterSpacing: ".02em" }} data-no-i18n="">{tagOf(own, d.handle)}</span>
         <span style={{ flex: 1 }} />
         {d.onEdit && <button type="button" onClick={d.onEdit} aria-label="Personalizar tu pocket" style={{ ...btn, width: 44, height: 44, background: v.acc, color: v.onAcc, boxShadow: `inset 0 0 0 2px ${v.edge}`, display: "flex", alignItems: "center", justifyContent: "center" }}><Svg d={D.pencil} s={18} w={2.4} /></button>}
         <FlipBtn onFlip={d.onFlip} style={{ background: v.cell, color: v.ink, boxShadow: `inset 0 0 0 2px ${v.edge}` }} />
       </div>
-      <div style={{ position: "absolute", left: 10, right: 10, top: 62, height: 524, boxSizing: "border-box", display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))",
+      {d.free ? <>
+        <div style={{ position: "absolute", left: 10, right: 10, bottom: 14, height: 56, boxSizing: "border-box", border: `${v.L}px solid ${v.edge}`, background: v.edge, display: "flex", gap: v.L }}>
+          {navRow}
+          {d.fav && <button type="button" className="os-cell" onClick={d.fav.toggle} aria-pressed={d.fav.liked} aria-label="Agregar a favoritos" style={{ ...btn, width: 52, background: v.acc, color: v.onAcc, display: "flex", alignItems: "center", justifyContent: "center" }}><Svg d={D.star} s={20} fill={d.fav.liked ? "currentColor" : undefined} /></button>}
+        </div>
+        <Stage free={d.free} area={{ x: 10 + v.L, y: 62 + v.L, w: 360 - 2 * v.L, h: 462 - 2 * v.L }} gap={v.L} name={nameOf} open={d.open}
+          tile={(id, w, h, icon) => {
+            const t = icon ? { style: { background: v.cell, color: v.ink }, body: <FreeIcon id={id} d={d} w={w} h={h} edge={v.edge} label={{ font: `11px ${v.pix}` }} /> } : tile(id, w, h);
+            return { ...t, className: "os-cell", style: { ...t.style, boxShadow: `0 0 0 ${v.L}px ${v.edge}` } };
+          }} />
+      </> : <div style={{ position: "absolute", left: 10, right: 10, top: 62, height: 524, boxSizing: "border-box", display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))",
         gridTemplateRows: `${cw}px ${cw}px ${cw}px 1fr 56px`, border: `${v.L}px solid ${v.edge}`, background: v.edge, gap: v.L }}>
-        {d.order.map((id, k) => {
-          const { gc, gr, w, h } = place(k);
-          const mp3 = id === "mp3", n = countOf(d, id);
-          const tok: Tok = { ink: mp3 ? v.onAcc : v.ink, acc: v.accInk, faceR: 0, faceSh: `0 0 0 1px ${v.edge}`, eq: true, pileEdge: v.edge, pileCount: true, fs: 12.5,
-            play: { background: "transparent", color: mp3 ? v.onAcc : v.ink, boxShadow: `inset 0 0 0 2px ${mp3 ? v.onAcc : v.edge}`, borderRadius: 0 } };
-          if (id === "board") {
-            return (
-              <Slot key={id} id={id} d={d} className="os-cell" style={{ ...cell, gridColumn: gc, gridRow: gr }}>
-                <WidgetBody id={id} d={d} w={w} h={h} t={{ ...tok, acc: v.acc }} />
-                {w > 200 && coverPic(d.board, 1, 240) && <img src={coverPic(d.board, 1, 240)!} alt="" style={{ position: "absolute", right: 8, top: 8, width: 70, height: 88, objectFit: "cover", boxShadow: `0 0 0 2px ${v.cell},0 0 0 4px ${v.edge}`, transform: "rotate(3deg)" }} />}
-                <span className="os-ell" style={{ position: "absolute", left: 0, bottom: 0, maxWidth: "100%", boxSizing: "border-box", padding: "5px 8px", background: v.cell, color: v.ink, boxShadow: `inset 0 2px 0 ${v.edge},inset -2px 0 0 ${v.edge}`, font: `12px ${v.pix}`, textAlign: "left" }} data-no-i18n="">{label(id)}{w > 200 ? ` · ${boardLabel(d)}` : ""}</span>
-              </Slot>
-            );
-          }
-          return (
-            <Slot key={id} id={id} d={d} className="os-cell" style={{ ...cell, gridColumn: gc, gridRow: gr, ...(mp3 ? { background: v.acc, color: v.onAcc } : {}) }}>
-              <span style={{ position: "absolute", left: 8, right: 8, top: 6, display: "flex", alignItems: "center", gap: 8, font: `11px ${v.pix}`, zIndex: 1 }}>
-                <span style={{ flex: 1 }}>{label(id)}</span>
-                {id === "wall" && n > 0 && <span style={{ background: "#D9201F", color: "#fff", padding: "1px 6px" }}>{n}</span>}
-                {id === "friends" && <span>{n}</span>}
-              </span>
-              <span style={{ position: "absolute", left: 0, right: 0, top: 20, bottom: 0 }}><WidgetBody id={id} d={d} w={w} h={h - 20} t={tok} /></span>
-            </Slot>
-          );
-        })}
+        {d.order.map((id, k) => { const { gc, gr, w, h } = place(k), t = tile(id, w, h);
+          return <Slot key={id} id={id} d={d} className="os-cell" style={{ ...t.style, position: "relative", gridColumn: gc, gridRow: gr }}>{t.body}</Slot>; })}
         {d.fav && (() => { const { gc, gr } = place(right.length + 1); return (
           <button type="button" className="os-cell" onClick={d.fav.toggle} aria-pressed={d.fav.liked} style={{ ...btn, ...cell, gridColumn: gc, gridRow: gr, background: v.acc, color: v.onAcc, font: `14px ${v.pix}`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6 }}>
             <Svg d={D.star} s={22} fill={d.fav.liked ? "currentColor" : undefined} />{d.fav.liked ? "favorito" : "+ favorito"}</button>); })()}
-        {nav.map(([t, id]) => { const i = r.icon(id, 28, v.edge); return (
-          <button key={id} type="button" className="os-cell" onClick={() => d.open(id)} style={{ ...btn, ...cell, gridRow: 5, padding: "0 7px", display: "flex", alignItems: "center", gap: 7 }}>
-            <span style={{ width: 28, height: 28, flex: "none", borderRadius: i.r, background: i.bg, boxShadow: i.sh, color: i.fg, display: "flex", alignItems: "center", justifyContent: "center" }}><Svg d={i.d} s={15} w={2.4} /></span>
-            <span style={{ font: `11px ${v.pix}`, textAlign: "left" }}>{t}</span>
-          </button>); })}
-      </div>
+        {navRow}
+      </div>}
     </div>
   );
 }
@@ -628,7 +660,7 @@ export function FotoblogHome(d: OsHomeData) {
   });
   return (
     <div className="os-root" style={{ fontFamily: v.font, fontSize: 12.5, color: v.txt, background: v.wall, boxShadow: "inset 0 0 0 1px rgba(0,0,0,.3)" }}>
-      <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 58, background: v.head, display: "flex", alignItems: "center", gap: 8, padding: "0 10px 0 14px", color: "#fff", boxSizing: "border-box", borderBottom: `2px solid ${v.head2}`, zIndex: 4 }}>
+      <div className="pf-head" style={{ position: "absolute", left: 0, right: 0, top: 0, height: 58, background: v.head, display: "flex", alignItems: "center", gap: 8, padding: "0 10px 0 14px", color: "#fff", boxSizing: "border-box", borderBottom: `2px solid ${v.head2}` }}>
         <div style={{ flex: 1, display: "flex", flexDirection: "column", lineHeight: 1.15, minWidth: 0 }}>
           <b style={{ font: "bold 17px Verdana,sans-serif", letterSpacing: "-.02em" }} className="os-ell" data-no-i18n="">{d.handle}<span style={{ color: v.hi }}>*</span></b>
           <span style={{ fontSize: 11, opacity: 0.85 }} data-no-i18n="">{tagOf(own, d.handle)}</span>
@@ -637,10 +669,24 @@ export function FotoblogHome(d: OsHomeData) {
           <span style={{ height: 26, padding: "0 8px", background: "linear-gradient(180deg,#fff,#dcdcdc)", border: "1px solid #666", color: "#222", font: "11px Verdana,sans-serif", display: "flex", alignItems: "center", gap: 4 }}><Svg d={D.pencil} s={12} w={2.4} />editar</span></button>}
         <FlipBtn onFlip={d.onFlip} style={{ color: "#fff" }} />
       </div>
-      <div className="os-scroll" style={{ position: "absolute", left: 0, right: 0, top: 58, bottom: 0, padding: 8, boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 8 }}>
+      {d.free ? <>
+        <div style={{ position: "absolute", left: 8, right: 8, bottom: 8, height: 40, boxSizing: "border-box", border: v.bd, background: v.box, display: "flex" }}>
+          {([["apps", "Todas las apps", () => d.open("apps")], ...(d.fav ? [["fav", d.fav.liked ? "Ya es tu favorito" : "Agregar a favoritos", d.fav.toggle]] : [])] as [string, string, () => void][]).map(([k, t, go], n) => (
+            <button key={k} type="button" onClick={go} style={{ ...btn, flex: 1, borderLeft: n ? `1px solid ${v.rule}` : 0, font: "12.5px Verdana,sans-serif", color: v.link, textDecoration: "underline" }}>{t}</button>))}
+        </div>
+        <Stage free={d.free} area={{ x: 8, y: 66, w: 364, h: 478 }} gap={8} name={nameOf} open={d.open}
+          tile={(id, w, h, icon) => {
+            if (icon) return { style: { border: v.bd, boxSizing: "border-box", background: v.box }, body: <FreeIcon id={id} d={d} w={w} h={h} label={{ color: v.link, textDecoration: "underline", fontSize: 11.5 }} /> };
+            const marco = id === "board" && v.marco && h > 90, bw = w - 2 - (marco ? 12 : 0), bh = h - 26 - (marco ? 12 : 0);
+            return { style: { border: v.bd, boxSizing: "border-box", background: v.box, overflow: "hidden", display: "flex", flexDirection: "column" }, body: <>
+              <div className="os-ell" style={{ ...band, flex: "none" }} data-no-i18n="">{w < 240 ? (id === "mp3" ? "MP3" : `${WIDGET_NAME[id]}${countOf(d, id) ? ` (${countOf(d, id)})` : ""}`) : title(id)}</div>
+              <div style={{ position: "relative", flex: 1, minHeight: 0, ...(marco ? { margin: 6, background: "#fff" } : {}) }}><WidgetBody id={id} d={d} w={bw} h={bh} t={{ ...tok, names: h > 90, acc: id === "board" ? v.band : v.link }} /></div>
+            </> };
+          }} />
+      </> : <div className="os-scroll" style={{ position: "absolute", left: 0, right: 0, top: 58, bottom: 0, padding: 8, boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 8 }}>
         {items}
         <div style={{ height: 4, flex: "none" }} />
-      </div>
+      </div>}
     </div>
   );
 }
@@ -702,44 +748,46 @@ export function AeroHome(d: OsHomeData) {
   const slots = AE_SLOTS[Math.min(5, Math.max(1, d.order.length))];
   const title = (id: PocketWidget) => id === "wall" ? `Muro${d.count ? ` · ${d.count}` : ""}` : id === "board" ? `MyBoard · ${boardLabel(d)}` : id === "mp3" ? "MP3"
     : id === "friends" ? `Amigos · ${d.friendsCount}` : id === "shelf" ? "Intereses" : `Note it · ${d.notes.count}`;
+  const tile = (id: PocketWidget, w: number, h: number): Tile => {
+    const ic = r.icon(id, 16), mp3 = id === "mp3";
+    const tok: Tok = { ink: mp3 ? "#fff" : v.paneInk, acc: mp3 ? "#fff" : v.accInk, faceR: 4, faceSh: "0 0 0 1px rgba(0,0,0,.2)", fs: 13,
+      play: { background: "radial-gradient(circle at 50% 18%,rgba(255,255,255,.9),rgba(255,255,255,0) 50%),radial-gradient(circle at 50% 100%,#a6f06a,#2f8a1c 70%)", boxShadow: "0 0 0 1px rgba(0,0,0,.5),0 0 14px rgba(120,230,90,.5)", color: "#fff" } };
+    return { style: { borderRadius: 8, padding: "0 5px 5px", boxSizing: "border-box", background: v.glass,
+        boxShadow: "0 0 0 1px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.55),0 8px 22px rgba(0,30,60,.35)", display: "flex", flexDirection: "column" }, body: <>
+        <div style={{ height: 28, flex: "none", display: "flex", alignItems: "center", gap: 6, paddingLeft: 3 }}>
+          <span style={{ width: 16, height: 16, borderRadius: ic.r, background: ic.bg === "transparent" ? "rgba(255,255,255,.5)" : ic.bg, boxShadow: ic.sh, display: "flex", alignItems: "center", justifyContent: "center", color: ic.fg }}><Svg d={ic.d} s={10} w={3} /></span>
+          <span style={{ flex: 1, fontSize: 13, color: v.tInk, textShadow: `0 0 8px ${v.tGlow},0 0 2px ${v.tGlow}`, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} data-no-i18n="">{title(id)}</span>
+          <span aria-hidden="true" style={{ display: "flex", height: 18, borderRadius: "0 0 4px 4px", overflow: "hidden", boxShadow: "0 0 0 1px rgba(0,0,0,.5)", alignSelf: "flex-start" }}>
+            <span style={{ width: w < 200 ? 0 : 24, background: GLASS_BTN, boxShadow: "inset -1px 0 0 rgba(0,0,0,.25)" }} />
+            <span style={{ width: w < 200 ? 30 : 40, background: RED_BTN, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff" }}><Svg d={D.close} s={9} w={4} /></span>
+          </span>
+        </div>
+        <div style={{ flex: 1, minHeight: 0, position: "relative", borderRadius: 2, overflow: "hidden", background: mp3 ? MP3_PANE : v.pane, boxShadow: "0 0 0 1px rgba(0,0,0,.4)" }}>
+          <WidgetBody id={id} d={d} w={w - 10} h={h - 33} t={tok} />
+        </div>
+        {id === "notes" && d.notes.pending > 0 && <span className="os-dot" style={{ right: 6, top: 34 }} aria-label="Notitas para aprobar" />}
+    </> };
+  };
   return (
     <div className="os-root" style={{ fontFamily: v.font, color: v.paneInk, background: v.wall }}>
       <span className="os-shine" aria-hidden="true" style={{ position: "absolute", left: -60, top: 120, width: 520, height: 90, transform: "rotate(-18deg)", background: "linear-gradient(180deg,transparent,rgba(255,255,255,.55),transparent)", pointerEvents: "none" }} />
       <span className="os-bub" aria-hidden="true" style={{ left: 34, top: 560, width: 22, height: 22 }} />
       <span className="os-bub" aria-hidden="true" style={{ left: 318, top: 620, width: 14, height: 14, animationDelay: "-5s" }} />
-      <div style={{ position: "absolute", left: 10, right: 10, top: 10, display: "flex", alignItems: "center", gap: 8, zIndex: 2 }}>
+      <div className="pf-head" style={{ position: "absolute", left: 10, right: 10, top: 10, display: "flex", alignItems: "center", gap: 8 }}>
         <span style={{ height: 30, padding: "0 12px", borderRadius: 15, display: "flex", alignItems: "center", fontSize: 13.5, color: r.dark ? "#fff" : "#0e2236",
           background: "linear-gradient(180deg,rgba(255,255,255,.65),rgba(255,255,255,.25) 50%,rgba(255,255,255,.1) 51%,rgba(255,255,255,.3))", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.7),0 0 0 1px rgba(0,0,0,.25)" }} data-no-i18n="">{tagOf(own, d.handle)}</span>
         <span style={{ flex: 1 }} />
         {d.onEdit && <button type="button" className="os-press" onClick={d.onEdit} aria-label="Personalizar tu pocket" style={{ ...btn, width: 44, height: 44, ...orb(v), display: "flex", alignItems: "center", justifyContent: "center" }}><Svg d={D.pencil} s={18} w={2.4} /></button>}
         <FlipBtn onFlip={d.onFlip} style={orb(v)} />
       </div>
-      {d.order.map((id, k) => {
-        const [x, y, w, h] = slots[k];
-        const ic = r.icon(id, 16), mp3 = id === "mp3";
-        const tok: Tok = { ink: mp3 ? "#fff" : v.paneInk, acc: mp3 ? "#fff" : v.accInk, faceR: 4, faceSh: "0 0 0 1px rgba(0,0,0,.2)", fs: 13,
-          play: { background: "radial-gradient(circle at 50% 18%,rgba(255,255,255,.9),rgba(255,255,255,0) 50%),radial-gradient(circle at 50% 100%,#a6f06a,#2f8a1c 70%)", boxShadow: "0 0 0 1px rgba(0,0,0,.5),0 0 14px rgba(120,230,90,.5)", color: "#fff" } };
-        return (
-          <Slot key={id} id={id} d={d} label={WIDGET_NAME[id]} style={{ position: "absolute", left: x, top: y, width: w, height: h, borderRadius: 8, padding: "0 5px 5px", boxSizing: "border-box", background: v.glass,
-            boxShadow: "0 0 0 1px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.55),0 8px 22px rgba(0,30,60,.35)", display: "flex", flexDirection: "column" }}>
-            <div style={{ height: 28, flex: "none", display: "flex", alignItems: "center", gap: 6, paddingLeft: 3 }}>
-              <span style={{ width: 16, height: 16, borderRadius: ic.r, background: ic.bg === "transparent" ? "rgba(255,255,255,.5)" : ic.bg, boxShadow: ic.sh, display: "flex", alignItems: "center", justifyContent: "center", color: ic.fg }}><Svg d={ic.d} s={10} w={3} /></span>
-              <span style={{ flex: 1, fontSize: 13, color: v.tInk, textShadow: `0 0 8px ${v.tGlow},0 0 2px ${v.tGlow}`, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} data-no-i18n="">{title(id)}</span>
-              <span aria-hidden="true" style={{ display: "flex", height: 18, borderRadius: "0 0 4px 4px", overflow: "hidden", boxShadow: "0 0 0 1px rgba(0,0,0,.5)", alignSelf: "flex-start" }}>
-                <span style={{ width: w < 200 ? 0 : 24, background: GLASS_BTN, boxShadow: "inset -1px 0 0 rgba(0,0,0,.25)" }} />
-                <span style={{ width: w < 200 ? 30 : 40, background: RED_BTN, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff" }}><Svg d={D.close} s={9} w={4} /></span>
-              </span>
-            </div>
-            <div style={{ flex: 1, minHeight: 0, position: "relative", borderRadius: 2, overflow: "hidden", background: mp3 ? MP3_PANE : v.pane, boxShadow: "0 0 0 1px rgba(0,0,0,.4)" }}>
-              <WidgetBody id={id} d={d} w={w - 10} h={h - 33} t={tok} />
-            </div>
-            {id === "notes" && d.notes.pending > 0 && <span className="os-dot" style={{ right: 6, top: 34 }} aria-label="Notitas para aprobar" />}
-          </Slot>
-        );
-      })}
+      {d.free
+        ? <Stage free={d.free} area={{ x: 8, y: 62, w: 364, h: 474 }} gap={8} name={nameOf} open={d.open}
+            tile={(id, w, h, icon) => (icon ? { body: <FreeIcon id={id} d={d} w={w} h={h} label={{ color: "#fff", textShadow: "0 1px 3px rgba(0,0,0,.8)" }} /> } : tile(id, w, h))} />
+        : d.order.map((id, k) => { const [x, y, w, h] = slots[k], t = tile(id, w, h);
+            return <Slot key={id} id={id} d={d} label={WIDGET_NAME[id]} style={{ ...t.style, position: "absolute", left: x, top: y, width: w, height: h }}>{t.body}</Slot>; })}
       <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 56, background: "linear-gradient(180deg,rgba(90,100,112,.85),rgba(28,34,42,.92) 50%,rgba(8,12,16,.95))", boxShadow: "inset 0 1px 0 rgba(255,255,255,.4),0 -1px 0 rgba(0,0,0,.5)", display: "flex", alignItems: "center", gap: 6, padding: "0 10px" }}>
         <button type="button" className="os-press" onClick={() => d.open("apps")} aria-label="Todas las apps" style={{ ...btn, width: 48, height: 48, flex: "none", borderRadius: "50%", background: `radial-gradient(circle at 50% 18%,rgba(255,255,255,.9),rgba(255,255,255,0) 50%),radial-gradient(circle at 50% 100%,${v.accLight},${v.acc} 65%,#0b1c2c)`, boxShadow: `0 0 0 1px rgba(0,0,0,.6),0 0 12px ${v.accGlow}`, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff" }}><Svg d={D.apps} s={20} /></button>
-        {d.order.map(id => { const x = r.icon(id, 40); return (
+        {(d.free ? (Object.keys(d.free.lay) as PocketWidget[]) : d.order).slice(0, d.fav ? 4 : 6).map(id => { const x = r.icon(id, 40); return (
           <button key={id} type="button" className="os-press" onClick={() => d.open(id)} aria-label={WIDGET_NAME[id]} style={{ ...btn, width: 44, height: 44, borderRadius: x.r, background: x.bg, boxShadow: x.sh, display: "flex", alignItems: "center", justifyContent: "center", color: x.fg }}><Svg d={x.d} s={20} /></button>); })}
         <span style={{ flex: 1 }} />
         {d.fav && <button type="button" className="os-press" onClick={d.fav.toggle} aria-pressed={d.fav.liked} style={{ ...btn, height: 36, padding: "0 10px", borderRadius: 6, background: "linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,.12) 50%,rgba(255,255,255,.04) 51%,rgba(255,255,255,.16))", boxShadow: "0 0 0 1px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.3)", color: "#fff", font: "500 13px Ubuntu,Calibri,sans-serif", display: "flex", alignItems: "center", gap: 5 }}><Svg d={D.star} s={13} w={2.4} fill={d.fav.liked ? "currentColor" : undefined} />Favorito</button>}

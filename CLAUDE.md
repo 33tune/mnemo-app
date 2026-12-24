@@ -372,6 +372,18 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Consumo: favoritos (`useFavorite`) y Note it del dorso con caché de 3 min en el navegador; la imagen del board en el
   Inicio es la copia a400.
 
+## Pocket libre (2026-12-24, rama `claude/pensive-curie-6e4c8f`, sin mergear)
+- Reemplaza a «Ordenar el inicio». Lápiz del dorso (o mantener apretado) = editar el Inicio en su lugar: widgets movibles
+  y con tamaño libre en los 6 temas (grilla 12×16, se empujan sin encimarse; el mínimo = ícono de la app), notitas propias
+  y stickers (subir, MyBoard, de la casa) con mover / tamaño / giro (dos dedos). Barra: Widgets, Notita, Stickers, Tema
+  (= Personalizar), Deshacer. Guarda solo.
+- Datos sin migración, gratis: `card.pocket.lay` (una disposición para todos los temas) y `card.pocket.deco` (máx. 20).
+  Sin `lay` se dibuja el tema como siempre: nada cambia hasta que la dueña mueve algo. Stickers = `myLimits().stickers`
+  (cuenta aparte de los de la card). Notitas gratis para todas.
+- Lógica pura `src/lib/pocketFree.ts` (tests); `PocketFree.tsx` (`Stage`: dibuja y arrastra), `PocketFreeBar.tsx` (barra).
+  Cada tema da su `area` y su `tile`. App nueva: sumarla también a `NEW_SIZE`. Banco: `/dev/pocket-real?s=home&l=…`.
+- Falta (acordado): tema Escritorio con íconos coloreables y estéticas de un toque.
+
 ## Intereses (2026-12-22, ex «Vitrina»; en inglés «Interests»)
 - App del dorso + widget del Inicio + widget de la sala (compu): juegos, pelis, series, anime y libros favoritos, hasta 6 por
   categoría; el primero de cada una = «Favoritos». Id interno `shelf` (`card.shelf`, sin migración: se guarda con la card).

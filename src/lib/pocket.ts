@@ -17,6 +17,7 @@
 import type { CommentsBoxStyle, ProfileCardData, ProPlayer } from "@/types";
 import { limitsOf, type ProTier } from "@/lib/proCore";
 import { cleanOrder, cleanOs, isOsLayout, type OsLayout, type OsLook, type PocketLayout, type PocketWidget } from "@/lib/pocketOs";
+import { cleanDeco, cleanLay, type Deco, type PocketLay } from "@/lib/pocketFree";
 
 /** board = MyBoard, notes = Note it, apps = «Todas las apps» (Pocket OS 2, 2026-12-17). */
 export type PocketApp = "wall" | "friends" | "mp3" | "frags" | "settings" | "board" | "notes" | "shelf" | "apps";
@@ -53,6 +54,10 @@ export interface PocketPrefs {
   ord?: PocketWidget[];
   /** Widgets the owner took off the Inicio (free; Personalizar › Widgets › «En tu inicio»). The app stays in «Todas las apps». */
   off?: PocketWidget[];
+  /** Pocket libre (2026-12-24, free): where each widget is and how big (pocketFree.ts); absent = the theme's slots. */
+  lay?: PocketLay;
+  /** The owner's stickers and notes over the Inicio (free; stickers follow the account's limit). */
+  deco?: Deco[];
   /** The old wall look, kept once the first time a theme replaced it («Volver a mi estilo de antes»). */
   prev?: CommentsBoxStyle;
 }
@@ -135,6 +140,8 @@ export function cleanPocket(raw: unknown): PocketPrefs {
   }
   const ord = cleanOrder(raw.ord); if (ord) out.ord = ord;
   const off = cleanOrder(raw.off); if (off) out.off = off;
+  const lay = cleanLay(raw.lay); if (lay) out.lay = lay;
+  const deco = cleanDeco(raw.deco); if (deco) out.deco = deco;
   if (isObj(raw.prev)) out.prev = raw.prev as CommentsBoxStyle;
   return out;
 }
@@ -208,7 +215,7 @@ export function applyThemePatch(card: Pick<ProfileCardData, "commentsBox" | "poc
   const hadStyle = styleKeys.some(k => s[k] !== undefined);
   const nextBox: CommentsBoxStyle = { ...s };
   for (const k of styleKeys) delete nextBox[k];
-  const keep: PocketPrefs = { ...(p.hide ? { hide: p.hide } : {}), ...(p.ord ? { ord: p.ord } : {}), ...(p.off ? { off: p.off } : {}), ...(p.prev ? { prev: p.prev } : hadStyle ? { prev: pick(s, styleKeys) } : {}) };
+  const keep: PocketPrefs = { ...(p.hide ? { hide: p.hide } : {}), ...(p.ord ? { ord: p.ord } : {}), ...(p.off ? { off: p.off } : {}), ...(p.lay ? { lay: p.lay } : {}), ...(p.deco ? { deco: p.deco } : {}), ...(p.prev ? { prev: p.prev } : hadStyle ? { prev: pick(s, styleKeys) } : {}) };
   const t = isThemeId(themeId) && themeId !== "myland" ? themeId : undefined;
   return { commentsBox: Object.keys(nextBox).length ? nextBox : undefined, pocket: { ...keep, ...(t ? { t } : {}) } };
 }

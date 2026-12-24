@@ -220,10 +220,3 @@ export function orderFor(layout: PocketLayout, saved: readonly PocketWidget[] | 
   }
   return [...new Set(out)];
 }
-/** Swap two widgets of an order. */
-export function swapOrder(order: readonly PocketWidget[], a: PocketWidget, b: PocketWidget): PocketWidget[] {
-  const out = [...order], i = out.indexOf(a), j = out.indexOf(b);
-  if (i < 0 || j < 0 || i === j) return out;
-  [out[i], out[j]] = [out[j], out[i]];
-  return out;
-}

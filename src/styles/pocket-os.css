@@ -244,34 +244,88 @@
   .mb-toast, .mb-viewer { animation: none; }
 }
 
-/* ── Widgets in slots and «Ordenar el inicio» (free) ─────────────────────────────────────────────────────────── */
+/* ── Widgets in the theme's slots ────────────────────────────────────────────────────────────────────────────── */
 .os-slot { position: relative; box-sizing: border-box; }
 .os-cover { position: absolute; inset: 0; z-index: 4; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; border-radius: inherit; -webkit-tap-highlight-color: transparent; }
 .os-cover:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
-.os-wiggle { animation: os-wig .3s ease-in-out infinite alternate; }
-.os-wiggle:nth-child(2n) { animation-delay: -.15s; animation-direction: alternate-reverse; }
-.os-wiggle .os-cover { cursor: grab; }
-@keyframes os-wig { from { transform: rotate(-.6deg); } to { transform: rotate(.6deg); } }
-.os-slot--sel { animation: none; transform: scale(1.03); outline: 3px solid #3D8BFF; outline-offset: 2px; z-index: 5; }
 /* Dock: today's tiles in the order's slots. */
 .pk-slot { min-width: 0; display: flex; flex-direction: column; }
 .pk-slot > .pk-tile { width: 100%; box-sizing: border-box; }
 .pk-slot--big { flex: 1; min-height: 190px; display: flex; flex-direction: column; }
 .pk-slot--big > .pk-tile { flex: 1; }
-.pk-slot > .os-cover { z-index: 6; border-radius: var(--pk-r); }
 .pk-tile--gen { height: 124px; padding: 10px 12px; box-sizing: border-box; display: flex; flex-direction: column; }
 .pk-tile--genbig { height: auto; min-height: 190px; }
 .pk-tile--gen > .pk-tile__body { flex: 1; min-height: 0; margin: 6px -12px -10px; overflow: hidden; }
-/* While arranging, the Inicio shrinks (like a phone's edit mode) so the bar never covers a widget. */
-.pk-arranging > .os-root, .pk-arranging > .pk-screen { transform: scale(.82); transform-origin: 50% 2%; border-radius: 22px; overflow: hidden;
-  box-shadow: 0 0 0 1px rgba(255,255,255,.18), 0 12px 30px rgba(0,0,0,.4); transition: transform .22s ease; }
-/* The bar while arranging. */
-.pk-arrbar { position: absolute; left: 10px; right: 10px; bottom: 12px; z-index: 30; display: flex; flex-direction: column; gap: 8px; padding: 10px;
-  border-radius: 18px; color: #F5F5F7; background: rgba(18,16,22,.94); box-shadow: 0 10px 30px rgba(0,0,0,.45); font: 650 13px var(--font-sans), system-ui, sans-serif; text-align: center; }
-.pk-arrbar > div { display: flex; gap: 6px; }
-.pk-arrbar button { flex: 1; height: 38px; padding: 0 8px; border: 0; border-radius: 999px; cursor: pointer; color: #F5F5F7; background: rgba(255,255,255,.12); font: 650 12.5px var(--font-sans), system-ui, sans-serif; }
-.pk-arrbar .pk-arrbar__go { color: #121015; background: linear-gradient(180deg, #e9ff9b, #c6ff3a); }
-.pk-arrbar button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* ── Pocket libre (PocketFree.tsx): widgets anywhere, stickers and notes ───────────────────────────────────────── */
+.pf-dock { position: absolute; inset: 0; display: flex; flex-direction: column; }
+/* The top bar (my @, edit, back to the front) stays over the stickers: they never hide a button. */
+.pf-head { z-index: 4; }
+.pf-dock > .pk-screen { position: relative; z-index: 4; pointer-events: none; }
+.pf-dock .pk-home > * { pointer-events: auto; }
+.pf-dock .pk-home > .pf-gap { pointer-events: none; }
+.pk-arranging .pf-head, .pk-arranging .pk-home > * { pointer-events: none; }
+.pf-stage { position: absolute; left: 0; top: 0; width: 380px; height: 600px; z-index: 3; pointer-events: none; }
+.pf-box { position: absolute; pointer-events: auto; isolation: isolate; }
+.pf-tile { position: absolute; inset: 0; color: inherit; }
+.pf-tile > .pk-tile { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; box-sizing: border-box; }
+.pf-app { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.pf-deco { position: absolute; pointer-events: none; }
+.pf-deco > img { display: block; width: 100%; height: 100%; object-fit: contain; -webkit-user-drag: none; user-select: none; }
+.pf-note { display: grid; place-items: center; width: 100%; height: 100%; box-sizing: border-box; padding: 8%; overflow: hidden; text-align: center; white-space: pre-wrap; overflow-wrap: anywhere;
+  font-family: var(--font-sans), system-ui, sans-serif; font-weight: 600; line-height: 1.25; border-radius: 3px; box-shadow: 0 1px 1px rgba(0,0,0,.18), 0 6px 14px rgba(0,0,0,.24); }
+/* Editing: the phone's screen shrinks (like a phone's own edit mode) so the bar never covers a widget. */
+.pk-arranging > .os-root, .pk-arranging > .pf-dock { transform: scale(.81); transform-origin: 50% 1.6%; border-radius: 26px; box-shadow: 0 0 0 1px rgba(255,255,255,.22), 0 12px 30px rgba(0,0,0,.4); transition: transform .22s ease; }
+.pk-arranging { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.pf-catch { position: absolute; inset: 0; pointer-events: auto; }
+.pf-stage--edit .pf-box { transition: left .18s ease, top .18s ease, width .18s ease, height .18s ease; }
+.pf-stage--edit .pf-box--sel { z-index: 2; }
+.pf-stage--edit .pf-box--held { z-index: 5; transition: none; opacity: .94; filter: drop-shadow(0 10px 16px rgba(0,0,0,.35)); }
+.pf-hit { position: absolute; inset: 0; z-index: 7; margin: 0; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; border-radius: 6px; outline: 1.5px dashed rgba(255,255,255,.75); outline-offset: 1px;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.28); -webkit-tap-highlight-color: transparent; }
+.pf-box--held .pf-hit { cursor: grabbing; }
+.pf-box--sel .pf-hit { outline: 2.5px solid #3D8BFF; box-shadow: none; }
+.pf-grid { position: absolute; border-radius: 6px; background-image: linear-gradient(rgba(255,255,255,.28) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.28) 1px, transparent 1px); box-shadow: 0 0 0 1px rgba(255,255,255,.28); mix-blend-mode: difference; opacity: .55; }
+.pf-ghost { position: absolute; z-index: 4; border-radius: 8px; background: rgba(61,139,255,.3); box-shadow: inset 0 0 0 2px #3D8BFF; transition: left .12s ease, top .12s ease; }
+.pf-ghost--no { background: rgba(255,69,58,.28); box-shadow: inset 0 0 0 2px #FF453A; }
+/* Handles: a 34 px target around a small dot. */
+.pf-h { position: absolute; z-index: 9; width: 34px; height: 34px; touch-action: none; pointer-events: auto; }
+.pf-h::after { content: ""; position: absolute; left: 9px; top: 9px; width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%; background: #fff; border: 3px solid #3D8BFF; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+.pf-h--nw { left: -17px; top: -17px; cursor: nwse-resize; } .pf-h--ne { right: -17px; top: -17px; cursor: nesw-resize; }
+.pf-h--sw { left: -17px; bottom: -17px; cursor: nesw-resize; } .pf-h--se { right: -17px; bottom: -17px; cursor: nwse-resize; }
+.pf-h--turn { left: 50%; top: -42px; margin-left: -17px; cursor: grab; }
+.pf-h--turn::before { content: ""; position: absolute; left: 16px; top: 24px; width: 2px; height: 18px; background: #3D8BFF; }
+.pf-stage--edit .pf-deco { pointer-events: auto; cursor: grab; touch-action: none; z-index: 8; -webkit-tap-highlight-color: transparent; outline: none; }
+.pf-stage--edit .pf-deco--sel { z-index: 10; }
+.pf-stage--edit .pf-deco--back { z-index: auto; }
+.pf-frame { position: absolute; inset: -3px; border: 2.5px solid #3D8BFF; border-radius: 4px; pointer-events: none; }
+/* The bar. */
+.pf-bar { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 30; display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 22px; color: #F5F5F7;
+  background: rgba(22,21,26,.96); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), 0 10px 30px rgba(0,0,0,.45); font: 600 13px var(--font-sans), system-ui, sans-serif; }
+.pf-bar button { border: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pf-bar button:disabled { opacity: .35; cursor: default; }
+.pf-bar button:focus-visible, .pf-in:focus-visible { outline: 2px solid #3D8BFF; outline-offset: 1px; }
+.pf-bar__top { display: flex; align-items: center; gap: 8px; }
+.pf-bar__t { flex: 1; min-width: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pf-ic { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,.1); }
+.pf-done { height: 36px; padding: 0 16px !important; border-radius: 999px; background: #fff !important; color: #141318 !important; }
+.pf-row { display: flex; align-items: center; gap: 6px; min-height: 44px; }
+.pf-row--scroll { overflow-x: auto; scrollbar-width: none; margin: 0 -8px; padding: 0 8px; overscroll-behavior-x: contain; }
+.pf-row--scroll::-webkit-scrollbar { display: none; }
+.pf-btn { height: 44px; flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 11px; border-radius: 14px; background: rgba(255,255,255,.1); white-space: nowrap; }
+.pf-row--main .pf-btn { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 2px; padding: 0 4px; font-size: 11.5px !important; }
+.pf-btn--sm { flex: 1 1 auto; height: 40px; padding: 0 10px; }
+.pf-btn--pic { flex: none; width: 48px; padding: 4px; }
+.pf-btn--pic img { width: 100%; height: 100%; object-fit: contain; }
+.pf-seg { flex: 1 1 auto; display: flex; padding: 3px; border-radius: 14px; background: rgba(255,255,255,.1); }
+.pf-seg button { flex: 1; height: 36px; padding: 0 8px; border-radius: 11px; background: none; }
+.pf-seg button[aria-pressed="true"] { background: rgba(255,255,255,.92); color: #141318; }
+.pf-in { flex: 1; min-width: 0; height: 40px; box-sizing: border-box; padding: 0 12px; border: 0; border-radius: 13px; background: rgba(255,255,255,.12); color: #fff; font: 500 16px var(--font-sans), system-ui, sans-serif; outline: none; user-select: text; -webkit-user-select: text; }
+.pf-in::placeholder { color: rgba(255,255,255,.55); }
+.pf-papers { display: grid; grid-template-columns: repeat(3, 20px); gap: 3px; flex: none; }
+.pf-papers button { width: 20px; height: 20px; padding: 0; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); }
+.pf-papers button[aria-checked="true"] { box-shadow: 0 0 0 2px #16151a, 0 0 0 4px #3D8BFF; }
+.pf-bar__empty { flex: 1; text-align: center; opacity: .75; }
+@media (hover: hover) { .pf-bar button:not(:disabled):hover { filter: brightness(1.15); } }
 /* Personalizar: the way in. */
 .pk-arrangebtn { display: flex; align-items: center; gap: 10px; margin: 2px 14px 10px; padding: 10px 12px; border: 0; border-radius: 14px; cursor: pointer; text-align: left;
   color: var(--pk-ink); background: var(--pk-panel); box-shadow: inset 0 0 0 1px var(--pk-line); font: inherit; }
@@ -279,7 +333,5 @@
 .pk-arrangebtn b { font: 700 13.5px var(--pk-font, var(--font-sans)); }
 .pk-arrangebtn > span > span { font-size: 12px; color: var(--pk-ink2); }
 @media (prefers-reduced-motion: reduce) {
-  .os-wiggle { animation: none; outline: 2px dashed rgba(128,128,128,.8); outline-offset: 2px; }
-  .os-slot--sel { transform: none; outline: 3px solid #3D8BFF; }
-  .pk-arranging > .os-root, .pk-arranging > .pk-screen { transition: none; }
+  .pk-arranging > .os-root, .pk-arranging > .pf-dock, .pf-stage--edit .pf-box, .pf-ghost { transition: none; }
 }

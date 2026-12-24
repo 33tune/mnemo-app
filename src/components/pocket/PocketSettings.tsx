@@ -26,7 +26,7 @@ import ProfileBackgroundMenu from "@/components/canvas/ProfileBackgroundMenu";
 import { CardEffectsSection } from "@/components/canvas/ProfileEffectsMenu";
 import { Choice, Icon, cVars, lookVars, palColor, wallCss } from "./pocketUi";
 import type { PocketPatch } from "./PocketOS";
-import { HOME_SLOTS, type PocketWidget } from "@/lib/pocketOs";
+import { type PocketWidget } from "@/lib/pocketOs";
 import { ACC, FILL_NAMES, LAYOUTS, LAYOUT_META, OWN, SHAPE_NAMES, TINT_NAMES, resolveOs, type OsLayout, type OsLook, type PocketLayout } from "@/lib/pocketOs";
 import { wallpaperSwatches } from "./PocketThemes";
 import type { usePocketNotes } from "./PocketNotes";
@@ -52,7 +52,7 @@ const PAL_OPTS: [string, string][] = [["multi", "Uno por app"], ["pastel", "Past
 const ACCENTS = ["#FF5C9A", "#C6FF3A", "#9ED8FF", "#1BA1E2", "#FFB43B", "#B98BFF", "#F5F5F7", "#121015"];
 
 /** «En tu inicio»: every widget the owner can show, in the Inicio's order, and which are on (at most HOME_SLOTS). */
-export type HomeWidgets = { list: { id: PocketWidget; label: string; icon: React.ComponentProps<typeof Icon>["n"]; desc: string }[]; on: PocketWidget[]; set: (on: PocketWidget[]) => void };
+export type HomeWidgets = { list: { id: PocketWidget; label: string; icon: React.ComponentProps<typeof Icon>["n"]; desc: string }[]; on: PocketWidget[]; /** Off, and there is no room for them. */ blocked: PocketWidget[]; set: (on: PocketWidget[]) => void };
 export default function PocketSettings({ card, saved, look, premium, trying, onSave, onSaveFree, preview, notes, onArrange, home }: {
   /** The card as shown (with the try). */
   card: ProfileCardData;
@@ -124,7 +124,7 @@ export default function PocketSettings({ card, saved, look, premium, trying, onS
       {home && (
         <button type="button" className="pk-arrangebtn" onClick={() => setHomeOpen(true)}>
           <Icon n="apps" s={18} w={2} />
-          <span><b>Widgets del inicio</b><span>Elige cuáles se ven y en qué orden</span></span>
+          <span><b>Widgets del inicio</b><span>Elige cuáles se ven, muévelos y decora</span></span>
           <Icon n="next" s={16} w={2.2} />
         </button>
       )}
@@ -446,28 +446,27 @@ function VisitsTab({ box, pocket, wall, res, free, onSaveFree, setBox }: {
 }
 
 /** Widgets: Note it (its switch and who writes; free for everyone since 2026-12-22). */
-/** «En tu inicio»: a switch per widget; the Inicio has room for HOME_SLOTS, and at least one stays. */
+/** «En tu inicio»: a switch per widget; one with no room left is blocked, and at least one stays. */
 function HomeTab({ home, onArrange }: { home: HomeWidgets; onArrange?: () => void }) {
-  const full = home.on.length >= HOME_SLOTS;
   return (
     <>
       <div className="pk-section pk-section--first">En tu inicio</div>
-      <p className="pk-note pk-note--top">{`Elige qué widgets se ven en el inicio de tu pocket (hasta ${HOME_SLOTS}). Los que saques siguen en Todas las apps.`}</p>
+      <p className="pk-note pk-note--top">Elige qué widgets se ven en el inicio de tu pocket. Los que saques siguen en Todas las apps.</p>
       {home.list.map(w => {
-        const on = home.on.includes(w.id), last = on && home.on.length === 1, blocked = !on && full;
+        const on = home.on.includes(w.id), last = on && home.on.length === 1, blocked = home.blocked.includes(w.id);
         return (
           <label key={w.id} className={`pk-switch pk-switch--tight pk-switch--icon${blocked ? " is-blocked" : ""}`}>
             <span className="pk-switch__ic" aria-hidden="true"><Icon n={w.icon} s={16} w={2} /></span>
-            <span>{w.label}<em>{blocked ? "Saca otro para sumarlo" : w.desc}</em></span>
+            <span>{w.label}<em>{blocked ? "No queda lugar: saca o achica otro" : w.desc}</em></span>
             <input type="checkbox" checked={on} disabled={last || blocked}
               onChange={e => home.set(e.target.checked ? [...home.on, w.id] : home.on.filter(x => x !== w.id))} /><i aria-hidden="true" />
           </label>
         );
       })}
-      {onArrange && home.on.length > 1 && (
+      {onArrange && (
         <button type="button" className="pk-arrangebtn pk-arrangebtn--in" onClick={onArrange}>
           <Icon n="apps" s={18} w={2} />
-          <span><b>Cambiar el orden</b><span>Toca dos widgets en tu inicio para cambiarlos de lugar</span></span>
+          <span><b>Mover y decorar</b><span>Mueve y agranda tus widgets, suma notitas y stickers</span></span>
           <Icon n="next" s={16} w={2.2} />
         </button>
       )}

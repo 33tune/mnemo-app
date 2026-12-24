@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ACC, DEFAULT_ORDER, LAYOUTS, cleanOrder, cleanOs, cleanOsLook, hslHex, orderFor, resolveOs, swapOrder, toHsl } from "./pocketOs";
+import { ACC, DEFAULT_ORDER, LAYOUTS, cleanOrder, cleanOs, cleanOsLook, hslHex, orderFor, resolveOs, toHsl } from "./pocketOs";
 import { appsFor, cleanPocket, layoutOf, pocketGate, pocketPremiumChange, stripPocketPremium } from "./pocket";
 import { MAX_BOARDS, MAX_IMAGES, boardGrid, cleanMyBoard, coverOf } from "./myBoard";
 
@@ -98,8 +98,6 @@ test("the Inicio's order: free, clean, the Muro first by default, new widgets fi
   assert.deepEqual(orderFor("grilla", ["board", "wall", "friends"], ["wall", "friends", "board"]), ["board", "wall", "friends"]);
   assert.deepEqual(orderFor("grilla", ["board", "wall", "friends"], all), ["board", "mp3", "wall", "friends", "notes"]);
   assert.deepEqual(orderFor("dock", ["notes"], ["wall", "notes"]), ["wall", "notes"], "a missing Muro goes back to its own place: first");
-  assert.deepEqual(swapOrder(["wall", "board", "mp3"], "wall", "mp3"), ["mp3", "board", "wall"]);
-  assert.deepEqual(swapOrder(["wall", "board"], "wall", "notes"), ["wall", "board"]);
 });
 
 test("MyBoard: 3 boards, 15 images, and every picture fits the open board", () => {
