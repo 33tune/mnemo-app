@@ -53,11 +53,11 @@ select pg_temp.eq('12 estado sigue trialing', (select status || ':' || initial_t
 
 -- ── Solo checkout; después cancela: queda Premium ──
 select pg_temp.eq('13 solo checkout', pg_temp.ev('b13a', 'checkout.completed', now(), pg_temp.co(13, 'tran_13', 'sub_13')), 'bundle:premium:pro_on');
-select pg_temp.eq('13 cancela', pg_temp.ev('b13b', 'subscription.canceled', now() + interval '1 s', pg_temp.bs(13, 'sub_13', 'canceled', now() + interval '30 days')), 'synced:pro_off');
-select pg_temp.eq('13 sin Pro', public.pro_tier(pg_temp.u(13)), null::text);
+select pg_temp.eq('13 cancela', pg_temp.ev('b13b', 'subscription.canceled', now() + interval '1 s', pg_temp.bs(13, 'sub_13', 'canceled', now() + interval '30 days')), 'synced:pro_on');
+select pg_temp.eq('13 sigue con Pro hasta lo pago', public.pro_tier(pg_temp.u(13)), 'pro');
 select pg_temp.eq('13 conserva Premium', public.premium_of(pg_temp.u(13)), true);
 select pg_temp.eq('13 trialing tardío no reabre', pg_temp.ev('b13c', 'subscription.trialing', now() + interval '2 s', pg_temp.bs(13, 'sub_13', 'trialing', now() + interval '30 days', 'tran_13')), 'after_cancel:premium_already');
-select pg_temp.eq('13 sigue sin Pro', public.pro_tier(pg_temp.u(13)), null::text);
+select pg_temp.eq('13 Pro sin extender', pg_temp.near((select until from public.pro_members where user_id = pg_temp.u(13)), now() + interval '30 days'), true);
 
 -- ── Solo trialing; renueva; reembolso total de la RENOVACIÓN: se va Pro, queda Premium ──
 select pg_temp.eq('14 solo trialing', pg_temp.ev('b14a', 'subscription.trialing', now(), pg_temp.bs(14, 'sub_14', 'trialing', now() + interval '30 days', 'tran_14')), 'trialing:pro_on:premium');

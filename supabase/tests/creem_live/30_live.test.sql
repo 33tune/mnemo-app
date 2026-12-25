@@ -46,8 +46,9 @@ select pg_temp.eq('Fundador intacto', (select tier || ':' || serial || ':' || so
 insert into public.canvases (user_id, type, data) values (pg_temp.u(25), 'space', '{"images":[{"id":"a"},{"id":"b"}],"published":{"images":[{"id":"a"}]}}');
 select pg_temp.eq('25 Pro solo', pg_temp.ev('L9', 'subscription.paid', now(), pg_temp.sub(25, 'sub_25', 'active', now() + interval '30 days', 't25')), 'paid:pro_on');
 select pg_temp.eq('25 vigente: nada que bloquear', public.creem_lapse_tick(), 0);
-select pg_temp.eq('25 cancela', pg_temp.ev('L10', 'subscription.canceled', now() + interval '1 s', pg_temp.sub(25, 'sub_25', 'canceled', now() + interval '30 days')), 'synced:pro_off');
-select pg_sleep(0.01);
+select pg_temp.eq('25 cancela', pg_temp.ev('L10', 'subscription.canceled', now() + interval '1 s', pg_temp.sub(25, 'sub_25', 'canceled', now() + interval '30 days')), 'synced:pro_on');
+select pg_temp.eq('25 cancelada con tiempo pago: nada que bloquear', public.creem_lapse_tick(), 0);
+update public.pro_members set until = now() - interval '1 second' where user_id = pg_temp.u(25); -- llega la fecha
 -- Paddle vencido y creem_test vencido: no son de este cron.
 insert into public.pro_members (user_id, tier, until, source) values (pg_temp.u(26), 'pro', now() - interval '1 hour', 'paddle');
 insert into public.canvases (user_id, type, data) values (pg_temp.u(26), 'space', '{"images":[{"id":"z"}]}');

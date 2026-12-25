@@ -544,6 +544,7 @@ export const EN: Record<string, string> = {
   "Sin link": "No link", "Link": "Link", "Links": "Links", "Editar link": "Edit link", "Quitar link": "Remove link", "Agregar link": "Add link",
   "Eliminar link": "Delete link", "Tipo de link": "Link type", "URL del link nuevo": "New link URL",
   "Llegaste al máximo de 100 archivos. Saca imágenes o GIFs que no uses: el espacio se libera al día siguiente.": "You reached the limit of 100 files. Remove images or GIFs you don't use: the space frees up the next day.",
+  "Tu navegador no puede leer esa imagen (HEIC u otro formato poco común). Guárdala como JPG o PNG y vuelve a subirla.": "Your browser can't read that image (HEIC or another uncommon format). Save it as JPG or PNG and upload it again.",
   "Ese tipo de archivo no se puede subir. Usa una imagen, un MP3 o una fuente.": "That file type can't be uploaded. Use an image, an MP3 or a font.",
   "Para cambiar el tamaño selecciona un solo elemento": "To change the size, select a single element",
   "Bloqueado: desbloquealo para cambiar sus medidas": "Locked: unlock it to change its size",

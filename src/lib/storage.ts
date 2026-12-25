@@ -1,8 +1,8 @@
 "use client";
 import { myLimits } from "@/lib/pro";
 import { createClient } from "@/lib/supabase/client";
-import { checkUpload, contentTypeFor, isAnimatedImageHeader, GIF_LIMIT_MB } from "@/lib/storage/uploadRules";
-import { shrinkImage } from "@/lib/storage/shrinkImage";
+import { checkUpload, contentTypeFor, uploadKind, isWebImage, isAnimatedImageHeader, GIF_LIMIT_MB } from "@/lib/storage/uploadRules";
+import { shrinkImage, convertToWeb } from "@/lib/storage/shrinkImage";
 
 // Dedup concurrent uploads of the same file (same name + size + lastModified).
 // Prevents double-upload when e.g. a user pastes the same image twice quickly.
@@ -38,8 +38,19 @@ async function _doUpload(file: File): Promise<UploadResult> {
     if (typeof window !== "undefined") window.alert(msg);
     throw new Error(msg);
   }
-  // Pictures are stored small (shrinkImage.ts): less storage, faster views.
-  file = await shrinkImage(file);
+  // 2026-12-25: HEIC, SVG and the like never reach the bucket as they are (convertToWeb in shrinkImage.ts).
+  if (uploadKind(file) === "image" && !isWebImage(file)) {
+    const web = await convertToWeb(file);
+    if (!web) {
+      const msg = "Tu navegador no puede leer esa imagen (HEIC u otro formato poco común). Guárdala como JPG o PNG y vuelve a subirla.";
+      if (typeof window !== "undefined") window.alert(msg);
+      throw new Error(msg);
+    }
+    file = web;
+  } else {
+    // Pictures are stored small (shrinkImage.ts): less storage, faster views.
+    file = await shrinkImage(file);
+  }
   const supabase = createClient();
   // Space per account (USER_SPACE_MB). Asked to the database; if it can't answer, the upload goes on.
   {

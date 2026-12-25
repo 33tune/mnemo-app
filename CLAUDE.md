@@ -462,6 +462,17 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   stickers e imágenes chicas usan la copia guardada (`deskPictures`, solo si existe; fondos siempre original).
 - Pendiente (necesita OK): ~1.300 fotos de perfil sin copia s240 (casi todas del 7 al 13/12) → el Feed manda la original.
 
+## Auditoría y arreglos de seguridad (2026-12-25, rama `claude/wonderful-cannon-upndpe`)
+- **Aplicada**: `20261225120000_internal_functions_private.sql`. `_creem_grant_premium` y otras 3 internas se podían llamar con la
+  clave pública (Premium gratis). Una función interna nueva (`_algo`) nace pública en Supabase: siempre `revoke execute ... from
+  public, anon, authenticated`.
+- **SIN APLICAR** (esperan OK): `20261225130000_cancel_keeps_paid_time.sql` (cancelar Pro = sigue hasta `paid_until`; devuelve el Pro a
+  quienes se les cortó) y `20261225140000_abuse_guards.sql` (visitas, @, boards solo Pro, bucket sin HEIC/SVG): esta última DESPUÉS de
+  publicar el código. Pruebas en Postgres local: `supabase/tests/creem_live/run.sh` y `supabase/tests/abuse_guards/run.sh`.
+- Fotos HEIC / SVG / BMP: se convierten al subir (`convertToWeb`) o se rechazan con aviso; antes entraban sin pasar por moderación.
+- Next 16.5.3 y sharp 0.35.6 (fallas de seguridad). El aviso «Unknown at rule: @tailwind» del build es viejo: no se usa Tailwind.
+- Captcha (Turnstile): programado, pero en producción falta `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, así que está apagado.
+
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).
 - Fuentes de Google que no cargan (`@import` perdido en `globals.css`): arreglarlo cambia el aspecto de muchas cards.

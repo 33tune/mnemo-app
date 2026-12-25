@@ -52,3 +52,15 @@ test("animated WebP / APNG are recognized (never flattened by shrinkImage)", asy
   const apng = new Uint8Array([...png.slice(0, 33), ...actl, ...png.slice(33)]);
   assert.equal(isAnimatedImageHeader(apng), true);
 });
+
+test("solo los formatos que todos ven (y la moderación revisa) se guardan tal cual", async () => {
+  const { isWebImage, contentTypeFor } = await import("./uploadRules");
+  for (const [name, type] of [["a.jpg", "image/jpeg"], ["a.png", "image/png"], ["a.webp", ""], ["a.gif", "image/gif"], ["a.avif", "image/avif"], ["a.jpg", "image/jpg"], ["a.JPG", "IMAGE/JPEG"]]) {
+    assert.equal(isWebImage({ name, type }), true, name + " " + type);
+  }
+  for (const [name, type] of [["a.heic", "image/heic"], ["a.HEIC", ""], ["a.heif", "image/heif"], ["a.svg", "image/svg+xml"], ["a.dng", "image/x-adobe-dng"], ["a.bmp", "image/bmp"]]) {
+    assert.equal(isWebImage({ name, type }), false, name);
+    assert.equal(uploadKind({ name, type }), "image", name + ": se intenta convertir");
+  }
+  assert.equal(contentTypeFor({ name: "a.jpg", type: "image/jpg" }), "image/jpeg");
+});

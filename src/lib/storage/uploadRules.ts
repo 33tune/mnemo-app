@@ -14,7 +14,7 @@ export const USER_SPACE_MB = 100;
 
 const FONT_EXTS = ["woff2", "woff", "ttf", "otf"];
 const AUDIO_EXTS = ["mp3"];
-const IMAGE_EXTS = ["png", "jpg", "jpeg", "gif", "webp", "avif", "svg", "bmp"];
+const IMAGE_EXTS = ["png", "jpg", "jpeg", "gif", "webp", "avif", "svg", "bmp", "heic", "heif"];
 
 export type UploadKind = keyof typeof UPLOAD_LIMITS;
 
@@ -45,8 +45,15 @@ export function checkUpload(file: { name: string; type: string; size: number }):
 const FONT_TYPES: Record<string, string> = { woff2: "font/woff2", woff: "font/woff", ttf: "font/ttf", otf: "font/otf" };
 const IMAGE_TYPES: Record<string, string> = {
   png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp",
-  avif: "image/avif", svg: "image/svg+xml", bmp: "image/bmp",
+  avif: "image/avif", svg: "image/svg+xml", bmp: "image/bmp", heic: "image/heic", heif: "image/heif",
 };
+
+/** The pictures every browser shows and the moderator can check (the bucket accepts only these, migration
+ * 20261225140000). Anything else (HEIC from an iPhone, SVG, DNG, BMP…) is converted first, or refused. */
+const WEB_IMAGES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"]);
+export function isWebImage(file: { name: string; type: string }): boolean {
+  return WEB_IMAGES.has(contentTypeFor(file));
+}
 
 /** The content type to store `file` with: the bucket only accepts images,
  * MP3s and fonts, and some systems hand files over without a type. */
@@ -55,7 +62,10 @@ export function contentTypeFor(file: { name: string; type: string }): string {
   const kind = uploadKind(file);
   if (kind === "audio") return "audio/mpeg";
   if (kind === "font") return file.type.startsWith("font/") ? file.type : FONT_TYPES[ext] ?? "font/ttf";
-  return file.type || IMAGE_TYPES[ext] || "application/octet-stream";
+  const type = file.type.toLowerCase();
+  // Names some systems use for a plain JPEG.
+  if (type === "image/jpg" || type === "image/pjpeg") return "image/jpeg";
+  return type || IMAGE_TYPES[ext] || "application/octet-stream";
 }
 
 /** Longest side an uploaded picture keeps (a 1440p screen, the room's size). */
