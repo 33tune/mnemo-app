@@ -81,7 +81,7 @@ export function PostTile(p: PostViewProps & {
   const a = post.attach;
   const onlyPic = !text && !!a;
   const art = artBox(look.frame?.art);
-  const inner = width - (framed ? art ? art.pad[1] * 2 + (art.glass ? 20 : 4) : (look.frame?.corner || look.theme ? 50 : 34) : 0);
+  const inner = width - (framed ? art ? art.pad[1] * 2 + (art.glass || art.panel ? 26 : 4) : (look.frame?.corner || look.theme ? 50 : 34) : 0);
   const family = postFontFamily(st.font), face = postFontFace(st.font);
   const base = fitFont(text, inner - (bubble ? 4 : 0), { size: post.style?.size, big: p.big || p.whole, k: face.k });
   const most = useWordFit(text, family, face.w, inner - (bubble ? 30 : framed ? 8 : 28));

@@ -68,8 +68,8 @@ export const POST_BGS = ["#16141c", "#000000", "#ffffff", "#ffe1ee", "#3a0a1a", 
  * Colores para todos (2026-12-26, pedido del usuario): a free account picks its box and its letters from here; any other color is
  * Premium. The database lets through exactly these (20261226130000_free_post_colors.sql).
  */
-export const FREE_BGS = ["#1c1c1e", "#000000", "#f4f1ea", "#ffd60a", "#ff9f0a", "#ff3b30", "#ffb3d1", "#af52de", "#3d5afe", "#0a2a3a", "#13300f", "#c6ff3a"];
-export const FREE_COLORS = ["#ffffff", "#111114", "#ffd60a", "#ff9f0a", "#ff4f94", "#a81f63", "#5ac8fa", "#c6ff3a"];
+export const FREE_BGS = ["#1c1c1e", "#000000", "#f4f1ea", "#e8cf86", "#d68b52", "#9c2f2a", "#e8bfc8", "#b7a4d4", "#2c4478", "#b9cfdd", "#2b3f31", "#a8b68a"];
+export const FREE_COLORS = ["#ffffff", "#111114", "#f0d791", "#e8a06c", "#e59ab0", "#7a2340", "#a9cbe2", "#c5d3a0"];
 /** Off until that migration is in the database: before it, a free account's colors would be dropped when publishing. */
 export const FREE_COLORS_ON = false;
 /** What of a style a free account can publish. */

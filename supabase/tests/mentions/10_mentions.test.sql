@@ -31,7 +31,7 @@ begin
   delete from comments where id = p;
   perform pg_temp.ok(not exists (select 1 from comment_mentions where comment_id = r), 'se borra con el post');
 
-  perform pg_temp.ok(_post_style_for(pg_temp.u(1), '{"bg":"#FFD60A","color":"#111114","font":"Impact","fx":"glow","size":18}') = '{"bg":"#ffd60a","color":"#111114"}', 'gratis: solo colores de la paleta');
+  perform pg_temp.ok(_post_style_for(pg_temp.u(1), '{"bg":"#E8CF86","color":"#111114","font":"Impact","fx":"glow","size":18}') = '{"bg":"#e8cf86","color":"#111114"}', 'gratis: solo colores de la paleta');
   perform pg_temp.ok(_post_style_for(pg_temp.u(1), '{"bg":"#123456","font":"Impact"}') is null, 'gratis: otro color no pasa');
   perform pg_temp.ok(_post_style_for(pg_temp.u(9), '{"bg":"#123456","font":"Impact"}') = '{"bg":"#123456","font":"Impact"}', 'cuenta de antes: igual que siempre');
   insert into premium_members (user_id, source) values (pg_temp.u(1), 'manual');

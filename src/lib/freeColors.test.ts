@@ -14,7 +14,7 @@ test("la paleta gratis es la misma en la app y en la base", () => {
 });
 
 test("gratis publica solo colores de la paleta", () => {
-  assert.deepEqual(freeStyleOf({ bg: "#FFD60A", color: "#123456", font: "Impact", size: 18, fx: "glow" }), { bg: "#ffd60a" });
+  assert.deepEqual(freeStyleOf({ bg: "#E8CF86", color: "#123456", font: "Impact", size: 18, fx: "glow" }), { bg: "#e8cf86" });
 });
 
 test("elegir un color de caja nunca deja letras que no se leen", () => {

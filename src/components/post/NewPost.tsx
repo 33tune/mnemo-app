@@ -1,10 +1,10 @@
 "use client";
 /**
  * Publicar (propuesta, 2026-12-26; only /dev/feed uses it): writing and dressing the post are ONE screen. The piece on top
- * is the post itself; under it one row at a time, picked with four words: Colores · Estéticas · Letra · Extras.
+ * is the post itself; under it one row at a time, picked with four words: Colores · Temas · Letra · Extras.
  * Two ways to post: «Post» or «Con título» (the Feed shows the title, the text is read when it opens).
  */
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, type ReactNode } from "react";
 import { ensureFont } from "@/lib/gothicFonts";
 import { MlSegmented } from "@/ui/os";
 import { ArtBox } from "@/components/pro/ArtBox";
@@ -22,13 +22,24 @@ export const artLook = (id: ArtId, av = 0): PostLook => {
 type Tab = "color" | "art" | "font" | "more";
 const TABS: { id: Tab; label: string; d: string }[] = [
   { id: "color", label: "Colores", d: "M12 3a9 9 0 1 0 0 18c1.6 0 2-1 1.5-2.2-.6-1.4.3-2.8 2-2.8H18a3 3 0 0 0 3-3c0-5.5-4-10-9-10ZM7.5 12h.01M9.5 7.8h.01M14.5 7.8h.01" },
-  { id: "art", label: "Estéticas", d: "M12 3.5l2 5.5 5.5 2-5.5 2-2 5.5-2-5.5-5.5-2 5.5-2zM19 16.5v4M17 18.5h4" },
+  { id: "art", label: "Temas", d: "M12 3.5l2 5.5 5.5 2-5.5 2-2 5.5-2-5.5-5.5-2 5.5-2zM19 16.5v4M17 18.5h4" },
   { id: "font", label: "Letra", d: "M4 19 9.5 5h1L16 19M6 14.5h8M17 12.5c3-1.500 4.500 0 4.500 2V19M21.500 15.500c-5 0-5 3.500-2 3.500 1 0 2-.8 2-1.500" },
   { id: "more", label: "Extras", d: "M12 20s-7.500-4.300-7.500-9.700A4.300 4.300 0 0 1 12 7.600a4.300 4.300 0 0 1 7.500 2.700C19.500 15.700 12 20 12 20Z" },
 ];
 const FONTS = ["DM Sans", "Playfair Display", "Dancing Script", "Pacifico", "Bebas Neue", "Space Mono", "Quicksand", "Impact", "Courier New", "Great Vibes", "Comic Sans MS", "UnifrakturCook"];
 const FONT_LABEL: Record<string, string> = { "DM Sans": "Simple", "Playfair Display": "Elegante", "Dancing Script": "A mano", "Pacifico": "Dulce", "Bebas Neue": "Cartel", "Space Mono": "Código", "Quicksand": "Suave", "Impact": "Fuerte", "Courier New": "Máquina", "Great Vibes": "Carta", "Comic Sans MS": "Cómic", "UnifrakturCook": "Gótica" };
 const Ico = ({ d, s = 20 }: { d: string; s?: number }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
+
+/** The gallery holds every theme: one that never comes into view neither draws nor downloads its pictures. */
+function Near({ className, children }: { className: string; children: ReactNode }) {
+  const [on, setOn] = useState(false), ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const io = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) { setOn(true); io.disconnect(); } }, { rootMargin: "160px" });
+    io.observe(ref.current!);
+    return () => io.disconnect();
+  }, []);
+  return <span ref={ref} className={className}>{on && children}</span>;
+}
 
 export default function NewPost({ me, phone, premium, onClose, start }: {
   me: PostAuthor; phone: boolean; premium: boolean; onClose: () => void;
@@ -72,7 +83,7 @@ export default function NewPost({ me, phone, premium, onClose, start }: {
     <div className="npw__rows">
       <div className="npw__chips">
         <button type="button" className="npw__chip npw__chip--dice" onClick={luck}><Ico s={16} d="M5 5h14v14H5zM9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01" />Sorpréndeme</button>
-        {[{ id: "all", label: "Todas" }, ...artGroups, { id: "mine", label: "Guardadas" }].map(g => <button key={g.id} type="button" className="npw__chip" aria-pressed={group === g.id} onClick={() => setGroup(g.id)}>{g.label}</button>)}
+        {[{ id: "all", label: "Todos" }, ...artGroups, { id: "mine", label: "Guardados" }].map(g => <button key={g.id} type="button" className="npw__chip" aria-pressed={group === g.id} onClick={() => setGroup(g.id)}>{g.label}</button>)}
       </div>
       <div className="npw__strip">
         <button type="button" className="npw__card" aria-pressed={!art} onClick={() => setArt(null)}><span className="npw__pic npw__pic--none"><Ico d="M5 5l14 14M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z" /></span><b>Sin caja</b></button>
@@ -80,7 +91,7 @@ export default function NewPost({ me, phone, premium, onClose, start }: {
           const on = art?.id === b.id;
           return (
             <button key={b.id} type="button" className="npw__card" aria-pressed={on} onClick={() => pick(b.id)}>
-              <span className="npw__pic"><span className="npw__mini"><ArtBox id={b.id} variant={on ? art!.av : 0}><span style={{ display: "block", minHeight: 62, fontFamily: postFontFamily(b.font), fontWeight: postFontFace(b.font).w, fontSize: 25 * postFontFace(b.font).k, lineHeight: 1.1 }}>{(titled ? title : text).trim().split(/\s+/)[0]?.slice(0, 7) || "Hola"}</span></ArtBox></span></span>
+              <Near className="npw__pic"><span className="npw__mini"><ArtBox id={b.id} variant={on ? art!.av : 0}><span style={{ display: "block", minHeight: 62, fontFamily: postFontFamily(b.font), fontWeight: postFontFace(b.font).w, fontSize: 25 * postFontFace(b.font).k, lineHeight: 1.1 }}>{(titled ? title : text).trim().split(/\s+/)[0]?.slice(0, 7) || "Hola"}</span></ArtBox></span></Near>
               <b>{b.name}</b>
             </button>
           );
@@ -111,7 +122,7 @@ export default function NewPost({ me, phone, premium, onClose, start }: {
   const image = <button type="button" className="ml-btn ml-btn--secondary npw__img"><Ico s={18} d="M4 5h16v14H4zM4 16l5-5 4 4 2.500-2.500L20 17M15.500 9h.01" />Imagen</button>;
   const publish = <button type="button" className="ml-btn ml-btn--primary npw__pub">Publicar</button>;
   const offer = locked && (
-    <div className="npw__offer"><span><b>{def!.name}</b> es de Premium. Te queda para siempre.</span><div><button type="button" className="ml-btn ml-btn--secondary" onClick={() => { setArt(null); setStyle({}); }}>Publicar sin caja</button><button type="button" className="ml-btn ml-btn--primary">Hazte Premium</button></div></div>
+    <div className="npw__offer"><span><b>{def!.name}</b> es de Pro.</span><div><button type="button" className="ml-btn ml-btn--secondary" onClick={() => { setArt(null); setStyle({}); }}>Publicar sin caja</button><button type="button" className="ml-btn ml-btn--primary">Hazte Pro</button></div></div>
   );
   if (phone) return (
     <div className="npw npw--phone pstf-black ml">

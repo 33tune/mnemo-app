@@ -4,6 +4,7 @@
  * ?v=feed (la ventana Social en la compu, la pantalla en el celular) · ?v=muro (el Muro, 380 px; &w=240 más angosto) ·
  * ?v=post (la hoja «Post» del Dock) · ?v=avisos (un aviso abre su post) · ?v=box (todas las cajas) · ?v=design (&b=Oro: «Diseñar post») · &t=light (tema claro) · &troll=1 (imágenes con medidas imposibles).
  */
+import { FREE_BGS, withBoxColor } from "@/lib/wall";
 import React, { useEffect, useMemo, useState } from "react";
 import { DeskSocial } from "@/components/os/DeskSocial";
 import { PhoneSocial, type SocialView } from "@/components/os/PhoneSocial";
@@ -80,22 +81,24 @@ const make = (): WallPost[] => [
   post(P.largo, "las letras chiquitas también cuentan", { style: { size: 12 } }),
 ];
 const SAYS = ["hoy salgo temprano", "no me esperen despiertos que llego mañana", "¿alguien vio mi otra media?", "te extraño, siesta"];
-const ARTS = ART_BOXES.map((b, i) => post([P.ro, P.vale, P.noc][i % 3], b.name + ": " + SAYS[i % 4], { look: artLook(b.id), style: { font: b.font }, likes: 3 + (i % 9), replies: i % 4 }));
-const MORE = ([["angel", 3, "me caí del cielo y nadie llamó"], ["blood", 1, "violeta también sangra"], ["coquette", 2, "moño para todo"], ["flames", 1, "fuego azul, el que más quema"], ["toxic", 1, "chicle pegado en el zapato"], ["emo", 1, "2007 nunca terminó"], ["chrome", 1, "todo lo que brilla"], ["fairy", 1, "perdida en el bosque"], ["candy", 2, "menta o frutilla"], ["sigil", 1, "no me mires tanto"]] as const)
+const ARTS = ART_BOXES.map((b, i) => post([P.ro, P.vale, P.noc][i % 3], b.name + ". " + SAYS[i % 4], { look: artLook(b.id), style: { font: b.font }, likes: 3 + (i % 9), replies: i % 4 }));
+const MORE = ([["teeth", 2, "sonrisa de foto carnet"], ["plush", 1, "abrazo de osito"], ["bones", 1, "la cripta está fría"], ["exec", 2, "aprobado con reservas"], ["heaven", 2, "una nube de mármol"], ["console", 1, "modo nocturno"], ["leopard", 2, "tarde de té"], ["swarm", 1, "tinta en el agua"], ["cork", 1, "regar las plantas"], ["jirai", 2, "llave perdida"], ["file", 2, "copia para el archivo"], ["blessed", 1, "noche, no me sueltes"], ["lace", 1, "té con puntillas"], ["porcelain", 2, "obsidiana y moño"], ["wave", 2, "plano de una canción"], ["spider", 2, "tejí toda la noche"]] as const)
   .map(([id, av, t], i) => post([P.vale, P.ro, P.noc][i % 3], t, { look: artLook(id, av), style: { font: artBox(id)!.font }, likes: 2 + i, replies: i % 3 }));
 const BLOG = "Mi abuela tiene un cuaderno donde anota lo que sueña desde 1974. Ayer me dejó leerlo.\n\nEl primero dice: «soñé que volaba sobre el mercado y nadie levantaba la cabeza». El de la semana pasada dice exactamente lo mismo, con otra letra, más temblorosa.\n\nLe pregunté si se había dado cuenta. Me dijo que sí, que por eso lo sigue anotando: quiere saber si algún día alguien mira para arriba.\n\nDesde anoche no paro de pensar en eso. Hoy en la calle miré el cielo como un tonto durante diez minutos. Un señor se paró al lado mío y también miró. No había nada. Nos reímos y cada uno siguió.\n\nSi alguna vez vuelas sobre un mercado, avísame.";
 const NEW = (): WallPost[] => {
-  const o = make(), g = (id: Parameters<typeof artLook>[0], av: number, who_: PostAuthor, t: string, x: Parameters<typeof post>[2] = {}) => post(who_, t, { look: artLook(id, av), style: { font: artBox(id)!.font }, ...x });
-  const l = [
-    g("coquette", 0, P.ro, "hoy me puse moño para ir a comprar pan", { likes: 14, replies: 3 }), o[0],
-    { ...g("vampire", 0, P.vale, BLOG, { likes: 88, replies: 41 }), title: "El cuaderno de sueños de mi abuela" }, o[4],
-    g("aero", 0, P.juli, "extraño internet con pasto", { likes: 11, replies: 2 }), o[9], g("blood", 0, P.noc, "tercer café, ya veo los colores", { likes: 9 }), o[7], o[10],
-    g("sigil", 0, P.vale, "no me despierten antes de las doce", { likes: 7, replies: 1 }), o[12], { ...post(P.pato, "Primero: dejar el celular en otra habitación. Segundo: no hacer caso al primer punto. Llevo cuatro días y te cuento cómo va, porque algo raro pasó el martes a la noche.", { style: { bg: "#f4f1ea", color: "#111114", font: "Playfair Display" }, likes: 12, replies: 6 }), title: "Intenté dormir ocho horas una semana" },
-    g("cosmos", 0, P.luna, "si alguien ve mi nave, avise", { likes: 16, replies: 4 }), o[14], g("candy", 0, P.ro, "torta de desayuno, sin culpa", { likes: 6 }), o[11], g("flames", 0, P.noc, "rendí y no quiero hablar del tema", { likes: 13, replies: 5 }), o[17],
-    g("angel", 0, P.juli, "que tengan un día suave", { likes: 8, replies: 1 }), o[16], g("emo", 0, P.ro, "volvió el flequillo, no digan nada", { likes: 5 }), o[20], g("vapor", 0, P.luna, "manejar de noche sin apuro", { likes: 10, replies: 2 }), o[21],
-    g("wire", 0, P.vale, "no toques mis cosas", { likes: 4 }), o[5], g("fairy", 0, P.ro, "hoy hablé con un hongo", { likes: 9, replies: 7 }), o[22], g("doll", 0, P.juli, "llego tarde pero divina", { likes: 15 }), o[1],
+  // The free colors of today: what most of the posts would look like.
+  let n = 0; const free = [3, 8, 6, 10, 2, 4, 9, 5, 11, 7];
+  const o = make().map(p => p.style?.bg && !(p.style as { pro?: PostLook }).pro ? { ...p, style: withBoxColor({ ...p.style, color: undefined }, FREE_BGS[free[n++ % free.length]]) } : p);
+  const g = (id: Parameters<typeof artLook>[0], av: number, who_: PostAuthor, t: string, x: Parameters<typeof post>[2] = {}) => post(who_, t, { look: artLook(id, av), style: { font: artBox(id)!.font }, ...x });
+  return [
+    g("bear", 0, P.ro, "hoy me puse moño para ir a comprar pan", { likes: 14, replies: 3 }), o[0],
+    { ...g("vampire", 0, P.vale, BLOG, { likes: 88, replies: 41 }), title: "El cuaderno de sueños de mi abuela" }, o[4], g("untitled", 0, P.noc, "guardé el archivo y se guardó él", { likes: 9, replies: 2 }),
+    g("heaven", 0, P.juli, "que tengan un día suave", { likes: 11, replies: 2 }), o[9], g("file", 0, P.pato, "se solicita más siesta", { likes: 21, replies: 4 }), o[7], g("bones", 0, P.noc, "tercer café, ya veo los colores", { likes: 9 }), o[10],
+    g("console", 0, P.vale, "no me despierten antes de las doce", { likes: 7, replies: 1 }), o[12], { ...post(P.pato, "Primero: dejar el celular en otra habitación. Segundo: no hacer caso al primer punto. Llevo cuatro días y te cuento cómo va, porque algo raro pasó el martes a la noche.", { style: { bg: "#f4f1ea", color: "#111114", font: "Playfair Display" }, likes: 12, replies: 6 }), title: "Intenté dormir ocho horas una semana" },
+    g("leopard", 0, P.luna, "llego tarde pero divina", { likes: 16, replies: 4 }), o[14], g("eyes", 0, P.ro, "siento que alguien vio mi historia", { likes: 6 }), o[11], g("lace", 0, P.juli, "extraño internet con pasto", { likes: 13, replies: 5 }), g("receipt", 0, P.pato, "1 café, 2 llantos, 0 vueltas", { likes: 19, replies: 3 }), o[17],
+    g("jirai", 0, P.ro, "volvió el flequillo, no digan nada", { likes: 8, replies: 1 }), o[16], g("wave", 0, P.noc, "este tema me arruinó la semana", { likes: 5 }), o[20], g("cork", 0, P.luna, "comprar pilas. llamar a mamá", { likes: 10, replies: 2 }), o[21],
+    g("gore", 0, P.vale, "no toques mis cosas", { likes: 4 }), o[5], g("fairy", 0, P.ro, "hoy hablé con un hongo", { likes: 9, replies: 7 }), g("exec", 0, P.pato, "reunión que pudo ser un sticker", { likes: 17, replies: 2 }), o[22], g("desk", 0, P.juli, "abrí 14 pestañas y ninguna era", { likes: 15 }), o[1],
   ];
-  return l;
 };
 const BOXES = BOX_TEMPLATES.map((t, i) => post([P.ro, P.vale, P.noc][i % 3], ["hoy salgo temprano", "no me esperen despiertos que llego mañana", "¿alguien vio mi otra media?"][i % 3] + " (" + t.name + ")", { look: frame(t.name), likes: 4 + i, replies: i % 4 }));
 const TROLL: () => WallPost[] = () => [

@@ -498,13 +498,18 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   nuevos en `proCore.ts` / `Look.tsx` / `pro.css`. «Diseñar post»: Colores · Caja · Letra · Animación · Blinkies · Mascota, con la pieza real de vista previa.
 - Banco: `/dev/feed` (`?v=muro`, `&w=240`, `?v=post`, `?v=avisos`, `?v=box`, `?v=design&b=Oro`, `&troll=1`, `&t=light`). Pendiente: pensar el algoritmo (pedido del usuario, sin empezar).
 
-### Propuesta sin aprobar: cajas por estética, publicador nuevo y post con título (2026-12-26)
-- Solo en el banco: `/dev/feed?v=nuevo` (Feed mezclado), `?v=art` (las 18 cajas), `?v=publicar&tab=art&art=vampire` (`&free=1`, `&title=…&text=…`). En la app
+### Propuesta sin aprobar: temas de las cajas, publicador nuevo y post con título (2026-12-26)
+- Solo en el banco: `/dev/feed?v=nuevo` (Feed mezclado), `?v=art` (los 53 temas), `?v=publicar&tab=art&art=vampire` (`&free=1`, `&title=…&text=…`). En la app
   real solo cambió el botón de agrandar la ventana Social (`DeskSocial.tsx`).
-- `src/lib/artBoxes.ts` (datos) + `ArtBox.tsx` + `public/cajas/*.webp` (~590 KB en total, 14–58 KB por caja, iguales para todos): el post guarda solo
-  `look.frame.art` y `av` (variante, hecha con un filtro CSS: no baja otra imagen). `NewPost.tsx` = escribir y diseñar en una sola pantalla.
-- Falta para que sea real: columna del título y límite más largo en la base, que `_post_style_for` / el look acepten `art`, el Feed trayendo solo título y
-  un adelanto, paywall, y decidir si las estéticas son de Premium o de Pro.
+- **Se llaman «Temas» y son de Pro** (decisión del usuario). En la UI van con nombres simples, sin «-core» ni nombres de estéticas.
+- Que el Feed no se vea todo igual (pedido del usuario): cada tema con su paleta y su forma (ventana, papel roto, recibo, huesos, consola, puntillas), nada de
+  sumar flúor. La paleta gratis (`FREE_BGS` / `FREE_COLORS`, y su migración sin aplicar) también pasó a colores apagados.
+- `src/lib/artBoxes.ts` + `artBoxesMore.ts` (datos) + `ArtBox.tsx` + `public/cajas/*.webp` (~1,5 MB en total, hasta 60 KB por tema, iguales para todos): el
+  post guarda solo `look.frame.art` y `av` (variante, hecha con un filtro CSS: no baja otra imagen). `NewPost.tsx` = escribir y diseñar en una sola pantalla;
+  la galería baja solo los temas que se ven (`Near`).
+- Personajes y adornos originales; lo gore va estilizado, sin autolesión ni pastillas (hay menores en la app).
+- Falta para que sea real: columna del título y límite más largo en la base, que el look acepte `art` / `av` solo a Pro, el Feed trayendo solo título y un
+  adelanto, y el paywall Pro.
 
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).
