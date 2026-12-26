@@ -107,7 +107,7 @@ export function boxBgCss(bg: BoxDesign["bg"]): string {
     default: return a;
   }
 }
-function boxBorderCss(bd: BoxDesign["border"], shadow: boolean): React.CSSProperties {
+export function boxBorderCss(bd: BoxDesign["border"], shadow: boolean): React.CSSProperties {
   const c = bd.color, w = bd.w;
   const drop = shadow ? "0 8px 22px rgba(0,0,0,.35)" : "";
   const join = (...x: string[]) => x.filter(Boolean).join(", ") || undefined;

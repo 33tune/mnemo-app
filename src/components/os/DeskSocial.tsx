@@ -2,17 +2,16 @@
 /**
  * MyLand OS (Etapa 4a) — Social en la compu: UNA ventana con tres vistas — Feed (predeterminada) · Explorar · Salas —
  * que reemplaza los tres paneles sueltos. Barra de título: segmentado del mismo ancho, campana de Avisos y cierre.
- * Las vistas quedan montadas una vez abiertas (conservan scroll y filtros). En el Feed, Descubrir es una columna al
- * lado (si la ventana es angosta, la tira arriba de los posts, como en el celular).
+ * Las vistas quedan montadas una vez abiertas (conservan scroll y filtros).
+ * (Descubrir salió del Feed el 2026-12-26: el Feed ocupa toda la ventana.)
  * Se mueve arrastrando la barra; Esc la cierra.
- * Puentes (Etapa 4b): si uno cambia de vista (Descubrir › Ver todo), «‹ Feed» en la barra vuelve.
+ * Puentes (Etapa 4b): si uno cambia de vista (una card del Feed), «‹ Feed» en la barra vuelve.
  * Avisos (Pocket OS, 2026-12-14): la campana los abre dentro de la ventana; elegir una vista los cierra.
  */
 import React, { useEffect, useState } from "react";
 import { MlSegmented } from "@/ui/os";
 import ExplorePanel from "@/components/explore/ExplorePanel";
 import FeedPanel from "@/components/feed/FeedPanel";
-import { Discover } from "@/components/feed/Discover";
 import { useDragWindow } from "@/lib/useDragWindow";
 import { SHELL_ICON, badgeText } from "./shellLogic";
 import type { ExploreTab } from "@/lib/explore";
@@ -22,10 +21,8 @@ import { SocialNotices } from "./SocialNotices";
 export const DESK_SOCIAL_ID = "mnemo-social";
 /** The window's width (it never covers more than the screen minus the margins). */
 export const DESK_SOCIAL_W = 1060;
-/** Narrower than this, Descubrir goes back to a strip on top of the Feed. */
-export const DESK_SOCIAL_COLUMN_MIN = 820;
 
-export function DeskSocial({ view, onView, unread, onNotices, top, bottom, right = 14, onClose, viewportW, exploreTab, notices = false, onNoticeResources, noticesDemo, landing }: {
+export function DeskSocial({ view, onView, unread, onNotices, top, bottom, right = 14, onClose, viewportW, exploreTab, notices = false, onNoticeResources, noticesDemo, landing, feedDemo }: {
   view: SocialView;
   onView: (v: SocialView) => void;
   unread: number;
@@ -43,6 +40,7 @@ export function DeskSocial({ view, onView, unread, onNotices, top, bottom, right
   onNoticeResources?: () => void;
   /** /dev/os only. */
   noticesDemo?: import("@/lib/wall").ActivityItem[];
+  feedDemo?: import("@/components/feed/FeedPanel").FeedDemo;
   /** «Primero el Feed»: opened by the end of the card (FeedPanel). */
   landing?: boolean;
 }) {
@@ -69,7 +67,6 @@ export function DeskSocial({ view, onView, unread, onNotices, top, bottom, right
     return () => window.removeEventListener("keydown", esc);
   }, [onClose]);
   const width = Math.max(320, Math.min(DESK_SOCIAL_W, viewportW - right - 14));
-  const column = width >= DESK_SOCIAL_COLUMN_MIN;
   const options = [{ value: "feed" as const, label: "Feed" }, { value: "explorar" as const, label: "Explorar" }];
   const panelId = (v: SocialView) => `ml-dsocial-${v}`;
   const pane = (v: SocialView, node: React.ReactNode) => (
@@ -105,9 +102,8 @@ export function DeskSocial({ view, onView, unread, onNotices, top, bottom, right
         {seen.feed && pane("feed", (
           <div className="ml-dsocial__feed">
             <div className="ml-dsocial__main">
-              <FeedPanel mode="pane" embedded newTab discover={!column} landing={landing} onDiscoverMore={() => nav.bridge("explorar")} />
+              <FeedPanel mode="pane" embedded newTab landing={landing} demo={feedDemo} />
             </div>
-            {column && <div className="ml-dsocial__side"><Discover layout="column" onMore={() => nav.bridge("explorar")} /></div>}
           </div>
         ))}
         {seen.explorar && pane("explorar", <ExplorePanel mode="pane" embedded startTab={exploreTab} search={{ q, setQ }} />)}

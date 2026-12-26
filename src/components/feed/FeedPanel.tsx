@@ -1,5 +1,5 @@
 "use client";
-import { SkelPosts, SkelMore } from "@/components/ui/Skeleton";
+import { SkelMore } from "@/components/ui/Skeleton";
 import { useDragWindow } from "@/lib/useDragWindow";
 /**
  * Feed (2026-11-28, pedido del usuario: "que el feed salga de Explorar, con un
@@ -12,6 +12,8 @@ import { useDragWindow } from "@/lib/useDragWindow";
  *     reposts as one block (lib/feed.ts › groupFeed), and now and then a post
  *     from someone else with many interactions (withSuggested);
  *   - replies right here (PostThread), never sending you to the other profile.
+ * En piezas (2026-12-26): the same list, in the same order, drawn as an uneven grid (PostGrid / PostTile); a tap opens
+ * the post with its conversation over the grid (PostOpen).
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -19,19 +21,29 @@ import { loadFeed } from "@/lib/feedLoad";
 import { groupFeed, spreadSuggested, discoveryEvery, viewKeys, collapseFeed, repostersLine, type FeedItem, type FeedResource, type SuggestedPost } from "@/lib/feed";
 import { cleanPostStyle, wallError, type PostStyle, type WallPost } from "@/lib/wall";
 import { timeAgo } from "@/lib/comments";
-import { PostView, RepostGlyph, Composer } from "@/components/wall/WallParts";
-import { PostThread } from "@/components/wall/PostThread";
+import { RepostGlyph, Composer } from "@/components/wall/WallParts";
+import { PostTile, ratioOf, tileItem } from "@/components/post/PostTile";
+import { PostGrid, SkelGrid, type GridEntry } from "@/components/post/PostGrid";
+import { PostOpen } from "@/components/post/PostOpen";
+import { mediaRatio } from "@/lib/postGrid";
+import { PostThread, type ThreadCtl } from "@/components/wall/PostThread";
 import { fragSrc, Gone } from "./Fragments";
 import { ResourceViewer, thumbOf, type ResourceTarget } from "@/components/wall/Resources";
 import { HeartIcon } from "@/components/canvas/StatsRow";
-import { togglePostLike, togglePostRepost, useMe } from "@/hooks/useWall";
+import { deletePost, reportPost, togglePostLike, togglePostRepost, useMe } from "@/hooks/useWall";
 import { useViewerId } from "@/lib/viewer";
 import { isVerifyError, requestVerify } from "@/lib/verify";
 import { track } from "@/lib/track";
 import { markFeedSeen, useFeedBadge } from "./feedBadge";
-import { Discover } from "./Discover";
 import { useGfTheme, gfInk } from "@/lib/gfTheme";
 import { CloseGlyph } from "@/components/gf/GfThemeButton";
+
+export interface FeedDemo {
+  viewer: string;
+  pages: { items: FeedItem[]; sugg: SuggestedPost[] }[];
+  pinned: WallPost[];
+  thread: (p: WallPost) => ThreadCtl;
+}
 
 export const FEED_PANEL_ID = "mnemo-feed";
 export const FEED_DOCK_W = 560;
@@ -40,25 +52,23 @@ const ACC = "#FF3D8B";
 const font = "var(--gf-font)";
 const PULL = 70;
 
-export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right = 14, newTab, screenTop = 0, embedded, discover, onDiscoverMore, landing }: {
+export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right = 14, newTab, screenTop = 0, embedded, landing, demo }: {
   /** pane (MyLand OS, Etapa 4a): fills the computer's Social window. */
   mode: "dock" | "screen" | "pane"; onClose?: () => void; top?: number; bottom?: number; right?: number; newTab?: boolean;
   /** MyLand OS (Etapa 2): full-screen panel starting below a bar (Social's). */
   screenTop?: number | string;
   /** MyLand OS: inside Social — no own title / close (Social's bar has them); Actualizar stays. */
   embedded?: boolean;
-  /** MyLand OS (Etapa 4a): the Descubrir strip on top, scrolling with the posts (phone). */
-  discover?: boolean;
-  /** Descubrir › Ver todo (Social › Explorar). */
-  onDiscoverMore?: () => void;
   /** «Primero el Feed» (feedFirst.ts): this opening is a new account's landing after its card (only for the metric). */
   landing?: boolean;
+  /** /dev/feed: made-up posts, nothing is read or saved. */
+  demo?: FeedDemo;
 }) {
   const landingRef = useRef(landing);
-  const viewer = useViewerId();
+  const signed = useViewerId();
+  const viewer = demo ? demo.viewer : signed;
   const [gfT] = useGfTheme();
   const { ink: INK, bg: BG } = gfInk(gfT);
-  const ON = gfT === "dark" ? "#F5F5F7" : "#121015";
   const me = useMe();
   // MyLand OS (prototipo Social): una fila compacta que se abre en el escritor; ⌘N / Ctrl+N la abre.
   const [writing, setWriting] = useState(false);
@@ -86,7 +96,9 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   const [refreshing, setRefreshing] = useState(false);
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState<ResourceTarget | null>(null);
-  const [thread, setThread] = useState<string | null>(null);
+  // The open post (an entry's key) and how many times the list was read again (the grid decides its sizes anew).
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const [epoch, setEpoch] = useState(0);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [pull, setPull] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -95,6 +107,13 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   const pinnedRef = useRef(pinned); pinnedRef.current = pinned;
   const load = useCallback(async (next: boolean) => {
     setBusy(true); setFailed(false);
+    if (demo) {
+      const n = next ? pagesRef.current?.length ?? 0 : 0;
+      setPages(list => (next ? [...(list ?? []), demo.pages[n]] : [demo.pages[0]]));
+      if (!next) { setPinned(demo.pinned); setFavs(9); setEpoch(k => k + 1); }
+      setMore(n + 1 < demo.pages.length); setBusy(false);
+      return;
+    }
     try {
       const prev = next ? pagesRef.current ?? [] : [];
       // What this visit already showed, so the next page brings other posts / people.
@@ -115,12 +134,12 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
       }
       const page = { items: j.items, sugg: j.suggested ?? [] };
       setPages(list => (next ? [...(list ?? []), page] : [page]));
-      if (!next) { setFavs(j.favs ?? 0); setPinned(j.pinned ?? []); }
+      if (!next) { setFavs(j.favs ?? 0); setPinned(j.pinned ?? []); setEpoch(n => n + 1); }
       favMoreRef.current = !!j.cursor;
       setMore(!!j.more); setCursor(j.cursor);
     } catch { setFailed(true); setPages(list => list ?? []); }
     finally { setBusy(false); }
-  }, []);
+  }, [demo]);
   const refresh = useCallback(async (how: "pull" | "button" | "post" = "button") => {
     if (refreshing) return;
     setRefreshing(true);
@@ -141,21 +160,6 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
   }, [onClose, open]);
-
-  // Endless scroll.
-  const endRef = useRef<HTMLDivElement>(null);
-  const st = useRef({ more, busy, cursor, failed });
-  st.current = { more, busy, cursor, failed };
-  useEffect(() => {
-    const el = endRef.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([e]) => {
-      const s = st.current;
-      if (e.isIntersecting && s.more && !s.busy && !s.failed) load(true);
-    }, { root: scrollRef.current, rootMargin: "600px 0px" });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [load, items === null]);
 
   // Pull to refresh: a finger pulling down at the top, or the wheel going on up.
   const touch = useRef<{ x: number; y: number; active: boolean; dir: number } | null>(null);
@@ -207,6 +211,14 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
     })) ?? list);
     setPinned(list => list.map(x => (x.id === id ? f(x) : x)));
   };
+  const removePost = (p: WallPost) => {
+    setOpenKey(null);
+    deletePost(p.id).then(ok => {
+      if (!ok) return;
+      setPages(list => list?.map(pg => ({ items: pg.items.filter(it => it.post?.id !== p.id), sugg: pg.sugg.filter(x => x.post.id !== p.id) })) ?? list);
+      setPinned(list => list.filter(x => x.id !== p.id));
+    });
+  };
   const like = (p: WallPost) => {
     const flip = (x: WallPost) => ({ ...x, liked: !x.liked, likes: Math.max(0, x.likes + (x.liked ? -1 : 1)) });
     patchPost(p.id, flip);
@@ -226,6 +238,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
       : await createClient().rpc("post_wall_v2", { p_owner: viewer, p_body: body, p_parent: null, p_style: st, p_attach: null });
     if (error) { if (isVerifyError(error)) requestVerify(); return wallError(error.message); }
     track("feed_post", { attach: !!attach });
+    setWriting(false);
     void refresh("post");
     return null;
   };
@@ -239,6 +252,29 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
       .filter(e => !(e.type === "item" && e.item.post && pin.has(e.item.post.id)) && !(e.type === "suggested" && pin.has(e.s.post.id)));
   }, [pages, favs, pinned]);
 
+
+  // The same entries, as pieces: what each one is for the grid, and the post it opens.
+  const { grid, byKey } = useMemo(() => {
+    const grid: GridEntry[] = [], byKey = new Map<string, { post?: WallPost; entry?: (typeof entries)[number]; pin?: boolean }>();
+    if (pages) for (const p of pinned) {
+      grid.push({ ...tileItem(`pin:${p.id}`, p, 26), full: true, src: p.attach?.gone ? undefined : p.attach?.src });
+      byKey.set(`pin:${p.id}`, { post: p, pin: true });
+    }
+    for (const e of entries) {
+      if (e.type === "group") {
+        const one = e.resources.length === 1 ? e.resources[0] : undefined;
+        grid.push(one ? { key: e.key, media: "image", extra: -10, src: one.gone ? undefined : one.src } : { key: e.key, media: "group" });
+        byKey.set(e.key, { entry: e });
+        continue;
+      }
+      const p = e.type === "suggested" ? e.s.post : e.item.post;
+      if (!p) continue;
+      grid.push({ ...tileItem(e.key, p, metaOf(e) ? 26 : 0), src: p.attach?.gone ? undefined : p.attach?.src });
+      byKey.set(e.key, { post: p, entry: e });
+    }
+    return { grid, byKey };
+  }, [entries, pinned, pages]);
+  const [laid, setLaid] = useState("");
 
   // Feed v3: which posts were really on screen (for their reach and so discovery
   // never repeats them) — half visible for a moment, sent in small batches.
@@ -268,19 +304,23 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
     };
     const iv = window.setInterval(flush, 4000);
     return () => { io.disconnect(); timers.forEach(t => window.clearTimeout(t)); window.clearInterval(iv); flush(); };
-  }, [entries, viewer]);
+  }, [entries, viewer, laid]);
 
-  const renderPost = (p: WallPost, key: string) => (
-    <>
-      <PostView post={p} ink={INK} accent={ACC} onColor={ON} wallBg={BG} viewer={viewer} newTab={newTab}
-        onOpenAttach={a => { setOpen({ ownerId: a.ownerId, ownerHandle: a.ownerHandle ?? "", key: a.key, src: a.src }); track("resource_open", { from: "feed_post" }); }}
-        onLike={() => like(p)}
-        onRepost={viewer && p.wallOwner !== viewer ? () => repost(p) : undefined}
-        threadOpen={thread === key} onThread={() => setThread(t => (t === key ? null : key))} />
-      {thread === key && <PostThread post={p} viewer={viewer} ink={INK} accent={ACC} wallBg={BG} newTab={newTab} lima
-        onReplied={() => patchPost(p.id, x => ({ ...x, replies: x.replies + 1 }))} />}
-    </>
-  );
+  const acts = (p: WallPost) => ({
+    post: p, accent: ACC, wallBg: BG, viewer, newTab,
+    onOpenAttach: (a: NonNullable<WallPost["attach"]>) => { setOpen({ ownerId: a.ownerId, ownerHandle: a.ownerHandle ?? "", key: a.key, src: a.src }); track("resource_open", { from: "feed_post" }); },
+    onLike: () => like(p),
+    onRepost: viewer && p.wallOwner !== viewer ? () => repost(p) : undefined,
+    onDelete: () => removePost(p),
+    onReport: () => { reportPost(p.id).then(() => undefined); },
+  });
+  const renderEntry = (key: string, o: { width: number; big: boolean }) => {
+    const x = byKey.get(key);
+    if (x?.post) return <PostTile {...acts(x.post)} ink={INK} {...o} onOpen={() => setOpenKey(key)} meta={x.pin ? <Meta><PinGlyph /><span>Fijado</span></Meta> : x.entry && metaOf(x.entry)} />;
+    if (x?.entry?.type === "group") return <GroupTile e={x.entry} all={expanded.has(key)} ink={INK} onAll={() => setExpanded(s => new Set(s).add(key))} onOpen={openRes} />;
+    return null;
+  };
+  const opened = openKey ? byKey.get(openKey)?.post : undefined;
 
   const dock = mode === "dock";
   const pane = mode === "pane";
@@ -289,21 +329,25 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
     ? { position: "fixed", top, right, bottom, width: `min(${FEED_DOCK_W}px, calc(100vw - 28px))`, borderRadius: 26, zIndex: 2147481050 }
     : pane ? { position: "absolute", inset: 0, borderRadius: 0, boxShadow: "none" }
     : { position: "fixed", inset: 0, top: screenTop, bottom, zIndex: 2147481050 };
-  const pad = dock || pane ? 16 : 12;
-  const thumbBtn: React.CSSProperties = { position: "relative", padding: 0, border: "none", borderRadius: 9, overflow: "hidden", cursor: "pointer" };
+  const reload = (
+    <button type="button" className="gf-btn gf-btn--round" onClick={() => refresh("button")} aria-label="Actualizar" title="Actualizar" disabled={refreshing}>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden
+        style={{ animation: refreshing ? "mnemo-feed-spin .8s linear infinite" : undefined }}><path d="M21 12a9 9 0 1 1-2.6-6.4" /><path d="M21 4v5h-5" /></svg>
+    </button>
+  );
 
   return (
     <section ref={drag.ref as React.RefObject<HTMLElement>} id={FEED_PANEL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Feed" className="gf-win"
       onMouseDown={e => e.stopPropagation()} onKeyDown={e => { if (e.key !== "Escape") e.stopPropagation(); }}
       style={{ ...shell, ...drag.style, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-      <div className={pane ? "gf-head ml-feedhead--pane" : dock ? "gf-head" : "gf-head gf-head--phone"} {...drag.headProps}>
-        {embedded ? <span style={{ flex: 1 }} /> : <h2 className="gf-title">Feed</h2>}
-        <button type="button" className="gf-btn gf-btn--round" onClick={() => refresh("button")} aria-label="Actualizar" title="Actualizar" disabled={refreshing}>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden
-            style={{ animation: refreshing ? "mnemo-feed-spin .8s linear infinite" : undefined }}><path d="M21 12a9 9 0 1 1-2.6-6.4" /><path d="M21 4v5h-5" /></svg>
-        </button>
-        {onClose && !embedded && <button type="button" className="gf-btn gf-btn--round" onClick={onClose} aria-label="Cerrar Feed" title="Cerrar"><CloseGlyph /></button>}
-      </div>
+      {/* Inside Social its bar is the window's: Actualizar goes beside the writer. */}
+      {!embedded && (
+        <div className={dock ? "gf-head" : "gf-head gf-head--phone"} {...drag.headProps}>
+          <h2 className="gf-title">Feed</h2>
+          {reload}
+          {onClose && <button type="button" className="gf-btn gf-btn--round" onClick={onClose} aria-label="Cerrar Feed" title="Cerrar"><CloseGlyph /></button>}
+        </div>
+      )}
       <style>{`@keyframes mnemo-feed-spin{to{transform:rotate(360deg)}}`}</style>
       {fresh > 0 && !refreshing && (
         <button type="button" className="ml-feedfresh" onClick={showFresh} aria-label={fresh === 1 ? "1 post nuevo. Actualizar" : `${fresh > 99 ? "99+" : fresh} posts nuevos. Actualizar`}>
@@ -312,8 +356,8 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
         </button>
       )}
 
-      <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", overflowX: "hidden", touchAction: "pan-x pan-y", overscrollBehaviorX: "none", padding: `0 ${pad}px 24px`, WebkitOverflowScrolling: "touch", overscrollBehavior: "contain" }}>
-        <div style={{ height: 14 }} />
+      <div ref={scrollRef} className="pstf" style={{ flex: 1, overflowY: "auto", overflowX: "hidden", touchAction: "pan-x pan-y", overscrollBehaviorX: "none", padding: "0 4px 24px", WebkitOverflowScrolling: "touch", overscrollBehavior: "contain" }}>
+        <div style={{ height: 6 }} />
         {/* Pull to refresh */}
         <div aria-hidden={!pull && !refreshing} style={{ height: refreshing ? 40 : pull, overflow: "hidden", display: "grid", placeItems: "center", transition: pull ? "none" : "height .2s",
           color: "var(--gf-ink3)", font: `500 12.5px ${font}` }}>
@@ -328,106 +372,52 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
           <p style={{ color: "var(--gf-ink2)", margin: "16px 4px" }}>Inicia sesión para ver lo que publican tus favoritos.</p>
         ) : (
           <>
-            {discover && <Discover layout="strip" onMore={onDiscoverMore} />}
             {viewer && (
-              writing ? (
-                <div className="gf-group" style={{ padding: 10, marginBottom: 12 }}>
-                  <Composer ink={INK} accent={ACC} wallBg={BG} lima attachFor={viewer} placeholder="¿Qué cuentas?" onSend={postMine} autoFocus />
-                </div>
-              ) : (
-                <div className="ml-quickpost" role="button" tabIndex={0} onClick={() => setWriting(true)}
-                  onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setWriting(true); } }}>
-                  <span className="ml-quickpost__pfp" style={{ borderRadius: me?.pfpRadius ?? "50%", background: me?.bg ?? "var(--ml-panel-2)" }}>
-                    {me?.photo && <img src={me.photo} alt="" />}
-                  </span>
-                  <span className="ml-quickpost__ph">¿Qué cuentas? · ⌘N</span>
-                  <span className="ml-btn ml-btn--primary ml-quickpost__go">Escribir</span>
-                </div>
-              )
+              <div className="pstf-top">
+                {writing ? (
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <Composer piece ink={INK} accent={ACC} wallBg={BG} attachFor={viewer} placeholder="¿Qué cuentas?" onSend={postMine} autoFocus onCancel={() => setWriting(false)} />
+                  </div>
+                ) : (
+                  <>
+                    <div className="ml-quickpost" role="button" tabIndex={0} onClick={() => setWriting(true)}
+                      onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setWriting(true); } }}>
+                      <span className="ml-quickpost__pfp" style={{ borderRadius: me?.pfpRadius ?? "50%", background: me?.bg ?? "var(--ml-panel-2)" }}>
+                        {me?.photo && <img src={me.photo} alt="" />}
+                      </span>
+                      <span className="ml-quickpost__ph">¿Qué cuentas? · ⌘N</span>
+                      <span className="ml-btn ml-btn--primary ml-quickpost__go">Escribir</span>
+                    </div>
+                    {embedded && reload}
+                  </>
+                )}
+              </div>
             )}
-            {items === null && <SkelPosts n={4} boxed />}
+            {items === null && <SkelGrid rows={4} />}
             {items && entries.length === 0 && !failed && (
               <div style={{ display: "grid", placeItems: "center", gap: 10, padding: "48px 12px", color: "var(--gf-ink2)", textAlign: "center" }}>
                 <HeartIcon size={28} />
                 <span>{favs > 0 ? "Ya viste todo por ahora. Vuelve más tarde." : "Dale corazón a las cards que te gustan: lo que publiquen y reposteen aparece acá."}</span>
               </div>
             )}
-            {!!items && pinned.map(p => (
-              <div key={`pin:${p.id}`} className="gf-group" style={{ padding: "2px 14px 4px", marginBottom: 12 }}>
-                <Meta><PinGlyph /><span>Fijado</span></Meta>
-                {renderPost(p, `pin:${p.id}`)}
-              </div>
-            ))}
-            {entries.map((e) => {
-              const node = (() => {
-              if (e.type === "suggested") {
-                // Feed v4: discovery posts look like any other (no "Nuevo" / "En subida" label).
-                return (
-                  <div key={e.key} data-seen-id={viewKeys(e).join(" ")} style={{ marginBottom: 12 }}>
-                    <div className="gf-group" style={{ padding: "2px 14px 4px" }}>
-                      {!!e.reposters?.length && <Meta><RepostGlyph /><span data-no-i18n="" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{repostersLine(e.reposters)}</span></Meta>}
-                      {e.s.back && <Back n={e.s.post.replies} />}
-                      {renderPost(e.s.post, e.key)}
-                    </div>
-                  </div>
-                );
-              }
-              if (e.type === "group") {
-                const by = e.actor.handle ? `@${e.actor.handle}` : "alguien";
-                const all = expanded.has(e.key);
-                const n = e.resources.length;
-                const shown = all ? e.resources : e.resources.slice(0, 4);
-                return (
-                  <div key={e.key} data-seen-id={viewKeys(e).join(" ")} className="gf-group" style={{ padding: "10px 14px 14px", marginBottom: 12 }}>
-                    <Meta>{e.verb === "added" ? <SparkGlyph /> : <RepostGlyph />}<span data-no-i18n="" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.verb === "added"
-                      ? (n === 1 ? `${by} agregó ${e.resources[0].key.startsWith("st:") ? "un sticker" : "una imagen"} a su card` : `${by} agregó ${n} cosas a su card`)
-                      : (n === 1
-                        ? (e.also?.length ? `${by} y ${e.also.length === 1 ? (e.also[0].handle ? `@${e.also[0].handle}` : "alguien") : `${e.also.length} más`} repostearon un recurso de @${e.resources[0].ownerHandle || "?"}` : `${by} reposteó un recurso de @${e.resources[0].ownerHandle || "?"}`)
-                        : `${by} reposteó ${n} cosas`)}</span>
-                      <span style={{ marginLeft: "auto", flex: "none", color: "var(--gf-ink3)", fontWeight: 400 }}>{timeAgo(e.at)}</span></Meta>
-                    {n === 1 ? (
-                      e.resources[0].gone ? <Gone ink={INK} height={160} /> :
-                      <button type="button" aria-label={`Abrir recurso de @${e.resources[0].ownerHandle}`} onClick={() => openRes(e.resources[0])}
-                        style={{ ...thumbBtn, display: "block", width: "100%", marginTop: 10, borderRadius: 12, background: "transparent" }}>
-                        <img src={fragSrc(e.resources[0].src, 560)} alt="" loading="lazy" draggable={false} style={{ display: "block", width: "100%", maxHeight: 340, objectFit: "contain" }} />
-                      </button>
-                    ) : (
-                      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6, marginTop: 10 }}>
-                        {shown.map((r, i) => {
-                          const rest = !all && i === 3 && n > 4 ? n - 3 : 0;
-                          return (
-                            <button key={`${r.ownerId}:${r.key}:${i}`} type="button" aria-label={rest ? `Ver las ${n}` : `Abrir recurso de @${r.ownerHandle}`}
-                              onClick={() => (rest ? setExpanded(s => new Set(s).add(e.key)) : r.gone ? undefined : openRes(r))}
-                              style={{ ...thumbBtn, aspectRatio: "1", background: "transparent" }}>
-                              {r.gone ? <span style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", textAlign: "center", padding: 4, background: "rgba(127,127,127,.14)", color: "var(--gf-ink3)", font: `600 10px ${font}` }}>Imagen borrada</span> : <img src={fragSrc(r.src, 220)} alt="" loading="lazy" draggable={false} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }} />}
-                              {rest > 0 && <span style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: "var(--gf-more)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)", font: `600 18px ${font}`, color: INK }}>+{rest}</span>}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              }
-              const it = e.item;
-              if (!it.post) return null;
-              const by = it.actor.handle ? `@${it.actor.handle}` : "alguien";
-              return (
-                <div key={e.key} data-seen-id={viewKeys(e).join(" ") || undefined} className="gf-group" style={{ padding: "2px 14px 4px", marginBottom: 12 }}>
-                  {(e.reposters?.length || it.kind === "repost_post") && <Meta><RepostGlyph /><span data-no-i18n="" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.reposters?.length ? repostersLine(e.reposters) : `${by} reposteó`}</span></Meta>}
-                  {it.back && <Back n={it.post.replies} />}
-                  {renderPost(it.post, e.key)}
-                </div>
-              );
-              })();
-              return node;
-            })}
-            <div ref={endRef} aria-hidden style={{ height: 1 }} />
+            {!!items && (
+              <PostGrid items={grid} epoch={epoch} more={more && !failed} onLaid={setLaid} render={renderEntry}
+                seen={key => { const e = byKey.get(key)?.entry; return e ? viewKeys(e).join(" ") : undefined; }}
+                onEnd={() => { if (more && !busy && !failed) load(true); }} />
+            )}
             {failed && <button type="button" className="gf-btn gf-btn--pill" onClick={() => load(!!items?.length)} style={{ display: "flex", width: "100%", marginTop: 10 }}>Reintentar</button>}
             {busy && !!items?.length && !refreshing && <SkelMore />}
           </>
         )}
       </div>
+      {opened && (
+        <PostOpen label="Volver al Feed" blocked={!!open} onClose={() => setOpenKey(null)}
+          piece={width => <PostTile {...acts(opened)} ink={INK} width={width} whole meta={byKey.get(openKey!)?.entry && metaOf(byKey.get(openKey!)!.entry!)} />}>
+          <PostThread key={openKey} flat lima post={opened} viewer={viewer} ink={INK} accent={ACC} wallBg={BG} newTab={newTab}
+            ctl={demo?.thread(opened)}
+            onReplied={() => patchPost(opened.id, x => ({ ...x, replies: x.replies + 1 }))} onRemoved={() => patchPost(opened.id, x => ({ ...x, replies: Math.max(0, x.replies - 1) }))} />
+        </PostOpen>
+      )}
       {open && <ResourceViewer target={open} accent={ACC} newTab={newTab} onClose={() => setOpen(null)} />}
     </section>
   );
@@ -447,7 +437,47 @@ function Back({ n }: { n: number }) {
 }
 
 function Meta({ children }: { children: React.ReactNode }) {
-  return <div style={{ display: "flex", alignItems: "center", gap: 7, color: "var(--gf-ink2)", font: `500 13px ${font}`, marginTop: 8, minWidth: 0 }}>{children}</div>;
+  return <div className="pst-meta">{children}</div>;
+}
+
+type Entry = ReturnType<typeof collapseFeed>[number];
+/** Why it is here: who reposted it, or its conversation went on. */
+function metaOf(e: Entry): React.ReactNode {
+  if (e.type === "group") return null;
+  const back = e.type === "suggested" ? e.s.back && e.s.post.replies : e.item.back && e.item.post?.replies;
+  const line = e.reposters?.length ? repostersLine(e.reposters)
+    : e.type === "item" && e.item.kind === "repost_post" ? `${e.item.actor.handle ? `@${e.item.actor.handle}` : "alguien"} reposteó` : null;
+  if (line) return <Meta><RepostGlyph /><span data-no-i18n="">{line}</span></Meta>;
+  return typeof back === "number" ? <Back n={back} /> : null;
+}
+
+/** Pictures someone reposted or added to their card: one shows whole, several as a small board. */
+function GroupTile({ e, all, ink, onAll, onOpen }: { e: Extract<Entry, { type: "group" }>; all: boolean; ink: string; onAll: () => void; onOpen: (r: FeedResource) => void }) {
+  const by = e.actor.handle ? `@${e.actor.handle}` : "alguien";
+  const n = e.resources.length, first = e.resources[0];
+  const shown = all ? e.resources : e.resources.slice(0, 4);
+  return (
+    <div className="pst-group">
+      <div className="pst-group__top">{e.verb === "added" ? <SparkGlyph /> : <RepostGlyph />}<span data-no-i18n="" style={{ flex: 1, minWidth: 0 }}>{e.verb === "added"
+        ? (n === 1 ? `${by} agregó ${first.key.startsWith("st:") ? "un sticker" : "una imagen"} a su card` : `${by} agregó ${n} cosas a su card`)
+        : (n === 1
+          ? (e.also?.length ? `${by} y ${e.also.length === 1 ? (e.also[0].handle ? `@${e.also[0].handle}` : "alguien") : `${e.also.length} más`} repostearon un recurso de @${first.ownerHandle || "?"}` : `${by} reposteó un recurso de @${first.ownerHandle || "?"}`)
+          : `${by} reposteó ${n} cosas`)}</span>
+        <span style={{ flex: "none", opacity: .7, fontWeight: 400 }}>{timeAgo(e.at)}</span></div>
+      <div className={`pst-group__pics${n === 1 ? " pst-group__pics--one" : ""}`}>
+        {shown.map((r, i) => {
+          const rest = !all && i === 3 && n > 4 ? n - 3 : 0;
+          return r.gone && !rest ? <Gone key={`${r.key}:${i}`} ink={ink} height={90} style={{ marginTop: 0, borderRadius: 0 }} /> : (
+            <button key={`${r.ownerId}:${r.key}:${i}`} type="button" className={`pst-group__pic${n > 1 ? " pst-group__pic--sq" : ""}${n > 1 && r.key.startsWith("im:") ? " pst-group__pic--cover" : ""}`} aria-label={rest ? `Ver las ${n}` : `Abrir recurso de @${r.ownerHandle}`}
+              onClick={() => (rest ? onAll() : onOpen(r))} style={n === 1 ? { aspectRatio: `1 / ${mediaRatio(ratioOf(r.src), "image")}` } : undefined}>
+              {!r.gone && <img src={fragSrc(r.src, n === 1 ? 400 : 240)} alt="" loading="lazy" draggable={false} />}
+              {rest > 0 && <span className="pst-group__more">+{rest}</span>}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
 }
 
 /** The button next to Explorar (computer: inside the glass dock; phone: a round glass button) — with the count of new things. */

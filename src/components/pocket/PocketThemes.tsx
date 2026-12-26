@@ -14,11 +14,11 @@
  * Pocket libre (2026-12-24): once the owner moves something (`free`), the slots give way to the Stage (PocketFree.tsx):
  * the same frames at any place and size, plus stickers and notes. Each theme gives its area and how it draws a tile.
  */
+import { WallPieces } from "@/components/post/WallPieces";
 import React, { useEffect } from "react";
 import type { PostAuthor } from "@/lib/wall";
 import type { WallState } from "@/hooks/useWall";
 import type { Note } from "@/lib/noteIt";
-import { timeAgo } from "@/lib/comments";
 import { avatarSrc } from "@/lib/thumbImages";
 import { boardPic, coverOf, type Board } from "@/lib/myBoard";
 import { readableOn } from "@/lib/wall";
@@ -117,10 +117,6 @@ const WL: Record<PocketWidget, string> = { wall: "muro", friends: "amigos", mp3:
 export interface Tok {
   ink: string; acc: string;
   faceR?: number | string; faceSh?: string;
-  /** Mosaico's big Muro: the newest post, big. */
-  hero?: boolean;
-  /** Kawaii: posts as speech bubbles. */
-  bubble?: { a: string; b: string; edge: string };
   /** The MP3's play button. */
   play?: React.CSSProperties;
   eq?: boolean;
@@ -136,33 +132,7 @@ const fill: React.CSSProperties = { position: "absolute", inset: 0, overflow: "h
 /** What a widget shows inside a slot of w × h px (its parent is positioned and that size). */
 export function WidgetBody({ id, d, w, h, t }: { id: PocketWidget; d: OsHomeData; w: number; h: number; t: Tok }) {
   const fs = t.fs ?? 13;
-  if (id === "wall") {
-    const p = d.posts[0];
-    if (t.hero && w >= 300 && h >= 130) {
-      return (
-        <span style={{ ...fill, padding: "4px 12px 10px", display: "flex", flexDirection: "column", color: t.ink, textAlign: "left" }}>
-          {p ? <>
-            <span style={{ font: "500 12px var(--font-mono),monospace", opacity: 0.85 }} data-no-i18n="">@{p.author.handle} · {timeAgo(p.createdAt)}</span>
-            <span className={h >= 200 ? "os-clamp3" : "os-clamp2"} style={{ fontSize: 20, fontWeight: 500, lineHeight: 1.25, marginTop: 6, maxWidth: 320 }} data-no-i18n="">{p.body}</span>
-          </> : <span style={{ fontSize: 18, fontWeight: 500, opacity: 0.9 }}>Todavía no hay posts</span>}
-        </span>
-      );
-    }
-    const n = Math.max(1, Math.floor((h - 10) / (t.bubble ? 46 : 52)));
-    const posts = d.posts.slice(0, n);
-    return (
-      <span style={{ ...fill, padding: "4px 9px 6px", display: "flex", flexDirection: "column", gap: 8, fontSize: fs, lineHeight: 1.38, color: t.ink, textAlign: "left" }}>
-        {posts.map((q, k) => t.bubble
-          ? <span key={q.id} className="os-clamp2" style={{ flex: "none", alignSelf: k % 2 ? "flex-end" : "flex-start", maxWidth: "88%", padding: "5px 8px", background: k % 2 ? t.bubble.b : t.bubble.a, boxShadow: `0 0 0 2px ${t.bubble.edge}` }} data-no-i18n="">
-              <span style={{ color: t.acc }}>@{q.author.handle}</span> {q.body}</span>
-          : <span key={q.id} style={{ display: "flex", gap: 8, flex: "none" }}>
-              <Face a={q.author} style={{ width: 30, height: 30, flex: "none", borderRadius: t.faceR, boxShadow: t.faceSh }} />
-              <span className="os-clamp2" data-no-i18n=""><b style={{ color: t.acc }}>@{q.author.handle}</b> {q.body}</span>
-            </span>)}
-        {!posts.length && <span style={{ opacity: 0.65 }}>Todavía no hay posts</span>}
-      </span>
-    );
-  }
+  if (id === "wall") return <WallPieces posts={d.posts} w={w} h={h} />;
   if (id === "friends") {
     const cols = w >= 300 ? 6 : w >= 170 ? 4 : 3, gap = 6, pad = 8;
     const cell = (w - 2 * pad - (cols - 1) * gap) / cols, row = cell + (t.names ? 16 : 0);
@@ -324,7 +294,7 @@ export function MosaicoHome(d: OsHomeData) {
   const tileOf = (id: OsApp) => r.icon(id, 84);
   const tile = (id: PocketWidget, w: number, h: number): Tile => {
     const t = tileOf(id);
-    const tok: Tok = { ink: t.fg, acc: id === "board" ? t.bg : t.fg, faceR: 0, hero: true, live: v.live, play: { background: "transparent", boxShadow: `inset 0 0 0 2px ${t.fg}`, color: t.fg } };
+    const tok: Tok = { ink: t.fg, acc: id === "board" ? t.bg : t.fg, faceR: 0, live: v.live, play: { background: "transparent", boxShadow: `inset 0 0 0 2px ${t.fg}`, color: t.fg } };
     return {
       style: { overflow: "hidden", background: t.bg, borderRadius: v.tr, boxShadow: t.sh, color: id === "board" ? "#fff" : t.fg },
       body: <WidgetBody id={id} d={d} w={w} h={h} t={tok} />,
@@ -439,7 +409,7 @@ export function KawaiiHome(d: OsHomeData) {
   const ids: OsApp[] = [...(d.free ? (Object.keys(d.free.lay) as PocketWidget[]) : d.order), "apps"];
   const label: Record<string, string> = { ...WL, apps: "apps" };
   const slots = KW_SLOTS[Math.min(5, Math.max(1, d.order.length))];
-  const tok: Tok = { ink: v.ink, acc: v.acc, faceR: 0, faceSh: `0 0 0 2px ${v.line}`, bubble: { a: v.soft, b: v.paper, edge: v.line }, pileEdge: v.line, fs: 12.5,
+  const tok: Tok = { ink: v.ink, acc: v.acc, faceR: 0, faceSh: `0 0 0 2px ${v.line}`, pileEdge: v.line, fs: 12.5,
     play: { background: v.acc, color: "#fff", boxShadow: `0 0 0 2px ${v.line}`, borderRadius: v.radS } };
   const polIdx = slots.findIndex(s => s[4]);
   // The first tall and narrow one wears the star.

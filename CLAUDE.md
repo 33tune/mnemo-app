@@ -476,6 +476,17 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Next 16.5.3 y sharp 0.35.6 (fallas de seguridad). El aviso «Unknown at rule: @tailwind» del build es viejo: no se usa Tailwind.
 - Captcha (Turnstile): programado, pero en producción falta `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, así que está apagado.
 
+## Feed y Muro en piezas (2026-12-26, rama `claude/busy-rubin-4x7lh9`, sin mergear)
+- Mismo algoritmo y mismos datos; cambia el formato: grilla despareja de posts («bento», plano y negro). Sin migraciones.
+- `src/lib/postGrid.ts` (pura, tests): bandas de columnas desparejas que terminan a la misma altura; una página nueva no mueve lo ya
+  visto. Todos entran del mismo tamaño; crece solo un post con muchas interacciones (`hotScore` ≥ `HOT_AT`, baja con las horas,
+  máx. 1 cada 2 bandas). La letra se agranda con poco texto (`fitFont`). Imágenes con su forma, con mínimo y máximo (nada se rompe con una de 6000 × 20).
+- `PostTile` (la pieza: letra, colores, animación, marco, blinkies y mascotas con que se publicó; `pieceSkin` = quién pinta qué),
+  `PostGrid`, `PostOpen` (post abierto con su charla, encima de la grilla), `PieceWriter` (se escribe sobre la pieza; `Composer piece`), `WallPieces` (widget Muro
+  del dorso). CSS `post-tiles.css`, clases `pst-` (`pz-` ya es de Personalizar). Premium / Pro sin caja propia = borde de su color; Fundador, dorado.
+- El Muro (`WallBody`, dorso y widget de la sala) usa lo mismo. Descubrir salió del Feed. Borrar / Reportar desde el Feed ya funcionan (antes no hacían nada).
+- Banco: `/dev/feed` (`?v=muro`, `&w=240`, `?v=post`, `&troll=1`, `&t=light`). Pendiente: pensar el algoritmo (pedido del usuario, sin empezar).
+
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).
 - Fuentes de Google que no cargan (`@import` perdido en `globals.css`): arreglarlo cambia el aspecto de muchas cards.

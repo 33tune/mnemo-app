@@ -68,14 +68,21 @@ export function PostText({ text, fx, color }: { text: string; fx?: PostFx; color
     const moving = pieces.filter(p => p.move).length;
     // Long posts: the letters move in short groups so it stays readable and light.
     const step = fx === "shake" ? 0 : Math.max(0.03, Math.min(0.08, 2 / Math.max(1, moving)));
+    const words: { p: (typeof pieces)[number]; i: number }[][] = [];
+    const letter = (p?: (typeof pieces)[number]) => !!p?.move && !!p.t.trim();
+    pieces.forEach((p, i) => { if (letter(p) && letter(pieces[i - 1])) words[words.length - 1].push({ p, i }); else words.push([{ p, i }]); });
     const name = fx === "bounce" ? "mnw-bounce" : fx === "wave" ? "mnw-wave" : "mnw-shake";
     const dur = fx === "bounce" ? 1.2 : fx === "wave" ? 1.6 : 0.35;
     // The pieces stay the same on and off screen (only the animation comes and goes): the post never changes size.
     return (
       <span ref={ref} data-mnw-fx="" aria-label={text} style={base}>
-        {pieces.map((p, i) => p.t === "\n" ? <br key={i} />
-          : !p.move ? <React.Fragment key={i}>{p.t}</React.Fragment>
-          : <span key={i} aria-hidden className="mnw-l" style={on ? { animation: `${name} ${dur}s ease-in-out ${(i * step).toFixed(2)}s infinite` } : undefined}>{p.t}</span>)}
+        {words.map(w => {
+          const inner = w.map(({ p, i }) => p.t === "\n" ? <br key={i} />
+            : !p.move ? <React.Fragment key={i}>{p.t}</React.Fragment>
+            : <span key={i} aria-hidden className="mnw-l" style={on ? { animation: `${name} ${dur}s ease-in-out ${(i * step).toFixed(2)}s infinite` } : undefined}>{p.t}</span>);
+          // A word never breaks between two of its letters (one longer than the line still can).
+          return w.length > 1 && w.length <= 18 ? <span key={w[0].i} style={{ whiteSpace: "nowrap" }}>{inner}</span> : <React.Fragment key={w[0].i}>{inner}</React.Fragment>;
+        })}
       </span>
     );
   }

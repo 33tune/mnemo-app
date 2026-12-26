@@ -11,7 +11,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { hexAlpha } from "@/lib/comments";
 import { cleanPostStyle, wallError, type PostStyle, type WallPost } from "@/lib/wall";
-import { togglePostLike } from "@/hooks/useWall";
+import { deletePost, reportPost, togglePostLike } from "@/hooks/useWall";
 import { isVerifyError, requestVerify } from "@/lib/verify";
 import { track } from "@/lib/track";
 import { PostView, Composer } from "./WallParts";
@@ -24,45 +24,89 @@ export async function replyToPost(post: Pick<WallPost, "id" | "wallOwner">, body
   return null;
 }
 
-export function PostThread({ post, viewer, ink, accent, wallBg, newTab, onReplied, lima }: {
+/** The wall's own replies (its state already counts, likes and moderates them). */
+export interface ThreadCtl {
+  list: WallPost[] | null;
+  owner: boolean;
+  canWrite: boolean;
+  like: (id: string) => void;
+  remove: (id: string) => void;
+  report: (id: string) => void;
+  block: (authorId: string) => void;
+  send: (body: string, style: PostStyle) => Promise<string | null>;
+}
+
+export function PostThread({ post, viewer, ink, accent, wallBg, newTab, onReplied, onRemoved, lima, flat, ctl, loginHref }: {
   post: WallPost; viewer: string | null | undefined; ink: string; accent: string; wallBg: string; newTab?: boolean;
   /** Grafito panels (Feed): lime send button. */
   lima?: boolean;
+  /** An open post (2026-12-26): the whole width, with its title and the box to answer always at hand. */
+  flat?: boolean;
+  /** On its own wall. Without it the replies are read and written here. */
+  ctl?: ThreadCtl;
+  loginHref?: string;
   onReplied?: () => void;
+  onRemoved?: () => void;
 }) {
-  const [list, setList] = useState<WallPost[] | null>(null);
+  const [own, setOwn] = useState<WallPost[] | null>(null);
   // Responder a una respuesta (2026-11-29, pedido del usuario: "que se pueda responder a los comentarios, para que la
   // gente discuta"): same thread (one level), the text starts with @who.
   const [to, setTo] = useState<WallPost["author"] | null>(null);
   const [focusKey, setFocusKey] = useState(0);
+  const local = !ctl;
   const load = useCallback(() => {
+    if (!local) return;
     apiJson<{ posts?: WallPost[] }>(`/api/wall?parent=${post.id}`)
-      .then(d => setList(d?.posts ?? []), () => setList([]));
-  }, [post.id]);
+      .then(d => setOwn(d?.posts ?? []), () => setOwn([]));
+  }, [post.id, local]);
   useEffect(() => { load(); }, [load]);
-  const like = (id: string) => {
+  const list = ctl ? ctl.list : own;
+  const like = ctl?.like ?? ((id: string) => {
     const flip = (p: WallPost) => (p.id === id ? { ...p, liked: !p.liked, likes: Math.max(0, p.likes + (p.liked ? -1 : 1)) } : p);
-    setList(l => l?.map(flip) ?? l);
-    togglePostLike(id).then(r => { if (!r) setList(l => l?.map(flip) ?? l); });
-  };
+    setOwn(l => l?.map(flip) ?? l);
+    togglePostLike(id).then(r => { if (!r) setOwn(l => l?.map(flip) ?? l); });
+  });
+  const remove = ctl?.remove ?? ((id: string) => {
+    const before = own;
+    setOwn(l => l?.filter(p => p.id !== id) ?? l);
+    deletePost(id).then(ok => { if (ok) onRemoved?.(); else setOwn(before); });
+  });
+  const report = ctl?.report ?? ((id: string) => { reportPost(id).then(() => undefined); });
+  const canWrite = !!viewer && (ctl ? ctl.canWrite : true);
+  const rows = list?.map(r => {
+    const row = (
+      <PostView key={r.id} post={r} compact ink={ink} accent={accent} wallBg={wallBg} viewer={viewer} newTab={newTab} opId={post.author.id} wallOwner={ctl?.owner}
+        onLike={() => like(r.id)} onDelete={() => remove(r.id)} onReport={() => report(r.id)} onBlock={ctl ? () => ctl.block(r.author.id) : undefined}
+        onReply={canWrite ? () => { setTo(r.author); setFocusKey(k => k + 1); } : undefined} />
+    );
+    return flat ? <div key={r.id} className="pstt__row">{row}</div> : row;
+  });
+  const writer = canWrite && (
+    <Composer ink={ink} accent={accent} wallBg={wallBg} lima={lima} isReply focusKey={focusKey} placeholder={`Responder a @${(to ?? post.author).handle || "?"}`}
+      replyTo={to} onCancelReply={() => setTo(null)}
+      onSend={async (body, style) => {
+        const text = to?.handle && !body.trimStart().toLowerCase().startsWith(`@${to.handle.toLowerCase()}`) ? `@${to.handle} ${body}` : body;
+        const e = await (ctl ? ctl.send(text, style) : replyToPost(post, text, style));
+        if (!e) { setTo(null); load(); onReplied?.(); }
+        return e;
+      }} />
+  );
+  if (flat) return (
+    <div className="pstt" style={{ color: ink }}>
+      <h3 className="pstt__h">Respuestas{list?.length ? <span style={{ opacity: .6, fontWeight: 600 }}>{list.length}</span> : null}</h3>
+      {list === null && <div style={{ padding: "10px 0 18px", opacity: .5 }}>…</div>}
+      {list?.length === 0 && <p className="pstt__none">{canWrite ? "Todavía nadie respondió. Empieza la charla." : "Todavía nadie respondió."}</p>}
+      {rows}
+      <div className="pstt__write">
+        {writer || (viewer === null && loginHref ? <a href={loginHref} style={{ color: ink, font: "600 14px system-ui, sans-serif" }}>Entra para responder</a> : <span style={{ opacity: .6 }}>{viewer ? "Este muro está cerrado." : ""}</span>)}
+      </div>
+    </div>
+  );
   return (
     <div style={{ marginLeft: 38, paddingLeft: 10, borderLeft: `2px solid ${hexAlpha(ink, 0.14)}` }}>
       {list === null && <div style={{ padding: "6px 0", color: hexAlpha(ink, 0.5), fontSize: 12 }}>…</div>}
-      {list?.map(r => (
-        <PostView key={r.id} post={r} compact ink={ink} accent={accent} wallBg={wallBg} viewer={viewer} newTab={newTab} onLike={() => like(r.id)} onReply={viewer ? () => { setTo(r.author); setFocusKey(k => k + 1); } : undefined} />
-      ))}
-      {viewer && (
-        <div style={{ padding: "6px 0 4px" }}>
-          <Composer ink={ink} accent={accent} wallBg={wallBg} lima={lima} isReply focusKey={focusKey} placeholder={`Responder a @${(to ?? post.author).handle || "?"}`}
-            replyTo={to} onCancelReply={() => setTo(null)}
-            onSend={async (body, style) => {
-              const text = to?.handle && !body.trimStart().toLowerCase().startsWith(`@${to.handle.toLowerCase()}`) ? `@${to.handle} ${body}` : body;
-              const e = await replyToPost(post, text, style);
-              if (!e) { setTo(null); load(); onReplied?.(); }
-              return e;
-            }} />
-        </div>
-      )}
+      {rows}
+      {writer && <div style={{ padding: "6px 0 4px" }}>{writer}</div>}
     </div>
   );
 }

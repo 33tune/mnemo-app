@@ -32,6 +32,7 @@ import { roomAudio, useRoomAudio } from "@/lib/roomAudio";
 import { wallAuthors } from "@/lib/wallAuthors";
 import { createClient } from "@/lib/supabase/client";
 import { WallBody, Avatar } from "@/components/wall/WallParts";
+import { WallPieces } from "@/components/post/WallPieces";
 import { timeAgo } from "@/lib/comments";
 import Mp3App, { type Music, type PlayerCfg, type Song } from "./PocketMp3";
 import { Icon, cVars, palColor, lookVars, phoneClass, wallCss, type IconName } from "./pocketUi";
@@ -541,7 +542,7 @@ function Home(p: HomeBase & HomeActs & { w: WallState; count: number; music: Mus
   const [big, ...rest] = data.order;
   const row = rest.slice(0, 3);
   const tile = (id: PocketWidget, isBig: boolean) =>
-    id === "wall" && isBig ? <WallTile look={look} open={p.open} w={p.w} count={p.count} preview={p.preview} />
+    id === "wall" && isBig ? <WallTile look={look} open={p.open} w={p.w} size={[352, 190]} />
       : id === "mp3" && !isBig ? <Mp3Tile look={look} open={p.open} m={p.music} preview={p.preview} />
       : id === "friends" && !isBig ? <FriendsTile look={look} open={p.open} friends={p.friends} count={p.friendsCount} preview={p.preview} />
       : id === "notes" && !isBig ? <NotesTile look={look} open={p.open} notes={p.notes} />
@@ -579,7 +580,7 @@ function DockStage({ free, look, w: wall, count, d, open }: { free: FreeCtl; loo
       <span className="pk-app__icon" style={cVars(palColor(look, look.iconPal, id))}><Icon n={APP_META[id].icon} s={24} w={2} /></span>
       <span className="pk-app__label">{APP_META[id].label}</span></> };
     const small = w < 200 && h >= 104;
-    return { live: true, body: id === "wall" && w >= 200 && h >= 110 ? <WallTile look={look} open={open} w={wall} count={count} />
+    return { live: true, body: id === "wall" && w >= 200 && h >= 110 ? <WallTile look={look} open={open} w={wall} size={[w, h]} />
       : id === "mp3" && small ? <Mp3Tile look={look} open={open} m={d.music} />
       : id === "friends" && small && d.friends.length ? <FriendsTile look={look} open={open} friends={d.friends} count={d.friendsCount} />
       : <DockTile id={id} look={look} d={d} big={false} open={open} size={[w, h]} /> };
@@ -651,25 +652,12 @@ function HomePreview(p: HomeBase) {
   );
 }
 
-function WallTile({ look, open, w, count, preview }: { look: PocketLook; open: (s: Screen) => void; w: WallState; count: number; preview?: boolean }) {
-  const posts = w.posts.slice(0, 6);
+function WallTile({ look, open, w, size }: { look: PocketLook; open: (s: Screen) => void; w: WallState; size: [number, number] }) {
   return (
-    <section className="pk-tile pk-tile--wall" style={cVars(palColor(look, look.tilePal, "wall"))} aria-label="Muro: posts recientes">
+    <section className="pk-tile pk-tile--gen pk-tile--genbig" style={cVars(palColor(look, look.tilePal, "wall"))} aria-label="Muro: posts recientes">
       <span className="pf-name">Muro</span>
-      <div className="pk-wallfeed" tabIndex={0} aria-label="Posts recientes (desliza)" onWheel={e => e.stopPropagation()} onTouchMove={e => e.stopPropagation()}>
-        {posts.map(post => (
-          <button type="button" key={`${post.id}-${post.repost?.id ?? ""}`} className="pk-mini" onClick={() => open("wall")}>
-            <Avatar a={post.author} size={24} />
-            <span className="pk-mini__body">
-              <span className="pk-mini__meta">@{post.author.handle} · {timeAgo(post.createdAt)}{post.pinned && <span className="pk-mini__pin"><Icon n="pin" s={10} w={2.2} /></span>}</span>
-              <span className="pk-mini__text" data-no-i18n="">{post.body}</span>
-            </span>
-            <span className="pk-mini__likes"><Icon n="heart" s={11} w={2.2} />{post.likes}</span>
-          </button>
-        ))}
-        {w.loaded && !posts.length && <button type="button" className="pk-mini__end" onClick={() => open("wall")}>Todavía no hay posts</button>}
-        {posts.length > 0 && <button type="button" className="pk-mini__end" onClick={() => open("wall")}>Ver el muro completo</button>}
-      </div>
+      <div className="pk-tile__body">{w.loaded && <WallPieces posts={w.posts} w={size[0]} h={size[1] - 14} />}</div>
+      <button type="button" className="pk-tile__open" onClick={() => open("wall")} aria-label="Abrir Muro" />
     </section>
   );
 }

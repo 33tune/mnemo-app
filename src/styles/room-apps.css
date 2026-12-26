@@ -166,14 +166,14 @@
 .pk-solo--dock .pk-appbar__icon { width: 20px; height: 20px; }
 .pk-solo--dock .pk-appview { padding-top: 0; }
 /* Muro: tighter posts, the writer always whole (it shrinks before the posts do). */
-.rw__body--wall .pk-wallbody > div:first-child { padding: 4px 10px 6px !important; }
+.rw__body--wall .pk-wallbody > div:first-child { padding: 4px 4px 6px !important; }
 .rw__body--wall .pk-wallbody > div:nth-child(2) { padding: 6px 8px 8px !important; }
 .rw__body--wall .pk-wallbody form { min-width: 0; }
 .rw__body--wall .pk-wallbody a[href^="/login"] { height: 36px !important; font-size: 13px !important; padding: 0 12px !important; }
 @container rw (max-width: 340px) {
-  .rw__body--wall .pk-wallbody > div:first-child { padding: 2px 6px 4px !important; }
+  .rw__body--wall .pk-wallbody > div:first-child { padding: 2px 3px 4px !important; }
   .rw__body--wall .pk-wallbody > div:nth-child(2) { padding: 4px 6px 6px !important; }
-  .rw__body--wall .pk-wallbody button[aria-label="Adjuntar una imagen"] { width: 34px !important; height: 34px !important; }
+  .rw__body--wall .pk-wallbody .pstwall__write { height: 36px; font-size: 13px; }
 }
 /* Owner in the editor: the writer of the room's wall stays usable (the cover leaves it free). */
 .rw__cover--wall { bottom: 62px; }

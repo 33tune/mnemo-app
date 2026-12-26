@@ -94,9 +94,9 @@ export function ComposeSheet({ meId, left, bottom, onClose, design }: { meId: st
         {done ? (
           <p role="status" style={{ margin: "8px 4px 6px", textAlign: "center", color: "#f4f2f7" }}>Publicado en tu muro</p>
         ) : (
-          <Composer ink="#f4f2f7" accent={ACCENT} wallBg="#1A191E" placeholder="¿Qué estás pensando?" autoFocus startDesign={design}
-            onSend={async (body, style) => {
-              const e = await w.post(body, style, null);
+          <Composer piece ink="#f4f2f7" accent={ACCENT} wallBg="#1A191E" placeholder="¿Qué cuentas?" autoFocus startDesign={design} attachFor={meId}
+            onSend={async (body, style, attach) => {
+              const e = await w.post(body, style, null, attach ?? null);
               if (!e) { setDone(true); window.setTimeout(onClose, 1100); }
               return e;
             }} />

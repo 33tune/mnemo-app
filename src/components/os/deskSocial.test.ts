@@ -1,6 +1,6 @@
 /**
  * MyLand OS (Etapa 4a) — Social unificado: nothing of Feed or Explorar got lost on the way into one window
- * (computer) / the Descubrir strip (phone).
+ * (computer) / one screen (phone). Descubrir left the Feed on 2026-12-26.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -38,15 +38,19 @@ test("compu: el Dock y los menús siguen llevando a cada vista", () => {
   assert.match(board, /!canEdit && feedOpen && \(mobileFit\s/);
 });
 
-test("Feed: escritor, actualizar, tirar para actualizar, fijados, Descubrir y «posts nuevos»", () => {
+test("Feed en piezas: escritor, actualizar, tirar para actualizar, fijados, «posts nuevos», abrir un post; sin Descubrir", () => {
   assert.match(feed, /<Composer /);
   assert.match(feed, /aria-label="Actualizar"/);
   assert.match(feed, /Tira para actualizar/);
   assert.match(feed, /Fijado/);
-  assert.match(feed, /<Discover layout="strip"/);
   assert.match(feed, /posts nuevos/);
-  assert.match(desk, /<Discover layout="column"/);
-  assert.match(phone, /<FeedPanel mode="screen" embedded discover /);
+  assert.match(feed, /<PostGrid /);
+  assert.match(feed, /<PostOpen label="Volver al Feed"/);
+  // The views the database counts keep their mark on every piece.
+  assert.match(feed, /viewKeys\(e\)\.join\(" "\)/);
+  assert.match(read("src/components/post/PostGrid.tsx"), /data-seen-id=/);
+  assert.doesNotMatch(feed + desk + phone, /<Discover /);
+  assert.match(phone, /<FeedPanel mode="screen" embedded /);
 });
 
 test("Explorar: buscador, favoritos (con editar), Stickers apagado, orden y grilla", () => {
