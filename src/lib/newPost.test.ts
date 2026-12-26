@@ -44,9 +44,9 @@ test("se escribe un post en un solo lugar: Feed, muro y Dock abren Publicar", ()
 
 test("every picture a theme uses is there, and none is heavy", () => {
   for (const b of ART_BOXES) {
-    const names = new Set([...JSON.stringify(b).matchAll(/\/cajas\/([a-z_]+)\.webp/g)].map(m => m[1]));
+    const names = new Set([...JSON.stringify(b).matchAll(/\/temas\/([a-z_]+)\.webp/g)].map(m => m[1]));
     for (const l of b.layers) if (l.at !== "css") names.add(l.img);
-    const kb = [...names].reduce((n, x) => n + statSync(`public/cajas/${x}.webp`).size / 1024, 0);
+    const kb = [...names].reduce((n, x) => n + statSync(`public/temas/${x}.webp`).size / 1024, 0);
     assert.ok(kb < 130, `${b.name}: ${Math.round(kb)} KB`);
   }
 });

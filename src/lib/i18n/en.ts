@@ -1422,6 +1422,7 @@ export const EN: Record<string, string> = {
   "Sentada": "Sitting",
   "Qué hacen": "What they do",
   "Se mueven": "Moving",
+  "Este tema es de Pro.": "This theme is Pro.",
   "Gótico": "Gothic",
   "Seguir escribiendo": "Keep writing",
   "Ver en el Feed": "See it in the Feed",

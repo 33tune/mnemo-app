@@ -72,13 +72,13 @@ export const POST_BGS = ["#16141c", "#000000", "#ffffff", "#ffe1ee", "#3a0a1a", 
  */
 export const FREE_BGS = ["#1c1c1e", "#000000", "#f4f1ea", "#e8cf86", "#d68b52", "#9c2f2a", "#e8bfc8", "#b7a4d4", "#2c4478", "#b9cfdd", "#2b3f31", "#a8b68a"];
 export const FREE_COLORS = ["#ffffff", "#111114", "#f0d791", "#e8a06c", "#e59ab0", "#7a2340", "#a9cbe2", "#c5d3a0"];
-/** Off until that migration is in the database: before it, a free account's colors would be dropped when publishing. */
-export const FREE_COLORS_ON = false;
+/** That migration is in the database since 2026-12-26: turning this off hides the palette again. */
+export const FREE_COLORS_ON = true;
 /**
- * Post con título (2026-12-26). Off until 20261226140000_post_titles.sql is in the database: before it the column does not exist, so
- * nothing asks for it and Publicar does not offer it.
+ * Post con título (2026-12-26). 20261226140000_post_titles.sql is in the database since that day. Off = nothing asks for the title and
+ * Publicar does not offer it.
  */
-export const TITLES_ON = false;
+export const TITLES_ON = true;
 export const TITLE_MAX = 90;
 /** The text under a title, for everybody (the database checks it). */
 export const LONG_MAX = 3000;

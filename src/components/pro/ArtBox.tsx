@@ -7,7 +7,7 @@ const moving = (m: ArtMove | undefined) => (m ? ` abx-m abx-m--${m[0]}` : "");
 const timing = (m: ArtMove | undefined): React.CSSProperties => (m ? { animationDuration: m[1] ? `${m[1]}s` : undefined, animationDelay: m[2] ? `${m[2]}s` : undefined } : {});
 const size = (w: ArtPic["w"]) => (typeof w === "number" ? `${w}px` : `clamp(${w[0]}px, ${w[1]}cqi, ${w[2]}px)`);
 function layerCss(l: ArtPic): React.CSSProperties {
-  const url = `url(/cajas/${l.img}.webp)`, x = l.dx ?? 0, y = l.dy ?? 0, o = { opacity: l.opacity, filter: [l.filter, l.flat || l.at === "frame" ? "" : "drop-shadow(0 3px 3px rgba(0, 0, 0, .38))"].filter(Boolean).join(" ") || undefined, ...timing(l.move) };
+  const url = `url(/temas/${l.img}.webp)`, x = l.dx ?? 0, y = l.dy ?? 0, o = { opacity: l.opacity, filter: [l.filter, l.flat || l.at === "frame" ? "" : "drop-shadow(2px 3px 0 rgba(0, 0, 0, .34))"].filter(Boolean).join(" ") || undefined, ...timing(l.move) };
   if (l.at === "frame") return { ...o, inset: -(l.out ?? 0), border: `${l.w}px solid transparent`, borderImage: `${url} ${l.slice} / ${l.w}px ${l.repeat ?? "stretch"}` };
   if (l.at === "xt" || l.at === "xb") {
     const top = l.at === "xt";
@@ -30,7 +30,7 @@ export function ArtBox({ id, variant = 0, live, compact, pet, children }: { id: 
       ? strip(l) && l.move?.[0] === "wind"
         ? <span key={i} className="abx__clip" style={{ borderRadius: b.radius ?? 0 }}><span className={`abx__l${moving(l.move)}`} style={layerCss(l)} /></span>
         : <span key={i} className={`abx__l${moving(l.move)}`} style={{ ...layerCss(l), ...(strip(l) ? { borderRadius: b.radius ?? 0 } : null) }} />
-      : <img key={i} className={`abx__l${moving(l.move)}`} src={`/cajas/${l.img}.webp`} alt="" decoding="async" loading="lazy" draggable={false} style={layerCss(l)} />;
+      : <img key={i} className={`abx__l${moving(l.move)}`} src={`/temas/${l.img}.webp`} alt="" decoding="async" loading="lazy" draggable={false} style={layerCss(l)} />;
   const over = (l: ArtLayer) => !!l.over;
   return (
     <div className={`pth abx${light(v.ink ?? b.ink) ? " abx--lit" : b.halo ? " abx--halo" : ""}`} data-art={id} data-pa={live ? "" : undefined} style={{ padding: `${t}px ${s}px ${bt}px`, borderRadius: b.radius ?? 0, color: v.ink ?? b.ink }}>

@@ -1,5 +1,5 @@
 /**
- * Temas de las cajas (propuesta, 2026-12-26). Each one is a handful of small pictures (public/cajas, 2–37 KB each, the same
+ * Temas de las cajas (propuesta, 2026-12-26). Each one is a handful of small pictures (public/temas, 2–37 KB each, the same
  * for everybody) placed over a background: a post only keeps which one it uses and its variant, never a picture.
  * Data only; ArtBox.tsx draws it.
  */
@@ -55,7 +55,7 @@ export interface ArtBoxDef {
 }
 const F = "scaleX(-1)", V = "scaleY(-1)", FV = "scale(-1, -1)";
 const corners = (img: string, w: ArtPic["w"]): ArtLayer[] => [{ img, at: "tl", w }, { img, at: "tr", w, flip: F }, { img, at: "bl", w, flip: V }, { img, at: "br", w, flip: FV }];
-const pic = (n: string, pos = "center") => `url(/cajas/${n}.webp) ${pos} / cover`;
+const pic = (n: string, pos = "center") => `url(/temas/${n}.webp) ${pos} / cover`;
 
 const FIRST: ArtBoxDef[] = [
   { id: "angel", name: "Ángel", group: "suaves", a: "#f3eef4", ink: "#6d5426", font: "Playfair Display", bg: pic("bg_nubes"), border: "1px solid #e9cf86", glow: "0 0 18px rgba(255, 236, 190, .55)", pad: [58, 20, 16],
@@ -75,13 +75,13 @@ const FIRST: ArtBoxDef[] = [
     layers: [{ img: "bubble", at: "tr", w: [30, 15, 54], dx: -7, dy: -8, move: ["float", 5] }, { img: "bubble", at: "bl", w: [18, 8, 28], dx: -5, dy: 26, move: ["rise", 6] }, { img: "bubble", at: "br", w: [11, 4, 16], dx: 4, dy: 34, move: ["rise", 4.6, -2] }],
     variants: [{ name: "Cielo", dot: "#35a8f0" }, { name: "Rosa", dot: "#ff8ac4", filter: "hue-rotate(118deg)", ink: "#6b1450" }, { name: "Durazno", dot: "#ffb03a", filter: "hue-rotate(-168deg) saturate(1.1)", ink: "#6b3208" }] },
   { id: "emo", name: "Tachas", group: "oscuras", a: "#0d0b0e", ink: "#ff5fa2", font: "Impact", bg: "repeating-linear-gradient(135deg, #0d0b0e 0 26px, #1f0d18 26px 52px)", pad: [34, 30, 26],
-    layers: [{ img: "studs", at: "frame", w: 18, slice: 36, repeat: "round" }, { img: "heart_broken", at: "tr", w: [42, 18, 70], dx: -8, dy: -10, flip: "rotate(12deg)", move: ["beat", 1.5] }],
+    layers: [{ img: "studs", at: "frame", w: 18, slice: 42, repeat: "round" }, { img: "heart_broken", at: "tr", w: [42, 18, 70], dx: -8, dy: -10, flip: "rotate(12deg)", move: ["beat", 1.5] }],
     variants: [{ name: "Rosa", dot: "#ff2d7a" }, { name: "Violeta", dot: "#9b4dff", filter: "hue-rotate(-60deg)", ink: "#c79bff" }, { name: "Rojo", dot: "#ff2a2a", filter: "hue-rotate(35deg)", ink: "#ff6a5f" }, { name: "Verde", dot: "#4dff5b", filter: "hue-rotate(145deg)", ink: "#7dff8a" }] },
   { id: "coquette", name: "Moñito", group: "kawaii", a: "#f9aac8", ink: "#6d1238", font: "Dancing Script", bg: pic("bg_satin"), radius: 6, pad: [54, 24, 22],
-    layers: [{ img: "pearls", at: "frame", w: 11, slice: 32, repeat: "round" }, { img: "bow_pink", at: "t", w: [82, 36, 134], dy: -12, move: ["swing", 3.6] }],
+    layers: [{ img: "pearls", at: "frame", w: 11, slice: 24, repeat: "round" }, { img: "bow_pink", at: "t", w: [82, 36, 134], dy: -12, move: ["swing", 3.6] }],
     variants: [{ name: "Rosa", dot: "#ff9cc6" }, { name: "Lila", dot: "#c3a2ff", filter: "hue-rotate(-70deg)", ink: "#3d1d7a" }, { name: "Cereza", dot: "#c4163c", filter: "saturate(2.3) brightness(.68) hue-rotate(14deg)", ink: "#fff0f3", a: "#a3203f" }] },
   { id: "chrome", name: "Cromo", group: "internet", a: "#dfe0f0", ink: "#1b1646", font: "Bebas Neue", bg: pic("bg_liquido"), radius: 14, pad: [24, 24, 20], glass: "rgba(255, 255, 255, .52)",
-    layers: [{ img: "frame_chrome", at: "frame", w: 30, slice: 96, repeat: "stretch", out: 5 }, { img: "star_chrome", at: "tr", w: [36, 17, 66], dx: -8, dy: -10, move: ["twinkle", 3] }, { img: "star_chrome", at: "bl", w: [20, 9, 34], dx: -4, dy: -6, move: ["twinkle", 3, -1.4] }],
+    layers: [{ img: "frame_chrome", at: "frame", w: 30, slice: 36, repeat: "stretch", out: 5 }, { img: "star_chrome", at: "tr", w: [36, 17, 66], dx: -8, dy: -10, move: ["twinkle", 3] }, { img: "star_chrome", at: "bl", w: [20, 9, 34], dx: -4, dy: -6, move: ["twinkle", 3, -1.4] }],
     variants: [{ name: "Líquido", dot: "#b9a7ff" }, { name: "Oro", dot: "#e2b43c", filter: "grayscale(1) sepia(1) saturate(2.6) hue-rotate(-8deg)", ink: "#3b2500" }, { name: "Acero", dot: "#9aa0ad", filter: "grayscale(1)", ink: "#15161a" }] },
   { id: "sigil", name: "Sigilo", group: "oscuras", a: "#08080a", ink: "#eef0f6", font: "Space Mono", bg: "radial-gradient(120% 90% at 50% 0%, #1c1d24, #08080a 70%)", border: "1px solid #34363f", pad: [50, 30, 16],
     layers: [{ at: "css", cls: "halo", moves: true }, { img: "sigil", at: "tl", w: [84, 40, 140], dx: -7, dy: -7 }, { img: "sigil", at: "tr", w: [84, 40, 140], dx: -7, dy: -7, flip: F }],

@@ -12,7 +12,7 @@ import { MlSegmented } from "@/ui/os";
 import { ArtBox } from "@/components/pro/ArtBox";
 import Blinkie, { BLINKIE_TEMPLATES } from "@/components/pro/Blinkie";
 import BlinkieMaker, { fromTemplate } from "@/components/pro/BlinkieMaker";
-import BoxMaker, { BoxSample, boxFromTemplate } from "@/components/pro/BoxMaker";
+import BoxMaker, { BoxSample } from "@/components/pro/BoxMaker";
 import { BOX_TEMPLATES } from "@/components/pro/Look";
 import { PieceSample } from "@/components/pro/PieceSample";
 import { openPaywall } from "@/components/pro/Paywall";
@@ -225,13 +225,12 @@ export default function NewPost({ onSend, onClose, onSent, attachFor, wallOf, st
   };
   const saveThis = async () => {
     setErr(null);
-    const own = def?.name;
-    if (pro) {
+        if (pro) {
       const list = pro.prefs.presets ?? [];
       if (list.length >= MAX_PRESETS) { setErr(`Ya tienes ${MAX_PRESETS} diseños guardados. Borra uno para guardar otro.`); return; }
       const id = newId();
       setBusy(true);
-      const ok = await saveMyProPrefs({ ...pro.prefs, presets: [{ id, name: own ?? `Diseño ${list.length + 1}`, look: { ...look, style } }, ...list] });
+      const ok = await saveMyProPrefs({ ...pro.prefs, presets: [{ id, name: `Diseño ${list.length + 1}`, look: { ...look, style } }, ...list] });
       setBusy(false);
       if (ok) setPreset(id); else setErr("No se pudo guardar. Prueba de nuevo.");
       return;
@@ -288,24 +287,20 @@ export default function NewPost({ onSend, onClose, onSent, attachFor, wallOf, st
       {finer && <BoxFields box={look.frame ? undefined : look.box} set={b => { before.current = null; change({ ...unboxed(look), box: b }); }} />}
     </div>
   );
-  const own = look.frame && !art ? look.frame : null;
-  const vars = own ? (
-    <div className="npw__vars"><button type="button" className="npw__chip" onClick={() => setMaking({ box: myBoxes.some(b => b.id === own.id) ? own : { ...own, id: newId() }, mine: myBoxes.some(b => b.id === own.id) })}><Ico s={15} d={PEN} />Cambiar esta caja</button></div>
-  ) : def && def.variants.length > 1 && (
+  const vars = def && def.variants.length > 1 && (
     <div className="npw__vars" role="radiogroup" aria-label="Tono">
-      {def.variants.map((v, i) => <button key={v.name} type="button" role="radio" aria-checked={av === i} className="npw__var" onClick={() => change({ ...look, frame: artLook(def.id, i).frame })}><i style={{ background: v.dot }} />{v.name}</button>)}
+      {def.variants.map((v, i) => <button key={v.name} type="button" role="radio" aria-label={v.name} aria-checked={av === i} className="npw__var" onClick={() => change({ ...look, frame: artLook(def.id, i).frame })}><i style={{ background: v.dot }} /></button>)}
     </div>
   );
   const card = (key: string, name: string, on: boolean, go: () => void, inner: ReactNode, x?: { del?: () => void; edit?: () => void }) => (
     <div key={key} className="npw__cell">
-      <button type="button" className="npw__card" aria-pressed={on} onClick={go}>{inner}<b>{name}</b></button>
+      <button type="button" className="npw__card" aria-label={name} aria-pressed={on} onClick={go}>{inner}</button>
       {x?.del && <button type="button" className="npw__del" aria-label={`Borrar ${name}`} title="Borrar" onClick={x.del}><Ico s={13} d={CROSS} /></button>}
       {x?.edit && <button type="button" className="npw__del" aria-label={`Editar ${name}`} title="Editar" onClick={x.edit}><Ico s={14} d={PEN} /></button>}
     </div>
   );
   const sample = (node: ReactNode) => <Near className="npw__pic"><span className="npw__mini">{node}</span></Near>;
   const groups = [{ id: "all", label: "Todo" }, { id: "mine", label: "Tuyos" }, { id: "classic", label: "Clásicos" }, { id: "move", label: "Se mueven" }, ...artGroups];
-  const plus = <span aria-hidden className="npw__pic npw__pic--none"><Ico d={PLUS} /></span>;
   const boxPic = (b: BoxDesign) => sample(<BoxSample box={b} handle={me?.handle ?? "tu"} text={word} />);
   const classic = (b: (typeof CLASSIC)[number]) => card(b.box.id, b.name, look.frame?.id === b.box.id, () => wear(b.box), boxPic(b.box));
   const boxes = (
@@ -315,9 +310,8 @@ export default function NewPost({ onSend, onClose, onSent, attachFor, wallOf, st
         {groups.map(g => <button key={g.id} type="button" className="npw__chip" aria-pressed={group === g.id} onClick={() => setGroup(g.id)}>{g.label}</button>)}
       </div>
       <div className="npw__strip" key={group}>
-        {group === "mine" ? card("save", "Guardar este", false, () => void saveThis(), plus) : card("none", "Sin caja", !look.frame && !look.theme && !look.card, bare, <span aria-hidden className="npw__pic npw__pic--none"><Ico d={NONE} /></span>)}
+        {group === "mine" ? card("save", "Guardar este", false, () => void saveThis(), <span aria-hidden className="npw__pic npw__pic--none"><Ico d={PLUS} />Guardar este</span>) : card("none", "Sin caja", !look.frame && !look.theme && !look.card, bare, <span aria-hidden className="npw__pic npw__pic--none"><Ico d={NONE} />Sin caja</span>)}
         {(group === "mine" || group === "all") && <>
-          {card("make", "Crear una", false, () => setMaking({ box: boxFromTemplate(0), mine: false }), plus)}
           {myBoxes.map(b => card(b.id, "Tuya", look.frame?.id === b.id, () => wear(b), boxPic(b), { edit: () => setMaking({ box: b, mine: true }) }))}
         </>}
         {group === "mine" && mine.filter(c => c.kind !== "plain").map(c => card(c.id, c.name, c.kind === "pro" ? preset === c.id.slice(2) : JSON.stringify(c.style) === JSON.stringify(style), () => putOn(c),
@@ -385,7 +379,7 @@ export default function NewPost({ onSend, onClose, onSent, attachFor, wallOf, st
   const publish = <button type="button" className="ml-btn ml-btn--primary npw__pub" disabled={cannot} onClick={() => void send()}>{busy ? "Publicando…" : "Publicar"}</button>;
   const offer = locked && (
     <div className="npw__offer">
-      <span>{def ? <><b>{def.name}</b> es de Pro.</> : "Lo que elegiste es de Pro."}</span>
+      <span>{def ? "Este tema es de Pro." : "Lo que elegiste es de Pro."}</span>
       <div><button type="button" className="ml-btn ml-btn--secondary" onClick={withoutPro}>{cannot ? "Quitarlo" : def ? "Publicar sin caja" : "Publicar sin eso"}</button><button type="button" className="ml-btn ml-btn--primary" onClick={goPro}>Hazte Pro</button></div>
     </div>
   );
