@@ -36,7 +36,8 @@ import { originalSrc } from "@/lib/thumbImages";
 /** Con qué arranca la pantalla. `presetId` = el diseño Pro guardado que se está mirando (si no se cambia, sigue puesto). */
 export type DesignerSeed = { look: PostLook; style: PostStyle; presetId?: string };
 
-type Sec = "texto" | "globo" | "anim" | "caja" | "blinkies" | "mascota";
+export type DesignerSection = "texto" | "globo" | "anim" | "caja" | "blinkies" | "mascota";
+type Sec = DesignerSection;
 const SECS: { id: Sec; label: string; pro: boolean | "fx" }[] = [
   { id: "globo", label: "Colores", pro: false }, { id: "caja", label: "Caja", pro: true }, { id: "texto", label: "Letra", pro: false },
   { id: "anim", label: "Animación", pro: "fx" }, { id: "blinkies", label: "Blinkies", pro: true }, { id: "mascota", label: "Mascota", pro: true },
@@ -99,20 +100,16 @@ export function useApplyDesignDraft() {
   }, [isPro, premium]);
 }
 
-/** El borrador guardado (para que quien vuelve sin haber pagado siga donde lo dejó). */
-export function savedDraftSeed(): DesignerSeed | null {
-  try {
-    const d = readDraft(localStorage.getItem(DESIGN_DRAFT_KEY));
-    return d ? { look: strip(d.look), style: d.style } : null;
-  } catch { return null; }
-}
-
-export default function PostDesigner({ seed, text, onText, onClose }: {
+export default function PostDesigner({ seed, text, onText, onClose, onUse, start }: {
   seed: DesignerSeed;
   /** El texto del post (se ve en la vista previa y se edita en «Tu texto», en la compu). */
   text: string;
   onText?: (t: string) => void;
   onClose: () => void;
+  /** Opened from Publicar: the design goes back there (what is Pro can be tried; the writer says it when publishing). */
+  onUse?: (look: PostLook, presetId?: string) => void;
+  /** The part it opens on. */
+  start?: DesignerSection;
 }) {
   usePostCss();
   const phone = usePhoneLayout();
@@ -170,12 +167,14 @@ export default function PostDesigner({ seed, text, onText, onClose }: {
   const unchanged = JSON.stringify(look) === JSON.stringify(dropEmpty(strip(seed.look))) && sameStyle(style, cleanPostStyle(seed.style));
   const commit = async (lk: PostLook, sty: PostStyle) => {
     ps.setStyle(sty);
+    const kept = unchanged && seed.presetId ? seed.presetId : undefined;
+    if (onUse) { onUse(lk, kept); return; }
     if (pro) {
-      await saveMyProPrefs({ ...pro.prefs, plain: lookIsEmpty(lk) ? true : undefined, active: unchanged && seed.presetId ? seed.presetId : undefined, look: lk });
+      await saveMyProPrefs({ ...pro.prefs, plain: lookIsEmpty(lk) ? true : undefined, active: kept, look: lk });
     }
   };
   const use = async () => {
-    if (needsPro) { setPay({ action: "use" }); return; }
+    if (needsPro && !onUse) { setPay({ action: "use" }); return; }
     if (needsPremium) { keepDraft(); openPaywall("postDesign"); return; }
     setBusy(true);
     await commit(look, style);
@@ -209,10 +208,11 @@ export default function PostDesigner({ seed, text, onText, onClose }: {
       setBusy(false);
       if (!ok) { setMsg("No se pudo guardar. Prueba de nuevo."); return; }
       ps.setStyle(style);
+      onUse?.(look, id);
       onClose();
       return;
     }
-    if (await saveFree(name, style)) onClose();
+    if (await saveFree(name, style)) { onUse?.({}); onClose(); }
   };
   const goPro = () => {
     try { localStorage.setItem(DESIGN_DRAFT_KEY, JSON.stringify({ look, style, at: Date.now() })); } catch { /* sin almacenamiento */ }
@@ -227,6 +227,7 @@ export default function PostDesigner({ seed, text, onText, onClose }: {
       return;
     }
     ps.setStyle(sty);
+    onUse?.({});
     onClose();
   };
 
@@ -271,6 +272,7 @@ export default function PostDesigner({ seed, text, onText, onClose }: {
     jumping.current = Date.now();
     sc.scrollTo({ top: el.offsetTop - 6, behavior: "smooth" });
   };
+  useEffect(() => { if (start && start !== SECS[0].id) { const el = refs.current[start], sc = body.current; if (el && sc) { jumping.current = Date.now(); sc.scrollTop = el.offsetTop - 6; setSec(start); } } }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const onScroll = () => {
     if (Date.now() - jumping.current < 700) return;
     const sc = body.current;

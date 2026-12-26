@@ -143,7 +143,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   usuario, ver la insignia, reembolso desde Paddle, ver que se quita.
 
 ## Diseñar post (2026-12-09, rama `myland-os`)
-- Escritor (Feed, muro, Post del Dock): fila «DISEÑOS» (`src/components/post/DesignRow.tsx`: chips, «Ver todos», «Diseñar»)
+- (Historia: desde el 2026-12-26 esto vive en «Publicar», `NewPost.tsx`; `DesignRow` se borró.) Escritor: fila «DISEÑOS» (`src/components/post/DesignRow.tsx`: chips, «Ver todos», «Diseñar»)
   en vez de «Diseño ▾» y «Aa» (las respuestas siguen con «Aa»). «Diseñar» abre `PostDesigner.tsx` (ventana en la compu,
   pantalla completa en el celular): Texto · Globo · Animación gratis (animación Pro en cuentas gratis nuevas); Caja,
   forma del globo, Blinkies y Mascota Pro, se pueden probar → «Tu diseño usa cosas Pro» (borrador en localStorage
@@ -485,31 +485,36 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - `PostTile` (la pieza: letra, colores, animación, marco, blinkies y mascotas con que se publicó; `pieceSkin` = quién pinta qué; pie de una
   línea: quién y los números; repost, hora y menú están en el post abierto), `PostGrid`, `PostOpen` (post abierto: en la compu, la pieza a la
   izquierda y las respuestas a la derecha; en el celular, abajo), respuestas también en piezas (tocar una = responderle), `PieceWriter` (se
-  escribe sobre la pieza; `Composer piece`), `WallPieces` (widget Muro del dorso). CSS `post-tiles.css`, clases `pst-` (`pz-` ya es de
+  escribe sobre la pieza), `WallPieces` (widget Muro del dorso). CSS `post-tiles.css`, clases `pst-` (`pz-` ya es de
   Personalizar). Premium / Pro sin caja propia = borde de su color; Fundador, dorado.
 - `src/lib/postFonts.ts` + `layout.tsx`: las 12 letras de los posts se cargan con next/font (antes no cargaban nunca, por el `@import` perdido).
   Solo posts: las cards siguen igual.
 - El Muro (`WallBody`, dorso y widget de la sala) usa lo mismo. Descubrir salió del Feed. Borrar / Reportar desde el Feed ya funcionan (antes no hacían nada).
 - **Un aviso abre su post ahí mismo** (`NoticePost.tsx`, `/api/wall?post=<id>`), con la respuesta marcada y lista para contestar. «Te mencionó» (`mention`):
   migración `20261226120000_mentions.sql`, **SIN APLICAR** (tabla `comment_mentions` llenada por trigger, hasta 5 por post; sin ella no llegan esos avisos).
-- **Colores para gratis**: 12 de caja y 8 de texto (`FREE_BGS` / `FREE_COLORS` en `wall.ts`, `PieceColors.tsx` en el escritor); el resto sigue Premium.
+- **Colores para gratis**: 12 de caja y 8 de texto (`FREE_BGS` / `FREE_COLORS` en `wall.ts`, tonos apagados); el resto sigue Premium.
   Migración `20261226130000_free_post_colors.sql`, **SIN APLICAR**: al aplicarla, poner `FREE_COLORS_ON = true`. Pruebas: `supabase/tests/mentions/run.sh`.
 - **Cajas (Pro)**: 8 plantillas nuevas (Cómic, Píxel, Aurora, Cuaderno, Plano, Rayos, Oro, VHS; siempre al final de `BOX_TEMPLATES`), fondos, bordes y efectos
   nuevos en `proCore.ts` / `Look.tsx` / `pro.css`. «Diseñar post»: Colores · Caja · Letra · Animación · Blinkies · Mascota, con la pieza real de vista previa.
 - Banco: `/dev/feed` (`?v=muro`, `&w=240`, `?v=post`, `?v=avisos`, `?v=box`, `?v=design&b=Oro`, `&troll=1`, `&t=light`). Pendiente: pensar el algoritmo (pedido del usuario, sin empezar).
 
-### Propuesta sin aprobar: temas de las cajas, publicador nuevo y post con título (2026-12-26)
-- Solo en el banco: `/dev/feed?v=nuevo` (Feed mezclado), `?v=art` (los 53 temas), `?v=publicar&tab=art&art=vampire` (`&free=1`, `&title=…&text=…`). En la app
-  real solo cambió el botón de agrandar la ventana Social (`DeskSocial.tsx`).
-- **Se llaman «Temas» y son de Pro** (decisión del usuario). En la UI van con nombres simples, sin «-core» ni nombres de estéticas.
-- Que el Feed no se vea todo igual (pedido del usuario): cada tema con su paleta y su forma (ventana, papel roto, recibo, huesos, consola, puntillas), nada de
-  sumar flúor. La paleta gratis (`FREE_BGS` / `FREE_COLORS`, y su migración sin aplicar) también pasó a colores apagados.
-- `src/lib/artBoxes.ts` + `artBoxesMore.ts` (datos) + `ArtBox.tsx` + `public/cajas/*.webp` (~1,5 MB en total, hasta 60 KB por tema, iguales para todos): el
-  post guarda solo `look.frame.art` y `av` (variante, hecha con un filtro CSS: no baja otra imagen). `NewPost.tsx` = escribir y diseñar en una sola pantalla;
-  la galería baja solo los temas que se ven (`Near`).
-- Personajes y adornos originales; lo gore va estilizado, sin autolesión ni pastillas (hay menores en la app).
-- Falta para que sea real: columna del título y límite más largo en la base, que el look acepte `art` / `av` solo a Pro, el Feed trayendo solo título y un
-  adelanto, y el paywall Pro.
+### Temas (Pro) y «Publicar» (2026-12-26, en la rama de prueba con OK del usuario; sin mergear)
+- **`NewPost.tsx` = el único lugar donde se escribe un post** (Feed, Muro y «Post» del Dock; «Diseñar post» de Estudio Pro lo abre en Temas). Escribir y
+  diseñar en una pantalla: Colores · Temas · Letra · Extras (mascotas y blinkies). `Composer` quedó solo para responder. `PostDesigner` se abre desde ahí
+  para lo fino (crear caja, más letras, crear blinkie) y devuelve el diseño con `onUse`. Todos publican por `sendPost` (`useWall.ts`).
+- **Se llaman «Temas» y son de Pro** (decisión del usuario): 53, con nombres simples, sin «-core» ni nombres de estéticas. Cualquiera los prueba; publicar
+  pide Pro («Publicar sin caja» / «Hazte Pro», con el diseño y el texto guardados). No necesitan migración: al publicar se guarda `prefs.look` y la base
+  lo copia en el post (`comments_stamp_pro`) solo a quien es Pro. Una versión vieja de la app los ve como una caja lisa de su color.
+- Datos en `src/lib/artBoxes.ts` + `artBoxesMore.ts`, dibujo en `ArtBox.tsx`, imágenes en `public/cajas/*.webp` (~1,5 MB en total, hasta 60 KB por tema, iguales
+  para todos, caché de 1 semana: si cambia una, cambiarle el nombre). El post guarda solo `look.frame.art` y `av` (tono: un filtro CSS, no otra imagen).
+  La galería baja solo los temas que se ven (`Near`). Los grupos «Clásicas» (las cajas de antes) y «Guardados» están ahí mismo.
+- Que el Feed no se vea todo igual (pedido del usuario): cada tema con su paleta y su forma, nada de sumar flúor. Personajes y adornos originales; lo gore
+  va estilizado, sin autolesión ni pastillas (hay menores en la app).
+- **Post con título** (`TITLES_ON = false` en `wall.ts`): migración `20261226140000_post_titles.sql`, **SIN APLICAR** (va después de la de menciones).
+  Título de hasta 90, texto de hasta 3.000 para todos, solo en el muro propio. Las listas piden título + 240 letras (`POST_COLS` en `wallPosts.ts`); el texto
+  entero se lee una vez, al abrir (`postText.ts`). Apagado, no se ofrece ni se pide nada nuevo. Pruebas: `supabase/tests/post_titles/run.sh`.
+- Para activar las tres (menciones, colores gratis, título): aplicar las migraciones en orden, `TITLES_ON` y `FREE_COLORS_ON` en `true`, y publicar.
+- Banco: `/dev/feed?v=publicar` (`&plan=free|new|premium|pro|founder`, `&tab=art&art=vampire`, `&title=…&text=…`), `?v=art` (los 53), `?v=nuevo` (Feed mezclado).
 
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).

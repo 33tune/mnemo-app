@@ -10,18 +10,15 @@ import { PxIcon } from "@/components/post/PxIcon";
 import { ProBadge, PostBox, RingAvatar, ProName, useBoxAnim } from "@/components/pro/ProBits";
 import { PremiumBadge } from "@/components/premium/PremiumBits";
 import { LookFrame, DecoRow, lookInk } from "@/components/pro/Look";
-import { Popover, designState, saveIntoPreset, saveAsNewPreset, undoToPreset, LookSample } from "@/components/pro/DesignPicker";
-import PostDesigner, { useApplyDesignDraft, savedDraftSeed, type DesignerSeed } from "@/components/post/PostDesigner";
-import DesignRow from "@/components/post/DesignRow";
+import { Popover } from "@/components/pro/DesignPicker";
+import NewPost from "@/components/post/NewPost";
 import { PostTile, tileItem } from "@/components/post/PostTile";
 import { PostGrid, SkelGrid } from "@/components/post/PostGrid";
 import { PostOpen } from "@/components/post/PostOpen";
-import { PieceColors } from "@/components/post/PieceColors";
-import { PieceWriter } from "@/components/post/PieceWriter";
 import { ensureFont, isGothic, GOTHIC_FONTS } from "@/lib/gothicFonts";
 import { useMyPro, limitsOf } from "@/lib/pro";
 import { cleanLook, postPetsOf } from "@/lib/proCore";
-import { effectsLockedForMe, postDesignLockedForMe, type PostLook } from "@/lib/pro";
+import { effectsLockedForMe, postDesignLockedForMe } from "@/lib/pro";
 import { openPaywall } from "@/components/pro/Paywall";
 import { isOfficial } from "@/lib/official";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -31,13 +28,13 @@ import { hexAlpha, timeAgo } from "@/lib/comments";
 import { formatViewCount } from "@/lib/profileCardLayout";
 import { CANVAS_FONTS } from "@/lib/fontList";
 import {
-  FREE_COLORS_ON, POST_COLORS, POST_BGS, POST_SIZES, POST_FX, postFontFamily, postLength, resolvePostStyle, sameStyle, cleanPostStyle, bubbleNeedsEdge, readableOn,
+  POST_COLORS, POST_BGS, POST_SIZES, POST_FX, postFontFamily, postLength, resolvePostStyle, cleanPostStyle, bubbleNeedsEdge, readableOn,
   type PostAuthor, type PostStyle, type WallPost, type PostFx, type PostAttach,
 } from "@/lib/wall";
-import { usePostStyle, postKey, useMe, type WallState } from "@/hooks/useWall";
+import { usePostStyle, postKey, type WallState } from "@/hooks/useWall";
 import { PostText, FX_LABEL, useCss as usePostCss } from "./PostText";
 import { PostThread } from "./PostThread";
-import { AttachPicker, AttachChip, AttachView, type AttachChoice } from "@/components/feed/Fragments";
+import { AttachView } from "@/components/feed/Fragments";
 import { ResourceViewer } from "./Resources";
 import { peekClick } from "@/lib/profilePeek";
 
@@ -329,8 +326,6 @@ function FontPicker({ value, onPick, sample }: { value: string; onPick: (f: stri
   );
 }
 
-const pieceFramed = (l: PostLook) => !!(l.frame || l.theme || l.card);
-
 function Swatches({ colors, value, onPick, label }: { colors: string[]; value: string; onPick: (c: string) => void; label: string }) {
   return (
     <div role="radiogroup" aria-label={label} style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 6 }}>
@@ -363,27 +358,18 @@ function FxGrid({ value, onPick, color }: { value?: PostFx; onPick: (f?: PostFx)
   );
 }
 
-// ── Composer (write with a style) ────────────────────────────────────────────
-export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelReply, autoFocus, wallBg, lima, attachFor, isReply, focusKey, startDesign, piece, onCancel }: {
-  /** Writing ON the piece (2026-12-26): what you type already looks the way it will be published. */
-  piece?: boolean;
-  onCancel?: () => void;
+// ── Answering a post ─────────────────────────────────────────────────────────
+/** The box under an open post (posts are written in Publicar, components/post/NewPost.tsx). */
+export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelReply, wallBg, lima, focusKey }: {
   ink: string; accent: string; wallBg: string;
   /** Grafito panels (Feed): the send button in lime gel. */
   lima?: boolean;
-  /** Feed v3: whose fragments can be attached (the viewer, writing on their own wall). */
-  attachFor?: string | null;
-  onSend: (body: string, style: PostStyle, attach?: AttachChoice | null) => Promise<string | null>;
+  onSend: (body: string, style: PostStyle) => Promise<string | null>;
   placeholder: string;
   replyTo?: PostAuthor | null;
   onCancelReply?: () => void;
-  autoFocus?: boolean;
-  /** Writing a reply (2026-12-01): plain, no design picker and no "así va a salir" preview. */
-  isReply?: boolean;
   /** Focus the box each time this changes (a tap on "responder"); opening a thread alone does not (the phone keyboard hid the replies). */
   focusKey?: number;
-  /** Abrir «Diseñar post» apenas aparece (el Dock «Post» / Estudio Pro › Diseñar posts). */
-  startDesign?: boolean;
 }) {
   // Pro (2026-11-30): 280 free, 450 Pro, 650 Founder (the database checks it again).
   const pro = useMyPro();
@@ -394,121 +380,38 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
   const [open, setOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [attach, setAttach] = useState<AttachChoice | null>(null);
-  const [picking, setPicking] = useState(false);
-  const [lookBusy, setLookBusy] = useState(false);
   const [aaOpen, setAaOpen] = useState<HTMLElement | null>(null);
   const [aaTab, setAaTab] = useState<"Letra" | "Color" | "Globo" | "Tamaño" | "Animación">("Letra");
-  const me = useMe();
-  const reply = !!replyTo || !!isReply;
-  // Diseñar post (2026-12-09): la pantalla para todo el diseño; la fila «Diseños» reemplaza a «Diseño ▾» y «Aa».
-  const [designer, setDesigner] = useState<DesignerSeed | null>(null);
-  useApplyDesignDraft();
-  const openDesigner = (seed: DesignerSeed | null) => {
-    if (seed) { setDesigner(seed); return; }
-    const draft = pro ? null : savedDraftSeed();
-    if (draft) { setDesigner(draft); return; }
-    const { style: _s, ...look } = pro && !pro.prefs.plain ? pro.prefs.look ?? {} : {};
-    setDesigner({ look, style: ps.style, presetId: pro && !pro.prefs.plain ? pro.prefs.active : undefined });
-  };
-  const startedDesign = useRef(false);
-  useEffect(() => {
-    if (!startDesign || startedDesign.current || pro === undefined) return;
-    startedDesign.current = true;
-    setOpen(true);
-    openDesigner(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [startDesign, pro]);
-  const ds = pro && !reply ? designState(pro.prefs, ps.style) : null;
-  // The active design brings its letter and colors when the writer opens (changes after that = "modificado").
-  const activeStyle = pro && !pro.prefs.plain ? pro.prefs.presets?.find(x => x.id === pro.prefs.active)?.look.style : undefined;
-  const styleKey = JSON.stringify(activeStyle ?? null);
-  useEffect(() => {
-    if (activeStyle && !reply) ps.setStyle(cleanPostStyle(activeStyle as PostStyle));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [styleKey, reply]);
-  const box = useRef<HTMLFormElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const st = resolvePostStyle(ps.style);
   const len = postLength(text);
   const set = (patch: PostStyle) => ps.setStyle(cleanPostStyle({ ...ps.style, ...patch }));
 
-  useEffect(() => { if (autoFocus || focusKey) input.current?.focus({ preventScroll: true }); }, [autoFocus, focusKey]);
+  useEffect(() => { if (focusKey) input.current?.focus({ preventScroll: true }); }, [focusKey]);
 
   const send = async () => {
     const body = text.trim();
-    if ((!body && !attach) || sending || lookBusy || len > postMax) return;
+    if (!body || sending || len > postMax) return;
     setSending(true); setErr(null);
-    const e = await onSend(body, ps.style, attach);
+    const e = await onSend(body, ps.style);
     setSending(false);
     if (e) { setErr(e); return; }
-    setText(""); setOpen(false); setAaOpen(null); setAttach(null);
+    setText(""); setOpen(false); setAaOpen(null);
     ps.remember(ps.style);
   };
 
-  const tool = (on: boolean): React.CSSProperties => ({
-    height: 32, minWidth: 32, padding: "0 8px", borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
-    border: "none", cursor: "pointer", color: ink, background: on ? hexAlpha(ink, 0.18) : hexAlpha(ink, 0.07),
-  });
   const toggleAa = (e: React.MouseEvent<HTMLButtonElement>) => { if (postDesignLockedForMe()) { openPaywall("postDesign"); return; } const el = e.currentTarget; setAaOpen(o => (o ? null : el)); };
-  const cannot = (!text.trim() && !attach) || sending || len > postMax;
-  const modified = ds?.modified && (
-    <span style={{ display: "flex", gap: 4, marginLeft: "auto" }}>
-      <button type="button" onClick={() => { setLookBusy(true); saveIntoPreset(pro!.prefs, ps.style).finally(() => setLookBusy(false)); }} style={{ ...tool(true), fontSize: 12, fontWeight: 700 }}>Guardar en {ds.name}</button>
-      <button type="button" onClick={() => { setLookBusy(true); saveAsNewPreset(pro!.prefs, ps.style).finally(() => setLookBusy(false)); }} style={{ ...tool(false), fontSize: 12 }}>Como nuevo</button>
-      <button type="button" onClick={() => { setLookBusy(true); undoToPreset(pro!.prefs, ps.setStyle).finally(() => setLookBusy(false)); }} style={{ ...tool(false), fontSize: 12 }}>Deshacer</button>
-    </span>
-  );
+  const cannot = !text.trim() || sending || len > postMax;
 
   return (
-    <form ref={box} onSubmit={e => { e.preventDefault(); send(); }} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+    <form onSubmit={e => { e.preventDefault(); send(); }} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       {replyTo && (
         <div style={{ display: "flex", alignItems: "center", gap: 6, color: hexAlpha(ink, 0.7), fontSize: 12.5 }}>
           <ReplyArrow /><Avatar a={replyTo} size={18} /><span style={{ fontWeight: 650 }}>@{replyTo.handle}</span>
           <button type="button" onClick={onCancelReply} aria-label="No responder" style={{ ...roundBtn, width: 22, height: 22 }}><CloseIcon size={12} /></button>
         </div>
       )}
-      {piece && (
-        <>
-          <PieceWriter look={ds && !ds.plain ? ds.look : {}} style={ps.style} me={me ?? null} ink={ink} text={text} attach={attach} left={postMax - len}
-            placeholder={attach ? "Escribe algo, si quieres" : placeholder} inputRef={input} onDropAttach={() => setAttach(null)}
-            onText={v => { setText(v.replace(/\n{3,}/g, "\n\n")); setErr(null); }} onEnter={send} />
-          {!(ds && !ds.plain && pieceFramed(ds.look)) && (!postDesignLockedForMe() || FREE_COLORS_ON) && <PieceColors style={ps.style} any={!postDesignLockedForMe()} onPick={s => ps.setStyle(cleanPostStyle(s))} />}
-          <DesignRow text={text} onDesign={openDesigner} onBusy={setLookBusy} />
-          {modified}
-          <div className="pstw__tools">
-            <button type="button" className="ml-btn ml-btn--secondary" aria-label="Letra, colores, tamaño y animación" aria-expanded={!!aaOpen} onClick={toggleAa}>
-              <span aria-hidden style={{ fontFamily: postFontFamily(st.font), fontSize: 16 }}>Aa</span> Letra
-            </button>
-            {attachFor && (
-              <button type="button" className="ml-btn ml-btn--secondary" onClick={() => setPicking(true)}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="3" width="18" height="18" rx="5" /><path d="M3 15l5-5 4 4 3-3 6 6" /><circle cx="15.5" cy="8.5" r="1.5" /></svg>
-                Imagen
-              </button>
-            )}
-            <span style={{ flex: 1 }} />
-            {onCancel && <button type="button" className="ml-btn ml-btn--secondary" onClick={onCancel} aria-label="Cancelar" title="Cancelar" style={{ padding: 0, width: 38 }}><CloseIcon size={14} /></button>}
-            <button type="submit" className="ml-btn ml-btn--primary" disabled={cannot}>{sending ? "Publicando…" : "Publicar"}</button>
-          </div>
-        </>
-      )}
-      {!piece && attach && <AttachChip a={attach} ink={ink} onRemove={() => setAttach(null)} />}
-      {!piece && open && ds && !ds.plain && (
-        <div aria-hidden>
-          <div style={{ font: `700 10px ${UI_FONT}`, letterSpacing: ".08em", color: hexAlpha(ink, 0.55), margin: "0 4px 6px" }}>ASÍ VA A SALIR</div>
-          <div style={{ maxHeight: 220, overflow: "hidden", borderRadius: 12 }}>
-            <LookSample look={ds.look} text={text} style={ps.style} handle={me?.handle ?? "tu"} live />
-          </div>
-        </div>
-      )}
-      {!piece && <div style={{ display: "flex", alignItems: "flex-end", gap: 8 }}>
-        {attachFor && !replyTo && (
-          <button type="button" onClick={() => setPicking(true)} aria-label="Adjuntar una imagen" title="Adjuntar una imagen"
-            className={lima ? "gf-btn gf-btn--round" : undefined}
-            style={lima ? { width: 42, height: 42, flex: "none" } : { ...roundBtn, width: 42, height: 42, flex: "none", color: ink, background: hexAlpha(ink, 0.08) }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="3" width="18" height="18" rx="5" /><path d="M3 15l5-5 4 4 3-3 6 6" /><circle cx="15.5" cy="8.5" r="1.5" /></svg>
-          </button>
-        )}
+      <div style={{ display: "flex", alignItems: "flex-end", gap: 8 }}>
         <div style={{ flex: 1, position: "relative", minWidth: 0 }}>
           <textarea ref={input} value={text} rows={1} placeholder={placeholder} aria-label={placeholder} className="mnw-ta"
             onFocus={() => setOpen(true)}
@@ -529,16 +432,15 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
             : { ...roundBtn, width: 42, height: 42, flex: "none", background: accent, color: "#fff", opacity: cannot ? 0.4 : 1 }}>
           <SendIcon />
         </button>
-      </div>}
-      {!piece && open && (
+      </div>
+      {open && (
         <div role="toolbar" aria-label="Estilo" style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", color: ink }}>
-          {!reply && <DesignRow text={text} onDesign={openDesigner} onBusy={setLookBusy} />}
-          {reply && <button type="button" aria-label="Letra, colores, tamaño y animación" aria-expanded={!!aaOpen} onClick={toggleAa}
-            style={{ ...tool(!!aaOpen), minWidth: 40, fontFamily: postFontFamily(st.font), fontSize: 15, gap: 5 }}>
+          <button type="button" aria-label="Letra, colores, tamaño y animación" aria-expanded={!!aaOpen} onClick={toggleAa}
+            style={{ height: 32, minWidth: 40, padding: "0 8px", borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", border: "none", cursor: "pointer", color: ink,
+              background: hexAlpha(ink, aaOpen ? 0.18 : 0.07), fontFamily: postFontFamily(st.font), fontSize: 15, gap: 5 }}>
             <span aria-hidden style={{ color: st.color, background: st.bg, borderRadius: 6, padding: "1px 5px", boxShadow: `0 0 0 1px ${hexAlpha(ink, 0.25)}` }}>Aa</span>
             <span aria-hidden style={{ opacity: .55, fontFamily: UI_FONT, fontSize: 11 }}>{aaOpen ? "▴" : "▾"}</span>
-          </button>}
-          {modified}
+          </button>
         </div>
       )}
       {aaOpen && (
@@ -562,12 +464,9 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
                 ))}
               </div>
             ) : <FxGrid value={st.fx} color={st.color} onPick={f => { if (f && effectsLockedForMe()) { openPaywall("effects"); return; } ps.setStyle(cleanPostStyle({ ...ps.style, fx: f })); }} />}
-          {ds?.modified && <p style={{ margin: "10px 2px 0", font: `500 12px ${UI_FONT}`, color: "#aaa" }}>Cambiaste {ds.name}: vale para este post. Guárdalo o deshazlo abajo.</p>}
         </Popover>
       )}
       {err && <p role="status" style={{ margin: "0 6px", fontSize: 12, color: accent }}>{err}</p>}
-      {designer && <PostDesigner seed={designer} text={text} onText={setText} onClose={() => setDesigner(null)} />}
-      {picking && attachFor && <AttachPicker viewer={attachFor} onClose={() => setPicking(false)} onPick={a => { setAttach(a); setPicking(false); input.current?.focus({ preventScroll: true }); }} />}
     </form>
   );
 }
@@ -652,17 +551,8 @@ export function WallBody({ w, ink, accent, wallBg, ownerHandle, newTab, loginHre
         </PostOpen>
       )}
       {writing && w.viewer && (
-        <PostOpen label="Volver al muro" face={face} onClose={() => setWriting(false)}>
-          <div style={{ padding: "4px 12px 16px" }}>
-            <Composer piece ink={face.ink} accent={accent} wallBg={face.bg} attachFor={w.isOwner ? w.viewer : null} autoFocus
-              placeholder={w.isOwner ? "¿Qué cuentas?" : `Escribe en el muro de @${ownerHandle ?? ""}…`}
-              onSend={async (body, style, attach) => {
-                const e = await w.post(body, style, null, attach ?? null);
-                if (!e) setWriting(false);
-                return e;
-              }} />
-          </div>
-        </PostOpen>
+        <NewPost attachFor={w.isOwner ? w.viewer : null} wallOf={w.isOwner ? undefined : ownerHandle ?? ""} onClose={() => setWriting(false)}
+          onSend={(body, style, attach, title) => w.post(body, style, null, attach, title)} />
       )}
       {frag && <ResourceViewer target={{ ownerId: frag.ownerId, ownerHandle: frag.ownerHandle ?? "", key: frag.key, src: frag.src }} accent={accent} newTab={newTab} onClose={() => setFrag(null)} />}
     </>

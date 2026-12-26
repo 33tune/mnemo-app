@@ -25,7 +25,7 @@ export function PieceWriter({ look: raw, style, me, ink: wallInk, text, attach, 
   left: number;
   placeholder: string;
   inputRef: React.RefObject<HTMLTextAreaElement | null>;
-  onText: (v: string) => void; onEnter: () => void; onDropAttach: () => void;
+  onText: (v: string) => void; onEnter?: () => void; onDropAttach: () => void;
 }) {
   const look = cleanLook(raw);
   const st = resolvePostStyle(style, me ?? undefined);
@@ -44,7 +44,7 @@ export function PieceWriter({ look: raw, style, me, ink: wallInk, text, attach, 
   const area = (
     <textarea ref={inputRef} value={text} rows={3} placeholder={placeholder} aria-label={placeholder} className="mnw-ta pstw__ta"
       onChange={e => onText(e.target.value)}
-      onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !("ontouchstart" in window)) { e.preventDefault(); onEnter(); } }}
+      onKeyDown={e => { if (onEnter && e.key === "Enter" && !e.shiftKey && !("ontouchstart" in window)) { e.preventDefault(); onEnter(); } }}
       style={{ color: textColor, ...(title ? { fontFamily: "var(--ml-font)", fontWeight: 450, lineHeight: 1.5 } : { fontFamily: postFontFamily(st.font), fontWeight: postFontFace(st.font).w, lineHeight: postFontFace(st.font).lh }), ["--fs" as string]: `${size}px`, ["--ph" as string]: hexAlpha(/^#[0-9a-fA-F]{6}$/.test(textColor) ? textColor : "#ffffff", 0.55),
         ...(framed && !bubble ? { padding: "2px 0 4px" } : null) }} />
   );

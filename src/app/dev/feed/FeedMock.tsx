@@ -12,8 +12,9 @@ import type { FeedDemo } from "@/components/feed/FeedPanel";
 import { PostGrid } from "@/components/post/PostGrid";
 import { PostTile, tileItem } from "@/components/post/PostTile";
 import PostDesigner from "@/components/post/PostDesigner";
-import { ART_BOXES, artBox } from "@/lib/artBoxes";
-import NewPost, { artLook } from "@/components/post/NewPost";
+import { ART_BOXES, artBox, artLook, type ArtId } from "@/lib/artBoxes";
+import { _devSetMyPlan } from "@/lib/pro";
+import NewPost from "@/components/post/NewPost";
 import { WallBody } from "@/components/wall/WallParts";
 import type { ThreadCtl } from "@/components/wall/PostThread";
 import { ComposeSheet } from "@/components/wall/AvatarDock";
@@ -131,6 +132,10 @@ export default function FeedMock() {
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
     setQ(p); setVw(window.innerWidth);
+    // &plan=free|new|premium|pro|founder (new = created after the Premium cut): what each account sees in Publicar.
+    const plan = p.get("plan");
+    // Twice: reading the (missing) session can end after the first one.
+    if (plan) for (const ms of [900, 2600]) window.setTimeout(() => _devSetMyPlan(plan === "pro" || plan === "founder" ? plan : null, plan === "premium", plan === "new" ? "2026-12-20T00:00:00Z" : undefined), ms);
     if (p.get("t")) { document.documentElement.dataset.gfTheme = p.get("t")!; document.documentElement.dataset.editorTheme = p.get("t")!; }
   }, []);
   const [view, setView] = useState<SocialView>("feed");
@@ -158,18 +163,23 @@ export default function FeedMock() {
   if (!q) return null;
   const v = q.get("v") ?? "feed";
   const room = "radial-gradient(circle at 50% 30%, #3a2f55, #121015)";
-  if (v === "post") return <div style={{ minHeight: "100vh", background: room }}><ComposeSheet meId="00000000-0000-0000-0000-000000000000" left={24} bottom={110} onClose={() => {}} /><PaywallHost /></div>;
+  if (v === "post") return <div style={{ minHeight: "100vh", background: room }}><ComposeSheet meId="00000000-0000-0000-0000-000000000000" onClose={() => {}} /><PaywallHost /></div>;
   if (v === "box") return (
     <div className="pstf-black" style={{ minHeight: "100vh", padding: 6 }}>
       <PostGrid items={BOXES.map(p => tileItem(p.id, p))} render={(id, o) => <PostTile post={BOXES.find(p => p.id === id)!} ink="#f5f5f7" accent="#fff" wallBg="#000000" viewer="u-yo" onLike={() => {}} {...o} />} />
     </div>
   );
-  if (v === "publicar") return (
-    <div style={{ minHeight: "100vh", background: room }}>
-      <NewPost me={{ ...P.yo, premium: !q.get("free") } as PostAuthor} phone={vw < 700} premium={!q.get("free")} onClose={() => {}}
-        start={{ tab: (q.get("tab") ?? "color") as "color", art: (q.get("art") ?? undefined) as undefined, av: Number(q.get("av")) || 0, titled: !!q.get("title"), title: q.get("title") ?? "", text: q.get("text") ?? "", group: q.get("g") ?? undefined, style: q.get("bg") ? { bg: q.get("bg")!, color: q.get("c") ?? "#111114", font: q.get("f") ?? undefined } : undefined }} />
-    </div>
-  );
+  if (v === "publicar") {
+    const a = q.get("art") as ArtId | null;
+    return (
+      <div style={{ minHeight: "100vh", background: room }}>
+        <NewPost titles attachFor="u-yo" onClose={() => {}} onSent="Publicado en tu muro" onSend={async (body, style, attach, title) => { setTimeout(() => console.log("post", JSON.stringify({ body, style, attach, title }))); return null; }}
+          start={{ tab: (q.get("tab") ?? "color") as "color", look: a ? artLook(a, Number(q.get("av")) || 0) : undefined, titled: !!q.get("title"), title: q.get("title") ?? "", text: q.get("text") ?? "", group: q.get("g") ?? undefined,
+            style: a ? { font: artBox(a)!.font } : q.get("bg") ? { bg: q.get("bg")!, color: q.get("c") ?? "#111114", font: q.get("f") ?? undefined } : {} }} />
+        <PaywallHost />
+      </div>
+    );
+  }
   if (v === "art") return (
     <div className="pstf-black" style={{ minHeight: "100vh", padding: 12 }}>
       <PostGrid items={[...ARTS, ...MORE].map(p => tileItem(p.id, p))} render={(id, o) => <PostTile post={[...ARTS, ...MORE].find(p => p.id === id)!} ink="#f5f5f7" accent="#fff" wallBg="#000000" viewer="u-yo" onLike={() => {}} {...o} />} />

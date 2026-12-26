@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { hydratePosts, type PostRow as Row } from "@/lib/wallPosts";
+import { hydratePosts, POST_COLS, type PostRow as Row } from "@/lib/wallPosts";
 import { WALL_PAGE } from "@/lib/wall";
 import { ok, bad, type ApiResult } from "./result";
 
@@ -13,15 +13,15 @@ export async function wallApi(supabase: SupabaseClient, sp: URLSearchParams): Pr
   const owner = url.searchParams.get("owner") ?? "";
   const parent = url.searchParams.get("parent") ?? "";
   const before = url.searchParams.get("before");
-  const cols = "id, profile_user_id, author_user_id, parent_id, body, style, created_at, pinned";
+  const cols = POST_COLS;
   if (UUID.test(parent)) {
     const { data } = await supabase.from("comments").select(cols).eq("parent_id", parent).order("created_at", { ascending: true }).limit(100);
-    return ok({ posts: await hydratePosts(supabase, (data ?? []) as Row[]) });
+    return ok({ posts: await hydratePosts(supabase, (data ?? []) as unknown as Row[]) });
   }
   // ?post=<uuid> (2026-12-26, an aviso): that post; for an answer, the post it answers + which one it was.
   const one = url.searchParams.get("post") ?? "";
   if (UUID.test(one)) {
-    const read = (id: string) => supabase.from("comments").select(cols).eq("id", id).maybeSingle().then(r => (r.data ?? null) as Row | null);
+    const read = (id: string) => supabase.from("comments").select(cols).eq("id", id).maybeSingle().then(r => (r.data ?? null) as unknown as Row | null);
     const row = await read(one);
     const top = row?.parent_id ? await read(row.parent_id) : row;
     return ok({ posts: top ? await hydratePosts(supabase, [top], true) : [], focus: row?.parent_id ? row.id : null });
@@ -37,7 +37,7 @@ export async function wallApi(supabase: SupabaseClient, sp: URLSearchParams): Pr
     // Recursos (2026-11-28): the posts this card reposted show on its wall too, at the time they were reposted.
     supabase.rpc("post_reposts_of", { p_user: owner, p_before: later ? before : null, p_limit: WALL_PAGE + 1 }),
   ]);
-  const own = (rows ?? []) as Row[];
+  const own = (rows ?? []) as unknown as Row[];
   const reposted = ((reps ?? []) as Row[]).filter(r => r.repost_id && r.repost_at);
   const at = (r: Row) => r.repost_at ?? r.created_at;
   const pinned = !later ? own.filter(r => r.pinned) : [];

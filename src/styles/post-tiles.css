@@ -128,9 +128,6 @@
 .pstw__pic { position: relative; margin: 0; }
 .pstw__pic img { display: block; width: 100%; max-height: 340px; object-fit: contain; }
 .pstw__x { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 16px; background: rgba(10, 10, 14, .78); color: #fff; cursor: pointer; }
-.pstw__tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.pstw__tools .ml-btn { height: 38px; padding: 0 16px; font-size: 14px; }
-
 /* The Muro widget of the back (Pocket OS): its newest posts, as pieces. */
 .pstm { position: absolute; inset: 0; display: flex; gap: 3px; padding: 4px; box-sizing: border-box; overflow: hidden; text-align: left; }
 .pstm__col { display: flex; flex-direction: column; gap: 3px; min-width: 0; min-height: 0; flex: 1 1 0; }
@@ -153,26 +150,14 @@
 /* A picture opened: all of it, whatever its shape (a 6000 × 20 one too). */
 .pst-whole img { min-height: 96px; max-height: 68vh !important; object-fit: contain !important; border-radius: 0 !important; }
 
-/* Box and letters, one touch from where you write. */
-.pstc { display: flex; flex-direction: column; gap: 6px; }
-.pstc__row { display: flex; align-items: center; gap: 5px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
-.pstc__row::-webkit-scrollbar { display: none; }
-.pstc__l { flex: none; width: 42px; font: 700 12px var(--ml-font, system-ui); opacity: .66; }
-.pstc__sw { flex: none; position: relative; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 0; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22); }
-.pstc__sw[aria-checked="true"], .pstc__sw[data-on] { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .5), 0 0 0 2px currentColor; }
-.pstc__sw--any { overflow: hidden; background: conic-gradient(#ff3b30, #ffd60a, #34c759, #5ac8fa, #3d5afe, #af52de, #ff3b30); }
-.pstc__sw--any input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-@media (pointer: coarse) { .pstc__sw { width: 34px; height: 34px; } }
-
 /* A post in small, for the pickers. */
 .pstx { min-height: 62px; width: 100%; text-align: left; }
 .pstx__t { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.15; overflow-wrap: anywhere; }
 .pstx__by { margin-top: auto; padding-top: 5px; font: 650 10.5px var(--ml-font, system-ui); opacity: .85; }
 /* «Diseñar post»: the piece on black, as in the Feed. */
 .ml-pd__stage { background: #000 !important; padding: 10px !important; border-radius: 0 !important; }
-.ml-pd__tilepic, .ml-pdr__pic { border-radius: 0 !important; }
+.ml-pd__tilepic { border-radius: 0 !important; }
 .ml-pd__tilepic { padding: 5px; }
-.ml-pdr__pic { height: 76px !important; }
 
 /* Boxes by aesthetic (ArtBox.tsx): the ornaments may hang a little out of the piece. */
 .abx { container-type: inline-size; background: none; border: 0; }
@@ -238,7 +223,20 @@
 .pstw__ta.pstw__title { flex: none; min-height: 0; }
 
 /* Publicar (NewPost.tsx): the post on top, one row of choices under it. */
+.npw-root { position: fixed; inset: 0; z-index: 2147481900; }
+.npw-scrim { position: absolute; inset: 0; display: grid; place-items: center; background: var(--ml-scrim, rgba(10, 10, 14, .6)); animation: ml-fade-in 180ms ease; }
 .npw { color: var(--ml-ink); font: 450 15px/1.4 var(--ml-font); }
+.npw--desk { position: relative; width: min(1040px, calc(100vw - 40px)); height: min(640px, calc(100vh - 40px)); }
+.npw__out { margin: 0; padding: 18px 26px; border-radius: 18px; background: #17171a; color: #f5f5f7; font: 650 16px var(--ml-font); }
+.npw__name { font: 700 15px var(--ml-font); } .npw__err { margin: 0 14px 10px; color: #ff9a93; font: 550 13.5px/1.35 var(--ml-font); }
+.npw button:focus-visible { outline: 2px solid var(--ml-focus, #fff); outline-offset: 2px; } .npw .ml-btn:disabled { opacity: .45; cursor: default; }
+.npw__cell { position: relative; flex: none; min-width: 0; }
+.npw__del { position: absolute; top: 5px; right: 5px; width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 14px; background: rgba(10, 10, 14, .82); color: #fff; cursor: pointer; }
+.npw__sw--any { position: relative; overflow: hidden; background: conic-gradient(#e0574f, #e8cf86, #6fa77a, #7fb6d6, #5566b8, #a07cc4, #e0574f); }
+.npw__sw--any input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; } .npw__sw--any[data-on] { box-shadow: 0 0 0 2px #17171a, 0 0 0 4.5px #fff; }
+.npw__blks { display: flex; align-items: center; gap: 8px; overflow-x: auto; padding: 4px 14px; scrollbar-width: none; } .npw__blks::-webkit-scrollbar { display: none; }
+.npw__blk { flex: none; display: grid; place-items: center; min-height: 40px; padding: 4px 6px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, .06); cursor: pointer; } .npw__blk > * { pointer-events: none; }
+.npw__blk[aria-pressed="true"] { box-shadow: 0 0 0 2px #fff; }
 .npw--phone { position: fixed; inset: 0; display: flex; flex-direction: column; }
 .npw__top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; }
 .npw__x { width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 20px; background: var(--ml-btn-glass); color: inherit; cursor: pointer; }
@@ -291,7 +289,7 @@
 .npw--desk .npw__tab { flex-direction: row; gap: 7px; height: 40px; border-radius: 10px; font-size: 13.5px; }
 .npw--desk .npw__tab[aria-selected="true"] { background: rgba(255, 255, 255, .1); }
 .npw--desk .npw__strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 14px 12px; overflow: visible; }
-.npw--desk .npw__card { width: auto; } .npw--desk .npw__chips, .npw--desk .npw__sws { flex-wrap: wrap; }
+.npw--desk .npw__card { width: 100%; } .npw--desk .npw__blks { flex-wrap: wrap; overflow: visible; } .npw--desk .npw__chips, .npw--desk .npw__sws { flex-wrap: wrap; }
 .npw--desk .npw__vars { flex: none; padding: 10px 14px; border-top: 1px solid rgba(255, 255, 255, .08); }
 .npw--desk .npw__scroll { padding-bottom: 8px; }
 .npw--desk .npw__mini { width: 210px; transform: scale(.6); }

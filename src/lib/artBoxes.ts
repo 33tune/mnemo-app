@@ -4,6 +4,7 @@
  * Data only; ArtBox.tsx draws it.
  */
 import type { CSSProperties } from "react";
+import type { PostLook } from "./proCore";
 import { MORE_BOXES, MORE_IDS } from "./artBoxesMore";
 
 const FIRST_IDS = ["angel", "blood", "vampire", "vapor", "aero", "emo", "coquette", "chrome", "sigil", "candy", "wire", "fairy", "ocean", "cosmos", "flames", "toxic", "dream", "doll"] as const;
@@ -113,3 +114,8 @@ export const ART_BOXES: ArtBoxDef[] = (all => ORDER.map(id => all.find(b => b.id
 const BY = new Map(ART_BOXES.map(b => [b.id, b]));
 export const artBox = (id: string | undefined): ArtBoxDef | undefined => (id ? BY.get(id as ArtId) : undefined);
 export const artGroups = [{ id: "kawaii", label: "Kawaii" }, { id: "oscuras", label: "Oscuros" }, { id: "extremos", label: "Extremos" }, { id: "suaves", label: "Suaves" }, { id: "internet", label: "Compu" }, { id: "oficina", label: "Oficina" }, { id: "mundos", label: "Mundos" }] as const;
+/** A post's look with this theme on. Besides the theme it carries its color and its ink: a screen that does not know the theme draws a plain box. */
+export const artLook = (id: ArtId, av = 0): PostLook & { frame: NonNullable<PostLook["frame"]> } => {
+  const b = artBox(id)!, v = b.variants[av] ?? b.variants[0];
+  return { frame: { id, bg: { kind: "solid", a: v.a ?? b.a }, border: { style: "none", color: "#ffffff", w: 1 }, radius: 0, bar: "none", ink: v.ink ?? b.ink, art: id, ...(av ? { av } : {}) } };
+};

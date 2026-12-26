@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { hydratePosts, type PostRow } from "@/lib/wallPosts";
+import { hydratePosts, POST_COLS, type PostRow } from "@/lib/wallPosts";
 import { wallAuthors, unknownAuthor } from "@/lib/wallAuthors";
 import { capPerActor, type FeedItem, type SuggestedPost } from "@/lib/feed";
 import type { WallPost } from "@/lib/wall";
@@ -63,11 +63,11 @@ export async function loadFeed(supabase: SupabaseClient, userId: string, before:
   const postIds = [...new Set([...page.map(r => r.post_id), ...sgRows.map(r => r.id), ...pinIds, ...boostIds].filter((x): x is string => !!x))];
   const [{ data: postRows }, who] = await Promise.all([
     postIds.length
-      ? supabase.from("comments").select("id, profile_user_id, author_user_id, parent_id, body, style, created_at, pinned").in("id", postIds)
+      ? supabase.from("comments").select(POST_COLS).in("id", postIds)
       : Promise.resolve({ data: [] }),
     wallAuthors(supabase, page.flatMap(r => [r.actor, r.owner_id ?? ""])),
   ]);
-  const posts = new Map((await hydratePosts(supabase, (postRows ?? []) as PostRow[], true)).map(p => [p.id, p]));
+  const posts = new Map((await hydratePosts(supabase, (postRows ?? []) as unknown as PostRow[], true)).map(p => [p.id, p]));
   const author = (id: string | null) => (id ? who.get(id) ?? unknownAuthor(id) : undefined);
   const items: FeedItem[] = [];
   // 2026-12-01: @nico's announcements on top; a boosted Pro post goes 3rd, among the rest (not forced on top).

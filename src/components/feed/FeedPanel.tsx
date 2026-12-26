@@ -19,20 +19,20 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createClient } from "@/lib/supabase/client";
 import { loadFeed } from "@/lib/feedLoad";
 import { groupFeed, spreadSuggested, discoveryEvery, viewKeys, collapseFeed, repostersLine, type FeedItem, type FeedResource, type SuggestedPost } from "@/lib/feed";
-import { cleanPostStyle, wallError, type PostStyle, type WallPost } from "@/lib/wall";
+import type { PostStyle, WallPost } from "@/lib/wall";
 import { timeAgo } from "@/lib/comments";
-import { RepostGlyph, Composer } from "@/components/wall/WallParts";
+import { RepostGlyph } from "@/components/wall/WallParts";
 import { PostTile, ratioOf, tileItem } from "@/components/post/PostTile";
 import { PostGrid, SkelGrid, type GridEntry } from "@/components/post/PostGrid";
+import NewPost from "@/components/post/NewPost";
 import { PostOpen } from "@/components/post/PostOpen";
 import { mediaRatio } from "@/lib/postGrid";
 import { PostThread, type ThreadCtl } from "@/components/wall/PostThread";
 import { fragSrc, Gone } from "./Fragments";
 import { ResourceViewer, thumbOf, type ResourceTarget } from "@/components/wall/Resources";
 import { HeartIcon } from "@/components/canvas/StatsRow";
-import { deletePost, reportPost, togglePostLike, togglePostRepost, useMe } from "@/hooks/useWall";
+import { deletePost, reportPost, sendPost, togglePostLike, togglePostRepost, useMe } from "@/hooks/useWall";
 import { useViewerId } from "@/lib/viewer";
-import { isVerifyError, requestVerify } from "@/lib/verify";
 import { track } from "@/lib/track";
 import { markFeedSeen, useFeedBadge } from "./feedBadge";
 import { CloseGlyph } from "@/components/gf/GfThemeButton";
@@ -227,16 +227,11 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
     patchPost(p.id, flip);
     togglePostRepost(p.id).then(r => { if (!r) patchPost(p.id, flip); else patchPost(p.id, x => ({ ...x, reposted: r.reposted, reposts: r.n })); });
   };
-  const postMine = async (body: string, style: PostStyle, attach?: { ownerId: string; key: string; src: string } | null): Promise<string | null> => {
+  const postMine = async (body: string, style: PostStyle, attach?: { ownerId: string; key: string; src: string } | null, title?: string): Promise<string | null> => {
     if (!viewer) return "Inicia sesión para escribir.";
-    const s = cleanPostStyle(style);
-    const st = Object.keys(s).length ? s : null;
-    const { error } = attach
-      ? await createClient().rpc("post_wall_v2", { p_owner: viewer, p_body: body, p_parent: null, p_style: st, p_attach: { o: attach.ownerId, k: attach.key, s: attach.src } })
-      : await createClient().rpc("post_wall_v2", { p_owner: viewer, p_body: body, p_parent: null, p_style: st, p_attach: null });
-    if (error) { if (isVerifyError(error)) requestVerify(); return wallError(error.message); }
-    track("feed_post", { attach: !!attach });
-    setWriting(false);
+    const e = await sendPost({ owner: viewer, body, style, attach, title });
+    if (e) return e;
+    track("feed_post", { attach: !!attach, title: !!title });
     void refresh("post");
     return null;
   };
@@ -372,12 +367,6 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
           <>
             {viewer && (
               <div className="pstf-top">
-                {writing ? (
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <Composer piece ink={INK} accent={ACC} wallBg={BG} attachFor={viewer} placeholder="¿Qué cuentas?" onSend={postMine} autoFocus onCancel={() => setWriting(false)} />
-                  </div>
-                ) : (
-                  <>
                     <div className="ml-quickpost" role="button" tabIndex={0} onClick={() => setWriting(true)}
                       onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setWriting(true); } }}>
                       <span className="ml-quickpost__pfp" style={{ borderRadius: me?.pfpRadius ?? "50%", background: me?.bg ?? "var(--ml-panel-2)" }}>
@@ -387,8 +376,6 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
                       <span className="ml-btn ml-btn--primary ml-quickpost__go">Escribir</span>
                     </div>
                     {embedded && reload}
-                  </>
-                )}
               </div>
             )}
             {items === null && <SkelGrid rows={4} />}
@@ -416,6 +403,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
             onReplied={() => patchPost(opened.id, x => ({ ...x, replies: x.replies + 1 }))} onRemoved={() => patchPost(opened.id, x => ({ ...x, replies: Math.max(0, x.replies - 1) }))} />
         </PostOpen>
       )}
+      {writing && viewer && <NewPost attachFor={viewer} onSend={postMine} onClose={() => setWriting(false)} />}
       {open && <ResourceViewer target={open} accent={ACC} newTab={newTab} onClose={() => setOpen(null)} />}
     </section>
   );

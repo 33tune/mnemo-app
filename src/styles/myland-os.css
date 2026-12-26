@@ -1043,40 +1043,6 @@ html[data-editor-theme="light"], html[data-editor-theme="limeLight"], html[data-
 .ml-admin-side:focus-visible { outline: 2px solid var(--ml-focus); outline-offset: -2px; }
 
 /* ── Diseñar post (2026-12-09) ─────────────────────────────────────────────── */
-/* Fila «Diseños» del escritor: hereda la tinta del muro (va sobre cualquier fondo). */
-.ml-pdr { flex: 1 1 100%; min-width: 0; display: flex; align-items: center; gap: 6px; color: inherit; }
-.ml-pdr__label { flex: none; font: 700 10px var(--ml-font, system-ui); letter-spacing: .08em; opacity: .55; }
-.ml-pdr__chips { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
-.ml-pdr__chips::-webkit-scrollbar { display: none; }
-.ml-pdr__chip {
-  flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px 0 4px; border: none; border-radius: 16px; cursor: pointer;
-  color: inherit; background: color-mix(in srgb, currentColor 9%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 14%, transparent);
-  font: 600 12.5px var(--ml-font, system-ui); max-width: 170px; -webkit-tap-highlight-color: transparent;
-}
-.ml-pdr__chip[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ml-ink); background: var(--ml-btn-glass-hover); }
-.ml-pdr__chip--more { padding: 0 12px; opacity: .85; }
-.ml-pdr__chip:focus-visible, .ml-pdr__design:focus-visible { outline: 2px solid var(--ml-ink); outline-offset: 2px; }
-.ml-pdr__sw {
-  flex: none; display: grid; place-items: center; width: 24px; height: 24px; box-sizing: border-box; border-radius: 12px; font-size: 11px; font-weight: 700; line-height: 1;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent); overflow: hidden;
-}
-.ml-pdr__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ml-pdr__design {
-  flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 13px; border: none; border-radius: 16px; cursor: pointer;
-  color: var(--ml-accent-ink); background: var(--ml-btn-pri); box-shadow: var(--ml-btn-pri-edge); font: 700 12.5px var(--ml-font, system-ui);
-}
-.ml-pdr__design:active { transform: scale(.96); }
-/* Selector «Ver todos» */
-.ml-pdr__picker { color: var(--ml-ink); }
-.ml-pdr__picker--pop { margin: -12px; padding: 14px; max-height: 440px; overflow-y: auto; border-radius: 17px; background: var(--ml-panel); }
-.ml-pdr__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
-.ml-pdr__cell { position: relative; min-width: 0; }
-.ml-pdr__cell > .ml-pd__tile { width: 100%; }
-.ml-pdr__pic { display: grid; place-items: center; height: 64px; width: 100%; overflow: hidden; border-radius: 8px; pointer-events: none; }
-.ml-pdr__pic > * { width: 100%; }
-.ml-pdr__newtile .ml-pdr__pic { color: var(--ml-ink); }
-.ml-pdr__del { top: 6px; right: 6px; bottom: auto; }
-
 /* La pantalla */
 .ml-pd-root { position: fixed; inset: 0; z-index: 2147482400; font: 500 14px var(--ml-font); color: var(--ml-ink); }
 .ml-pd-scrim { position: absolute; inset: 0; display: grid; place-items: center; background: var(--ml-scrim); animation: ml-fade-in var(--ml-d-base, 200ms) ease; }

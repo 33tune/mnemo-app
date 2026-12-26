@@ -19,6 +19,7 @@ import { hexAlpha, timeAgo } from "@/lib/comments";
 import { peekClick } from "@/lib/profilePeek";
 import { artBox } from "@/lib/artBoxes";
 import { pieceSkin } from "./pieceSkin";
+import { fullText } from "@/lib/postText";
 import { DEFAULT_POST_STYLE, bubbleNeedsEdge, contrast, postFontFamily, readableOn, resolvePostStyle, type PostAttach, type WallPost } from "@/lib/wall";
 import { postFontFace } from "@/lib/postFonts";
 import { MAX_LINES, fillFont, fitFont, hotScore, mediaRatio, type GridItem } from "@/lib/postGrid";
@@ -133,10 +134,19 @@ export function PostTile(p: PostViewProps & {
     </div>
     </div>
   ) : null;
-  const story = title && post.body.trim();
+  // In a list a titled post brings only how it starts; opened, the rest.
+  const [full, setFull] = useState<string | null>(null);
+  const cutBody = !!title && !!post.readMin;
+  useEffect(() => {
+    if (!p.whole || !cutBody) return;
+    let on = true;
+    fullText(post.id).then(t => { if (on) setFull(t); });
+    return () => { on = false; };
+  }, [p.whole, cutBody, post.id]);
+  const story = title && (p.whole && full || post.body).trim();
   const read = story && (p.whole
     ? <div className="pst-read" style={{ color: ink }}>{story}</div>
-    : <><div className="pst-exc" style={{ color: ink }}>{story}</div><span className="pst-readmore" style={{ color: ink }}>Leer <i>{Math.max(1, Math.round(story.split(/\s+/).length / 200))} min</i></span></>);
+    : <><div className="pst-exc" style={{ color: ink }}>{story}</div><span className="pst-readmore" style={{ color: ink }}>Leer <i>{post.readMin ?? Math.max(1, Math.round(story.split(/\s+/).length / 200))} min</i></span></>);
   const more = cut && !p.whole && <span className="pst-more" style={{ color: bubble ? st.color : ink }}>Leer más</span>;
 
   // A big one says how big its conversation is: a label over the picture, or in its corner.

@@ -43,8 +43,10 @@ export interface WallPost {
   repost?: { id: string; at: string };
   /** Feed v3 (2026-11-28): a fragment (sticker / room image) the post shows big. Only a reference. */
   attach?: PostAttach;
-  /** Post con título (propuesta, 2026-12-26): the piece shows the title; `body` is read when it opens. */
+  /** Post con título (2026-12-26): the piece shows the title; in a list `body` is only how it starts (postText.ts brings the rest when it opens). */
   title?: string;
+  /** Minutes to read the whole text (only a titled post in a list: its `body` is cut). */
+  readMin?: number;
 }
 export interface PostAttach { ownerId: string; key: string; src: string; ownerHandle?: string; kind: "sticker" | "image";
   /** The owner deleted it: the post shows "Imagen borrada". */
@@ -72,6 +74,14 @@ export const FREE_BGS = ["#1c1c1e", "#000000", "#f4f1ea", "#e8cf86", "#d68b52", 
 export const FREE_COLORS = ["#ffffff", "#111114", "#f0d791", "#e8a06c", "#e59ab0", "#7a2340", "#a9cbe2", "#c5d3a0"];
 /** Off until that migration is in the database: before it, a free account's colors would be dropped when publishing. */
 export const FREE_COLORS_ON = false;
+/**
+ * Post con título (2026-12-26). Off until 20261226140000_post_titles.sql is in the database: before it the column does not exist, so
+ * nothing asks for it and Publicar does not offer it.
+ */
+export const TITLES_ON = false;
+export const TITLE_MAX = 90;
+/** The text under a title, for everybody (the database checks it). */
+export const LONG_MAX = 3000;
 /** What of a style a free account can publish. */
 export function freeStyleOf(s?: PostStyle | null): PostStyle {
   const bg = s?.bg?.toLowerCase(), color = s?.color?.toLowerCase();

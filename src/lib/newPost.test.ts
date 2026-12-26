@@ -1,0 +1,43 @@
+// Publicar (2026-12-26): el borrador, los temas guardados y lo que pide una lista de posts.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { parsePostDraft } from "./postDraft";
+import { ART_BOXES, artLook } from "./artBoxes";
+import { cleanBoxDesign } from "./proCore";
+import { LONG_MAX, TITLE_MAX } from "./wall";
+import { postCols } from "./wallPosts";
+import { proPartsOf } from "./postDesign";
+
+const NOW = Date.UTC(2026, 11, 26);
+
+test("borrador: vuelve durante 3 días; roto, viejo o vacío no molesta", () => {
+  const keep = (d: object, ago = 0) => parsePostDraft(JSON.stringify({ ...d, at: NOW - ago }), NOW);
+  assert.deepEqual(keep({ title: "", text: "a medias" }), { title: "", text: "a medias" });
+  assert.equal(keep({ title: "", text: "a medias" }, 4 * 86400e3), null);
+  assert.equal(keep({ title: " ", text: "" }), null);
+  for (const bad of [null, "", "{", "null", "3", '{"text":"sin fecha"}']) assert.equal(parsePostDraft(bad, NOW), null);
+  assert.deepEqual(keep({ title: 3, text: "x" }), { title: "", text: "x" });
+});
+
+test("cada tema, en cada tono, se guarda tal cual, pesa poco y cuenta como Pro", () => {
+  for (const b of ART_BOXES) b.variants.forEach((_, i) => {
+    const look = artLook(b.id, i), saved = cleanBoxDesign(look.frame);
+    assert.equal(saved?.art, b.id);
+    assert.equal(saved?.av ?? 0, i);
+    // Lo que se copia en cada post: ni una imagen, solo el nombre del tema y sus colores.
+    assert.ok(JSON.stringify(look).length < 300, b.id);
+    assert.ok(proPartsOf(look).length > 0);
+  });
+});
+
+test("título: sin la migración no se pide nada nuevo; con ella, el texto llega recortado", () => {
+  assert.ok(!/title|body_short|read_min/.test(postCols(false)));
+  assert.match(postCols(true), /title, body:body_short, read_min$/);
+  const sql = readFileSync("supabase/migrations/20261226140000_post_titles.sql", "utf8");
+  assert.ok(sql.includes(`between 1 and ${TITLE_MAX}`) && sql.includes(`else ${LONG_MAX} end`), "la base y la app tienen los mismos límites");
+});
+
+test("se escribe un post en un solo lugar: Feed, muro y Dock abren Publicar", () => {
+  for (const f of ["feed/FeedPanel.tsx", "wall/WallParts.tsx", "wall/AvatarDock.tsx"]) assert.match(readFileSync(`src/components/${f}`, "utf8"), /<NewPost /);
+});

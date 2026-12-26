@@ -8,22 +8,18 @@
  */
 import { apiJson } from "@/lib/api/direct";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
 import { hexAlpha } from "@/lib/comments";
-import { cleanPostStyle, wallError, type PostStyle, type WallPost } from "@/lib/wall";
-import { deletePost, reportPost, togglePostLike } from "@/hooks/useWall";
-import { isVerifyError, requestVerify } from "@/lib/verify";
+import type { PostStyle, WallPost } from "@/lib/wall";
+import { deletePost, reportPost, sendPost, togglePostLike } from "@/hooks/useWall";
 import { track } from "@/lib/track";
 import { PostView, Composer } from "./WallParts";
 import { PostGrid, SkelGrid } from "@/components/post/PostGrid";
 import { PostTile, tileItem } from "@/components/post/PostTile";
 
 export async function replyToPost(post: Pick<WallPost, "id" | "wallOwner">, body: string, style: PostStyle): Promise<string | null> {
-  const st = cleanPostStyle(style);
-  const { error } = await createClient().rpc("post_wall_v2", { p_owner: post.wallOwner, p_body: body, p_parent: post.id, p_style: Object.keys(st).length ? st : null, p_attach: null });
-  if (error) { if (isVerifyError(error)) requestVerify(); return wallError(error.message); }
-  track("feed_reply");
-  return null;
+  const e = await sendPost({ owner: post.wallOwner, body, style, parent: post.id });
+  if (!e) track("feed_reply");
+  return e;
 }
 
 /** The wall's own replies (its state already counts, likes and moderates them). */
@@ -103,7 +99,7 @@ export function PostThread({ post, viewer, ink, accent, wallBg, newTab, onReplie
     </div>
   );
   const writer = canWrite && (
-    <Composer ink={ink} accent={accent} wallBg={wallBg} lima={lima} isReply focusKey={focusKey} placeholder={`Responder a @${(to ?? post.author).handle || "?"}`}
+    <Composer ink={ink} accent={accent} wallBg={wallBg} lima={lima} focusKey={focusKey} placeholder={`Responder a @${(to ?? post.author).handle || "?"}`}
       replyTo={to} onCancelReply={() => setTo(null)}
       onSend={async (body, style) => {
         const text = to?.handle && !body.trimStart().toLowerCase().startsWith(`@${to.handle.toLowerCase()}`) ? `@${to.handle} ${body}` : body;

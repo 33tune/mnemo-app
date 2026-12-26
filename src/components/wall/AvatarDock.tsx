@@ -5,10 +5,10 @@
  * on YOUR wall from anywhere (like Instagram's notes), with the same style bar
  * as the wall. A dot when something new happened on your wall.
  */
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useMe, useUnreadActivity, useWall } from "@/hooks/useWall";
-import { Avatar, Composer, CloseIcon, UI_FONT } from "./WallParts";
-import { useDragWindow } from "@/lib/useDragWindow";
+import NewPost from "@/components/post/NewPost";
+import { Avatar, UI_FONT } from "./WallParts";
 
 const ACCENT = "#ff4d6d";
 
@@ -62,46 +62,14 @@ export default function AvatarDock(p: AvatarDockProps) {
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
         </button>
       </div>
-      {compose && <ComposeSheet meId={me.id} left={left} bottom={bottom + 58} onClose={() => setCompose(false)} />}
+      {compose && <ComposeSheet meId={me.id} onClose={() => setCompose(false)} />}
     </>
   );
 }
 
-export function ComposeSheet({ meId, left, bottom, onClose, design }: { meId: string; left: number; bottom: number; onClose: () => void; design?: boolean }) {
+/** «Post» del Dock y «Diseñar post» de Estudio Pro (`design`: opens on the themes): Publicar, on my wall. */
+export function ComposeSheet({ meId, onClose, design }: { meId: string; onClose: () => void; design?: boolean }) {
   const w = useWall(meId, false);
-  const [done, setDone] = useState(false);
-  // MyLand OS (2026-12-09): una ventana como las demás (vidrio, título con brillo, interior opaco) que se arrastra
-  // desde el título en la compu.
-  const [wide, setWide] = useState(false);
-  useEffect(() => { setWide(window.matchMedia("(min-width: 700px) and (hover: hover)").matches); }, []);
-  const drag = useDragWindow(wide);
-  useEffect(() => {
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", esc);
-    return () => window.removeEventListener("keydown", esc);
-  }, [onClose]);
-  return (
-    <section ref={drag.ref as React.RefObject<HTMLElement>} role="dialog" aria-label="Publicar en tu muro" data-mnemo-ui="" data-export-skip=""
-      className="gf-win ml-glasswin ml-composewin"
-      onMouseDown={e => e.stopPropagation()} onPointerDown={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}
-      style={{ position: "fixed", left: wide ? "calc(50% - 190px)" : Math.max(8, left - 8), bottom: `calc(${bottom}px + env(safe-area-inset-bottom, 0px))`, zIndex: 2147481600,
-        width: "min(380px, calc(100vw - 16px))", borderRadius: 14, display: "flex", flexDirection: "column", color: "#f4f2f7", font: `500 14px ${UI_FONT}`, ...drag.style }}>
-      <div className="gf-head" {...drag.headProps}>
-        <h2 className="gf-title">Post</h2>
-        <button type="button" className="gf-btn gf-btn--round" onClick={onClose} aria-label="Cerrar" title="Cerrar"><CloseIcon size={13} /></button>
-      </div>
-      <div style={{ padding: 12 }}>
-        {done ? (
-          <p role="status" style={{ margin: "8px 4px 6px", textAlign: "center", color: "#f4f2f7" }}>Publicado en tu muro</p>
-        ) : (
-          <Composer piece ink="#f4f2f7" accent={ACCENT} wallBg="#1A191E" placeholder="¿Qué cuentas?" autoFocus startDesign={design} attachFor={meId}
-            onSend={async (body, style, attach) => {
-              const e = await w.post(body, style, null, attach ?? null);
-              if (!e) { setDone(true); window.setTimeout(onClose, 1100); }
-              return e;
-            }} />
-        )}
-      </div>
-    </section>
-  );
+  return <NewPost attachFor={meId} start={design ? { tab: "art" } : undefined} onSent="Publicado en tu muro" onClose={onClose}
+    onSend={(body, style, attach, title) => w.post(body, style, null, attach, title)} />;
 }

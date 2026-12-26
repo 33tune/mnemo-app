@@ -6439,8 +6439,7 @@ export default function CanvasBoard({
       {railShown && !(inspectorShown && !sheetMode) && <BetaBanner top={MENU_BAR_H + 10} hideBelow={1180} onReport={() => setBugOpen(true)} />}
       {canEdit && <BugReport open={bugOpen} onOpenChange={setBugOpen} hideButton bottom={phoneEdit ? PHONE_DOCK_H + 8 : deskHome ? DESK_DOCK_H + 16 : 16} />}
       {canEdit && composeOpen && currentUserId && (
-        <ComposeSheet meId={currentUserId} left={phoneEdit ? 14 : 24} bottom={phoneEdit ? PHONE_DOCK_H + 8 : deskHome ? DESK_DOCK_H + 16 : 24}
-          design={composeDesign} onClose={() => { setComposeOpen(false); setComposeDesign(false); }} />
+        <ComposeSheet meId={currentUserId} design={composeDesign} onClose={() => { setComposeOpen(false); setComposeDesign(false); }} />
       )}
       {!canEdit && <ShellToasts bottom={mobileFit ? (currentUserId ? PHONE_DOCK_H + 8 : 84) : currentUserId ? DESK_DOCK_H + 18 : 84} />}
       {canEdit && (phoneEdit || deskShell) && <ShellToasts bottom={phoneEdit ? undefined : deskHome ? DESK_DOCK_H + 18 : 24} />}

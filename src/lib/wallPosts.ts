@@ -1,11 +1,18 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { wallAuthors, unknownAuthor } from "@/lib/wallAuthors";
-import type { WallPost, PostStyle, PostAttach } from "@/lib/wall";
+import { TITLES_ON, type WallPost, type PostStyle, type PostAttach } from "@/lib/wall";
 
 export type PostRow = { id: string; profile_user_id: string; author_user_id: string; parent_id: string | null; body: string; style: PostStyle | null; created_at: string; pinned?: boolean;
+  /** Post con título: `body` is then only how it starts, and `read_min` what the whole takes to read. */
+  title?: string | null; read_min?: number | null;
   /** Recursos (2026-11-28): the row is on a wall because its owner reposted it. */
   repost_id?: string; repost_at?: string };
 type Row = PostRow;
+
+const COLS = "id, profile_user_id, author_user_id, parent_id, style, created_at, pinned";
+/** What a list asks of each post: of a titled one, only how its text starts (`body_short`, a computed column; for the rest it is the body). */
+export const postCols = (titles: boolean) => (titles ? `${COLS}, title, body:body_short, read_min` : `${COLS}, body`);
+export const POST_COLS: string = postCols(TITLES_ON);
 
 /** Rows → posts with author, counters and "did I like it" (shared by /api/feed). */
 export async function hydratePosts(supabase: SupabaseClient, rows: Row[], withWallHandle = false): Promise<WallPost[]> {
@@ -43,6 +50,7 @@ export async function hydratePosts(supabase: SupabaseClient, rows: Row[], withWa
     const s = st.get(r.id);
     return {
       id: r.id, wallOwner: r.profile_user_id, parentId: r.parent_id, body: r.body, style: r.style, createdAt: r.created_at, pinned: !!r.pinned,
+      ...(r.title ? { title: r.title, ...(r.read_min ? { readMin: r.read_min } : {}) } : {}),
       author: authors.get(r.author_user_id) ?? unknownAuthor(r.author_user_id),
       wallHandle: withWallHandle || r.repost_id ? authors.get(r.profile_user_id)?.handle : undefined,
       likes: Number(s?.likes ?? 0), replies: Number(s?.replies ?? 0), liked: !!s?.liked,
