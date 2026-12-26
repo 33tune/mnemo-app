@@ -469,7 +469,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - **Cancelar y reembolsar (2026-12-26, decisión del usuario)**: reembolso = Premium y Pro se van en el momento. Cancelar dentro de los 30 días
   incluidos = Pro se corta en el momento y Premium queda (no se devuelve nada a quien ya canceló). Quien pagó un mes aparte lo conserva hasta
   la fecha paga: `20261225130000_cancel_paid_month.sql` (aplicada el 2026-12-26; primeras renovaciones: 14/1/2027).
-- **SIN APLICAR**: `20261225140000_abuse_guards.sql` (el código ya está en `main` desde el 2026-12-26; el conector pidió una confirmación que no llegó): visitas (una cuenta suma 1 cada 30 min por perfil; sin
+- **Frenos contra trampas**: `20261225140000_abuse_guards.sql` (aplicada el 2026-12-26): visitas (una cuenta suma 1 cada 30 min por perfil; sin
   cuenta, 60 por minuto y 300 por hora; Explorar ordena por cuentas distintas), @, boards solo Pro, bucket sin HEIC/SVG. Pruebas en
   Postgres local: `supabase/tests/creem_live/run.sh` y `supabase/tests/abuse_guards/run.sh`.
 - Fotos HEIC / SVG / BMP: se convierten al subir (`convertToWeb`) o se rechazan con aviso; antes entraban sin pasar por moderación.
