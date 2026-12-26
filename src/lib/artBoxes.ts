@@ -6,10 +6,11 @@
 import type { CSSProperties } from "react";
 import type { PostLook } from "./proCore";
 import { MORE_BOXES, MORE_IDS } from "./artBoxesMore";
+import { DARK_BOXES, DARK_IDS } from "./artBoxesDark";
 import { SKY_BOXES, SKY_IDS } from "./artBoxesSky";
 
 const FIRST_IDS = ["angel", "blood", "vampire", "vapor", "aero", "emo", "coquette", "chrome", "sigil", "candy", "wire", "fairy", "ocean", "cosmos", "flames", "toxic", "dream", "doll"] as const;
-export const ART_IDS = [...FIRST_IDS, ...MORE_IDS, ...SKY_IDS] as const;
+export const ART_IDS = [...FIRST_IDS, ...MORE_IDS, ...SKY_IDS, ...DARK_IDS] as const;
 export type ArtId = typeof ART_IDS[number];
 
 /** Something drawn with CSS (`.abx-<cls>` in post-tiles.css): a window, a toolbar, a bar code. */
@@ -23,7 +24,8 @@ export interface ArtPic {
   /** Nudge (px; positive = inwards). Negative = out of the box. */
   dx?: number; dy?: number;
   flip?: string;
-  slice?: number | string; repeat?: "round" | "stretch"; out?: number;
+  /** A frame: `h` = its top (and bottom), `hb` = its bottom, `w` = its sides; `slice` in the picture's px, like border-image. A strip: `h` = its height. */
+  slice?: number | string; repeat?: "round" | "stretch" | "stretch round"; out?: number; h?: ArtPic["w"]; hb?: ArtPic["w"];
   opacity?: number; filter?: string;
   /** On top of the panel (a pin). */
   over?: boolean;
@@ -65,9 +67,6 @@ const FIRST: ArtBoxDef[] = [
   { id: "blood", name: "Sangre", group: "oscuras", a: "#150409", ink: "#ffd8d8", font: "UnifrakturCook", bg: pic("bg_tinta"), pad: [60, 16, 14],
     layers: [{ at: "css", cls: "fall", moves: true, style: { color: "#a10d18" } }, { img: "drip_blood", at: "xt", w: 420 }],
     variants: [{ name: "Sangre", dot: "#a30b14" }, { name: "Violeta", dot: "#6a22c9", filter: "hue-rotate(-88deg) brightness(1.15)", ink: "#eadcff" }, { name: "Hielo", dot: "#2f7bd6", filter: "hue-rotate(-145deg) brightness(1.35)", ink: "#dcecff" }] },
-  { id: "vampire", name: "Vampiro", group: "oscuras", a: "#4d0815", ink: "#fbe9e4", font: "UnifrakturCook", bg: pic("bg_velvet"), shadow: "inset 0 0 60px rgba(0, 0, 0, .55)", pad: [46, 24, 24],
-    layers: [...corners("filig_silver", [48, 24, 96]).filter(l => l.at === "tl"), ...corners("filig_silver", [34, 15, 58]).filter(l => l.at.startsWith("b")), { img: "rose_red", at: "tr", w: [58, 26, 92], dx: -10, dy: -11 }, { img: "bat", at: "b", w: [44, 19, 74], dy: -6, move: ["flutter", 2.6] }],
-    variants: [{ name: "Vino", dot: "#7a1024" }, { name: "Noche", dot: "#2a1d5c", filter: "hue-rotate(-100deg) brightness(.95)", ink: "#eae6ff" }, { name: "Ceniza", dot: "#55555e", filter: "saturate(.05)", ink: "#f3f3f5" }] },
   { id: "vapor", name: "Atardecer", group: "internet", a: "#5a1690", ink: "#ffffff", font: "Bebas Neue", bg: `linear-gradient(180deg, transparent 55%, rgba(12, 3, 48, .72)), ${pic("bg_vapor", "50% 60%")}`, border: "2px solid #7df9ff", glow: "0 0 0 2px #ff4fd8, 0 0 18px rgba(255, 79, 216, .5)", pad: [16, 16, 46],
     layers: [{ img: "heart_chrome", at: "br", w: [38, 17, 64], dx: -7, dy: -8, flip: "rotate(-10deg)", move: ["float", 4.4] }],
     variants: [{ name: "Atardecer", dot: "#ff4fa3" }, { name: "Medianoche", dot: "#4a5cff", filter: "hue-rotate(-58deg)" }, { name: "Menta", dot: "#2fd6a8", filter: "hue-rotate(-150deg)" }] },
@@ -83,17 +82,14 @@ const FIRST: ArtBoxDef[] = [
   { id: "chrome", name: "Cromo", group: "internet", a: "#dfe0f0", ink: "#1b1646", font: "Bebas Neue", bg: pic("bg_liquido"), radius: 14, pad: [24, 24, 20], glass: "rgba(255, 255, 255, .52)",
     layers: [{ img: "frame_chrome", at: "frame", w: 30, slice: 36, repeat: "stretch", out: 5 }, { img: "star_chrome", at: "tr", w: [36, 17, 66], dx: -8, dy: -10, move: ["twinkle", 3] }, { img: "star_chrome", at: "bl", w: [20, 9, 34], dx: -4, dy: -6, move: ["twinkle", 3, -1.4] }],
     variants: [{ name: "Líquido", dot: "#b9a7ff" }, { name: "Oro", dot: "#e2b43c", filter: "grayscale(1) sepia(1) saturate(2.6) hue-rotate(-8deg)", ink: "#3b2500" }, { name: "Acero", dot: "#9aa0ad", filter: "grayscale(1)", ink: "#15161a" }] },
-  { id: "sigil", name: "Sigilo", group: "oscuras", a: "#08080a", ink: "#eef0f6", font: "Space Mono", bg: "radial-gradient(120% 90% at 50% 0%, #1c1d24, #08080a 70%)", border: "1px solid #34363f", pad: [50, 30, 16],
-    layers: [{ at: "css", cls: "halo", moves: true }, { img: "sigil", at: "tl", w: [84, 40, 140], dx: -7, dy: -7 }, { img: "sigil", at: "tr", w: [84, 40, 140], dx: -7, dy: -7, flip: F }],
-    variants: [{ name: "Plata", dot: "#d7dae4" }, { name: "Rubí", dot: "#e0142f", filter: "brightness(.62) sepia(1) saturate(9) hue-rotate(-56deg)", ink: "#ffd9dc" }, { name: "Ácido", dot: "#b6ff1f", filter: "sepia(1) saturate(6) hue-rotate(28deg)", ink: "#eaffb8" }] },
   { id: "candy", name: "Dulce", group: "kawaii", a: "#fff3f8", ink: "#c02a72", font: "Pacifico", bg: "repeating-linear-gradient(90deg, #fff6fa 0 18px, #ffe0ee 18px 36px)", radius: 20, border: "3px solid #ff9ecb", pad: [66, 16, 14],
     layers: [{ img: "drip_candy", at: "xt", w: 440 }, { img: "heart_pink", at: "tr", w: [40, 18, 66], dx: -9, dy: -11, flip: "rotate(14deg)", move: ["beat", 2] }],
     variants: [{ name: "Frutilla", dot: "#ff8fc4" }, { name: "Uva", dot: "#b48cff", filter: "hue-rotate(-68deg)", ink: "#5a2ab8" }, { name: "Menta", dot: "#7fe0c3", filter: "hue-rotate(-175deg)", ink: "#0f6b58" }] },
   { id: "wire", name: "Alambre", group: "oscuras", a: "#26262a", ink: "#f0f0f2", font: "Courier New", bg: pic("bg_metal"), border: "1px solid #4b4b52", shadow: "inset 0 0 50px rgba(0, 0, 0, .6)", pad: [36, 16, 32],
-    layers: [{ img: "wire", at: "xt", w: 260, dy: -4 }, { img: "wire", at: "xb", w: 260, dy: -4, flip: F }, { img: "rose_red", at: "tr", w: [44, 19, 74], dx: -3, dy: -9, flip: "rotate(16deg)", filter: "saturate(.75) brightness(.9)" }],
+    layers: [{ img: "wire", at: "xt", w: 260, dy: -4 }, { img: "wire", at: "xb", w: 260, dy: -4, flip: F }, { img: "rosebud", at: "tr", w: [50, 21, 84], dx: -3, dy: -13, flip: "rotate(10deg)" }],
     variants: [{ name: "Óxido", dot: "#8a4a22" }, { name: "Acero", dot: "#8d9099", filter: "grayscale(1)" }, { name: "Sangre", dot: "#8f1220", filter: "sepia(.9) saturate(4) hue-rotate(-48deg) brightness(.8)", ink: "#ffe3e3" }] },
-  { id: "fairy", name: "Bosque", group: "mundos", a: "#1f4a2c", ink: "#f4ffd9", font: "Great Vibes", bg: pic("bg_bosque"), radius: 14, border: "2px solid #6d8f3c", pad: [16, 16, 62],
-    layers: [{ at: "css", cls: "fly", moves: true }, { img: "shroom", at: "br", w: [96, 36, 140], dx: -4, dy: -5 }],
+  { id: "fairy", name: "Bosque", group: "mundos", a: "#1f4a2c", ink: "#f4ffd9", font: "Great Vibes", bg: pic("bg_bosque"), radius: 14, pad: [44, 28, 66],
+    layers: [{ img: "fr_iron", at: "frame", w: [38, 24, 118], h: [26, 16.3, 80], slice: "177 258", repeat: "stretch round", out: 3, filter: "sepia(1) hue-rotate(48deg) saturate(1.8) brightness(.85)" }, { at: "css", cls: "fly", moves: true }, { img: "shroom", at: "br", w: [96, 36, 140], dx: -4, dy: -5 }],
     variants: [{ name: "Bosque", dot: "#4d8a3a" }, { name: "Mágico", dot: "#8c5cff", filter: "hue-rotate(150deg)", ink: "#f3e8ff" }, { name: "Otoño", dot: "#d6802b", filter: "hue-rotate(-62deg) saturate(1.1)", ink: "#fff1d6" }] },
   { id: "ocean", name: "Sirena", group: "mundos", a: "#0a6f9e", ink: "#f2ffff", font: "Quicksand", bg: pic("bg_agua"), radius: 18, border: "2px solid #a8f3ff", shadow: "inset 0 0 40px rgba(0, 40, 90, .45)", pad: [30, 18, 14],
     layers: [{ img: "shell", at: "tr", w: [46, 19, 84], dx: -9, dy: -11, flip: "rotate(10deg)" }, { img: "bubble", at: "bl", w: [16, 8, 26], dx: 6, dy: 46, move: ["rise", 6] }, { img: "bubble", at: "br", w: [24, 10, 36], dx: 16, dy: 40, move: ["rise", 7.5, -3] }, { img: "bubble", at: "br", w: [9, 4, 14], dx: 52, dy: 58, move: ["rise", 5, -1] }],
@@ -115,10 +111,14 @@ const FIRST: ArtBoxDef[] = [
     variants: [{ name: "Rosa seco", dot: "#c9688f", filter: "saturate(.5) brightness(.95)" }, { name: "Fucsia", dot: "#ff2f9a" }, { name: "Violeta", dot: "#8a3bff", filter: "hue-rotate(-58deg)" }, { name: "Turquesa", dot: "#18c7d4", filter: "hue-rotate(-145deg)" }] },
 ];
 /** Mixed on purpose: next to each other, never two of the same kind. */
-const ORDER: ArtId[] = ["cloud", "vampire", "daisies", "untitled", "bear", "moon", "polaroid", "blood", "skyfloat", "candles", "coquette", "console", "jelly", "file", "butterfly", "bones", "glitter", "leopard", "aero", "gore", "discman", "jirai", "rain", "heaven",
-  "wave", "teeth", "lace", "chrome", "receipt", "holywar", "decora", "swarm", "cosmos", "stream", "exec", "sigil", "plush", "page", "angel", "parchment", "eyes", "desk", "blessed", "cork", "emo", "ocean", "yami", "ward", "vapor", "cow", "chains", "candy", "door", "spider",
-  "fairy", "porcelain", "dream", "corp", "error", "disco", "wire", "doll", "flames", "toxic"];
-export const ART_BOXES: ArtBoxDef[] = (all => ORDER.map(id => all.find(b => b.id === id)!))([...FIRST, ...MORE_BOXES, ...SKY_BOXES]);
+const ORDER: ArtId[] = ["vampire", "cloud", "bones", "coquette", "baroque", "moon", "holywar", "bear", "crimson", "daisies", "spider", "polaroid", "bio", "skyfloat", "sigil", "jelly",
+  "chains", "candles", "relic", "butterfly", "grave", "untitled", "blessed", "glitter", "eyes", "aero", "hud", "blood", "ruby", "discman", "page", "leopard",
+  "wave", "console", "file", "gore", "jirai", "rain", "heaven", "teeth", "lace", "chrome", "receipt", "decora", "swarm", "cosmos", "stream", "exec",
+  "plush", "angel", "parchment", "desk", "cork", "emo", "ocean", "yami", "ward", "vapor", "cow", "candy", "door", "fairy", "porcelain", "dream",
+  "corp", "error", "disco", "wire", "doll", "flames", "toxic"];
+export const ART_BOXES: ArtBoxDef[] = (all => ORDER.map(id => all.find(b => b.id === id)!))([...FIRST, ...MORE_BOXES, ...SKY_BOXES, ...DARK_BOXES]);
+/** A theme's side margin: its own, or less in a narrow piece (its frame shrinks too), so the words keep their place. */
+export const artSide = (side: number, width: number): number => Math.max(12, Math.min(side, (width * side) / 300));
 /** Something in it moves (only then it asks for one of the few turns to be animated). */
 export const artMoves = (id: string | undefined): boolean => !!artBox(id)?.layers.some(l => l.move || (l.at === "css" && l.moves));
 const BY = new Map(ART_BOXES.map(b => [b.id, b]));

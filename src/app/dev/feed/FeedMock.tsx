@@ -179,10 +179,10 @@ export default function FeedMock() {
       </div>
     );
   }
-  // ?v=art&only=moon,cloud:2 = just those (theme:variant), 330 px each.
+  // ?v=art&only=moon,cloud:2 = just those (theme:variant), 330 px each (or &w=).
   if (v === "art" && q.get("only")) return (
     <div className="pstf-black" style={{ minHeight: "100vh", padding: 22, display: "flex", flexWrap: "wrap", gap: 22, alignItems: "stretch" }}>
-      {q.get("only")!.split(",").map(k => { const [id, av] = k.split(":"), b = artBox(id); return b && <div key={k} style={{ width: 330, minHeight: 170, display: "flex", flexDirection: "column" }}><PostTile post={post(P.ro, `${b.name} ${b.variants[Number(av) || 0].name}. hoy salgo temprano`, { look: artLook(b.id, Number(av) || 0), style: { font: b.font }, likes: 4, replies: 2 })} ink="#f5f5f7" accent="#fff" wallBg="#000000" viewer="u-yo" onLike={() => {}} width={330} /></div>; })}
+      {q.get("only")!.split(",").map(k => { const [id, av] = k.split(":"), b = artBox(id); return b && <div key={k} style={{ width: Number(q.get("w")) || 330, minHeight: 170, display: "flex", flexDirection: "column" }}><PostTile post={post(P.ro, `${b.name} ${b.variants[Number(av) || 0].name}. hoy salgo temprano`, { look: artLook(b.id, Number(av) || 0), style: { font: b.font }, likes: 4, replies: 2 })} ink="#f5f5f7" accent="#fff" wallBg="#000000" viewer="u-yo" onLike={() => {}} width={Number(q.get("w")) || 330} /></div>; })}
     </div>
   );
   if (v === "art") return (

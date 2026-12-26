@@ -18,7 +18,7 @@ import { ensureFont, isGothic } from "@/lib/gothicFonts";
 import { formatViewCount } from "@/lib/profileCardLayout";
 import { hexAlpha, timeAgo } from "@/lib/comments";
 import { peekClick } from "@/lib/profilePeek";
-import { artBox } from "@/lib/artBoxes";
+import { artBox, artSide } from "@/lib/artBoxes";
 import { pieceSkin } from "./pieceSkin";
 import { fullText } from "@/lib/postText";
 import { DEFAULT_POST_STYLE, bubbleNeedsEdge, postFontFamily, resolvePostStyle, type PostAttach, type WallPost } from "@/lib/wall";
@@ -85,7 +85,7 @@ export function PostTile(p: PostViewProps & {
   const a = post.attach;
   const onlyPic = !text && !!a && !(cover && post.body);
   const art = artBox(look.frame?.art);
-  const inner = width - (framed ? art ? art.pad[1] * 2 + (art.glass || art.panel ? 26 : 4) : (look.frame?.corner || look.theme ? 50 : 34) : 0);
+  const inner = width - (framed ? art ? artSide(art.pad[1], width) * 2 + (art.glass || art.panel ? 26 : 4) : (look.frame?.corner || look.theme ? 50 : 34) : 0);
   const family = postFontFamily(st.font), face = postFontFace(st.font);
   const base = fitFont(text, inner - (bubble ? 4 : 0), { size: post.style?.size, big: p.big || p.whole, k: face.k });
   const most = useWordFit(text, family, face.w, inner - (bubble ? 30 : framed ? 8 : 28));

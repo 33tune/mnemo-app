@@ -8,11 +8,11 @@ const timing = (m: ArtMove | undefined): React.CSSProperties => (m ? { animation
 const size = (w: ArtPic["w"]) => (typeof w === "number" ? `${w}px` : `clamp(${w[0]}px, ${w[1]}cqi, ${w[2]}px)`);
 function layerCss(l: ArtPic): React.CSSProperties {
   const url = `url(/temas/${l.img}.webp)`, x = l.dx ?? 0, y = l.dy ?? 0, o = { opacity: l.opacity, filter: [l.filter, l.flat || l.at === "frame" ? "" : "drop-shadow(2px 3px 0 rgba(0, 0, 0, .34))"].filter(Boolean).join(" ") || undefined, ...timing(l.move) };
-  if (l.at === "frame") return { ...o, inset: -(l.out ?? 0), border: `${l.w}px solid transparent`, borderImage: `${url} ${l.slice} / ${l.w}px ${l.repeat ?? "stretch"}` };
+  if (l.at === "frame") return { ...o, inset: -(l.out ?? 0), border: "1px solid transparent", borderImage: `${url} ${l.slice} / ${size(l.h ?? l.w)} ${size(l.w)} ${size(l.hb ?? l.h ?? l.w)} ${l.repeat ?? "stretch"}` };
   if (l.at === "xt" || l.at === "xb") {
     const top = l.at === "xt";
     // The wind needs one more repeat hidden at the side: it slides exactly that and starts again without a jump.
-    return { ...o, left: 0, right: l.move?.[0] === "wind" ? -Number(l.w) : 0, ["--w" as string]: `${l.w}px`, height: 128, [top ? "top" : "bottom"]: y, background: `${url} ${top || l.flip?.includes("Y") ? "0 0" : "0 100%"} / ${l.w}px auto repeat-x`, transform: l.flip };
+    return { ...o, left: 0, right: l.move?.[0] === "wind" ? -Number(l.w) : 0, ["--w" as string]: `${l.w}px`, height: typeof l.h === "number" ? l.h : 128, [top ? "top" : "bottom"]: y, background: `${url} ${top || l.flip?.includes("Y") ? "0 0" : "0 100%"} / ${l.w}px auto repeat-x`, transform: l.flip };
   }
   const side = l.at === "t" || l.at === "b" ? { left: "50%", marginLeft: `calc(${size(l.w)} / -2 + ${x}px)` } : { [l.at.endsWith("l") ? "left" : "right"]: x };
   return { ...o, width: size(l.w), [l.at.startsWith("t") ? "top" : "bottom"]: y, ...side, transform: l.flip };
@@ -33,7 +33,7 @@ export function ArtBox({ id, variant = 0, live, compact, pet, children }: { id: 
       : <img key={i} className={`abx__l${moving(l.move)}`} src={`/temas/${l.img}.webp`} alt="" decoding="async" loading="lazy" draggable={false} style={layerCss(l)} />;
   const over = (l: ArtLayer) => !!l.over;
   return (
-    <div className={`pth abx${light(v.ink ?? b.ink) ? " abx--lit" : b.halo ? " abx--halo" : ""}`} data-art={id} data-pa={live ? "" : undefined} style={{ padding: `${t}px ${s}px ${bt}px`, borderRadius: b.radius ?? 0, color: v.ink ?? b.ink }}>
+    <div className={`pth abx${light(v.ink ?? b.ink) ? " abx--lit" : b.halo ? " abx--halo" : ""}`} data-art={id} data-pa={live ? "" : undefined} style={{ padding: `${t}px max(12px, min(${s}px, ${(s / 3).toFixed(1)}%)) ${bt}px`, borderRadius: b.radius ?? 0, color: v.ink ?? b.ink }}>
       <span className="abx__art" aria-hidden style={{ filter: v.filter }}>
         <span className={`abx__bg${b.shape ? ` abx__bg--${b.shape}` : ""}`} style={{ inset: b.inset, background: b.bg, borderRadius: bgRadius, border: b.border, boxShadow: [b.shadow, b.glow].filter(Boolean).join(", ") || undefined }} />
         {b.layers.filter(l => !over(l)).map(draw)}

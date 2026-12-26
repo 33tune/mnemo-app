@@ -12,6 +12,7 @@ import { fragSrc, type AttachChoice } from "@/components/feed/Fragments";
 import { PostText } from "@/components/wall/PostText";
 import { cleanLook, postPetsOf, type PostLook } from "@/lib/proCore";
 import { hexAlpha } from "@/lib/comments";
+import { ensureFont, isGothic } from "@/lib/gothicFonts";
 import { postFontFace } from "@/lib/postFonts";
 import { postFontFamily, resolvePostStyle, type PostAuthor, type PostStyle } from "@/lib/wall";
 import { fitFont } from "@/lib/postGrid";
@@ -42,6 +43,7 @@ export function PieceWriter({ look: raw, style, me, ink: wallInk, text, attach, 
     if (!el || (typeof CSS !== "undefined" && CSS.supports("field-sizing", "content"))) return;
     el.style.height = "auto"; el.style.height = `${el.scrollHeight}px`;
   }, [text, size, inputRef]);
+  useEffect(() => { if (isGothic(st.font)) ensureFont(st.font); }, [st.font]);
   const hex = /^#[0-9a-fA-F]{6}$/.test(textColor) ? textColor : "#ffffff";
   const face = postFontFace(st.font), letter = { fontFamily: postFontFamily(st.font), fontWeight: face.w, lineHeight: face.lh };
   /** The effect on what is written (or on the hint, so it can be seen before writing): same letter, same lines, under the caret. */

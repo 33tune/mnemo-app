@@ -506,16 +506,20 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   se ve en vivo mientras se escribe (`PieceWriter`, capa espejo) y «Ver en el Feed» muestra la pieza como la verán los demás.
 - **«Entero» / «Portada»**: entero = el Feed muestra todo; portada = solo el título, la imagen o los dos, y el texto se lee al entrar
   (`title === ""` = portada de solo imagen).
-- **Se llaman «Temas» y son de Pro** (decisión del usuario): 64, sin nombres a la vista. Cualquiera los prueba; publicar
+- **Se llaman «Temas» y son de Pro** (decisión del usuario): 71, sin nombres a la vista. Cualquiera los prueba; publicar
   pide Pro («Publicar sin caja» / «Hazte Pro», con el diseño y el texto guardados). No necesitan migración: al publicar se guarda `prefs.look` y la base
   lo copia en el post (`comments_stamp_pro`) solo a quien es Pro. Una versión vieja de la app los ve como una caja lisa de su color.
-- Datos en `src/lib/artBoxes.ts` + `artBoxesMore.ts` + `artBoxesSky.ts`, dibujo en `ArtBox.tsx`, imágenes en `public/temas/*.webp` (~0,45 MB en total, iguales
+- Datos en `src/lib/artBoxes.ts` + `artBoxesMore.ts` + `artBoxesSky.ts` + `artBoxesDark.ts`, dibujo en `ArtBox.tsx`, imágenes en `public/temas/*.webp` (~0,55 MB en total, iguales
   para todos, caché de 1 semana: si cambia una, cambiarle el nombre). El post guarda solo `look.frame.art` y `av` (tono: un filtro CSS, no otra imagen).
   La galería baja solo los temas que se ven (`Near`). Las cajas de antes
   salen mezcladas en «Todo» y juntas en «Clásicos»; las propias, en «Tuyos».
 - **Todo pixelado y sin nombres** (2026-12-26, pedido del usuario): cada imagen es pixel art de verdad (pocas celdas de ~2,6 px, 14–20 colores, bordes duros,
   contorno oscuro; cada celda guardada de 3 a 6 px de ancho para que quede pareja a cualquier tamaño; sin `image-rendering`). La galería no muestra ningún nombre (queda en
   `aria-label`); los tonos son puntos de color. «Crear una» caja se quitó de Temas (las cajas propias que ya existen se siguen usando y editando con el lápiz).
+- **Temas oscuros con marco entero** (2026-12-26, `src/lib/artBoxesDark.ts`): el usuario mandó 20 imágenes de referencia; se recortaron, se armaron en
+  marcos simétricos y se pasaron a pixel art (`fr_*.webp`, ~5 KB cada uno). Sin firmas, marcas ni caras de personajes. **Vienen de imágenes encontradas en
+  internet, de autor desconocido**: si alguien reclama, cambiar esa imagen (el id del tema sigue). 7 nuevos (`DARK_IDS`) y 10 rehechos con el mismo id.
+  Marco: `h` / `hb` = alto de arriba / abajo, `w` = costados, `repeat: "stretch round"`; el `pad` deja el texto afuera del dibujo. Ahora son 71.
 - **Movimiento** (2026-12-26, pedido del usuario: que floten, tengan sombra y sean más tumblr): `move: [nombre, segundos, desfase]` en una capa, o
   `moves: true` en una dibujada con CSS (`.abx-*` en `post-tiles.css`). Solo corre con `data-pa` (en pantalla, 4 cajas a la vez como máximo, nunca con
   «reducir movimiento») y solo con translate / rotate / scale / opacity. Quieto, cada tema tiene que verse terminado. Los adornos llevan sombra sola

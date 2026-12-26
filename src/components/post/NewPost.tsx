@@ -21,6 +21,7 @@ import { AttachPicker, type AttachChoice } from "@/components/feed/Fragments";
 import { useMe, useFreeDesigns, usePostStyle } from "@/hooks/useWall";
 import { ART_BOXES, artMoves, artBox, artGroups, artLook, type ArtId } from "@/lib/artBoxes";
 import { PETS } from "@/lib/pets";
+import { ensureFont } from "@/lib/gothicFonts";
 import { postFontFace } from "@/lib/postFonts";
 import { addFreeDesign, designChoices, proPartsOf, DESIGN_DRAFT_KEY, type DesignChoice } from "@/lib/postDesign";
 import { clearPostDraft, keepPostDraft, readPostDraft } from "@/lib/postDraft";
@@ -129,6 +130,8 @@ export default function NewPost({ onSend, onClose, onSent, attachFor, wallOf, st
     if (own) ps.setStyle(cleanPostStyle(own as PostStyle));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pro]);
+  // The gallery draws each theme in its own letter: the gothic one is a separate small sheet.
+  useEffect(() => { if (tab === "art") ART_BOXES.forEach(b => ensureFont(b.font)); }, [tab]);
   useEffect(() => { if (!phone && window.matchMedia("(min-width: 761px)").matches) input.current?.focus({ preventScroll: true }); }, [phone]);
 
   // ── What it wears ──
