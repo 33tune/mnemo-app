@@ -1230,7 +1230,7 @@ export const EN: Record<string, string> = {
   "Abrir y editar intereses": "Open and edit interests",
   "Hacerlo mi favorito": "Make it my favorite",
   // Feed y Muro en piezas (2026-12-26)
-  "Volver al Feed": "Back to Feed", "Volver al muro": "Back to the wall", "Respuestas": "Replies", "Todavía nadie respondió. Empieza la charla.": "No replies yet. Start the conversation.", "Todavía nadie respondió.": "No replies yet.", "Entra para responder": "Log in to reply", "Autor": "Author", "Leer más": "Read more", "Publicando…": "Publishing…", "Escribe algo, si quieres": "Write something, if you like", "Quitar la imagen": "Remove the picture", "Muro: posts recientes": "Wall: recent posts", "Abrir Muro": "Open Wall", "Escribe en el muro de": "Write on the wall of", "Sigue la conversación": "The conversation goes on",
+  "para": "to", "Volver al Feed": "Back to Feed", "Volver al muro": "Back to the wall", "Respuestas": "Replies", "Todavía nadie respondió. Empieza la charla.": "No replies yet. Start the conversation.", "Todavía nadie respondió.": "No replies yet.", "Entra para responder": "Log in to reply", "Autor": "Author", "Leer más": "Read more", "Publicando…": "Publishing…", "Escribe algo, si quieres": "Write something, if you like", "Quitar la imagen": "Remove the picture", "Muro: posts recientes": "Wall: recent posts", "Abrir Muro": "Open Wall", "Escribe en el muro de": "Write on the wall of", "Sigue la conversación": "The conversation goes on",
 };
 
 /** Texts that carry a value: "2/4 · Tu foto", "Sala de @x en myLand"… */

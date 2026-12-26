@@ -4,6 +4,7 @@
  * 20261125000000_wall.sql). A post lives on someone's wall (the back of their
  * card) and carries the style its AUTHOR picked when writing it.
  */
+import { postFontCss } from "@/lib/postFonts";
 import { CANVAS_FONTS, getFontStyle } from "@/lib/fontList";
 
 export const POST_MAX = 280;
@@ -114,7 +115,7 @@ export function readableOn(color: string, bg: string): string {
 export function bubbleNeedsEdge(bubble: string, wall: string): boolean {
   return contrast(bubble, wall) < 1.35;
 }
-export function postFontFamily(font: string): string { return getFontStyle(font); }
+export function postFontFamily(font: string): string { return postFontCss(font) ?? getFontStyle(font); }
 export function sameStyle(a: PostStyle, b: PostStyle): boolean {
   const x = cleanPostStyle(a), y = cleanPostStyle(b);
   return x.font === y.font && x.color === y.color && x.bg === y.bg && x.size === y.size && x.fx === y.fx;

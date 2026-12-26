@@ -18,6 +18,8 @@ export function PostOpen({ label, onClose, piece, face, blocked, children }: {
   const win = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
+  // Computer: the post at the left, its conversation at the right.
+  const two = !!piece && width >= 720;
   useLayoutEffect(() => {
     const el = body.current;
     if (!el) return;
@@ -50,15 +52,15 @@ export function PostOpen({ label, onClose, piece, face, blocked, children }: {
   }, []);
   return (
     <div className="psto" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div ref={win} className="psto__win" tabIndex={-1} style={face ? { background: face.bg, color: face.ink, ["--pstt-bg" as string]: face.bg } : undefined}>
+      <div ref={win} className={`psto__win${piece ? "" : " psto__win--write"}`} tabIndex={-1} style={face ? { background: face.bg, color: face.ink, ["--pstt-bg" as string]: face.bg } : undefined}>
         <div className="psto__bar">
           <button type="button" className="psto__back" onClick={onClose}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 5l-7 7 7 7" /></svg>
             {label}
           </button>
         </div>
-        <div ref={body} className="psto__scroll">
-          {width > 0 && piece?.(width)}
+        <div ref={body} className={`psto__scroll${two ? " psto__scroll--two" : ""}`}>
+          {width > 0 && piece && <div className="psto__piece">{piece(two ? Math.floor(width * 0.44) : width)}</div>}
           {children}
         </div>
       </div>

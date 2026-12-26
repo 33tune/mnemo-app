@@ -1,9 +1,10 @@
 /* Feed y Muro en piezas (2026-12-26): PostTile / PostGrid / PostOpen. Plano y recto; el color lo ponen los posts. */
-.pstg { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.pstg-band { display: flex; gap: 4px; align-items: stretch; animation: pst-in .24s ease-out; }
-.pstg-col { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pstg { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pstg-band { display: flex; gap: 6px; align-items: stretch; animation: pst-in .24s ease-out; }
+.pstg-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 /* The columns of a band end together: each piece takes its share of what is left. */
 .pstg-cell { flex: 1 0 auto; display: flex; flex-direction: column; min-width: 0; }
+.pstg-pair { flex: 1 0 auto; display: flex; gap: 6px; min-width: 0; }
 .pstg-skel { flex: 1 0 auto; border-radius: 0; }
 @keyframes pst-in { from { opacity: 0; } }
 
@@ -15,14 +16,15 @@
 .pst > .pbox > .pbox__t, .pst > .pth > .pth__in, .pst > div:last-child > span:not(.ppet) { flex: 1 0 auto; display: flex !important; flex-direction: column; min-width: 0; }
 .pst .pbox { border-top-left-radius: inherit; }
 
-/* Premium and Pro stand out by their edge (their own box, when they have one, wins). It never takes more room. */
-.pst[data-tier="premium"]:not(.pst--framed) > :last-child:not(.pbox) { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--pst-ink) 45%, transparent); }
-.pst[data-tier="pro"]:not(.pst--framed) > :last-child:not(.pbox) { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--pst-ink) 85%, transparent); }
-.pst[data-tier="founder"]:not(.pst--framed) > :last-child:not(.pbox) { box-shadow: inset 0 0 0 2px #e2b43c, inset 0 0 0 3px rgba(0, 0, 0, .45); }
-.pst[data-tier]:not(.pst--framed) .pst-media { margin: 3px 3px 0; }
+/* Premium and Pro stand out by their edge, over the picture too (their own box, when they have one, wins). */
+.pst[data-tier]:not(.pst--framed):not(:has(> .pbox))::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.pst:has(> .pst-meta)[data-tier]:not(.pst--framed)::after { top: 26px; }
+.pst[data-tier="premium"]::after { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pst-ink) 40%, transparent); }
+.pst[data-tier="pro"]::after { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--pst-ink) 62%, transparent); }
+.pst[data-tier="founder"]::after { box-shadow: inset 0 0 0 2px #e2b43c; }
 
 .pst-words { flex: 1 0 auto; display: flex; flex-direction: column; min-width: 0; }
-.pst-text { padding: 12px 12px 4px; line-height: 1.24; white-space: pre-wrap; overflow-wrap: anywhere; text-wrap: pretty; }
+.pst-text { padding: 11px 13px 4px; white-space: pre-wrap; overflow-wrap: anywhere; text-wrap: pretty; }
 .pst--framed .pst-words .pst-text { padding: 2px 0 4px; }
 .pst--framed .pbox .pbox .pst-text, .pst--framed .pth .pbox .pst-text { padding: 9px 11px; }
 .pst-text__cut { padding-bottom: .22em; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
@@ -36,28 +38,39 @@
 .pst-media--sticker { margin: 10px 10px 0 !important; }
 .pst-media--sticker img { object-fit: contain; }
 .pst-media--in { margin-bottom: 6px; }
-.pst-whole { padding: 4px 12px 0; }
+.pst-whole > div { margin-top: 0 !important; }
+.pst-whole > div > div { padding: 0 13px; }
 .pst--framed .pst-whole { padding: 0; }
 
-/* Who, with their badges, on its own line; the numbers under it (beside it when there is room). */
-.pst-foot { margin-top: auto; padding: 6px 10px 5px; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.pst--framed .pst-foot { padding: 6px 0 0; }
-.pst-by { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.pst-who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.pst-name { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 13px; line-height: 18px; }
-.pst-when { display: flex; align-items: center; gap: 4px; font-size: 11px; line-height: 13px; }
-.pst--wide .pst-foot { flex-direction: row; align-items: center; gap: 8px; }
-.pst--wide .pst-by { flex: 1; }
-.pst-acts { display: flex; align-items: center; gap: 2px; flex: none; font-size: 12px; font-weight: 600; margin: 0 -6px; font-variant-numeric: tabular-nums; }
-.pst--big .pst-name, .pst--whole .pst-name { font-size: 14.5px; }
+/* One line: who, with their badges, and the numbers. */
+.pst-foot { margin-top: auto; height: 42px; box-sizing: border-box; padding: 0 6px 0 8px; display: flex; align-items: center; gap: 6px; min-width: 0; font: 650 13px var(--ml-font, system-ui); }
+.pst--framed .pst-foot { height: 34px; margin-top: auto; padding: 4px 0 0; }
+.pst--whole .pst-foot { height: 52px; padding: 0 12px; gap: 9px; font-size: 14.5px; }
+.pst-name { display: flex; align-items: center; gap: 4px; min-width: 0; line-height: 18px; }
+.pst-when { display: flex; align-items: center; flex: none; font-weight: 500; font-size: 12.5px; }
+.pst-n { flex: none; display: flex; align-items: center; gap: 5px; height: 32px; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
+.pst-n:disabled { cursor: default; }
+.pst-n:focus-visible, .pst-chip:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.pst-to { font: 550 12px/16px var(--ml-font, system-ui); opacity: .72; padding-bottom: 2px; }
+/* A big one: how big its conversation is. */
+.pst-chip { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 12px; border: 0; background: #f4f1ea; color: #0b0b0d; font: 800 20px var(--ml-font, system-ui); font-variant-numeric: tabular-nums; cursor: pointer; }
+.pst-media .pst-chip { position: absolute; right: 12px; bottom: 0; }
+.pst-chiprow { display: flex; justify-content: flex-end; padding: 8px 12px 2px; margin-top: auto; }
+.pst-chiprow + .pst-foot { margin-top: 0; }
+/* Under an open post. */
+.pst-bar { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 4px 6px; color: #f5f5f7; background: #000; font: 700 15px var(--ml-font, system-ui); font-variant-numeric: tabular-nums; }
+.pst-bar button, .pst-bar span { font: inherit; }
+.pst-foot > a img, .pst-foot > a span { border-radius: 0 !important; }
+/* Blinkies stay readable in a narrow piece: fewer per row instead of thinner. */
+.pst .pdeco--grid { grid-template-columns: repeat(auto-fit, minmax(min(104px, 100%), 1fr)) !important; }
 .pst-op { flex: none; padding: 1px 6px; border-radius: 4px; font: 700 10.5px/15px system-ui, sans-serif; color: #17200a; background: #c6f432; }
-.pst-meta { display: flex; align-items: center; gap: 6px; padding: 5px 4px; min-width: 0; font: 600 12px/16px var(--gf-font, system-ui); color: var(--gf-ink2); }
+.pst-meta { display: flex; align-items: center; gap: 7px; height: 26px; box-sizing: border-box; padding: 0 8px; min-width: 0; font: 600 12.5px/16px var(--gf-font, system-ui); color: var(--gf-ink2); }
 .pst-meta > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* What someone reposted / added (pictures). */
 .pst-group { flex: 1 0 auto; display: flex; flex-direction: column; background: var(--gf-group, rgba(127, 127, 127, .1)); color: var(--gf-ink); }
 .pst-group__top { display: flex; align-items: center; gap: 6px; padding: 9px 10px 7px; font: 600 12px/16px var(--gf-font, system-ui); color: var(--gf-ink2); }
-.pst-group__pics { flex: 1 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 0 4px 4px; }
+.pst-group__pics { flex: 1 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 0 6px 6px; }
 .pst-group__pics--one { grid-template-columns: 1fr; }
 .pst-group__pic { position: relative; align-self: stretch; padding: 0; border: 0; background: rgba(127, 127, 127, .08); cursor: pointer; overflow: hidden; }
 .pst-group__pic--sq::before { content: ""; display: block; padding-top: 100%; }
@@ -66,28 +79,46 @@
 .pst-group__more { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, .62); color: #fff; font: 700 18px var(--gf-font, system-ui); }
 
 /* The post opened: the conversation, over the grid (which keeps its place). */
-.psto { position: absolute; inset: 0; z-index: 20; display: flex; justify-content: center; background: rgba(4, 4, 6, .72); animation: pst-in .16s ease-out; }
-.psto__win { position: relative; display: flex; flex-direction: column; width: min(640px, 100%); min-height: 0; background: var(--ml-panel, #17161b); color: var(--gf-ink); outline: none; }
+.psto { position: absolute; inset: 0; z-index: 20; display: flex; justify-content: center; background: rgba(0, 0, 0, .74); animation: pst-in .16s ease-out; }
+.psto__win { position: relative; display: flex; flex-direction: column; width: min(1040px, 100%); min-height: 0; background: #000; color: #f5f5f7; outline: none; }
+.psto__win--write { width: min(640px, 100%); }
 .psto__bar { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 10px; }
 .psto__back { display: flex; align-items: center; gap: 4px; height: 34px; padding: 0 12px 0 8px; font: 650 14px var(--gf-font, system-ui); }
-.psto__scroll > .pst { flex: none; }
 .psto__scroll { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-.pstt { flex: 1 0 auto; display: flex; flex-direction: column; padding: 0 14px 12px; }
-.pstt__h { display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 14px 0 4px; font: 700 15px/20px var(--gf-font, system-ui); }
-.pstt__none { margin: 0; padding: 10px 0 18px; font: 500 14px/20px var(--gf-font, system-ui); opacity: .7; }
-.pstt__row { padding: 4px 0; border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
-.pstt__write { margin-top: auto !important; position: sticky; bottom: 0; z-index: 3; margin: 0 -14px -12px; padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--pstt-bg, var(--ml-panel, #17161b)); border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+.psto__piece { flex: none; display: flex; flex-direction: column; min-width: 0; }
+.psto__piece > .pst { flex: none; }
+/* Computer: the post stays at the left and its answers go by at the right, with the box to answer on top. */
+.psto__scroll--two { flex-direction: row; gap: 6px; overflow: hidden; }
+.psto__scroll--two > .psto__piece { flex: 0 0 44%; overflow-y: auto; }
+.psto__scroll--two > .pstt { flex: 1; min-width: 0; overflow-y: auto; }
+.psto__scroll--two .pstt__write { order: -1; top: 0; bottom: auto; margin-top: 0 !important; padding-bottom: 10px; }
+.pstt { flex: 1 0 auto; display: flex; flex-direction: column; min-width: 0; }
+.pstt__list { flex: none; }
+.pstt [aria-current="true"] { outline: 3px solid #f4f1ea; outline-offset: -3px; }
+.pstt__h { display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 12px 10px 8px; font: 700 15px/20px var(--gf-font, system-ui); }
+.pstt__none { margin: 0; padding: 10px 10px 18px; font: 500 14px/20px var(--gf-font, system-ui); opacity: .7; }
+.pstt__write { margin-top: auto !important; position: sticky; bottom: 0; z-index: 8; padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--pstt-bg, #141416); }
 
-/* Feed: the inside is dark and quiet; the window is the same as always. */
-.pstf { background: var(--ml-panel); }
-:root[data-gf-theme="dark"] .pstf { background: #060608; }
-.pstf-top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+/* Feed: always black inside, also in the light theme (the window around it is the same as always). */
+.pstf-black { --ml-panel: #000; --ml-panel-2: #1a1a1c; --ml-well: #0b0a0e; --ml-ink: #f5f5f7; --ml-ink-2: rgba(245, 245, 247, .74); --ml-ink-3: rgba(245, 245, 247, .6); --ml-line: rgba(255, 255, 255, .1);
+  --ml-accent: #f5f5f7; --ml-accent-ink: #121015; --ml-focus: #f5f5f7; --ml-link: #9ed8ff; --ml-red-ink: #ff7b7b;
+  --ml-btn-pri: linear-gradient(180deg, #fff, #e9e9ee); --ml-btn-pri-edge: inset 0 1px 0 #fff, 0 0 0 .5px rgba(0, 0, 0, .6);
+  --ml-btn-glass: rgba(255, 255, 255, .09); --ml-btn-glass-edge: inset 0 0 0 1px rgba(255, 255, 255, .14); --ml-btn-glass-hover: rgba(255, 255, 255, .15);
+  --ml-chip-ink: rgba(245, 245, 247, .85); --ml-chip-edge: inset 0 0 0 1px rgba(255, 255, 255, .12); --ml-seg-track: rgba(255, 255, 255, .08); --ml-seg-track-edge: inset 0 0 0 1px rgba(255, 255, 255, .1);
+  --gf-ink: var(--ml-ink); --gf-ink2: var(--ml-ink-2); --gf-ink3: var(--ml-ink-3); --gf-hair: var(--ml-line); --gf-body: #000; --gf-group: #1a1a1c; --gf-group-edge: inset 0 0 0 1px var(--ml-line);
+  --gf-gel: var(--ml-btn-glass); --gf-gel-edge: var(--ml-btn-glass-edge); --gf-gel-ink: var(--ml-ink); --gf-gel-shadow: none; --gf-gel-lima: var(--ml-btn-pri); --gf-gel-lima-edge: var(--ml-btn-pri-edge); --gf-lima-ink: #121015;
+  --gf-field: var(--ml-well); --gf-field-edge: inset 0 0 0 1px var(--ml-line); --gf-more: var(--ml-btn-glass); --gf-skel: rgba(255, 255, 255, .08); --gf-menu: var(--ml-panel-2);
+  background: #000 !important; color: #f5f5f7; }
+.pstf { background: #000; }
+.pstf .ml-quickpost { border-radius: 0; background: #1a1a1c; box-shadow: none; }
+.pstf .gf-btn--round { border-radius: 0; width: 48px; height: 48px; background: #1a1a1c; box-shadow: none; }
+.pstf-top { display: flex; align-items: stretch; gap: 6px; margin-bottom: 6px; }
 .pstf-top .ml-quickpost { flex: 1; min-width: 0; margin: 0; }
 
 /* Writing on the piece itself. */
 .pstw { position: relative; display: flex; flex-direction: column; min-width: 0; }
 .pstw__in { display: flex; flex-direction: column; min-height: 168px; min-width: 0; }
-.pstw__ta { flex: 1 0 auto; width: 100%; min-height: 104px; box-sizing: border-box; resize: none; border: 0; outline: none; background: transparent; padding: 14px 14px 4px; line-height: 1.24; overflow: hidden; font-size: var(--fs) !important; field-sizing: content; }
+.pstw__ta { flex: 1 0 auto; width: 100%; min-height: 104px; box-sizing: border-box; resize: none; border: 0; outline: none; background: transparent; padding: 13px 14px 4px; overflow: hidden; font-size: var(--fs) !important; field-sizing: content; }
 .pstw__foot { display: flex; align-items: center; gap: 8px; padding: 8px 12px 10px; font: 650 13px system-ui, sans-serif; min-width: 0; }
 .pstw__pic { position: relative; margin: 0; }
 .pstw__pic img { display: block; width: 100%; max-height: 340px; object-fit: contain; }
@@ -116,5 +147,3 @@
 .pst--whole .pst-text { overflow: hidden; }
 /* A picture opened: all of it, whatever its shape (a 6000 × 20 one too). */
 .pst-whole img { min-height: 96px; max-height: 68vh !important; object-fit: contain !important; border-radius: 0 !important; }
-.pst-acts button { min-height: 30px; }
-.pst:not(.pst--wide) .pst-acts > button { padding: 0 4px !important; }

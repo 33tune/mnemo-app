@@ -35,7 +35,6 @@ import { useViewerId } from "@/lib/viewer";
 import { isVerifyError, requestVerify } from "@/lib/verify";
 import { track } from "@/lib/track";
 import { markFeedSeen, useFeedBadge } from "./feedBadge";
-import { useGfTheme, gfInk } from "@/lib/gfTheme";
 import { CloseGlyph } from "@/components/gf/GfThemeButton";
 
 export interface FeedDemo {
@@ -67,8 +66,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   const landingRef = useRef(landing);
   const signed = useViewerId();
   const viewer = demo ? demo.viewer : signed;
-  const [gfT] = useGfTheme();
-  const { ink: INK, bg: BG } = gfInk(gfT);
+  const INK = "#f5f5f7", BG = "#000000";
   const me = useMe();
   // MyLand OS (prototipo Social): una fila compacta que se abre en el escritor; ⌘N / Ctrl+N la abre.
   const [writing, setWriting] = useState(false);
@@ -337,7 +335,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   );
 
   return (
-    <section ref={drag.ref as React.RefObject<HTMLElement>} id={FEED_PANEL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Feed" className="gf-win"
+    <section ref={drag.ref as React.RefObject<HTMLElement>} id={FEED_PANEL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Feed" className="gf-win pstf-black"
       onMouseDown={e => e.stopPropagation()} onKeyDown={e => { if (e.key !== "Escape") e.stopPropagation(); }}
       style={{ ...shell, ...drag.style, display: "flex", flexDirection: "column", overflow: "hidden" }}>
       {/* Inside Social its bar is the window's: Actualizar goes beside the writer. */}
@@ -356,7 +354,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
         </button>
       )}
 
-      <div ref={scrollRef} className="pstf" style={{ flex: 1, overflowY: "auto", overflowX: "hidden", touchAction: "pan-x pan-y", overscrollBehaviorX: "none", padding: "0 4px 24px", WebkitOverflowScrolling: "touch", overscrollBehavior: "contain" }}>
+      <div ref={scrollRef} className="pstf" style={{ flex: 1, overflowY: "auto", overflowX: "hidden", touchAction: "pan-x pan-y", overscrollBehaviorX: "none", padding: "0 6px 24px", WebkitOverflowScrolling: "touch", overscrollBehavior: "contain" }}>
         <div style={{ height: 6 }} />
         {/* Pull to refresh */}
         <div aria-hidden={!pull && !refreshing} style={{ height: refreshing ? 40 : pull, overflow: "hidden", display: "grid", placeItems: "center", transition: pull ? "none" : "height .2s",

@@ -24,12 +24,13 @@ const pic = (w: number, h: number, a: string, b: string, word = "") => `data:ima
   `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="100%" height="100%" fill="${a}"/><circle cx="${w * 0.62}" cy="${h * 0.42}" r="${Math.min(w, h) * 0.3}" fill="${b}"/><text x="${w * 0.06}" y="${h * 0.93}" font-family="Impact,sans-serif" font-size="${Math.min(w, h) * 0.17}" fill="#fff">${word}</text></svg>`)}`;
 const face = (a: string, b: string) => pic(80, 80, a, b);
 const who = (handle: string, x: Partial<PostAuthor> = {}): PostAuthor => ({ ...unknownAuthor(`u-${handle}`), handle, name: handle, ...x });
+const F = (n: string) => `/dev-feed/${n}.png`;
 const P = {
-  luna: who("lunamar", { photo: face("#7b2d5c", "#ffd1e8"), premium: true, bg: "#2b1024", nameColor: "#ffd1e8" }),
-  teo: who("teo.wav", { photo: face("#123", "#5cf"), bg: "#10151c", nameColor: "#d7ecff" }),
-  kira: who("kira_xx", { photo: face("#300", "#f33"), pro: { tier: "pro", serial: null, prefs: {} } }),
-  rey: who("reyfundador", { photo: face("#222", "#fc3"), pro: { tier: "founder", serial: 12, prefs: { ring: { style: "gold" } } } }),
-  sol: who("solcito", { bg: "#ffe14d", nameColor: "#201a00" }),
+  pato: who("pato.ok", { photo: F("av-limon"), bg: "#1c1c1c" }), nico: who("nico.t", { photo: F("av-compu"), bg: "#1c1c1c" }), lauti: who("lauti", { photo: F("av-gato"), bg: "#1c1c1c" }),
+  mili: who("mili", { photo: F("av-mochi"), bg: "#1c1c1c" }), caro: who("caro", { photo: F("av-tarde"), bg: "#1c1c1c" }), fran: who("fran", { photo: F("av-mate"), bg: "#1c1c1c" }), agus: who("agus", { photo: F("av-perro"), bg: "#1c1c1c" }),
+  juli: who("juli.z", { photo: F("av-recital"), premium: true }), ro: who("ro.exe", { photo: F("av-zorro"), pro: { tier: "pro", serial: null, prefs: {} } }),
+  vale: who("vale.exe", { photo: F("av-cuervo"), pro: { tier: "pro", serial: null, prefs: {} } }), noc: who("noctua", { photo: F("av-murci"), pro: { tier: "pro", serial: null, prefs: {} } }),
+  luna: who("luna.rota", { photo: F("av-cuarto"), pro: { tier: "founder", serial: 12, prefs: { ring: { style: "gold" } } } }),
   largo: who("unnombredemasiadolargo", { photo: face("#063", "#bfd"), premium: true }),
   yo: who("yo", { photo: face("#335", "#99f") }),
 };
@@ -46,38 +47,56 @@ const img = (src: string, kind: "image" | "sticker" = "image"): Partial<WallPost
 const star = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="300" height="300"><path d="M50 4l13 32 34 2-26 22 9 34-30-19-30 19 9-34L3 38l34-2z" fill="#ff5fd2" stroke="#fff" stroke-width="4"/></svg>')}`;
 
 const make = (): WallPost[] => [
-  post(P.teo, "hola"),
-  post(P.kira, "nadie entiende lo que es dormir a las 6", { look: frame("Gótico"), likes: 11, replies: 6 }),
-  post(P.luna, "hoy estrené la card nueva y me puse a llorar jaja", { style: { bg: "#ff9ecb", color: "#5a0c36", font: "Pacifico" } }),
-  post(P.sol, "¿alguien juega algo ahora?", { style: { bg: "#d8ff3e", color: "#111111", fx: "wave" }, replies: 9, likes: 3 }),
-  post(P.rey, "domingo", { style: { bg: "#0b0a24", color: "#ffe9a8" } }),
-  post(P.teo, "", img(pic(900, 1300, "#1b2bff", "#ffe600", "FLYER"))),
-  post(P.largo, "Ayer encontré el disco que escuchaba mi hermana cuando éramos chicas. Lo puse entero, sin saltar nada, y me acordé de la pieza, de la lámpara naranja y de cómo cantaba mal a propósito para hacerme reír.\n\nSi tienen un disco así, pónganlo hoy."),
-  post(P.kira, "TE EXTRAÑO", { style: { bg: "#100006", color: "#ff2d55", fx: "shake" }, likes: 22, replies: 14 }),
-  post(P.luna, "buen día", { look: frame("Kawaii") }),
-  post(P.teo, "este sticker lo hice yo", { ...img(star, "sticker"), style: { bg: "#20242c", color: "#ffffff" } }),
-  post(P.rey, "nueva sala, pasen y dejen algo", { look: { ...frame("Windows 98"), pets: [{ kind: "fox" }] } }),
-  post(P.sol, "mi gato aprendió a abrir la puerta", img(pic(1200, 800, "#e85d2a", "#fff3d6", "GATO"))),
-  post(P.kira, "colecciono blinkies", { look: { ...frame("Y2K"), deco: { items: [blk("ONLINE", "#7a1cff"), blk("NO DM", "#111111"), blk("LOVER", "#ff2f7a")], size: 1, place: "below" } } as PostLook }),
-  post(P.teo, "ok"),
-  post(P.luna, "las letras chiquitas también cuentan", { style: { size: 12, font: "Special Elite" } }),
-  post(P.rey, "", img(pic(1000, 1000, "#0a0a0a", "#31ff7a", "MATRIX"))),
+  post(P.pato, "¿Qué cocino con esto?", { ...img(F("heladera")), likes: 63, replies: 148 }),
+  post(P.nico, "Me acabo de dar cuenta de que nunca vi un pichón de paloma", { style: { bg: "#ffd60a", color: "#111114", font: "Comic Sans MS" }, likes: 21, replies: 8 }),
+  post(P.lauti, "", { ...img(F("gato")), likes: 86, replies: 1 }),
+  post(P.vale, "La noche es larga pero yo más", { look: { ...frame("Gótico"), pets: [{ kind: "bat" }] }, style: { font: "UnifrakturCook" }, likes: 7, replies: 2 }),
+  post(P.agus, "buen día a todos menos a la alarma", { likes: 6, replies: 1 }),
+  post(P.mili, "extraño los SMS", { style: { bg: "#ffe1ee", color: "#a81f63", font: "Dancing Script" }, likes: 15 }),
+  post(P.agus, "¿quién más fue anoche?", { ...img(F("recital")), likes: 4, replies: 3 }),
+  post(P.mili, "LUNES OTRA VEZ NO", { style: { bg: "#ff3b30", color: "#ffffff", font: "Impact" }, likes: 9 }),
+  post(P.luna, "hoy la luna está rarísima, salgan a mirar", { look: { ...frame("Estrellas"), pets: [{ kind: "fox" }], deco: { items: [blk("NACI DE NOCHE", "#1d1a5e"), blk("NO MOLESTAR", "#5e1030")], size: 1, place: "below" } } as PostLook, style: { font: "Space Mono" }, likes: 8, replies: 2 }),
+  post(P.juli, "llegué tarde a mi propio cumple", { style: { bg: "#af52de", color: "#ffffff", font: "Quicksand" }, likes: 9, replies: 0 }),
+  post(P.caro, "¿Cuál fue tu primer @ en internet?", { style: { bg: "#3d5afe", color: "#ffffff", font: "Playfair Display" }, likes: 97, replies: 212 }),
+  post(P.nico, "se comió mi tarea, literal", { ...img(F("perro")), likes: 9 }),
+  post(P.fran, "con azúcar o amargo?", { style: { bg: "#13300f", color: "#c6ff3a", font: "Poppins" }, likes: 1, replies: 2 }),
+  post(P.pato, "Hoy en el colectivo un señor le explicó a su nieto cómo era alquilar una película. El nene le preguntó qué pasaba si otro ya la había alquilado. El señor se quedó pensando un rato largo y dijo: «esperabas». Me bajé dos paradas después.", { style: { bg: "#ffffff", color: "#111114", font: "Courier New" }, likes: 5, replies: 3 }),
+  post(P.caro, "te extraño, siesta", { style: { bg: "#0a2a3a", color: "#5ac8fa", font: "Great Vibes" }, likes: 2 }),
+  post(P.noc, "son las 3 y sigo programando", { look: frame("Matrix"), style: { font: "Space Mono" }, likes: 4 }),
+  post(P.fran, "el primero del día no se comparte", { ...img(F("mate")), style: { bg: "#3b0000", color: "#ff9f0a", font: "Bebas Neue" }, likes: 7, replies: 1 }),
+  post(P.ro, "ordené mi cuarto y encontré otro cuarto", { look: frame("Kawaii"), style: { font: "Comic Sans MS" }, likes: 9, replies: 1 }),
+  post(P.agus, "¿alguien juega algo ahora?", { style: { bg: "#c6ff3a", color: "#111114", fx: "wave" }, replies: 2, likes: 3 }),
+  post(P.noc, "No se encontraron ganas de trabajar", { look: { ...frame("Windows 98"), pets: [{ kind: "crow" }] }, likes: 6 }),
+  post(P.caro, "", { ...img(F("tarde")), likes: 3 }),
+  post(P.luna, "nueva sala, pasen", { style: { bg: "#0b0a24", color: "#ffe9a8", fx: "glow" }, likes: 5 }),
+  post(P.mili, "este sticker lo hice yo", { ...img(star, "sticker"), style: { bg: "#20242c", color: "#ffffff" } }),
+  post(P.ro, "colecciono blinkies", { look: { ...frame("Y2K"), deco: { items: [blk("ONLINE", "#7a1cff"), blk("NO DM", "#111111"), blk("LOVER", "#ff2f7a")], size: 1, place: "below" } } as PostLook }),
+  post(P.nico, "ok"),
+  post(P.largo, "las letras chiquitas también cuentan", { style: { size: 12 } }),
 ];
 const TROLL: () => WallPost[] = () => [
-  post(P.sol, "", img(pic(6000, 20, "#ff0055", "#ffffff"))),
-  post(P.teo, "20 × 6000", img(pic(20, 6000, "#00ccff", "#ffffff"))),
-  post(P.kira, "", img(pic(5, 5, "#ffee00", "#ff0000"))),
+  post(P.mili, "", img(pic(6000, 20, "#ff0055", "#ffffff"))),
+  post(P.nico, "20 × 6000", img(pic(20, 6000, "#00ccff", "#ffffff"))),
+  post(P.noc, "", img(pic(5, 5, "#ffee00", "#ff0000"))),
   post(P.luna, "A".repeat(280)),
-  post(P.teo, "h\no\nl\na\n\nc\nh\na\nu\n\nx\nd"),
-  post(P.sol, "Z̸̢̛͚̫̱̈́͋̓a̷̧̛͕͈͂̈́̕l̴̨̛͚̖̈́̐̚g̶̡̛̱̲̈́̅͝o̷̢̧̗̿̋̏͠ t̸̢̛̛͚̫̱̓e̷̢̧̗̿̋̏͠ẍ̸̢̛͚̫̱́͋̓ẗ̴̨̛͚̖́̐̚"),
-  post(P.kira, "", { attach: { ownerId: "x", key: "im:9", src: "", kind: "image", gone: true } }),
-  post(P.rey, "imagen que no carga", img("/no-existe.png")),
+  post(P.nico, "h\no\nl\na\n\nc\nh\na\nu\n\nx\nd"),
+  post(P.mili, "Z̸̢̛͚̫̱̈́͋̓a̷̧̛͕͈͂̈́̕l̴̨̛͚̖̈́̐̚g̶̡̛̱̲̈́̅͝o̷̢̧̗̿̋̏͠ t̸̢̛̛͚̫̱̓e̷̢̧̗̿̋̏͠ẍ̸̢̛͚̫̱́͋̓ẗ̴̨̛͚̖́̐̚"),
+  post(P.noc, "", { attach: { ownerId: "x", key: "im:9", src: "", kind: "image", gone: true } }),
+  post(P.luna, "imagen que no carga", img("/no-existe.png")),
   post(P.luna, "https://ejemplo.com/una/direccion/larguisima/que/no/termina/nunca?con=parametros&y=mas"),
 ];
-const talk = (p: WallPost): WallPost[] => [
-  post(P.sol, "me pasa igual", { parentId: p.id }), post(p.author, "@solcito entonces hagamos un club", { parentId: p.id, style: { bg: "#d8ff3e", color: "#111111" } }),
-  post(P.rey, "yo me sumo, tengo termo", { parentId: p.id }), post(P.luna, "🖤", { parentId: p.id }),
-];
+const talk = (p: WallPost): WallPost[] => ([
+  [P.mili, "limonada con ketchup, la cena de los campeones", { style: { bg: "#ffd60a", color: "#111114", font: "Comic Sans MS" } }],
+  [P.noc, "el pepinillo te está mirando", { look: frame("Matrix"), style: { font: "Space Mono" } }],
+  [P.agus, "pide pizza"],
+  [p.author, "@agus con qué plata", { style: { bg: "#f4f1ea", color: "#111114" } }],
+  [P.caro, "fuerza", { style: { bg: "#0a2a3a", color: "#5ac8fa", font: "Great Vibes" } }],
+  [P.agus, "@noctua jajaja me fijé y es verdad"],
+  [P.juli, "apaga la luz de la heladera y problema resuelto", { style: { bg: "#af52de", color: "#ffffff", font: "Quicksand" } }],
+  [P.vale, "yo eso lo veo como una naturaleza muerta", { look: frame("Gótico"), style: { font: "UnifrakturCook" } }],
+  [P.nico, "un limón es el 50% de una limonada"],
+  [P.fran, "@nico.t y el otro 50% es la actitud", { style: { bg: "#ff9f0a", color: "#111114" } }],
+] as [PostAuthor, string, Parameters<typeof post>[2]?][]).map(([a, t, x]) => post(a, t, { ...x, parentId: p.id, wallOwner: p.wallOwner }));
 
 export default function FeedMock() {
   const [q, setQ] = useState<URLSearchParams | null>(null);
@@ -94,11 +113,11 @@ export default function FeedMock() {
     const page = () => ({ items: (troll ? [...TROLL(), ...make()] : make()).map(item), sugg: [] });
     const res = (i: number) => ({ ownerId: "x", ownerHandle: "lunamar", key: `im:${i}`, src: pic(500, 400 + i * 60, ["#8a2be2", "#ff4d00", "#0a7", "#d11", "#222"][i], "#fff") });
     const one = page();
-    one.items.splice(6, 0, ...[0, 1, 2, 3, 4].map(i => ({ kind: "repost_resource", at: new Date(Date.now() - 6 * 17 * 60e3 - i * 1000).toISOString(), actor: P.kira, resource: res(i) }) as unknown as FeedItem));
-    one.items.splice(3, 0, { kind: "repost_post", at: new Date().toISOString(), actor: P.luna, post: post(P.teo, "esto lo reposteó otra persona") });
+    one.items.splice(6, 0, ...[0, 1, 2, 3, 4].map(i => ({ kind: "repost_resource", at: new Date(Date.now() - 6 * 17 * 60e3 - i * 1000).toISOString(), actor: P.vale, resource: res(i) }) as unknown as FeedItem));
+    one.items.splice(3, 0, { kind: "repost_post", at: new Date().toISOString(), actor: P.luna, post: post(P.nico, "esto lo reposteó otra persona") });
     const said = new Map<string, WallPost[]>();
     return {
-      viewer: "u-yo", pages: [one, page(), page()], pinned: [post(P.rey, "Hola, métanse al Discord", { pinned: false, likes: 41, replies: 12 })],
+      viewer: "u-yo", pages: [one, page(), page()], pinned: [post(P.luna, "Hola, métanse al Discord", { pinned: false, likes: 41, replies: 12 })],
       thread: p => {
         if (!said.has(p.id)) said.set(p.id, talk(p));
         const none = () => {};

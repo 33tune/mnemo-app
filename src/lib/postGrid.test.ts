@@ -5,9 +5,9 @@ import { BIG_EVERY, HOT_AT, columnsFor, fitFont, hotScore, planBands, type GridI
 const LEN = [16, 49, 28, 86, 12, 152, 40, 60, 244, 33, 21, 70];
 const list = (n: number, f: (i: number) => Partial<GridItem> = () => ({})): GridItem[] =>
   Array.from({ length: n }, (_, i) => ({ key: `p${i}`, text: "hola que tal ".repeat(30).slice(0, LEN[i % LEN.length]), ...(i % 5 === 0 ? { media: "image" as const } : {}), ...f(i) }));
-const keysOf = (b: ReturnType<typeof planBands>["bands"]) => b.flatMap(x => x.cols.flatMap(c => c.keys));
+const keysOf = (b: ReturnType<typeof planBands>["bands"]) => b.flatMap(x => x.cols.flatMap(c => c.rows.flatMap(r => r.keys)));
 
-for (const width of [240, 366, 560, 700, 1030]) {
+for (const width of [240, 366, 560, 700, 1030, 1400]) {
   test(`nada se pierde ni se repite, y cada banda ocupa todo el ancho (${width}px)`, () => {
     const items = list(47, i => (i % 9 === 4 ? { score: 40 } : {}));
     const { bands, waiting } = planBands(items, width, true);
@@ -15,7 +15,7 @@ for (const width of [240, 366, 560, 700, 1030]) {
     assert.deepEqual([...keysOf(bands)].sort(), items.map(i => i.key).sort());
     for (const b of bands) {
       assert.ok(Math.abs(b.cols.reduce((s, c) => s + c.w, 0) - 1) < 0.001);
-      assert.ok(b.cols.every(c => c.keys.length > 0));
+      assert.ok(b.cols.every(c => c.rows.length > 0));
       assert.ok(b.cols.length <= columnsFor(width));
     }
   });
@@ -23,8 +23,8 @@ for (const width of [240, 366, 560, 700, 1030]) {
 
 test("una página nueva no mueve lo que ya se veía", () => {
   for (const width of [366, 1030]) {
-    const first = planBands(list(30, i => (i % 7 === 3 ? { score: 30 } : {})), width, false).bands;
-    const both = planBands(list(60, i => (i % 7 === 3 ? { score: 30 } : {})), width, false).bands;
+    const first = planBands(list(60, i => (i % 7 === 3 ? { score: 30 } : {})), width, false).bands;
+    const both = planBands(list(120, i => (i % 7 === 3 ? { score: 30 } : {})), width, false).bands;
     assert.ok(first.length > 3);
     assert.deepEqual(both.slice(0, first.length), first);
   }
@@ -60,5 +60,13 @@ test("la letra crece con poco texto y entra la palabra más larga", () => {
 
 test("fijado: a todo el ancho y primero", () => {
   const { bands } = planBands(list(12, i => (i === 0 ? { full: true } : {})), 1030, true);
-  assert.deepEqual(bands[0].cols, [{ w: 1, keys: ["p0"] }]);
+  assert.deepEqual(bands[0].cols, [{ w: 1, rows: [{ keys: ["p0"] }] }]);
+});
+
+test("en la compu, dos posts cortos entran lado a lado en una columna ancha; en el celular no", () => {
+  const items = list(40, i => ({ text: i % 3 ? "hola gente" : "hoy no me da la cabeza para nada más", media: undefined }));
+  const pairs = (w: number) => planBands(items, w, true).bands.flatMap(b => b.cols.flatMap(c => c.rows)).filter(r => r.keys.length === 2);
+  assert.ok(pairs(1030).length > 2);
+  assert.ok(pairs(1030).every(r => r.split! > 0.3 && r.split! < 0.7));
+  assert.equal(pairs(366).length, 0);
 });

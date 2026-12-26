@@ -82,6 +82,9 @@ export function PostGrid({ items, render, seen, epoch = 0, more = false, onEnd, 
     return () => io.disconnect();
   }, [sig, items.length, more, count]);
 
+  const cell = (k: string, w: number, big: boolean, share?: number) => (
+    <div key={k} className="pstg-cell" style={share ? { flex: `${share} 1 0` } : undefined} data-seen-id={seen?.(k) || undefined}>{render(k, { width: w, big })}</div>
+  );
   return (
     <div ref={ref} className="pstg">
       {bands.map(b => (
@@ -90,7 +93,11 @@ export function PostGrid({ items, render, seen, epoch = 0, more = false, onEnd, 
             const w = b.cols.length === 1 ? width : c.w * (width - GAP * (b.cols.length - 1));
             return (
               <div key={i} className="pstg-col" style={{ flex: `${c.w} 1 0` }}>
-                {c.keys.map(k => <div key={k} className="pstg-cell" data-seen-id={seen?.(k) || undefined}>{render(k, { width: w, big: b.big === k })}</div>)}
+                {c.rows.map(r => r.keys.length === 1 ? cell(r.keys[0], w, b.big === r.keys[0]) : (
+                  <div key={r.keys[0]} className="pstg-pair">
+                    {r.keys.map((k, j) => { const share = j ? 1 - r.split! : r.split!; return cell(k, share * (w - GAP), false, share); })}
+                  </div>
+                ))}
               </div>
             );
           })}

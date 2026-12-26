@@ -6,6 +6,7 @@
  * font picker with search, text color, bubble color, size, animation, recent
  * looks — previews, not words) and the wall body (list + composer).
  */
+import { PxIcon } from "@/components/post/PxIcon";
 import { ProBadge, PostBox, RingAvatar, ProName, useBoxAnim } from "@/components/pro/ProBits";
 import { PremiumBadge } from "@/components/premium/PremiumBits";
 import { LookFrame, DecoRow, lookInk } from "@/components/pro/Look";
@@ -128,14 +129,9 @@ export function PostName({ post, ink, size = 16, newTab, opId }: { post: WallPos
   );
 }
 
-/** Like, answer, repost and «Más» (pin, delete, report, block): one set for the pieces and for the replies. */
-export function PostActions(p: PostViewProps & {
-  /** In a narrow piece the «Más» menu opens towards the inside. */
-  menuEnd?: boolean;
-}) {
+/** «Más» (pin, delete, report, block). */
+export function MoreMenu(p: PostViewProps & { /** Opens towards the inside. */ end?: boolean; px?: boolean }) {
   const { post, ink } = p;
-  const dim = hexAlpha(ink, 0.72);
-  const on = p.onColor ?? p.accent;
   const [menu, setMenu] = useState(false);
   const [done, setDone] = useState<null | "report" | "block">(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -152,33 +148,14 @@ export function PostActions(p: PostViewProps & {
   const canBlock = !!p.wallOwner && !mine && !!p.onBlock;
   const canPin = !!p.wallOwner && !post.parentId && !!p.onPin;
   return (
-    <div className={p.menuEnd ? "pst-acts" : undefined} style={p.menuEnd ? { color: dim } : { display: "flex", alignItems: "center", gap: 2, marginTop: 3, marginLeft: -6, color: dim, fontSize: 12, fontWeight: 600 }}>
-      <button type="button" onClick={p.viewer ? p.onLike : undefined} aria-pressed={post.liked} disabled={!p.viewer}
-        aria-label={`${post.liked ? "Quitar me gusta" : "Me gusta"} (${post.likes})`} title={p.viewer ? undefined : "Inicia sesión"}
-        style={{ ...roundBtn, width: "auto", height: 28, padding: "0 6px", gap: 4, display: "flex", color: post.liked ? p.accent : dim, cursor: p.viewer ? "pointer" : "default" }}>
-        <HeartIcon size={15} filled={post.liked} />{post.likes > 0 && <span>{formatViewCount(post.likes)}</span>}
-      </button>
-      {(p.onThread || p.onReply) && (
-        <button type="button" onClick={p.onThread ?? p.onReply} aria-expanded={p.onThread ? !!p.threadOpen : undefined}
-          aria-label={`Respuestas (${post.replies})`}
-          style={{ ...roundBtn, width: "auto", height: 28, padding: "0 6px", gap: 4, display: "flex", color: p.threadOpen ? ink : dim }}>
-          <CommentIcon size={15} />{post.replies > 0 && <span>{formatViewCount(post.replies)}</span>}
-        </button>
-      )}
-      {p.onRepost && p.viewer && (
-        <button type="button" onClick={p.onRepost} aria-pressed={!!post.reposted}
-          aria-label={`${post.reposted ? "Quitar repost" : "Repostear en mi muro"} (${post.reposts ?? 0})`} title={post.reposted ? "Quitar repost" : "Repostear"}
-          style={{ ...roundBtn, width: "auto", height: 28, padding: "0 6px", gap: 4, display: "flex", color: post.reposted ? on : dim }}>
-          <RepostGlyph size={15} />{(post.reposts ?? 0) > 0 && <span>{formatViewCount(post.reposts ?? 0)}</span>}
-        </button>
-      )}
+    <>
       {(canDelete || canReport || canPin) && (
         <div ref={menuRef} style={{ position: "relative" }}>
-          <button type="button" onClick={() => setMenu(m => !m)} aria-expanded={menu} aria-label="Más" style={{ ...roundBtn, width: 28, height: 28, color: dim }}>
-            <MoreIcon />
+          <button type="button" onClick={() => setMenu(m => !m)} aria-expanded={menu} aria-label="Más" style={{ ...roundBtn, width: p.px ? 44 : 28, height: p.px ? 36 : 28, color: hexAlpha(ink, p.px ? 1 : 0.72) }}>
+            {p.px ? <PxIcon n="dots" s={2.6} /> : <MoreIcon />}
           </button>
           {menu && (
-            <div role="menu" style={{ position: "absolute", ...(p.menuEnd ? { right: 0 } : { left: 0 }), bottom: 30, zIndex: 5, display: "flex", gap: 2, padding: 3, borderRadius: 999,
+            <div role="menu" style={{ position: "absolute", ...(p.end ? { right: 0 } : { left: 0 }), bottom: 30, zIndex: 5, display: "flex", gap: 2, padding: 3, borderRadius: 999,
               background: "#111114", color: "#fff", boxShadow: "0 8px 24px rgba(0,0,0,.4)", border: "1px solid rgba(255,255,255,.12)" }}>
               {canPin && <button type="button" role="menuitem" aria-label={post.pinned ? "Soltar" : "Fijar arriba"} title={post.pinned ? "Soltar" : "Fijar"} onClick={() => { setMenu(false); p.onPin?.(); }} style={{ ...roundBtn, width: 32, height: 32, color: post.pinned ? p.accent : "#fff" }}><PinIcon /></button>}
               {canDelete && <button type="button" role="menuitem" aria-label="Borrar" title="Borrar" onClick={() => { setMenu(false); p.onDelete?.(); }} style={{ ...roundBtn, width: 32, height: 32 }}><TrashIcon /></button>}
@@ -189,6 +166,38 @@ export function PostActions(p: PostViewProps & {
         </div>
       )}
       {done && <span role="status" aria-label={done === "report" ? "Reportado" : "Bloqueado"} style={{ display: "inline-flex", alignItems: "center", gap: 4, color: p.accent }}>{done === "report" ? <FlagIcon size={12} /> : <BlockIcon size={12} />}</span>}
+    </>
+  );
+}
+
+/** Like, answer, repost and «Más»: under a reply, or (`bar`) the row under an open post. */
+export function PostActions(p: PostViewProps & { bar?: boolean }) {
+  const { post, ink, bar } = p;
+  const dim = hexAlpha(ink, bar ? 1 : 0.72);
+  const on = p.onColor ?? p.accent;
+  const btn = (color: string): React.CSSProperties => ({ ...roundBtn, width: "auto", height: bar ? 40 : 28, padding: bar ? "0 12px" : "0 6px", gap: bar ? 8 : 4, display: "flex", color });
+  return (
+    <div className={bar ? "pst-bar" : undefined} style={bar ? undefined : { display: "flex", alignItems: "center", gap: 2, marginTop: 3, marginLeft: -6, color: dim, fontSize: 12, fontWeight: 600 }}>
+      <button type="button" onClick={p.viewer ? p.onLike : undefined} aria-pressed={post.liked} disabled={!p.viewer}
+        aria-label={`${post.liked ? "Quitar me gusta" : "Me gusta"} (${post.likes})`} title={p.viewer ? undefined : "Inicia sesión"}
+        style={{ ...btn(post.liked ? p.accent : dim), cursor: p.viewer ? "pointer" : "default" }}>
+        {bar ? <PxIcon n={post.liked ? "heart" : "heartO"} s={2.6} /> : <HeartIcon size={15} filled={post.liked} />}{(bar || post.likes > 0) && <span>{formatViewCount(post.likes)}</span>}
+      </button>
+      {bar && <span aria-label={`Respuestas (${post.replies})`} style={{ ...btn(dim), cursor: "default" }}><PxIcon n="msg" s={2.3} /><span>{formatViewCount(post.replies)}</span></span>}
+      {!bar && (p.onThread || p.onReply) && (
+        <button type="button" onClick={p.onThread ?? p.onReply} aria-expanded={p.onThread ? !!p.threadOpen : undefined}
+          aria-label={`Respuestas (${post.replies})`} style={btn(p.threadOpen ? ink : dim)}>
+          <CommentIcon size={15} />{post.replies > 0 && <span>{formatViewCount(post.replies)}</span>}
+        </button>
+      )}
+      {p.onRepost && p.viewer && (
+        <button type="button" onClick={p.onRepost} aria-pressed={!!post.reposted}
+          aria-label={`${post.reposted ? "Quitar repost" : "Repostear en mi muro"} (${post.reposts ?? 0})`} title={post.reposted ? "Quitar repost" : "Repostear"}
+          style={btn(post.reposted ? on : dim)}>
+          {bar ? <PxIcon n="rep" s={2.2} /> : <RepostGlyph size={15} />}{(bar || (post.reposts ?? 0) > 0) && <span>{formatViewCount(post.reposts ?? 0)}</span>}
+        </button>
+      )}
+      <MoreMenu {...p} end={bar} px={bar} />
     </div>
   );
 }

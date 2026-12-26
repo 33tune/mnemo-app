@@ -15,6 +15,8 @@ import { deletePost, reportPost, togglePostLike } from "@/hooks/useWall";
 import { isVerifyError, requestVerify } from "@/lib/verify";
 import { track } from "@/lib/track";
 import { PostView, Composer } from "./WallParts";
+import { PostGrid, SkelGrid } from "@/components/post/PostGrid";
+import { PostTile, tileItem } from "@/components/post/PostTile";
 
 export async function replyToPost(post: Pick<WallPost, "id" | "wallOwner">, body: string, style: PostStyle): Promise<string | null> {
   const st = cleanPostStyle(style);
@@ -73,14 +75,22 @@ export function PostThread({ post, viewer, ink, accent, wallBg, newTab, onReplie
   });
   const report = ctl?.report ?? ((id: string) => { reportPost(id).then(() => undefined); });
   const canWrite = !!viewer && (ctl ? ctl.canWrite : true);
-  const rows = list?.map(r => {
-    const row = (
-      <PostView key={r.id} post={r} compact ink={ink} accent={accent} wallBg={wallBg} viewer={viewer} newTab={newTab} opId={post.author.id} wallOwner={ctl?.owner}
-        onLike={() => like(r.id)} onDelete={() => remove(r.id)} onReport={() => report(r.id)} onBlock={ctl ? () => ctl.block(r.author.id) : undefined}
-        onReply={canWrite ? () => { setTo(r.author); setFocusKey(k => k + 1); } : undefined} />
-    );
-    return flat ? <div key={r.id} className="pstt__row">{row}</div> : row;
+  const answer = (r: WallPost) => { setTo(r.author); setFocusKey(k => k + 1); };
+  const acts = (r: WallPost) => ({
+    post: r, accent, wallBg, viewer, newTab, opId: post.author.id, wallOwner: ctl?.owner,
+    onLike: () => like(r.id), onDelete: () => remove(r.id), onReport: () => report(r.id), onBlock: ctl ? () => ctl.block(r.author.id) : undefined,
   });
+  const rows = flat ? null : list?.map(r => <PostView key={r.id} {...acts(r)} compact ink={ink} onReply={canWrite ? () => answer(r) : undefined} />);
+  // Open post: the answers are pieces too, in the order they were said; touching one answers that person.
+  const byId = flat && list ? new Map(list.map(r => [r.id, r])) : null;
+  const pieces = byId && byId.size > 0 && (
+    <div className="pstt__list">
+      <PostGrid items={list!.map(r => tileItem(r.id, r))} render={(id, o) => {
+        const r = byId.get(id);
+        return r ? <PostTile {...acts(r)} ink={ink} {...o} big={false} answer onOpen={canWrite ? () => answer(r) : undefined} /> : null;
+      }} />
+    </div>
+  );
   const writer = canWrite && (
     <Composer ink={ink} accent={accent} wallBg={wallBg} lima={lima} isReply focusKey={focusKey} placeholder={`Responder a @${(to ?? post.author).handle || "?"}`}
       replyTo={to} onCancelReply={() => setTo(null)}
@@ -94,9 +104,9 @@ export function PostThread({ post, viewer, ink, accent, wallBg, newTab, onReplie
   if (flat) return (
     <div className="pstt" style={{ color: ink }}>
       <h3 className="pstt__h">Respuestas{list?.length ? <span style={{ opacity: .6, fontWeight: 600 }}>{list.length}</span> : null}</h3>
-      {list === null && <div style={{ padding: "10px 0 18px", opacity: .5 }}>…</div>}
+      {list === null && <SkelGrid rows={2} />}
       {list?.length === 0 && <p className="pstt__none">{canWrite ? "Todavía nadie respondió. Empieza la charla." : "Todavía nadie respondió."}</p>}
-      {rows}
+      {pieces}
       <div className="pstt__write">
         {writer || (viewer === null && loginHref ? <a href={loginHref} style={{ color: ink, font: "600 14px system-ui, sans-serif" }}>Entra para responder</a> : <span style={{ opacity: .6 }}>{viewer ? "Este muro está cerrado." : ""}</span>)}
       </div>

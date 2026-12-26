@@ -1,7 +1,7 @@
 import Translator from "@/components/i18n/Translator";
 import DragScroll from "@/components/ui/DragScroll";
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Caveat, Geist, Geist_Mono, Grandstander, Instrument_Serif, Inter } from "next/font/google";
+import { Anton, Bebas_Neue, Bricolage_Grotesque, Caveat, Comic_Neue, Courier_Prime, DM_Sans, Dancing_Script, Geist, Geist_Mono, Grandstander, Great_Vibes, Instrument_Serif, Inter, Pacifico, Playfair_Display, Poppins, Quicksand, Space_Mono } from "next/font/google";
 import "./globals.css";
 // Block 2: editor-only stylesheet, every rule scoped to [data-mnemo-editor]/[data-mnemo-ui] — see its header.
 import "@/ui/editor.css";
@@ -52,6 +52,20 @@ const fontSerif = Instrument_Serif({ subsets: ["latin"], preload: false, weight:
 // mano). Solo se descargan cuando se abre un paywall o /pro.
 const fontSaleDisplay = Grandstander({ subsets: ["latin", "latin-ext"], preload: false, variable: "--sale-display", display: "swap" });
 const fontSaleHand = Caveat({ subsets: ["latin", "latin-ext"], preload: false, variable: "--sale-hand", display: "swap" });
+// Las letras de los posts (2026-12-26, lib/postFonts.ts): solo las leen los posts, y cada archivo baja cuando un post la usa.
+const pfDm = DM_Sans({ subsets: ["latin"], preload: false, variable: "--pf-dm", display: "swap" });
+const pfPoppins = Poppins({ subsets: ["latin"], weight: "600", preload: false, variable: "--pf-poppins", display: "swap" });
+const pfMono = Space_Mono({ subsets: ["latin"], weight: "700", preload: false, variable: "--pf-mono", display: "swap" });
+const pfPlayfair = Playfair_Display({ subsets: ["latin"], weight: "700", preload: false, variable: "--pf-playfair", display: "swap" });
+const pfComic = Comic_Neue({ subsets: ["latin"], weight: "700", preload: false, variable: "--pf-comic", display: "swap" });
+const pfDancing = Dancing_Script({ subsets: ["latin"], weight: "700", preload: false, variable: "--pf-dancing", display: "swap" });
+const pfBebas = Bebas_Neue({ subsets: ["latin"], weight: "400", preload: false, variable: "--pf-bebas", display: "swap" });
+const pfPacifico = Pacifico({ subsets: ["latin"], weight: "400", preload: false, variable: "--pf-pacifico", display: "swap" });
+const pfCourier = Courier_Prime({ subsets: ["latin"], weight: "700", preload: false, variable: "--pf-courier", display: "swap" });
+const pfAnton = Anton({ subsets: ["latin"], weight: "400", preload: false, variable: "--pf-anton", display: "swap" });
+const pfVibes = Great_Vibes({ subsets: ["latin"], weight: "400", preload: false, variable: "--pf-vibes", display: "swap" });
+const pfQuicksand = Quicksand({ subsets: ["latin"], weight: "700", preload: false, variable: "--pf-quicksand", display: "swap" });
+const postFonts = [pfDm, pfPoppins, pfMono, pfPlayfair, pfComic, pfDancing, pfBebas, pfPacifico, pfCourier, pfAnton, pfVibes, pfQuicksand].map(f => f.variable).join(" ");
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -61,7 +75,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       // so Chrome offered / ran its own translation, which rewrites text nodes React owns and breaks it. myLand has
       // its own Spanish / English switch (Translator), so the browser must not translate.
       translate="no"
-      className={`dark ${fontDisplay.variable} ${fontSans.variable} ${fontMono.variable} ${fontSerif.variable} ${fontGf.variable} ${fontSaleDisplay.variable} ${fontSaleHand.variable}`}
+      className={`dark ${fontDisplay.variable} ${fontSans.variable} ${fontMono.variable} ${fontSerif.variable} ${fontGf.variable} ${fontSaleDisplay.variable} ${fontSaleHand.variable} ${postFonts}`}
       // Editor theme (Light/Dark/OG): dark for no-JS; the boot script below
       // swaps it to the stored preference before hydration (no flash).
       data-editor-theme={DEFAULT_EDITOR_THEME}

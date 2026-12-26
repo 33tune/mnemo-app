@@ -11,6 +11,7 @@ import { Avatar } from "@/components/wall/WallParts";
 import { fragSrc, type AttachChoice } from "@/components/feed/Fragments";
 import { cleanLook, postPetsOf, type PostLook } from "@/lib/proCore";
 import { hexAlpha } from "@/lib/comments";
+import { postFontFace } from "@/lib/postFonts";
 import { postFontFamily, resolvePostStyle, type PostAuthor, type PostStyle } from "@/lib/wall";
 import { fitFont } from "@/lib/postGrid";
 import { pieceSkin } from "./PostTile";
@@ -42,7 +43,7 @@ export function PieceWriter({ look: raw, style, me, ink: wallInk, text, attach, 
     <textarea ref={inputRef} value={text} rows={3} placeholder={placeholder} aria-label={placeholder} className="mnw-ta pstw__ta"
       onChange={e => onText(e.target.value)}
       onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !("ontouchstart" in window)) { e.preventDefault(); onEnter(); } }}
-      style={{ color: textColor, fontFamily: postFontFamily(st.font), ["--fs" as string]: `${size}px`, ["--ph" as string]: hexAlpha(/^#[0-9a-fA-F]{6}$/.test(textColor) ? textColor : "#ffffff", 0.55),
+      style={{ color: textColor, fontFamily: postFontFamily(st.font), fontWeight: postFontFace(st.font).w, lineHeight: postFontFace(st.font).lh, ["--fs" as string]: `${size}px`, ["--ph" as string]: hexAlpha(/^#[0-9a-fA-F]{6}$/.test(textColor) ? textColor : "#ffffff", 0.55),
         ...(framed && !bubble ? { padding: "2px 0 4px" } : null) }} />
   );
   const deco = look.deco && <div className="pst-pad"><DecoRow deco={look.deco} live /></div>;

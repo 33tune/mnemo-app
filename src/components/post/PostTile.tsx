@@ -8,15 +8,18 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { PetRoam, LookFrame, DecoRow, lookInk } from "@/components/pro/Look";
 import { PostBox, RingAvatar, useBoxAnim } from "@/components/pro/ProBits";
-import { Avatar, PostActions, PostName, PinIcon, type PostViewProps } from "@/components/wall/WallParts";
+import { Avatar, MoreMenu, PostActions, PostName, PinIcon, type PostViewProps } from "@/components/wall/WallParts";
+import { PxIcon } from "./PxIcon";
 import { PostText } from "@/components/wall/PostText";
 import { AttachView, Gone, fragSrc } from "@/components/feed/Fragments";
 import { cleanLook, postPetsOf, type PostLook } from "@/lib/proCore";
 import { ensureFont, isGothic } from "@/lib/gothicFonts";
+import { formatViewCount } from "@/lib/profileCardLayout";
 import { hexAlpha, timeAgo } from "@/lib/comments";
 import { peekClick } from "@/lib/profilePeek";
-import { bubbleNeedsEdge, contrast, postFontFamily, readableOn, resolvePostStyle, type PostAttach, type WallPost } from "@/lib/wall";
-import { MAX_LINES, fitFont, hotScore, mediaRatio, type GridItem } from "@/lib/postGrid";
+import { DEFAULT_POST_STYLE, bubbleNeedsEdge, contrast, postFontFamily, readableOn, resolvePostStyle, type PostAttach, type WallPost } from "@/lib/wall";
+import { postFontFace } from "@/lib/postFonts";
+import { MAX_LINES, fillFont, fitFont, hotScore, mediaRatio, type GridItem } from "@/lib/postGrid";
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 export const lookOf = (post: WallPost): PostLook => cleanLook((post.style as { pro?: unknown } | null)?.pro);
@@ -40,7 +43,7 @@ export function tileItem(key: string, post: WallPost, extra = 0): GridItem {
   const look = lookOf(post), a = post.attach;
   const blk = look.deco?.items.length ?? 0;
   return {
-    key, text: post.body, size: post.style?.size, score: hotScore(post),
+    key, text: post.body, size: post.style?.size, k: postFontFace(post.style?.font ?? DEFAULT_POST_STYLE.font).k, score: hotScore(post),
     framed: !!(look.frame || look.theme || look.card),
     ...(a ? { media: a.kind, ratio: a.gone ? 0.6 : ratioOf(a.src) } : {}),
     extra: extra + (blk ? (blk === 1 ? 30 : Math.ceil(blk / 2) * 24) : 0) + (look.frame && look.frame.bar !== "none" ? 24 : 0),
@@ -67,6 +70,8 @@ export function PostTile(p: PostViewProps & {
   /** Opened: the whole text and the whole picture, no «Leer más». */
   whole?: boolean;
   onOpen?: () => void;
+  /** An answer inside an open post: who it talks to goes above its text, and its «Más» is at hand. */
+  answer?: boolean;
   /** «@x reposteó», «Fijado»… above the piece. */
   meta?: React.ReactNode;
 }) {
@@ -79,15 +84,41 @@ export function PostTile(p: PostViewProps & {
   const live = useBoxAnim(root, pets.some(x => (x.mode ?? "roam") === "roam") || !!look.deco?.items.some(b => b.anim !== "none"));
 
   const { framed, bubble, ink, textColor } = pieceSkin(look, post.style, st, p.ink);
-  const text = post.body.trim();
+  const to = p.answer ? /^@([\w.]{2,30})\s+(?=\S)/.exec(post.body.trim()) : null;
+  const text = to ? post.body.trim().slice(to[0].length) : post.body.trim();
   const a = post.attach;
   const onlyPic = !text && !!a;
   const inner = width - (framed ? (look.frame?.corner || look.theme ? 50 : 34) : 0);
-  const family = postFontFamily(st.font);
-  const font = useWordFit(text, family, fitFont(text, inner - (bubble ? 4 : 0), { size: post.style?.size, big: p.big || p.whole }), inner - (bubble ? 30 : framed ? 8 : 26));
+  const family = postFontFamily(st.font), face = postFontFace(st.font);
+  const base = fitFont(text, inner - (bubble ? 4 : 0), { size: post.style?.size, big: p.big || p.whole, k: face.k });
+  const most = useWordFit(text, family, face.w, inner - (bubble ? 30 : framed ? 8 : 28));
+  const start = Math.max(12, Math.min(base, most));
+  // The letters fill the place the grid gave the piece (once per place: what is on screen never moves later).
+  const [fit, setFit] = useState<number | null>(null);
+  const font = Math.max(start, fit ?? 0);
 
   const body = useRef<HTMLDivElement>(null);
   const [cut, setCut] = useState(false);
+  useLayoutEffect(() => {
+    const el = body.current;
+    if (!el || p.whole || bubble || text.length > 140) { setFit(null); return; }
+    const box = el.closest<HTMLElement>(".pst-words"), foot = root.current?.querySelector<HTMLElement>(".pst-foot");
+    if (!box || !foot) return;
+    el.style.fontSize = `${start}px`;
+    const room = () => foot.getBoundingClientRect().top - box.getBoundingClientRect().top - (el.parentElement!.offsetHeight);
+    let free = room(), size = start;
+    const top = Math.min(fillFont(width, p.big) * face.k, most);
+    // Bigger while it still fits: it only uses what its own piece has left, so nothing else changes.
+    const h0 = el.offsetHeight, total = h0 + free - 6;
+    while (free > 14 && size < top) {
+      const next = Math.min(top, Math.ceil(size * 1.08));
+      if (next === size) break;
+      el.style.fontSize = `${next}px`;
+      if (el.scrollHeight > total) { el.style.fontSize = `${size}px`; break; }
+      size = next; free = total - el.scrollHeight;
+    }
+    setFit(size > start ? size : null);
+  }, [text, start, most, width, p.whole, p.big, bubble, family]);
   useLayoutEffect(() => {
     const el = body.current;
     if (el && !p.whole && text.length > 60) setCut(el.scrollHeight > el.clientHeight + 6);
@@ -96,8 +127,9 @@ export function PostTile(p: PostViewProps & {
   const lastTap = useRef(0);
   const words = text ? (
     <div className="pst-text">
+    {to && <div className="pst-to" style={{ color: textColor }}><span>para</span> <b data-no-i18n="">@{to[1]}</b></div>}
     <div ref={body} className={p.whole ? undefined : "pst-text__cut"}
-      style={{ color: textColor, fontFamily: family, fontSize: font, WebkitLineClamp: p.whole ? undefined : MAX_LINES, paddingBottom: cut ? 0 : undefined }}
+      style={{ color: textColor, fontFamily: family, fontWeight: face.w, lineHeight: face.lh, fontSize: font, WebkitLineClamp: p.whole ? undefined : MAX_LINES, paddingBottom: cut ? 0 : undefined }}
       // Opened, on a phone: two taps = like.
       onPointerUp={p.whole ? e => {
         if (e.pointerType !== "touch" || !p.viewer) return;
@@ -110,29 +142,22 @@ export function PostTile(p: PostViewProps & {
   ) : null;
   const more = cut && !p.whole && <span className="pst-more" style={{ color: bubble ? st.color : ink }}>Leer más</span>;
 
+  // A big one says how big its conversation is: a label over the picture, or in its corner.
+  const chip = p.big && post.replies > 0 && (
+    <button type="button" className="pst-chip" onClick={p.onOpen} aria-label={`Respuestas (${post.replies})`}><PxIcon n="msg" s={2.6} /><span>{formatViewCount(post.replies)}</span></button>
+  );
   const inside = (
     <>
       {a && (p.whole
         ? <div className="pst-whole"><AttachView a={a} authorId={post.author.id} ink={ink} onOpen={p.onOpenAttach ? () => p.onOpenAttach!(a) : undefined} /></div>
-        : <TileMedia a={a} width={inner} big={p.big} ink={ink} framed={framed} />)}
+        : <TileMedia a={a} width={inner} big={p.big} ink={ink} framed={framed}>{chip}</TileMedia>)}
       {look.deco?.place === "above" && <div className="pst-pad"><DecoRow deco={look.deco} live={live} /></div>}
       {words && (bubble
         ? <PostBox box={look.box} base={{ display: "flex", flexDirection: "column", flex: "1 0 auto", borderRadius: 8, background: st.bg, color: st.color }} inner={{ display: "block" }}>{words}{more}</PostBox>
         : <div className="pst-words">{words}{more}</div>)}
       {look.deco && look.deco.place !== "above" && <div className="pst-pad"><DecoRow deco={look.deco} live={live} /></div>}
-      <div className="pst-foot" style={{ color: ink }}>
-        <div className="pst-by">
-          <a href={post.author.handle ? `/${post.author.handle}` : undefined} target={p.newTab ? "_blank" : undefined} rel="noreferrer" tabIndex={-1} aria-hidden="true" style={{ textDecoration: "none", flex: "none" }}
-            onClick={e => { if (post.author.handle) peekClick(e, { handle: post.author.handle, userId: post.author.id, name: post.author.name, photo: post.author.photo }); }}>
-            <RingAvatar ring={post.author.pro?.tier === "founder" ? post.author.pro.prefs.ring : undefined} size={26}><Avatar a={post.author} size={26} ink={ink} /></RingAvatar>
-          </a>
-          <span className="pst-who">
-            <span className="pst-name"><PostName post={post} ink={ink} size={15} newTab={p.newTab} opId={p.opId} /></span>
-            <span className="pst-when" style={{ color: hexAlpha(HEX.test(ink) ? ink : "#ffffff", 0.7) }}>{timeAgo(post.createdAt)}{post.pinned && <span aria-label="Fijado" title="Fijado"><PinIcon size={11} /></span>}</span>
-          </span>
-        </div>
-        <PostActions {...p} ink={HEX.test(ink) ? ink : "#ffffff"} onThread={p.whole ? undefined : p.onOpen} menuEnd />
-      </div>
+      {chip && !a && <div className="pst-chiprow">{chip}</div>}
+      <Foot {...p} ink={HEX.test(ink) ? ink : "#ffffff"} room={inner - (framed ? 0 : 18)} />
     </>
   );
 
@@ -141,8 +166,9 @@ export function PostTile(p: PostViewProps & {
     p.onOpen?.();
   };
   const tier = post.author.pro?.tier ?? (post.author.premium ? "premium" : undefined);
-  const cls = ["pst", framed && "pst--framed", p.big && "pst--big", p.whole && "pst--whole", onlyPic && "pst--pic", inner >= 290 && "pst--wide"].filter(Boolean).join(" ");
+  const cls = ["pst", framed && "pst--framed", p.big && "pst--big", p.whole && "pst--whole", onlyPic && "pst--pic"].filter(Boolean).join(" ");
   return (
+    <>
     <article ref={root} className={cls} data-tier={tier} onClick={open} aria-label={`${post.author.handle ? `@${post.author.handle}` : "alguien"}: ${text || "imagen"}`}
       style={{ ["--pst-ink" as string]: ink }}>
       {p.meta}
@@ -154,48 +180,92 @@ export function PostTile(p: PostViewProps & {
             {inside}
           </PostBox>}
     </article>
+    {p.whole && <PostActions {...p} ink="#f5f5f7" onThread={undefined} onReply={undefined} bar />}
+    </>
+  );
+}
+
+/** Who, in one line with the numbers. When it does not all fit, the answers' count goes first and the photo next: the @ and the heart always stay. */
+function Foot(p: PostViewProps & { room: number; big?: boolean; whole?: boolean; answer?: boolean; onOpen?: () => void }) {
+  const { post, ink } = p, a = post.author;
+  const size = p.whole ? 32 : 26;
+  const name = 12 + ((a.handle?.length ?? 7) + 1) * 7.6 + (a.pro || a.premium ? 24 : 0) + (p.opId && a.id === p.opId ? 46 : 0);
+  const likes = 28 + (post.likes > 0 ? String(formatViewCount(post.likes)).length * 8 : 0);
+  const talk = p.big || (!post.replies && !p.answer) ? 0 : 30 + String(formatViewCount(post.replies)).length * 8;
+  const menu = p.answer ? 26 : 0;
+  const most = Math.min(name, 170);
+  const showTalk = !!talk && size + 6 + most + likes + talk + menu <= p.room;
+  const showFace = p.whole || size + 6 + Math.min(name, 170) + likes + menu <= p.room;
+  const on = post.liked;
+  return (
+    <div className="pst-foot" style={{ color: ink }}>
+      {showFace && (
+        <a href={a.handle ? `/${a.handle}` : undefined} target={p.newTab ? "_blank" : undefined} rel="noreferrer" tabIndex={-1} aria-hidden="true" style={{ textDecoration: "none", flex: "none" }}
+          onClick={e => { if (a.handle) peekClick(e, { handle: a.handle, userId: a.id, name: a.name, photo: a.photo }); }}>
+          <RingAvatar ring={a.pro?.tier === "founder" ? a.pro.prefs.ring : undefined} size={size}><Avatar a={a} size={size} ink={ink} /></RingAvatar>
+        </a>
+      )}
+      <span className="pst-name"><PostName post={post} ink={ink} size={14} newTab={p.newTab} opId={p.opId} /></span>
+      {p.whole && <span className="pst-when" style={{ color: hexAlpha(ink, 0.7) }}>{timeAgo(post.createdAt)}</span>}
+      {post.pinned && <span className="pst-when" aria-label="Fijado" title="Fijado"><PinIcon size={12} /></span>}
+      <span style={{ flex: 1 }} />
+      {!p.whole && (
+        <button type="button" className="pst-n" onClick={p.viewer ? p.onLike : undefined} aria-pressed={on} disabled={!p.viewer} title={p.viewer ? undefined : "Inicia sesión"}
+          aria-label={`${on ? "Quitar me gusta" : "Me gusta"} (${post.likes})`}>
+          <PxIcon n={on ? "heart" : "heartO"} s={2.2} />{post.likes > 0 && <span>{formatViewCount(post.likes)}</span>}
+        </button>
+      )}
+      {!p.whole && showTalk && (
+        <button type="button" className="pst-n" onClick={p.onOpen} aria-label={p.answer ? "Responder" : `Respuestas (${post.replies})`}>
+          <PxIcon n="msg" s={1.9} />{post.replies > 0 && <span>{formatViewCount(post.replies)}</span>}
+        </button>
+      )}
+      {p.answer && <MoreMenu {...p} ink={ink} end />}
+    </div>
   );
 }
 
 /** The longest word fits on its line in ITS letter (some are twice as wide as others): measured, once per word and letter. */
 const wordW = new Map<string, number>();
-function measure(word: string, family: string): number {
+function measure(word: string, family: string, weight: number): number {
   const el = document.createElement("span");
   el.textContent = word;
-  el.style.cssText = `position:absolute;visibility:hidden;white-space:pre;left:-9999px;font-size:100px;font-family:${family}`;
+  el.style.cssText = `position:absolute;visibility:hidden;white-space:pre;left:-9999px;font-size:100px;font-weight:${weight};font-family:${family}`;
   document.body.appendChild(el);
   const w = el.getBoundingClientRect().width / 100;
   el.remove();
   return w;
 }
-function useWordFit(text: string, family: string, font: number, room: number): number {
+/** The biggest size at which the longest word still fits on a line. */
+function useWordFit(text: string, family: string, weight: number, room: number): number {
   const word = useMemo(() => text.split(/\s+/).filter(w => !/^https?:/.test(w)).reduce((a, b) => (b.length > a.length ? b : a), ""), [text]);
   const key = `${family}|${word}`;
   const [w, setW] = useState(() => wordW.get(key) ?? 0);
   useLayoutEffect(() => {
-    if (word.length < 5 || word.length > 18) { setW(0); return; }
+    if (word.length > 18) { setW(0); return; }
     const kept = wordW.get(key);
     if (kept) { setW(kept); return; }
-    setW(measure(word, family));
+    setW(measure(word, family, weight));
     // Its letter may still be on its way.
     let on = true;
-    document.fonts?.ready.then(() => { if (!on) return; const v = measure(word, family); wordW.set(key, v); setW(v); });
+    document.fonts?.ready.then(() => { if (!on) return; const v = measure(word, family, weight); wordW.set(key, v); setW(v); });
     return () => { on = false; };
-  }, [key, word, family]);
-  return w ? Math.max(11, Math.min(font, Math.floor(room / w))) : font;
+  }, [key, word, family, weight]);
+  return w ? Math.floor(room / w) : 200;
 }
 
 /** The picture of a post in the grid, whole and in its own shape. */
-function TileMedia({ a, width, big, ink, framed }: { a: PostAttach; width: number; big?: boolean; ink: string; framed: boolean }) {
+function TileMedia({ a, width, big, ink, framed, children }: { a: PostAttach; width: number; big?: boolean; ink: string; framed: boolean; children?: React.ReactNode }) {
   const [broken, setBroken] = useState(false);
   if (a.gone || broken) return <div className="pst-pad"><Gone ink={ink} height={90} /></div>;
   const r = ratioOf(a.src), sticker = a.kind === "sticker";
   return (
-    <div className={`pst-media${sticker ? " pst-media--sticker" : ""}${framed ? " pst-media--in" : ""}`} style={{ aspectRatio: `1 / ${mediaRatio(r, a.kind)}` }}>
+    <div className={`pst-media${sticker ? " pst-media--sticker" : ""}${framed ? " pst-media--in" : ""}`} style={{ aspectRatio: `1 / ${mediaRatio(r, a.kind, big)}` }}>
       <img src={fragSrc(a.src, big && width > 420 ? 720 : 400)} alt="" loading="lazy" decoding="async" draggable={false}
         // The light copy failing asks for the original (ThumbFallback); the original failing = there is no picture.
         onError={e => { if (e.currentTarget.getAttribute("src") === a.src) setBroken(true); }}
         onLoad={e => { const i = e.currentTarget; if (i.naturalWidth && !ratios.has(a.src)) ratios.set(a.src, i.naturalHeight / i.naturalWidth); }} />
+      {children}
     </div>
   );
 }
