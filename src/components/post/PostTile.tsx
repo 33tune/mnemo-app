@@ -17,6 +17,7 @@ import { ensureFont, isGothic } from "@/lib/gothicFonts";
 import { formatViewCount } from "@/lib/profileCardLayout";
 import { hexAlpha, timeAgo } from "@/lib/comments";
 import { peekClick } from "@/lib/profilePeek";
+import { pieceSkin } from "./pieceSkin";
 import { DEFAULT_POST_STYLE, bubbleNeedsEdge, contrast, postFontFamily, readableOn, resolvePostStyle, type PostAttach, type WallPost } from "@/lib/wall";
 import { postFontFace } from "@/lib/postFonts";
 import { MAX_LINES, fillFont, fitFont, hotScore, mediaRatio, type GridItem } from "@/lib/postGrid";
@@ -50,19 +51,6 @@ export function tileItem(key: string, post: WallPost, extra = 0): GridItem {
   };
 }
 
-/** Who paints what in a piece: its frame, its own bubble inside it, and letters that read on both. */
-export function pieceSkin(look: PostLook, style: WallPost["style"], st: { bg: string; color: string }, wallInk: string) {
-  const framed = !!(look.frame || look.theme || look.card);
-  // Inside a frame the text keeps its own bubble only if the person gave it one; otherwise it sits on the frame.
-  const bubble = framed && !!(look.box || style?.bg);
-  const boxBg = look.box?.bg?.kind === "color" || look.box?.bg?.kind === "gradient" ? look.box.bg.color : undefined;
-  const cardBg = look.card?.bg?.kind === "color" || look.card?.bg?.kind === "gradient" ? look.card.bg.color : undefined;
-  const ink = lookInk(look) ?? (framed ? (cardBg ? readableOn(st.color, cardBg) : wallInk) : boxBg ? readableOn(st.color, boxBg) : st.color);
-  const under = look.frame?.bg.a ?? cardBg;
-  const textColor = !framed ? ink : bubble ? st.color : style?.color && under && HEX.test(under) && contrast(style.color, under) >= 3 ? style.color : ink;
-  return { framed, bubble, ink, textColor };
-}
-
 export function PostTile(p: PostViewProps & {
   /** Its place's width (px): the letters' size follows it. */
   width: number;
@@ -72,6 +60,8 @@ export function PostTile(p: PostViewProps & {
   onOpen?: () => void;
   /** An answer inside an open post: who it talks to goes above its text, and its «Más» is at hand. */
   answer?: boolean;
+  /** The one an aviso talks about. */
+  mark?: boolean;
   /** «@x reposteó», «Fijado»… above the piece. */
   meta?: React.ReactNode;
 }) {
@@ -84,7 +74,7 @@ export function PostTile(p: PostViewProps & {
   const live = useBoxAnim(root, pets.some(x => (x.mode ?? "roam") === "roam") || !!look.deco?.items.some(b => b.anim !== "none"));
 
   const { framed, bubble, ink, textColor } = pieceSkin(look, post.style, st, p.ink);
-  const to = p.answer ? /^@([\w.]{2,30})\s+(?=\S)/.exec(post.body.trim()) : null;
+  const to = p.answer ? /^@([\w.-]{2,30})\s+(?=\S)/.exec(post.body.trim()) : null;
   const text = to ? post.body.trim().slice(to[0].length) : post.body.trim();
   const a = post.attach;
   const onlyPic = !text && !!a;
@@ -169,7 +159,7 @@ export function PostTile(p: PostViewProps & {
   const cls = ["pst", framed && "pst--framed", p.big && "pst--big", p.whole && "pst--whole", onlyPic && "pst--pic"].filter(Boolean).join(" ");
   return (
     <>
-    <article ref={root} className={cls} data-tier={tier} onClick={open} aria-label={`${post.author.handle ? `@${post.author.handle}` : "alguien"}: ${text || "imagen"}`}
+    <article ref={root} className={cls} data-tier={tier} aria-current={p.mark || undefined} onClick={open} aria-label={`${post.author.handle ? `@${post.author.handle}` : "alguien"}: ${text || "imagen"}`}
       style={{ ["--pst-ink" as string]: ink }}>
       {p.meta}
       {framed
@@ -196,9 +186,11 @@ function Foot(p: PostViewProps & { room: number; big?: boolean; whole?: boolean;
   const most = Math.min(name, 170);
   const showTalk = !!talk && size + 6 + most + likes + talk + menu <= p.room;
   const showFace = p.whole || size + 6 + Math.min(name, 170) + likes + menu <= p.room;
+  // Not even the @ and the heart fit (a narrow box with a wide frame): the numbers go under the name, which is never cut to two letters.
+  const two = !p.whole && most + likes + menu > p.room;
   const on = post.liked;
   return (
-    <div className="pst-foot" style={{ color: ink }}>
+    <div className={two ? "pst-foot pst-foot--two" : "pst-foot"} style={{ color: ink }}>
       {showFace && (
         <a href={a.handle ? `/${a.handle}` : undefined} target={p.newTab ? "_blank" : undefined} rel="noreferrer" tabIndex={-1} aria-hidden="true" style={{ textDecoration: "none", flex: "none" }}
           onClick={e => { if (a.handle) peekClick(e, { handle: a.handle, userId: a.id, name: a.name, photo: a.photo }); }}>

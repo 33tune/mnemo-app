@@ -14,7 +14,9 @@ import { openPaywall } from "@/components/pro/Paywall";
 import { useMyPro, useMyPremium, myPremiumNow, postDesignLockedForMe, saveMyProPrefs, effectsLockedForMe, lookIsEmpty, newId, MAX_PRESETS, MAX_DECO, MAX_BOXES, MAX_BLINKIES,
   type PostLook, type PostDeco, type PostBox as Box, type Blinkie as BlinkieT, type BoxDesign } from "@/lib/pro";
 import { postPetsOf, MAX_POST_PETS } from "@/lib/proCore";
-import { POST_COLORS, POST_BGS, POST_SIZES, POST_FX, cleanPostStyle, resolvePostStyle, postFontFamily, sameStyle, type PostStyle, type PostFx } from "@/lib/wall";
+import { FREE_BGS, FREE_COLORS, FREE_COLORS_ON, freeStyleOf, styleNeedsPremium, withBoxColor, POST_COLORS, POST_BGS, POST_SIZES, POST_FX, cleanPostStyle, resolvePostStyle, postFontFamily, sameStyle, type PostStyle, type PostFx, type WallPost } from "@/lib/wall";
+import { unknownAuthor } from "@/lib/wallAuthors";
+import { PostTile } from "./PostTile";
 import { useMe, usePostStyle, useFreeDesigns } from "@/hooks/useWall";
 import { CANVAS_FONTS } from "@/lib/fontList";
 import { ensureFont, GOTHIC_FONTS } from "@/lib/gothicFonts";
@@ -36,8 +38,8 @@ export type DesignerSeed = { look: PostLook; style: PostStyle; presetId?: string
 
 type Sec = "texto" | "globo" | "anim" | "caja" | "blinkies" | "mascota";
 const SECS: { id: Sec; label: string; pro: boolean | "fx" }[] = [
-  { id: "texto", label: "Texto", pro: false }, { id: "globo", label: "Globo", pro: false }, { id: "anim", label: "Animación", pro: "fx" },
-  { id: "caja", label: "Caja", pro: true }, { id: "blinkies", label: "Blinkies", pro: true }, { id: "mascota", label: "Mascota", pro: true },
+  { id: "globo", label: "Colores", pro: false }, { id: "caja", label: "Caja", pro: true }, { id: "texto", label: "Letra", pro: false },
+  { id: "anim", label: "Animación", pro: "fx" }, { id: "blinkies", label: "Blinkies", pro: true }, { id: "mascota", label: "Mascota", pro: true },
 ];
 
 const BG_SWATCHES = ["#16141c", "#000000", "#ffffff", "#2a0a3a", "#3a0a1a", "#0a2a3a", "#13300f", "#ffe1ee"];
@@ -128,7 +130,7 @@ export default function PostDesigner({ seed, text, onText, onClose }: {
   const styleLocked = !isPro && postDesignLockedForMe();
   const [look, setLookState] = useState<PostLook>(() => dropEmpty(strip(seed.look)));
   const [style, setStyleState] = useState<PostStyle>(() => cleanPostStyle(seed.style));
-  const [sec, setSec] = useState<Sec>("texto");
+  const [sec, setSec] = useState<Sec>("globo");
   const [naming, setNaming] = useState<string | null>(null);
   const [pay, setPay] = useState<null | { action: "use" | "save"; name?: string }>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -141,7 +143,7 @@ export default function PostDesigner({ seed, text, onText, onClose }: {
 
   const setLook = (patch: Partial<PostLook>) => setLookState(l => dropEmpty({ ...l, ...patch }));
   const set = (patch: PostStyle) => {
-    if (styleLocked) { openPaywall("postDesign"); return; }
+    if (styleLocked && styleNeedsPremium(patch)) { openPaywall("postDesign"); return; }
     setStyleState(s => cleanPostStyle({ ...s, ...patch }));
   };
   const st = resolvePostStyle(style);
@@ -150,7 +152,7 @@ export default function PostDesigner({ seed, text, onText, onClose }: {
   const setDeco = (d: Partial<PostDeco>) => { const next = { ...deco, ...d }; setLook({ deco: next.items.length ? next : undefined }); };
   const parts: string[] = [...proPartsOf(look).map((p: ProPart) => PRO_PART_LABEL[p]), ...(fxIsPro(style, fxLocked) ? ["Animación"] : [])];
   const needsPro = !isPro && parts.length > 0;
-  const needsPremium = styleLocked && Object.keys(cleanPostStyle(style)).length > 0;
+  const needsPremium = styleLocked && styleNeedsPremium(style);
   const keepDraft = () => { try { localStorage.setItem(DESIGN_DRAFT_KEY, JSON.stringify({ look, style, at: Date.now() })); } catch { /* sin almacenamiento */ } };
 
   const esc = () => {
@@ -180,7 +182,7 @@ export default function PostDesigner({ seed, text, onText, onClose }: {
     setBusy(false);
     onClose();
   };
-  const freeOnlyStyle = () => (styleLocked ? {} : fxLocked && !isPro ? cleanPostStyle({ ...style, fx: undefined }) : style);
+  const freeOnlyStyle = () => (styleLocked ? (FREE_COLORS_ON ? freeStyleOf(style) : {}) : fxLocked && !isPro ? cleanPostStyle({ ...style, fx: undefined }) : style);
   const saveFree = async (name: string, sty: PostStyle) => {
     const next = addFreeDesign(fd.designs, { id: newId(), name, style: sty });
     if (!next) { setMsg("Ya tienes 2 diseños guardados. Borra uno en «Ver todos» para guardar otro."); return false; }
@@ -273,7 +275,7 @@ export default function PostDesigner({ seed, text, onText, onClose }: {
     if (Date.now() - jumping.current < 700) return;
     const sc = body.current;
     if (!sc) return;
-    let cur: Sec = "texto";
+    let cur: Sec = SECS[0].id;
     for (const s of SECS) { const el = refs.current[s.id]; if (el && el.offsetTop - sc.scrollTop < 80) cur = s.id; }
     if (sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 4) cur = SECS[SECS.length - 1].id;
     setSec(cur);
@@ -281,22 +283,15 @@ export default function PostDesigner({ seed, text, onText, onClose }: {
   const locked = (p: boolean | "fx") => !isPro && (p === true || (p === "fx" && fxLocked));
 
   // ── Partes ──
+  const sample: WallPost = {
+    id: "muestra", wallOwner: "", parentId: null, body: text.trim() || "Así se ve tu próximo post", createdAt: "", likes: 0, liked: false, replies: 0,
+    style: { ...style, ...(lookIsEmpty(look) ? null : { pro: look }) } as PostStyle,
+    author: me ?? { ...unknownAuthor(""), handle },
+  };
   const preview = (
     <div className="ml-pd__stage" aria-label="Así va a salir tu post">
-      <LookFrame look={look} handle={handle} live>
-        <div style={{ display: "flex", gap: 9, alignItems: "flex-start" }}>
-          <span aria-hidden style={{ width: 32, height: 32, borderRadius: "50%", flex: "none", overflow: "hidden", background: me?.photo ? `center/cover url("${originalSrc(me.photo)}")` : "linear-gradient(135deg,#ff5fd2,#8a7bff)" }} />
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div className="ml-pd__handle" style={{ color: lookInk(look) ?? undefined }}>@{handle}</div>
-            {deco.place === "above" && look.deco && <DecoRow deco={look.deco} live />}
-            <PostBox box={look.box} base={{ display: "inline-block", maxWidth: "100%", padding: "9px 13px", borderRadius: 16, borderTopLeftRadius: 5, background: st.bg, color: st.color,
-              fontFamily: postFontFamily(st.font), fontSize: Math.max(13, st.size), lineHeight: 1.35, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-              <PostText text={text.trim() || "Así se ve tu próximo post"} fx={st.fx} color={st.color} />
-            </PostBox>
-            {deco.place !== "above" && look.deco && <DecoRow deco={look.deco} live />}
-          </div>
-        </div>
-      </LookFrame>
+      {/* The piece itself, as the Feed and the wall will draw it. */}
+      <PostTile post={sample} ink="#f5f5f7" accent="#f5f5f7" wallBg="#000000" viewer={undefined} width={phone ? 330 : 270} onLike={() => {}} />
     </div>
   );
 
@@ -334,11 +329,55 @@ export default function PostDesigner({ seed, text, onText, onClose }: {
         onDelete={making.existing ? () => deleteBlinkie(making.b.id) : undefined} />
     </div>
   ) : <>
-    {section("texto", "Texto", false, <>
+    {section("globo", "Colores", false, <>
+      <Lbl>Caja</Lbl>
+      <Swatches label="Color de la caja" colors={styleLocked && FREE_COLORS_ON ? FREE_BGS : [...new Set([...FREE_BGS, ...POST_BGS])]} value={st.bg} onPick={c => set(withBoxColor(style, c))} />
+      <Lbl>Texto</Lbl>
+      <Swatches label="Color del texto" colors={styleLocked && FREE_COLORS_ON ? FREE_COLORS : POST_COLORS} value={st.color} onPick={c => set({ color: c })} />
+      <div className="ml-pd__sub">
+        <Lbl>Degradé, marco y efectos <span className="ml-pd__tag ml-pd__tag--pro">PRO</span></Lbl>
+        <GloboFields b={box} set={b2 => {
+          // «Ninguno» y «Como mi globo» = lo normal: no cuentan como algo Pro.
+          const nb = dropEmpty({ ...box, ...b2, ...(b2.frame === "none" ? { frame: undefined } : null) } as unknown as PostLook) as unknown as Box;
+          setLook({ box: Object.keys(nb).length ? nb : undefined });
+        }} />
+        {look.box && <button type="button" className="ml-pd__chip" style={{ marginTop: 12 }} onClick={() => setLook({ box: undefined })}>Caja lisa</button>}
+      </div>
+    </>)}
+    {section("caja", "Caja", true, <>
+      <button type="button" className="ml-pd__new" onClick={() => setBoxing({ b: look.frame ? { ...look.frame, id: newId() } : boxFromTemplate(0), existing: false })}>
+        <Icon name="plus" size={16} /> Crear una caja
+      </button>
+      {boxes.length > 0 && <>
+        <Lbl>Tus cajas · lápiz para editar</Lbl>
+        <div className="ml-pd__grid">
+          {boxes.map(bx => (
+            <Tile key={bx.id} on={look.frame?.id === bx.id} label="" onClick={() => setLook({ frame: bx, theme: undefined, card: undefined })} onEdit={() => setBoxing({ b: bx, existing: true })}>
+              <BoxSample box={bx} handle={handle} text={text} />
+            </Tile>
+          ))}
+        </div>
+      </>}
+      <Lbl>Toca una · lápiz para hacerla tuya</Lbl>
+      <div className="ml-pd__grid">
+        <Tile on={!look.frame && !look.theme && !look.card} label="Sin caja" onClick={() => setLook({ frame: undefined, theme: undefined, card: undefined })}>
+          <span className="ml-pd__none">—</span>
+        </Tile>
+        {BOX_TEMPLATES.map((t, i) => {
+          const { name, ...rest } = t;
+          const tb = { ...rest, id: `t${i}` };
+          return (
+            <Tile key={name} on={look.frame?.id === `t${i}`} label={name} onClick={() => setLook({ frame: tb, theme: undefined, card: undefined })}
+              onEdit={() => setBoxing({ b: boxFromTemplate(i), existing: false })}>
+              <BoxSample box={tb} handle={handle} text={text} />
+            </Tile>
+          );
+        })}
+      </div>
+    </>)}
+    {section("texto", "Letra", false, <>
       <Lbl>Letra</Lbl>
       <Fonts value={st.font} sample={text.trim().slice(0, 22)} onPick={f => set({ font: f })} isPro={isPro} />
-      <Lbl>Color</Lbl>
-      <Swatches label="Color del texto" colors={POST_COLORS} value={st.color} onPick={c => set({ color: c })} />
       <Lbl>Tamaño</Lbl>
       <div role="radiogroup" aria-label="Tamaño" className="ml-pd__row">
         {POST_SIZES.map(sz => (
@@ -347,19 +386,6 @@ export default function PostDesigner({ seed, text, onText, onClose }: {
             <span className="ml-pd__tilelbl">{sz === 12 ? "Chico" : sz === 15 ? "Normal" : "Grande"}</span>
           </button>
         ))}
-      </div>
-    </>)}
-    {section("globo", "Globo", false, <>
-      <Lbl>Color del globo</Lbl>
-      <Swatches label="Color del globo" colors={POST_BGS} value={st.bg} onPick={c => set({ bg: c })} />
-      <div className="ml-pd__sub">
-        <Lbl>Forma, marco y efectos <span className="ml-pd__tag ml-pd__tag--pro">PRO</span></Lbl>
-        <GloboFields b={box} set={b2 => {
-          // «Ninguno» y «Como mi globo» = lo normal: no cuentan como algo Pro.
-          const nb = dropEmpty({ ...box, ...b2, ...(b2.frame === "none" ? { frame: undefined } : null) } as unknown as PostLook) as unknown as Box;
-          setLook({ box: Object.keys(nb).length ? nb : undefined });
-        }} />
-        {look.box && <button type="button" className="ml-pd__chip" style={{ marginTop: 12 }} onClick={() => setLook({ box: undefined })}>Globo normal</button>}
       </div>
     </>)}
     {section("anim", "Animación", fxLocked, (
@@ -374,37 +400,6 @@ export default function PostDesigner({ seed, text, onText, onClose }: {
         ))}
       </div>
     ))}
-    {section("caja", "Caja", true, <>
-      <button type="button" className="ml-pd__new" onClick={() => setBoxing({ b: look.frame ? { ...look.frame, id: newId() } : boxFromTemplate(0), existing: false })}>
-        <Icon name="plus" size={16} /> Crear una caja
-      </button>
-      {boxes.length > 0 && <>
-        <Lbl>Tus cajas · lápiz para editar</Lbl>
-        <div className="ml-pd__grid">
-          {boxes.map(bx => (
-            <Tile key={bx.id} on={look.frame?.id === bx.id} label="" onClick={() => setLook({ frame: bx, theme: undefined, card: undefined })} onEdit={() => setBoxing({ b: bx, existing: true })}>
-              <BoxSample box={bx} handle={handle} small />
-            </Tile>
-          ))}
-        </div>
-      </>}
-      <Lbl>Para empezar · lápiz para hacerla tuya</Lbl>
-      <div className="ml-pd__grid">
-        <Tile on={!look.frame && !look.theme && !look.card} label="Sin caja" onClick={() => setLook({ frame: undefined, theme: undefined, card: undefined })}>
-          <span className="ml-pd__none">—</span>
-        </Tile>
-        {BOX_TEMPLATES.map((t, i) => {
-          const { name, ...rest } = t;
-          const tb = { ...rest, id: `t${i}` };
-          return (
-            <Tile key={name} on={look.frame?.id === `t${i}`} label={name} onClick={() => setLook({ frame: tb, theme: undefined, card: undefined })}
-              onEdit={() => setBoxing({ b: boxFromTemplate(i), existing: false })}>
-              <BoxSample box={tb} handle={handle} small />
-            </Tile>
-          );
-        })}
-      </div>
-    </>)}
     {section("blinkies", "Blinkies", true, <>
       <button type="button" className="ml-pd__new" onClick={() => setMaking({ b: fromTemplate(BLINKIE_TEMPLATES[0]), existing: false })}>
         <Icon name="plus" size={16} /> Crear un blinkie
@@ -601,7 +596,7 @@ function GloboFields({ b, set }: { b: Box; set: (b: Partial<Box>) => void }) {
       {BG_SWATCHES.map(c => <Dot key={c} label={c} bg={c} on={b.bg?.kind === "color" && b.bg.color === c} onClick={() => set({ bg: { kind: "color", color: c } })} />)}
       {GRADIENTS.map(([a, z]) => <Dot key={a + z} label={`${a} a ${z}`} bg={`linear-gradient(135deg, ${a}, ${z})`} on={b.bg?.kind === "gradient" && b.bg.color === a && b.bg.to === z} onClick={() => set({ bg: { kind: "gradient", color: a, to: z, angle: 135 } })} />)}
       <button type="button" className="ml-pd__chip" aria-pressed={b.bg?.kind === "glass"} onClick={() => set({ bg: { kind: "glass", color: "#ffffff" } })}>Vidrio</button>
-      <button type="button" className="ml-pd__chip" aria-pressed={!b.bg} onClick={() => set({ bg: undefined })}>Como mi globo</button>
+      <button type="button" className="ml-pd__chip" aria-pressed={!b.bg} onClick={() => set({ bg: undefined })}>Lisa</button>
     </div>
     <Lbl>Marco</Lbl>
     <Chips items={FRAMES} value={b.frame ?? "none"} onPick={id => set({ frame: id as Box["frame"] })} />
@@ -612,7 +607,7 @@ function GloboFields({ b, set }: { b: Box; set: (b: Partial<Box>) => void }) {
       </div>
     )}
     <Lbl>Esquinas</Lbl>
-    <Chips items={[{ id: "bubble", label: "Globo" }, { id: "round", label: "Redondas" }, { id: "square", label: "Rectas" }]} value={b.shape ?? "bubble"} onPick={id => set({ shape: id as Box["shape"] })} />
+    <Chips items={[{ id: "bubble", label: "Globito" }, { id: "round", label: "Redondas" }, { id: "square", label: "Rectas" }]} value={b.shape ?? "bubble"} onPick={id => set({ shape: id as Box["shape"] })} />
     {(b.shape ?? "bubble") !== "square" && (
       <input type="range" min={4} max={28} value={b.radius ?? 16} onChange={e => set({ radius: +e.target.value })} aria-label="Redondez" className="ml-pd__range" />
     )}

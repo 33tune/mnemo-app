@@ -2,19 +2,22 @@
 /**
  * /dev/feed (solo dev y Preview): el Feed y el Muro en piezas con posts inventados. Nada se lee ni se guarda.
  * ?v=feed (la ventana Social en la compu, la pantalla en el celular) · ?v=muro (el Muro, 380 px; &w=240 más angosto) ·
- * ?v=post (la hoja «Post» del Dock) · &t=light (tema claro) · &troll=1 (imágenes con medidas imposibles).
+ * ?v=post (la hoja «Post» del Dock) · ?v=avisos (un aviso abre su post) · ?v=box (todas las cajas) · ?v=design (&b=Oro: «Diseñar post») · &t=light (tema claro) · &troll=1 (imágenes con medidas imposibles).
  */
 import React, { useEffect, useMemo, useState } from "react";
 import { DeskSocial } from "@/components/os/DeskSocial";
 import { PhoneSocial, type SocialView } from "@/components/os/PhoneSocial";
 import type { FeedDemo } from "@/components/feed/FeedPanel";
+import { PostGrid } from "@/components/post/PostGrid";
+import { PostTile, tileItem } from "@/components/post/PostTile";
+import PostDesigner from "@/components/post/PostDesigner";
 import { WallBody } from "@/components/wall/WallParts";
 import type { ThreadCtl } from "@/components/wall/PostThread";
 import { ComposeSheet } from "@/components/wall/AvatarDock";
 import { PaywallHost } from "@/components/pro/Paywall";
 import { BOX_TEMPLATES } from "@/components/pro/Look";
 import { unknownAuthor } from "@/lib/wallAuthors";
-import type { PostAuthor, PostStyle, WallPost } from "@/lib/wall";
+import type { ActivityItem, PostAuthor, PostStyle, WallPost } from "@/lib/wall";
 import type { PostLook } from "@/lib/proCore";
 import type { WallState } from "@/hooks/useWall";
 import type { FeedItem } from "@/lib/feed";
@@ -74,6 +77,7 @@ const make = (): WallPost[] => [
   post(P.nico, "ok"),
   post(P.largo, "las letras chiquitas también cuentan", { style: { size: 12 } }),
 ];
+const BOXES = BOX_TEMPLATES.map((t, i) => post([P.ro, P.vale, P.noc][i % 3], ["hoy salgo temprano", "no me esperen despiertos que llego mañana", "¿alguien vio mi otra media?"][i % 3] + " (" + t.name + ")", { look: frame(t.name), likes: 4 + i, replies: i % 4 }));
 const TROLL: () => WallPost[] = () => [
   post(P.mili, "", img(pic(6000, 20, "#ff0055", "#ffffff"))),
   post(P.nico, "20 × 6000", img(pic(20, 6000, "#00ccff", "#ffffff"))),
@@ -132,6 +136,12 @@ export default function FeedMock() {
   const v = q.get("v") ?? "feed";
   const room = "radial-gradient(circle at 50% 30%, #3a2f55, #121015)";
   if (v === "post") return <div style={{ minHeight: "100vh", background: room }}><ComposeSheet meId="00000000-0000-0000-0000-000000000000" left={24} bottom={110} onClose={() => {}} /><PaywallHost /></div>;
+  if (v === "box") return (
+    <div className="pstf-black" style={{ minHeight: "100vh", padding: 6 }}>
+      <PostGrid items={BOXES.map(p => tileItem(p.id, p))} render={(id, o) => <PostTile post={BOXES.find(p => p.id === id)!} ink="#f5f5f7" accent="#fff" wallBg="#000000" viewer="u-yo" onLike={() => {}} {...o} />} />
+    </div>
+  );
+  if (v === "design") return <div style={{ minHeight: "100vh", background: room }}><PostDesigner seed={{ look: q.get("b") ? frame(q.get("b")!) : {}, style: {} }} text="Hoy la luna está rarísima" onText={() => {}} onClose={() => {}} /><PaywallHost /></div>;
   if (v === "muro") {
     const w = {
       posts, loaded: true, more: false, viewer: "u-yo", isOwner: !q.get("visit"), canWrite: true, replies,
@@ -154,11 +164,24 @@ export default function FeedMock() {
       </div>
     );
   }
+  // ?v=avisos: an aviso opens its post, with the answer it talks about marked.
+  const avisos = v === "avisos";
+  const about = posts.find(p => p.replies > 100);
+  const said = about ? demo!.thread(about).list! : [];
+  const nt = avisos && about ? {
+    notices: true, onNotices: () => {},
+    noticesDemo: [["mention", 5], ["reply", 0], ["mention", 9], ["like", 2], ["reply", 7]].map(([kind, i]) => {
+      const r = said[i as number];
+      return { kind, postId: `n${i}`, wallHandle: "pato.ok", body: kind === "like" ? about.body : r.body, at: r.createdAt, actor: r.author } as ActivityItem;
+    }),
+    noticesPost: (id: string) => ({ post: about, focus: said[Number(id.slice(1))].id, ctl: demo!.thread(about) }),
+  } : { onNotices: () => {} };
+  if (avisos && !about) return null;
   return (
     <div style={{ minHeight: "100vh", background: room }}>
       {vw >= 700
-        ? <DeskSocial view={view} onView={setView} unread={3} onNotices={() => {}} top={40} bottom={20} viewportW={vw} onClose={() => {}} feedDemo={demo} />
-        : <PhoneSocial view={view} onView={setView} unread={3} onNotices={() => {}} bottom={0} feedDemo={demo} />}
+        ? <DeskSocial view={view} onView={setView} unread={3} {...nt} top={40} bottom={20} viewportW={vw} onClose={() => {}} feedDemo={demo} />
+        : <PhoneSocial view={view} onView={setView} unread={3} {...nt} bottom={0} feedDemo={demo} />}
       <PaywallHost />
     </div>
   );

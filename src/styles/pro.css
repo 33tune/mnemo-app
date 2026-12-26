@@ -42,6 +42,32 @@
 [data-pa] > .pbox__shine::before { animation: pbox-shine 5.5s ease-in-out infinite; }
 @keyframes pbox-shine { 0%, 70% { transform: translateX(0); opacity: 0; } 72% { opacity: 1; } 100% { transform: translateX(480%); opacity: 0; } }
 
+/* 2026-12-26: new boxes. One moving layer each, only transform / opacity, and still when the box is not on screen. */
+.pbox__aur, .pbox__twk, .pbox__scan, .pbox__flk { position: absolute; z-index: 0; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.pbox__aur::before { content: ""; position: absolute; inset: -35%; opacity: .75;
+  background: radial-gradient(38% 34% at 30% 32%, color-mix(in srgb, var(--a1) 80%, transparent), transparent 72%), radial-gradient(34% 40% at 72% 66%, color-mix(in srgb, var(--a1) 40%, #ff5fd2 45%), transparent 72%); }
+[data-pa] > .pbox__aur::before { animation: pbox-aur 14s ease-in-out infinite alternate; }
+@keyframes pbox-aur { from { transform: translate(-9%, -6%) rotate(-8deg); } to { transform: translate(10%, 8%) rotate(14deg) scale(1.12); } }
+.pbox__twk { background: radial-gradient(#fff 1.1px, transparent 1.7px) 6px 9px / 53px 41px, radial-gradient(#fff .8px, transparent 1.4px) 31px 27px / 67px 59px; opacity: .5; }
+[data-pa] > .pbox__twk { animation: pbox-twk 3.4s ease-in-out infinite; }
+@keyframes pbox-twk { 50% { opacity: .95; } }
+.pbox__scan::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 100%; opacity: .5;
+  background: linear-gradient(180deg, transparent 38%, rgba(255, 255, 255, .13) 46%, rgba(255, 255, 255, .24) 49%, transparent 50%); }
+[data-pa] > .pbox__scan::before { animation: pbox-scan 5s linear infinite; }
+@keyframes pbox-scan { from { transform: translateY(-60%); } to { transform: translateY(70%); } }
+/* A tired neon tube: two soft dips every 6 s (never a flash). */
+.pbox__flk { background: #000; opacity: 0; }
+[data-pa] > .pbox__flk { animation: pbox-flk 6s linear infinite; }
+@keyframes pbox-flk { 0%, 61%, 68%, 84%, 91%, 100% { opacity: 0; } 64% { opacity: .38; } 87% { opacity: .26; } }
+.pbox__ants { position: absolute; z-index: 1; inset: 0; pointer-events: none; overflow: hidden; }
+.pbox__ants::before, .pbox__ants::after { content: ""; position: absolute; }
+.pbox__ants::before { left: -16px; right: 0; top: 0; bottom: 0; background: repeating-linear-gradient(90deg, var(--pf1) 0 9px, transparent 9px 16px) 0 0 / 100% var(--w) no-repeat, repeating-linear-gradient(90deg, var(--pf1) 0 9px, transparent 9px 16px) 0 100% / 100% var(--w) no-repeat; }
+.pbox__ants::after { left: 0; right: 0; top: -16px; bottom: 0; background: repeating-linear-gradient(180deg, var(--pf1) 0 9px, transparent 9px 16px) 0 0 / var(--w) 100% no-repeat, repeating-linear-gradient(180deg, var(--pf1) 0 9px, transparent 9px 16px) 100% 0 / var(--w) 100% no-repeat; }
+[data-pa] > .pbox__ants::before { animation: pbox-antx 1s linear infinite; }
+[data-pa] > .pbox__ants::after { animation: pbox-anty 1s linear infinite; }
+@keyframes pbox-antx { to { transform: translateX(16px); } }
+@keyframes pbox-anty { to { transform: translateY(16px); } }
+
 /* ── Photo ring (Founder) ─────────────────────────────────────────────────── */
 .pring { position: relative; display: inline-grid; place-items: center; flex: none; border-radius: 50%; isolation: isolate; }
 .pring::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: 50%; background: var(--pr); }
@@ -134,7 +160,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .blk *, .blk .blk__scan::after, .ppet *,
-  .pbox *, .pbox::before, .pbox::after, .pring::before, .pcell__shine::before { animation: none !important; }
+  .pbox *, .pbox::before, .pbox::after, .pbox [class^=pbox__]::before, .pbox [class^=pbox__]::after, .pring::before, .pcell__shine::before { animation: none !important; }
 }
 /* 2026-12-01: more than one blinkie = a grid that shrinks with the count (DecoRow / decoCols). */
 .pdeco--grid { display: grid; gap: 3px; max-width: 100%; align-items: center; }

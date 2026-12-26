@@ -28,10 +28,12 @@ export interface Blinkie {
 export const THEMES = ["gothic", "scene", "win98", "kawaii", "matrix", "aero", "emo", "angel"] as const;
 export type ThemeId = typeof THEMES[number];
 // ── Boxes (Pro v2.1): the whole post's frame, made like a blinkie (the 8 themes are templates) ──
-export const BOX_BGS = ["solid", "gradient", "vgradient", "stripes", "checker", "dots", "stars", "glitter", "scanlines"] as const;
-export const BOX_BORDERS = ["none", "solid", "dashed", "dotted", "double", "neon", "glow", "window"] as const;
+export const BOX_BGS = ["solid", "gradient", "vgradient", "stripes", "checker", "dots", "stars", "glitter", "scanlines",
+  // 2026-12-26: cajas nuevas (the database keeps the look as it is: nothing to change there).
+  "halftone", "lines", "grid", "rays", "aurora"] as const;
+export const BOX_BORDERS = ["none", "solid", "dashed", "dotted", "double", "neon", "glow", "window", "comic", "pixel", "metal", "ants"] as const;
 export const BOX_BARS = ["none", "win98", "aero", "y2k"] as const;
-export const BOX_FX = ["breathe", "holo", "shine", "shadow"] as const;
+export const BOX_FX = ["breathe", "holo", "shine", "shadow", "twinkle", "scan", "flicker"] as const;
 export interface BoxDesign {
   id: string;
   bg: { kind: typeof BOX_BGS[number]; a: string; b?: string };

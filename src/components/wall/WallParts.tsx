@@ -16,11 +16,12 @@ import DesignRow from "@/components/post/DesignRow";
 import { PostTile, tileItem } from "@/components/post/PostTile";
 import { PostGrid, SkelGrid } from "@/components/post/PostGrid";
 import { PostOpen } from "@/components/post/PostOpen";
+import { PieceColors } from "@/components/post/PieceColors";
 import { PieceWriter } from "@/components/post/PieceWriter";
 import { ensureFont, isGothic, GOTHIC_FONTS } from "@/lib/gothicFonts";
 import { useMyPro, limitsOf } from "@/lib/pro";
 import { cleanLook, postPetsOf } from "@/lib/proCore";
-import { effectsLockedForMe, postDesignLockedForMe } from "@/lib/pro";
+import { effectsLockedForMe, postDesignLockedForMe, type PostLook } from "@/lib/pro";
 import { openPaywall } from "@/components/pro/Paywall";
 import { isOfficial } from "@/lib/official";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -30,7 +31,7 @@ import { hexAlpha, timeAgo } from "@/lib/comments";
 import { formatViewCount } from "@/lib/profileCardLayout";
 import { CANVAS_FONTS } from "@/lib/fontList";
 import {
-  POST_COLORS, POST_BGS, POST_SIZES, POST_FX, postFontFamily, postLength, resolvePostStyle, sameStyle, cleanPostStyle, bubbleNeedsEdge, readableOn,
+  FREE_COLORS_ON, POST_COLORS, POST_BGS, POST_SIZES, POST_FX, postFontFamily, postLength, resolvePostStyle, sameStyle, cleanPostStyle, bubbleNeedsEdge, readableOn,
   type PostAuthor, type PostStyle, type WallPost, type PostFx, type PostAttach,
 } from "@/lib/wall";
 import { usePostStyle, postKey, useMe, type WallState } from "@/hooks/useWall";
@@ -328,6 +329,8 @@ function FontPicker({ value, onPick, sample }: { value: string; onPick: (f: stri
   );
 }
 
+const pieceFramed = (l: PostLook) => !!(l.frame || l.theme || l.card);
+
 function Swatches({ colors, value, onPick, label }: { colors: string[]; value: string; onPick: (c: string) => void; label: string }) {
   return (
     <div role="radiogroup" aria-label={label} style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 6 }}>
@@ -470,6 +473,7 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
           <PieceWriter look={ds && !ds.plain ? ds.look : {}} style={ps.style} me={me ?? null} ink={ink} text={text} attach={attach} left={postMax - len}
             placeholder={attach ? "Escribe algo, si quieres" : placeholder} inputRef={input} onDropAttach={() => setAttach(null)}
             onText={v => { setText(v.replace(/\n{3,}/g, "\n\n")); setErr(null); }} onEnter={send} />
+          {!(ds && !ds.plain && pieceFramed(ds.look)) && (!postDesignLockedForMe() || FREE_COLORS_ON) && <PieceColors style={ps.style} any={!postDesignLockedForMe()} onPick={s => ps.setStyle(cleanPostStyle(s))} />}
           <DesignRow text={text} onDesign={openDesigner} onBusy={setLookBusy} />
           {modified}
           <div className="pstw__tools">

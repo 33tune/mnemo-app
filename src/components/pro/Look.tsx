@@ -91,6 +91,15 @@ export const BOX_TEMPLATES: (Omit<BoxDesign, "id"> & { name: string })[] = [
   { name: "Ángel", bg: { kind: "vgradient", a: "#ffffff", b: "#eef1ff" }, border: { style: "glow", color: "#e8d48a", w: 2 }, radius: 18, corner: "✧", bar: "none", ink: "#6d6aa8" },
   { name: "Y2K", bg: { kind: "glitter", a: "#b9c7ff", b: "#ff9de2" }, border: { style: "solid", color: "#ffffff", w: 2 }, radius: 16, corner: "✦", bar: "y2k", ink: "#1a1450", fx: ["shine"] },
   { name: "Estrellas", bg: { kind: "stars", a: "#0b0a24", b: "#fff7a8" }, border: { style: "glow", color: "#8a7bff", w: 1 }, radius: 14, corner: "☆", bar: "none", ink: "#f4f2ff", fx: ["breathe"] },
+  // 2026-12-26 (al final: a post keeps which one it used by its place in this list).
+  { name: "Cómic", bg: { kind: "halftone", a: "#ffd60a", b: "#ffb000" }, border: { style: "comic", color: "#f4f1ea", w: 3 }, radius: 0, bar: "none", ink: "#111114" },
+  { name: "Píxel", bg: { kind: "solid", a: "#2a2bff" }, border: { style: "pixel", color: "#ffffff", w: 4 }, radius: 0, corner: "♥", bar: "none", ink: "#ffffff" },
+  { name: "Aurora", bg: { kind: "aurora", a: "#140f3a", b: "#1fc7a6" }, border: { style: "none", color: "#8a7bff", w: 1 }, radius: 0, bar: "none", ink: "#ffffff", fx: ["twinkle"] },
+  { name: "Cuaderno", bg: { kind: "lines", a: "#fdfbf2", b: "#a9c8f5" }, border: { style: "none", color: "#e0574f", w: 1 }, radius: 0, bar: "none", ink: "#1b2a6b" },
+  { name: "Plano", bg: { kind: "grid", a: "#0b3a8c", b: "#6f9be8" }, border: { style: "solid", color: "#cfe0ff", w: 1 }, radius: 0, corner: "✚", bar: "none", ink: "#ffffff" },
+  { name: "Rayos", bg: { kind: "rays", a: "#a30f1f", b: "#c9202c" }, border: { style: "solid", color: "#ffd60a", w: 3 }, radius: 0, bar: "none", ink: "#ffffff" },
+  { name: "Oro", bg: { kind: "vgradient", a: "#1d1708", b: "#0a0803" }, border: { style: "metal", color: "#e2b43c", w: 4 }, radius: 0, bar: "none", ink: "#f8df92", fx: ["shine"] },
+  { name: "VHS", bg: { kind: "scanlines", a: "#14061f", b: "#ff4fd8" }, border: { style: "ants", color: "#5ac8fa", w: 2 }, radius: 0, bar: "none", ink: "#ffffff", fx: ["scan"] },
 ];
 
 export function boxBgCss(bg: BoxDesign["bg"]): string {
@@ -104,6 +113,11 @@ export function boxBgCss(bg: BoxDesign["bg"]): string {
     case "stars": return `radial-gradient(${c} 1.2px, transparent 1.8px) 7px 9px / 37px 29px, radial-gradient(${c} 0.9px, transparent 1.5px) 22px 3px / 47px 41px, radial-gradient(${c} 1px, transparent 1.6px) 13px 21px / 29px 37px, ${a}`;
     case "glitter": return `radial-gradient(#ffffff 1px, transparent 1.6px) 0 0 / 9px 11px, radial-gradient(${c} 1.2px, transparent 2px) 4px 5px / 12px 10px, ${a}`;
     case "scanlines": return `repeating-linear-gradient(0deg, color-mix(in srgb, ${c} 9%, transparent) 0 1px, transparent 1px 3px), ${a}`;
+    case "halftone": return `radial-gradient(${c} 28%, transparent 31%) 0 0 / 9px 9px, ${a}`;
+    case "lines": return `linear-gradient(90deg, transparent 0 9px, color-mix(in srgb, #e0574f 55%, transparent) 9px 10px, transparent 10px), repeating-linear-gradient(180deg, transparent 0 21px, ${c} 21px 22px), ${a}`;
+    case "grid": return `linear-gradient(color-mix(in srgb, ${c} 38%, transparent) 1px, transparent 1px) 0 0 / 18px 18px, linear-gradient(90deg, color-mix(in srgb, ${c} 38%, transparent) 1px, transparent 1px) 0 0 / 18px 18px, ${a}`;
+    case "rays": return `repeating-conic-gradient(from 0deg at 50% 100%, ${a} 0 7.5deg, ${c} 7.5deg 15deg)`;
+    case "aurora": return `radial-gradient(90% 80% at 12% 0%, color-mix(in srgb, ${c} 60%, transparent), transparent 70%), radial-gradient(90% 90% at 100% 100%, color-mix(in srgb, ${c} 34%, #ff5fd2 26%), transparent 62%), ${a}`;
     default: return a;
   }
 }
@@ -118,6 +132,13 @@ export function boxBorderCss(bd: BoxDesign["border"], shadow: boolean): React.CS
     case "neon": return { border: `${w}px solid ${c}`, boxShadow: join(`0 0 10px color-mix(in srgb, ${c} 60%, transparent)`, `0 0 24px color-mix(in srgb, ${c} 28%, transparent)`, `inset 0 0 8px color-mix(in srgb, ${c} 30%, transparent)`, drop) };
     case "glow": return { border: `${w}px solid ${c}`, boxShadow: join(`0 0 16px color-mix(in srgb, ${c} 55%, transparent)`, drop) };
     case "window": return { border: `${w}px solid`, borderColor: `#ffffff ${c} ${c} #ffffff`, boxShadow: join("inset -1px -1px 0 #404040, inset 1px 1px 0 #dfdfdf", drop) };
+    // The hard shadow of a comic; it lives in the gap between pieces.
+    case "comic": return { border: `${w}px solid ${c}`, boxShadow: join(`4px 4px 0 ${c}`) };
+    // Steps in the corners: four strips outside the box and nothing at the corners.
+    case "pixel": { const s = Math.min(4, w); return { borderRadius: 0, boxShadow: join(`0 -${s}px 0 0 ${c}`, `0 ${s}px 0 0 ${c}`, `-${s}px 0 0 0 ${c}`, `${s}px 0 0 0 ${c}`, drop) }; }
+    case "metal": return { borderRadius: 0, border: `${Math.max(2, w)}px solid ${c}`,
+      borderImage: `linear-gradient(125deg, color-mix(in srgb, ${c} 45%, #000), ${c} 18%, #fff 30%, ${c} 42%, color-mix(in srgb, ${c} 50%, #000) 58%, ${c} 74%, #fff 84%, ${c}) 1`, boxShadow: join(drop) };
+    case "ants": return { borderRadius: 0, boxShadow: join(drop) }; // its dashes are a layer of BoxFrame, so they can walk
     default: return { border: `${w}px solid ${c}`, boxShadow: join(drop) };
   }
 }
@@ -131,7 +152,7 @@ const BAR: Record<Exclude<BoxDesign["bar"], "none">, { bar: React.CSSProperties;
 export function BoxFrame({ box, handle, live, compact, pet, children }: { box: BoxDesign; handle: string; live: boolean; compact?: boolean; pet?: React.ReactNode; children: React.ReactNode }) {
   const pad = compact ? 9 : 12, side = box.corner ? (compact ? 20 : 22) : compact ? 11 : 14;
   const fx = box.fx ?? [];
-  const bw = box.border.style === "none" ? 0 : box.border.style === "double" ? Math.max(3, box.border.w) : box.border.w;
+  const bw = box.border.style === "none" || box.border.style === "pixel" || box.border.style === "ants" ? 0 : box.border.style === "double" ? Math.max(3, box.border.w) : box.border.w;
   return (
     <div className="pbox pth" data-pa={live ? "" : undefined}
       style={{ padding: `${pad}px ${side}px`, margin: "4px 0", background: boxBgCss(box.bg), borderRadius: box.radius, color: box.ink,
@@ -143,6 +164,11 @@ export function BoxFrame({ box, handle, live, compact, pet, children }: { box: B
         </div>
       )}
       {box.corner && (box.bar === "none" ? ["tl", "tr", "bl", "br"] : ["bl", "br"]).map(c => <span key={c} className={`pth__c pth__c--${c}`} aria-hidden style={{ color: box.border.style === "none" ? box.ink : box.border.color }}><Sym s={box.corner} /></span>)}
+      {box.bg.kind === "aurora" && <span className="pbox__aur" aria-hidden style={{ ["--a1" as string]: box.bg.b ?? "#ffffff" }} />}
+      {box.border.style === "ants" && <span className="pbox__ants" aria-hidden style={{ ["--w" as string]: `${box.border.w}px` }} />}
+      {fx.includes("twinkle") && <span className="pbox__twk" aria-hidden />}
+      {fx.includes("scan") && <span className="pbox__scan" aria-hidden />}
+      {fx.includes("flicker") && <span className="pbox__flk" aria-hidden />}
       {fx.includes("breathe") && <span className="pbox__halo" aria-hidden />}
       {fx.includes("holo") && <span className="pbox__holo" aria-hidden />}
       {fx.includes("shine") && <span className="pbox__shine" aria-hidden />}

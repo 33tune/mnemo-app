@@ -4,6 +4,7 @@
  * of the card. Same data as before (`useActivity` → /api/activity, marks them seen; the unread number is the shared
  * 5-min poll of `useUnreadActivity`), the same «Agregar» back for favorites, the same links. New: filter chips
  * (Todo / Muro y respuestas / Likes / Favoritos) and «Marcar como vistos», as in the approved prototype.
+ * 2026-12-26: «te mencionó», and an aviso about a post opens that post here (NoticePost).
  */
 import React, { useMemo, useState } from "react";
 import { useActivity, markActivitySeen } from "@/hooks/useWall";
@@ -15,6 +16,7 @@ import type { ActivityItem } from "@/lib/wall";
 import { useViewerId } from "@/lib/viewer";
 import { createClient } from "@/lib/supabase/client";
 import { track } from "@/lib/track";
+import { NoticePost, type NoticeDemo } from "@/components/post/NoticePost";
 import { isVerifyError, requestVerify } from "@/lib/verify";
 
 export type NoticeFilter = "todo" | "muro" | "likes" | "favs";
@@ -46,10 +48,10 @@ function FavBack({ userId, mutual }: { userId: string; mutual?: boolean }) {
   );
 }
 
-const kindIcon = (k: string) => (k === "like" || k === "favorite" || k === "rlike" ? <HeartIcon size={11} filled /> : k === "reply" ? <ReplyArrow size={11} /> : k === "repost" ? <RepostIcon size={11} /> : <CommentIcon size={11} />);
+const kindIcon = (k: string) => (k === "like" || k === "favorite" || k === "rlike" ? <HeartIcon size={11} filled /> : k === "mention" ? <b style={{ fontSize: 11, lineHeight: 1 }}>@</b> : k === "reply" ? <ReplyArrow size={11} /> : k === "repost" ? <RepostIcon size={11} /> : <CommentIcon size={11} />);
 const hot = (k: string) => k === "like" || k === "favorite" || k === "rlike" || k === "repost";
 
-export function SocialNotices({ unread, newTab, onResources, screen, demo }: {
+export function SocialNotices({ unread, newTab, onResources, screen, demo, demoPost }: {
   /** How many were new when Avisos opened (those rows stand out until «Marcar como vistos»). */
   unread: number;
   /** Links open in a new tab (the editor). */
@@ -60,10 +62,12 @@ export function SocialNotices({ unread, newTab, onResources, screen, demo }: {
   screen?: { top: string; bottom: number };
   /** /dev/os only: fixed rows instead of the query. */
   demo?: ActivityItem[];
+  demoPost?: NoticeDemo;
 }) {
   const live = useActivity(!demo);
   const a = demo ? { items: demo, loaded: true } : live;
   const [fresh] = useState(unread);
+  const [post, setPost] = useState<string | null>(null);
   const [cleared, setCleared] = useState(false);
   const [filter, setFilter] = useState<NoticeFilter>("todo");
   const items = useMemo(() => a.items.map((it, i) => ({ it, isNew: !cleared && i < fresh })).filter(x => noticeMatches(x.it.kind, filter)), [a.items, filter, fresh, cleared]);
@@ -86,7 +90,9 @@ export function SocialNotices({ unread, newTab, onResources, screen, demo }: {
           <a key={`${it.postId}-${it.kind}-${i}`} className={`ml-aviso${isNew ? " ml-aviso--new" : ""}`}
             href={it.kind === "favorite" ? (it.actor.handle ? `/${it.actor.handle}` : undefined) : it.src ? (it.wallHandle ? `/${it.wallHandle}?muro=recursos` : undefined) : it.wallHandle ? `/${it.wallHandle}?muro=1` : undefined}
             target={newTab && !it.src ? "_blank" : undefined} rel="noreferrer"
-            onClick={it.src ? e => { e.preventDefault(); onResources(); } : undefined}
+            onClick={it.src ? e => { e.preventDefault(); onResources(); }
+              // Here, with its conversation; with ⌘ / the middle button, its wall in another tab.
+              : it.postId && it.kind !== "favorite" ? e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); setPost(it.postId); } : undefined}
             aria-label={`${it.actor.handle ? "@" + it.actor.handle : "alguien"} · ${it.body}`}>
             <span className="ml-aviso__av">
               <Avatar a={it.actor} size={40} />
@@ -94,6 +100,7 @@ export function SocialNotices({ unread, newTab, onResources, screen, demo }: {
             </span>
             <span className="ml-aviso__txt">
               <b>@{it.actor.handle || "?"}</b>{" "}
+              {it.kind === "mention" && <><span>te mencionó</span>{": "}</>}
               <span data-no-i18n={it.kind === "favorite" || it.kind === "rlike" || (it.kind === "repost" && it.src) ? undefined : ""}>{it.kind === "repost" && !it.src ? `reposteó: ${it.body}` : it.body}</span>
             </span>
             {it.src && <img src={thumbOf(it.src, 96)} alt="" width={36} height={36} draggable={false} className="ml-aviso__pic" />}
@@ -101,6 +108,7 @@ export function SocialNotices({ unread, newTab, onResources, screen, demo }: {
           </a>
         ))}
       </div>
+      {post && <NoticePost id={post} newTab={newTab} demo={demoPost} onClose={() => setPost(null)} />}
     </div>
   );
 }

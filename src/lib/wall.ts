@@ -50,7 +50,7 @@ export interface PostAttach { ownerId: string; key: string; src: string; ownerHa
 /** Where a post sits in its wall's order (a repost: when it was reposted). */
 export const postSortAt = (p: WallPost): string => p.repost?.at ?? p.createdAt;
 export interface ActivityItem {
-  kind: "wall" | "reply" | "like" | "favorite" | "repost" | "rcomment" | "rlike"; postId: string; wallHandle: string; body: string; at: string; actor: PostAuthor;
+  kind: "wall" | "reply" | "mention" | "like" | "favorite" | "repost" | "rcomment" | "rlike"; postId: string; wallHandle: string; body: string; at: string; actor: PostAuthor;
   /** "favorite" (2026-11-26): I already gave them a favorite back. */
   mutual?: boolean;
   /** repost of a resource / comment or like on a resource: its picture. */
@@ -62,6 +62,23 @@ export const POST_FONTS = ["DM Sans", "Poppins", "Space Mono", "Playfair Display
   .filter(k => CANVAS_FONTS.some(f => f.key === k));
 export const POST_COLORS = ["#ffffff", "#111114", "#ff4f94", "#ff3b30", "#ff9f0a", "#ffd60a", "#c6ff3a", "#34c759", "#5ac8fa", "#3d5afe", "#af52de", "#8e8e93"];
 export const POST_BGS = ["#16141c", "#000000", "#ffffff", "#ffe1ee", "#3a0a1a", "#3b0000", "#3a2600", "#13300f", "#0a2a3a", "#0d1440", "#2a0a3a", "#2c2c2e"];
+/**
+ * Colores para todos (2026-12-26, pedido del usuario): a free account picks its box and its letters from here; any other color is
+ * Premium. The database lets through exactly these (20261226130000_free_post_colors.sql).
+ */
+export const FREE_BGS = ["#1c1c1e", "#000000", "#f4f1ea", "#ffd60a", "#ff9f0a", "#ff3b30", "#ffb3d1", "#af52de", "#3d5afe", "#0a2a3a", "#13300f", "#c6ff3a"];
+export const FREE_COLORS = ["#ffffff", "#111114", "#ffd60a", "#ff9f0a", "#ff4f94", "#a81f63", "#5ac8fa", "#c6ff3a"];
+/** Off until that migration is in the database: before it, a free account's colors would be dropped when publishing. */
+export const FREE_COLORS_ON = false;
+/** What of a style a free account can publish. */
+export function freeStyleOf(s?: PostStyle | null): PostStyle {
+  const bg = s?.bg?.toLowerCase(), color = s?.color?.toLowerCase();
+  return { ...(bg && FREE_BGS.includes(bg) ? { bg } : null), ...(color && FREE_COLORS.includes(color) ? { color } : null) };
+}
+/** Does it carry something only Premium can publish? */
+export const styleNeedsPremium = (s?: PostStyle | null): boolean => !sameStyle(cleanPostStyle(s), FREE_COLORS_ON ? freeStyleOf(s) : {});
+/** A box color, with letters that read on it: the ones chosen when they do, black or white when not. */
+export const withBoxColor = (s: PostStyle, bg: string): PostStyle => ({ ...s, bg, color: readableOn(s.color ?? DEFAULT_POST_STYLE.color, bg) });
 export const POST_SIZES = [12, 15, 18] as const;
 export const DEFAULT_POST_STYLE: Required<Omit<PostStyle, "fx">> = { font: "DM Sans", color: "#ffffff", bg: "#16141c", size: 15 };
 export type ResolvedPostStyle = Required<Omit<PostStyle, "fx">> & { fx?: PostFx };

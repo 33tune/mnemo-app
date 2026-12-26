@@ -41,7 +41,7 @@ export function useBridge(view: SocialView, onView: (v: SocialView) => void) {
   };
 }
 
-export function PhoneSocial({ view, onView, unread, onNotices, bottom, exploreTab, notices = false, onNoticeResources, noticesDemo, landing, feedDemo }: {
+export function PhoneSocial({ view, onView, unread, onNotices, bottom, exploreTab, notices = false, onNoticeResources, noticesDemo, noticesPost, landing, feedDemo }: {
   view: SocialView;
   onView: (v: SocialView) => void;
   unread: number;
@@ -56,6 +56,7 @@ export function PhoneSocial({ view, onView, unread, onNotices, bottom, exploreTa
   onNoticeResources?: () => void;
   /** /dev/os only. */
   noticesDemo?: import("@/lib/wall").ActivityItem[];
+  noticesPost?: import("@/components/post/NoticePost").NoticeDemo;
   feedDemo?: import("@/components/feed/FeedPanel").FeedDemo;
   /** «Primero el Feed»: opened by the end of the card (FeedPanel). */
   landing?: boolean;
@@ -87,7 +88,7 @@ export function PhoneSocial({ view, onView, unread, onNotices, bottom, exploreTa
           <ExplorePanel mode="screen" embedded startTab={exploreTab} screenTop={top} bottom={bottom} />
         </div>
       )}
-      {notices && <SocialNotices unread={unread} onResources={() => onNoticeResources?.()} demo={noticesDemo} screen={{ top, bottom }} />}
+      {notices && <SocialNotices unread={unread} onResources={() => onNoticeResources?.()} demo={noticesDemo} demoPost={noticesPost} screen={{ top, bottom }} />}
     </>
   );
 }

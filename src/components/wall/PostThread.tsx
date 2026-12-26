@@ -7,7 +7,7 @@
  * wall (post_wall with p_parent).
  */
 import { apiJson } from "@/lib/api/direct";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { hexAlpha } from "@/lib/comments";
 import { cleanPostStyle, wallError, type PostStyle, type WallPost } from "@/lib/wall";
@@ -38,7 +38,7 @@ export interface ThreadCtl {
   send: (body: string, style: PostStyle) => Promise<string | null>;
 }
 
-export function PostThread({ post, viewer, ink, accent, wallBg, newTab, onReplied, onRemoved, lima, flat, ctl, loginHref }: {
+export function PostThread({ post, viewer, ink, accent, wallBg, newTab, onReplied, onRemoved, lima, flat, ctl, loginHref, focus }: {
   post: WallPost; viewer: string | null | undefined; ink: string; accent: string; wallBg: string; newTab?: boolean;
   /** Grafito panels (Feed): lime send button. */
   lima?: boolean;
@@ -47,6 +47,8 @@ export function PostThread({ post, viewer, ink, accent, wallBg, newTab, onReplie
   /** On its own wall. Without it the replies are read and written here. */
   ctl?: ThreadCtl;
   loginHref?: string;
+  /** The answer an aviso talks about: marked, in view, and answered by default. */
+  focus?: string;
   onReplied?: () => void;
   onRemoved?: () => void;
 }) {
@@ -74,6 +76,15 @@ export function PostThread({ post, viewer, ink, accent, wallBg, newTab, onReplie
     deletePost(id).then(ok => { if (ok) onRemoved?.(); else setOwn(before); });
   });
   const report = ctl?.report ?? ((id: string) => { reportPost(id).then(() => undefined); });
+  const at = useRef<HTMLDivElement>(null);
+  const found = !!focus && !!list?.some(r => r.id === focus);
+  useEffect(() => {
+    if (!found) return;
+    const r = list!.find(x => x.id === focus)!;
+    if (r.author.id !== viewer) setTo(r.author);
+    const t = window.setTimeout(() => at.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "center" }), 120);
+    return () => window.clearTimeout(t);
+  }, [found]); // eslint-disable-line react-hooks/exhaustive-deps
   const canWrite = !!viewer && (ctl ? ctl.canWrite : true);
   const answer = (r: WallPost) => { setTo(r.author); setFocusKey(k => k + 1); };
   const acts = (r: WallPost) => ({
@@ -87,7 +98,7 @@ export function PostThread({ post, viewer, ink, accent, wallBg, newTab, onReplie
     <div className="pstt__list">
       <PostGrid items={list!.map(r => tileItem(r.id, r))} render={(id, o) => {
         const r = byId.get(id);
-        return r ? <PostTile {...acts(r)} ink={ink} {...o} big={false} answer onOpen={canWrite ? () => answer(r) : undefined} /> : null;
+        return r ? <PostTile {...acts(r)} ink={ink} {...o} big={false} answer mark={r.id === focus} onOpen={canWrite ? () => answer(r) : undefined} /> : null;
       }} />
     </div>
   );
@@ -102,7 +113,7 @@ export function PostThread({ post, viewer, ink, accent, wallBg, newTab, onReplie
       }} />
   );
   if (flat) return (
-    <div className="pstt" style={{ color: ink }}>
+    <div ref={at} className="pstt" style={{ color: ink }}>
       <h3 className="pstt__h">Respuestas{list?.length ? <span style={{ opacity: .6, fontWeight: 600 }}>{list.length}</span> : null}</h3>
       {list === null && <SkelGrid rows={2} />}
       {list?.length === 0 && <p className="pstt__none">{canWrite ? "Todavía nadie respondió. Empieza la charla." : "Todavía nadie respondió."}</p>}

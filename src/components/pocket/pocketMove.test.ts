@@ -21,9 +21,9 @@ const wallMenu = read("src/components/canvas/ProfileWallMenu.tsx");
 const studio = read("src/components/os/studio/studioLogic.ts");
 
 test("Avisos: filtros (Todo / Muro y respuestas / Likes / Favoritos)", () => {
-  const kinds = ["wall", "reply", "like", "favorite", "repost", "rcomment", "rlike"] as const;
+  const kinds = ["wall", "reply", "mention", "like", "favorite", "repost", "rcomment", "rlike"] as const;
   assert.deepEqual(kinds.filter(k => noticeMatches(k, "todo")), [...kinds]);
-  assert.deepEqual(kinds.filter(k => noticeMatches(k, "muro")), ["wall", "reply", "rcomment"]);
+  assert.deepEqual(kinds.filter(k => noticeMatches(k, "muro")), ["wall", "reply", "mention", "rcomment"]);
   assert.deepEqual(kinds.filter(k => noticeMatches(k, "likes")), ["like", "repost", "rlike"]);
   assert.deepEqual(kinds.filter(k => noticeMatches(k, "favs")), ["favorite"]);
 });

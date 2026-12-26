@@ -490,7 +490,13 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - `src/lib/postFonts.ts` + `layout.tsx`: las 12 letras de los posts se cargan con next/font (antes no cargaban nunca, por el `@import` perdido).
   Solo posts: las cards siguen igual.
 - El Muro (`WallBody`, dorso y widget de la sala) usa lo mismo. Descubrir salió del Feed. Borrar / Reportar desde el Feed ya funcionan (antes no hacían nada).
-- Banco: `/dev/feed` (`?v=muro`, `&w=240`, `?v=post`, `&troll=1`, `&t=light`). Pendiente: pensar el algoritmo (pedido del usuario, sin empezar).
+- **Un aviso abre su post ahí mismo** (`NoticePost.tsx`, `/api/wall?post=<id>`), con la respuesta marcada y lista para contestar. «Te mencionó» (`mention`):
+  migración `20261226120000_mentions.sql`, **SIN APLICAR** (tabla `comment_mentions` llenada por trigger, hasta 5 por post; sin ella no llegan esos avisos).
+- **Colores para gratis**: 12 de caja y 8 de texto (`FREE_BGS` / `FREE_COLORS` en `wall.ts`, `PieceColors.tsx` en el escritor); el resto sigue Premium.
+  Migración `20261226130000_free_post_colors.sql`, **SIN APLICAR**: al aplicarla, poner `FREE_COLORS_ON = true`. Pruebas: `supabase/tests/mentions/run.sh`.
+- **Cajas (Pro)**: 8 plantillas nuevas (Cómic, Píxel, Aurora, Cuaderno, Plano, Rayos, Oro, VHS; siempre al final de `BOX_TEMPLATES`), fondos, bordes y efectos
+  nuevos en `proCore.ts` / `Look.tsx` / `pro.css`. «Diseñar post»: Colores · Caja · Letra · Animación · Blinkies · Mascota, con la pieza real de vista previa.
+- Banco: `/dev/feed` (`?v=muro`, `&w=240`, `?v=post`, `?v=avisos`, `?v=box`, `?v=design&b=Oro`, `&troll=1`, `&t=light`). Pendiente: pensar el algoritmo (pedido del usuario, sin empezar).
 
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).

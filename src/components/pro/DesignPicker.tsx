@@ -5,6 +5,7 @@
  * + the text style (letter, colors, size, animation). Changing the text style or the bubble keeps the design: it shows
  * "modificado" and can be saved into it, saved as a new one, or undone.
  */
+import { PieceSample } from "./PieceSample";
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { saveMyProPrefs, lookIsEmpty, newId, MAX_PRESETS, type PostLook, type ProPrefs, type LookPreset } from "@/lib/pro";
@@ -56,26 +57,9 @@ export async function undoToPreset(prefs: ProPrefs, setStyle: (s: PostStyle) => 
 }
 
 /** A post sample inside a look (tiles, preview). */
-export function LookSample({ look, text, style, handle, compact, live }: { look: PostLook; text: string; style: PostStyle; handle: string; compact?: boolean; live?: boolean }) {
-  const st = resolvePostStyle(style);
-  return (
-    <LookFrame look={look} handle={handle} live={!!live} compact={compact}>
-      <div style={{ display: "flex", gap: compact ? 6 : 9, alignItems: "flex-start" }}>
-        <span style={{ width: compact ? 18 : 28, height: compact ? 18 : 28, borderRadius: "50%", flex: "none", background: "linear-gradient(135deg,#ff5fd2,#8a7bff)" }} />
-        <div style={{ minWidth: 0 }}>
-          {!compact && <div style={{ font: `650 12px ${UI}`, color: lookInkOr(look), marginBottom: 4 }}>@{handle}</div>}
-          <PostBox box={look.box} base={{ display: "inline-block", maxWidth: "100%", padding: compact ? "4px 8px" : "8px 12px", borderRadius: 14, borderTopLeftRadius: 4,
-            background: st.bg, color: st.color, fontFamily: postFontFamily(st.font), fontSize: compact ? 12 : Math.max(13, st.size), lineHeight: 1.3,
-            whiteSpace: "pre-wrap", overflowWrap: "anywhere", ...(compact ? { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } : null) }}>
-            {text || "Hola :)"}
-          </PostBox>
-          {!compact && look.deco && <DecoRow deco={look.deco} live={!!live} />}
-        </div>
-      </div>
-    </LookFrame>
-  );
+export function LookSample({ look, text, style, handle, live }: { look: PostLook; text: string; style: PostStyle; handle: string; compact?: boolean; live?: boolean }) {
+  return <PieceSample look={look} text={text} style={style} handle={handle} live={live} />;
 }
-const lookInkOr = (l: PostLook) => l.frame?.ink ?? "#f4f2f7";
 
 export default function DesignPicker({ prefs, text, style, setStyle, onBusy, handle }: {
   prefs: ProPrefs; text: string; style: PostStyle; setStyle: (s: PostStyle) => void; onBusy?: (b: boolean) => void; handle: string;

@@ -22,7 +22,7 @@ export const DESK_SOCIAL_ID = "mnemo-social";
 /** The window's width (it never covers more than the screen minus the margins). */
 export const DESK_SOCIAL_W = 1060;
 
-export function DeskSocial({ view, onView, unread, onNotices, top, bottom, right = 14, onClose, viewportW, exploreTab, notices = false, onNoticeResources, noticesDemo, landing, feedDemo }: {
+export function DeskSocial({ view, onView, unread, onNotices, top, bottom, right = 14, onClose, viewportW, exploreTab, notices = false, onNoticeResources, noticesDemo, noticesPost, landing, feedDemo }: {
   view: SocialView;
   onView: (v: SocialView) => void;
   unread: number;
@@ -40,6 +40,7 @@ export function DeskSocial({ view, onView, unread, onNotices, top, bottom, right
   onNoticeResources?: () => void;
   /** /dev/os only. */
   noticesDemo?: import("@/lib/wall").ActivityItem[];
+  noticesPost?: import("@/components/post/NoticePost").NoticeDemo;
   feedDemo?: import("@/components/feed/FeedPanel").FeedDemo;
   /** «Primero el Feed»: opened by the end of the card (FeedPanel). */
   landing?: boolean;
@@ -107,7 +108,7 @@ export function DeskSocial({ view, onView, unread, onNotices, top, bottom, right
           </div>
         ))}
         {seen.explorar && pane("explorar", <ExplorePanel mode="pane" embedded startTab={exploreTab} search={{ q, setQ }} />)}
-        {notices && <div className="ml-dsocial__pane"><SocialNotices unread={unread} newTab onResources={() => onNoticeResources?.()} demo={noticesDemo} /></div>}
+        {notices && <div className="ml-dsocial__pane"><SocialNotices unread={unread} newTab onResources={() => onNoticeResources?.()} demo={noticesDemo} demoPost={noticesPost} /></div>}
       </div>
     </section>
   );

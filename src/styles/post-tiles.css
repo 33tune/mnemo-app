@@ -46,6 +46,11 @@
 .pst-foot { margin-top: auto; height: 42px; box-sizing: border-box; padding: 0 6px 0 8px; display: flex; align-items: center; gap: 6px; min-width: 0; font: 650 13px var(--ml-font, system-ui); }
 .pst--framed .pst-foot { height: 34px; margin-top: auto; padding: 4px 0 0; }
 .pst--whole .pst-foot { height: 52px; padding: 0 12px; gap: 9px; font-size: 14.5px; }
+.pst-foot.pst-foot--two { flex-wrap: wrap; height: auto; row-gap: 0; padding-top: 4px; }
+.pst-foot--two .pst-name { flex: 1 0 100%; }
+.pst-foot--two .pst-name + span { display: none; }
+.pst-foot--two .pst-n { height: 28px; padding-left: 0; }
+.pst-foot--two > :last-child { margin-left: auto; }
 .pst-name { display: flex; align-items: center; gap: 4px; min-width: 0; line-height: 18px; }
 .pst-when { display: flex; align-items: center; flex: none; font-weight: 500; font-size: 12.5px; }
 .pst-n { flex: none; display: flex; align-items: center; gap: 5px; height: 32px; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
@@ -147,3 +152,24 @@
 .pst--whole .pst-text { overflow: hidden; }
 /* A picture opened: all of it, whatever its shape (a 6000 × 20 one too). */
 .pst-whole img { min-height: 96px; max-height: 68vh !important; object-fit: contain !important; border-radius: 0 !important; }
+
+/* Box and letters, one touch from where you write. */
+.pstc { display: flex; flex-direction: column; gap: 6px; }
+.pstc__row { display: flex; align-items: center; gap: 5px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.pstc__row::-webkit-scrollbar { display: none; }
+.pstc__l { flex: none; width: 42px; font: 700 12px var(--ml-font, system-ui); opacity: .66; }
+.pstc__sw { flex: none; position: relative; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 0; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22); }
+.pstc__sw[aria-checked="true"], .pstc__sw[data-on] { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .5), 0 0 0 2px currentColor; }
+.pstc__sw--any { overflow: hidden; background: conic-gradient(#ff3b30, #ffd60a, #34c759, #5ac8fa, #3d5afe, #af52de, #ff3b30); }
+.pstc__sw--any input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+@media (pointer: coarse) { .pstc__sw { width: 34px; height: 34px; } }
+
+/* A post in small, for the pickers. */
+.pstx { min-height: 62px; width: 100%; text-align: left; }
+.pstx__t { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.15; overflow-wrap: anywhere; }
+.pstx__by { margin-top: auto; padding-top: 5px; font: 650 10.5px var(--ml-font, system-ui); opacity: .85; }
+/* «Diseñar post»: the piece on black, as in the Feed. */
+.ml-pd__stage { background: #000 !important; padding: 10px !important; border-radius: 0 !important; }
+.ml-pd__tilepic, .ml-pdr__pic { border-radius: 0 !important; }
+.ml-pd__tilepic { padding: 5px; }
+.ml-pdr__pic { height: 76px !important; }

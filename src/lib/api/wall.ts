@@ -6,7 +6,7 @@ import { ok, bad, type ApiResult } from "./result";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Muro (2026-11-25): ?owner=<uuid>[&before=iso] → the wall's posts (newest first);
-// ?parent=<uuid> → that post's replies (oldest first). Read as whoever asks (RLS).
+// ?parent=<uuid> → that post's replies (oldest first); ?post=<uuid> → one post. Read as whoever asks (RLS).
 // 2026-11-30: shared by /api/wall and the browser (directApi.ts, straight to Supabase).
 export async function wallApi(supabase: SupabaseClient, sp: URLSearchParams): Promise<ApiResult> {
   const url = { searchParams: sp };
@@ -17,6 +17,14 @@ export async function wallApi(supabase: SupabaseClient, sp: URLSearchParams): Pr
   if (UUID.test(parent)) {
     const { data } = await supabase.from("comments").select(cols).eq("parent_id", parent).order("created_at", { ascending: true }).limit(100);
     return ok({ posts: await hydratePosts(supabase, (data ?? []) as Row[]) });
+  }
+  // ?post=<uuid> (2026-12-26, an aviso): that post; for an answer, the post it answers + which one it was.
+  const one = url.searchParams.get("post") ?? "";
+  if (UUID.test(one)) {
+    const read = (id: string) => supabase.from("comments").select(cols).eq("id", id).maybeSingle().then(r => (r.data ?? null) as Row | null);
+    const row = await read(one);
+    const top = row?.parent_id ? await read(row.parent_id) : row;
+    return ok({ posts: top ? await hydratePosts(supabase, [top], true) : [], focus: row?.parent_id ? row.id : null });
   }
   if (!UUID.test(owner)) return bad("bad_owner");
   // The pinned post goes first on the first page; later pages skip it.

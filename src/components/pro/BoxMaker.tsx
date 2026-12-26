@@ -6,30 +6,22 @@
 import React, { useState } from "react";
 import { BOX_BARS, BOX_BGS, BOX_BORDERS, BOX_FX, BLINKIE_ICONS, newId, type BoxDesign } from "@/lib/proCore";
 import { BoxFrame, BOX_TEMPLATES } from "./Look";
+import { PieceSample } from "./PieceSample";
+import type { PostStyle } from "@/lib/wall";
 import Sym from "./Sym";
 import { MakerShell, Tile, Tiles, Colors, Dots, Symbols } from "./Maker";
 
 const font = "var(--gf-font)";
-const BG_LABEL: Record<BoxDesign["bg"]["kind"], string> = { solid: "Liso", gradient: "Degradé", vgradient: "Degradé ↓", stripes: "Rayas", checker: "Cuadros", dots: "Lunares", stars: "Estrellas", glitter: "Brillitos", scanlines: "Monitor" };
-const BORDER_LABEL: Record<BoxDesign["border"]["style"], string> = { none: "Sin borde", solid: "Línea", dashed: "Rayitas", dotted: "Puntitos", double: "Doble", neon: "Neón", glow: "Brillo", window: "Ventana" };
+const BG_LABEL: Record<BoxDesign["bg"]["kind"], string> = { solid: "Liso", gradient: "Degradé", vgradient: "Degradé ↓", stripes: "Rayas", checker: "Cuadros", dots: "Lunares", stars: "Estrellas", glitter: "Brillitos", scanlines: "Monitor", halftone: "Trama", lines: "Renglones", grid: "Cuadrícula", rays: "Rayos", aurora: "Aurora" };
+const BORDER_LABEL: Record<BoxDesign["border"]["style"], string> = { none: "Sin borde", solid: "Línea", dashed: "Rayitas", dotted: "Puntitos", double: "Doble", neon: "Neón", glow: "Brillo", window: "Ventana", comic: "Cómic", pixel: "Píxel", metal: "Metal", ants: "Camina" };
 const BAR_LABEL: Record<BoxDesign["bar"], string> = { none: "Sin barra", win98: "Windows 98", aero: "Aero", y2k: "Y2K" };
-const FX_LABEL: Record<typeof BOX_FX[number], string> = { breathe: "Respirar", holo: "Holo suave", shine: "Destello", shadow: "Sombra" };
+const FX_LABEL: Record<typeof BOX_FX[number], string> = { breathe: "Respirar", holo: "Holo suave", shine: "Destello", shadow: "Sombra", twinkle: "Brillitos", scan: "Barrido", flicker: "Titila" };
 
 export const boxFromTemplate = (i: number): BoxDesign => { const { name: _n, ...t } = BOX_TEMPLATES[i]; return { ...t, id: newId() }; };
 
 /** A small post inside a box (previews and tiles). */
-export function BoxSample({ box, handle, live, small }: { box: BoxDesign; handle: string; live?: boolean; small?: boolean }) {
-  return (
-    <BoxFrame box={box} handle={handle} live={!!live} compact={small}>
-      <div style={{ display: "flex", gap: 7, alignItems: "flex-start" }}>
-        <span style={{ width: small ? 18 : 28, height: small ? 18 : 28, borderRadius: "50%", flex: "none", background: "linear-gradient(135deg,#ff5fd2,#8a7bff)" }} />
-        <div style={{ minWidth: 0 }}>
-          <div style={{ font: `650 ${small ? 10 : 12.5}px ${font}`, color: box.ink, marginBottom: small ? 2 : 4 }}>@{handle}</div>
-          <span style={{ display: "inline-block", padding: small ? "3px 7px" : "7px 11px", borderRadius: 12, borderTopLeftRadius: 4, background: "#2a2733", color: "#fff", font: `500 ${small ? 10 : 14}px ${font}` }}>Hola :)</span>
-        </div>
-      </div>
-    </BoxFrame>
-  );
+export function BoxSample({ box, handle, live, text, style }: { box: BoxDesign; handle: string; live?: boolean; small?: boolean; text?: string; style?: PostStyle }) {
+  return <PieceSample look={{ frame: box }} handle={handle} live={live} text={text} style={style} />;
 }
 
 export default function BoxMaker({ start, handle, onSave, onCancel, onDelete }: {

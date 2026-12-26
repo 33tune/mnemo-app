@@ -14,7 +14,8 @@ import { postFontFace } from "@/lib/postFonts";
 import { ensureFont, isGothic } from "@/lib/gothicFonts";
 import { fitFont } from "@/lib/postGrid";
 import { postKey } from "@/hooks/useWall";
-import { lookOf, pieceSkin } from "./PostTile";
+import { lookOf } from "./PostTile";
+import { pieceSkin } from "./pieceSkin";
 
 const GAP = 3, PAD = 4;
 export function WallPieces({ posts, w, h }: { posts: WallPost[]; w: number; h: number }) {

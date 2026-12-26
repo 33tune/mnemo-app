@@ -13,7 +13,7 @@ export const FREE_DESIGNS_MAX = 2;
 export const OPEN_POST_DESIGNER = "ml-open-post-designer";
 
 export type ProPart = "caja" | "globo" | "blinkies" | "mascota";
-export const PRO_PART_LABEL: Record<ProPart, string> = { caja: "Caja", globo: "Globo", blinkies: "Blinkies", mascota: "Mascota" };
+export const PRO_PART_LABEL: Record<ProPart, string> = { caja: "Caja", globo: "Degradé o marco", blinkies: "Blinkies", mascota: "Mascota" };
 
 /** Las partes Pro que usa un diseño (en el orden de las pestañas). */
 export function proPartsOf(look: PostLook | undefined | null): ProPart[] {

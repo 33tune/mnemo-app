@@ -14,7 +14,7 @@ import { hexAlpha } from "@/lib/comments";
 import { postFontFace } from "@/lib/postFonts";
 import { postFontFamily, resolvePostStyle, type PostAuthor, type PostStyle } from "@/lib/wall";
 import { fitFont } from "@/lib/postGrid";
-import { pieceSkin } from "./PostTile";
+import { pieceSkin } from "./pieceSkin";
 
 export function PieceWriter({ look: raw, style, me, ink: wallInk, text, attach, left, placeholder, inputRef, onText, onEnter, onDropAttach }: {
   look: PostLook; style: PostStyle; me: PostAuthor | null; ink: string;
