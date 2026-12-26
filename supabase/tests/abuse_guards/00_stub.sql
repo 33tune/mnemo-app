@@ -7,6 +7,9 @@ create table public.handle_holds (handle text primary key, user_id uuid not null
 create table public.profiles (id uuid primary key default gen_random_uuid(), user_id uuid unique, handle text unique, display_name text,
   created_at timestamptz default now(), avatar_url text, onboarding_completed boolean, comments_off boolean, post_style jsonb, handle_changed_at timestamptz);
 create table public.profile_views (id uuid primary key default gen_random_uuid(), profile_user_id uuid, viewer_user_id uuid, viewed_at timestamptz default now(), device_type text);
+create function public.explore_signals(targets uuid[]) returns table(user_id uuid, views14 bigint) language sql stable security definer as $f$
+  select t.uid, (select count(*) from public.profile_views v where v.profile_user_id = t.uid and v.viewer_user_id is distinct from t.uid)
+  from unnest(targets) t(uid) $f$;
 grant usage on schema public, auth to anon, authenticated;
 grant all on all tables in schema public to anon, authenticated;
 alter table public.profiles enable row level security;

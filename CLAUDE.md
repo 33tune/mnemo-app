@@ -466,9 +466,12 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - **Aplicada**: `20261225120000_internal_functions_private.sql`. `_creem_grant_premium` y otras 3 internas se podían llamar con la
   clave pública (Premium gratis). Una función interna nueva (`_algo`) nace pública en Supabase: siempre `revoke execute ... from
   public, anon, authenticated`.
-- **SIN APLICAR** (esperan OK): `20261225130000_cancel_keeps_paid_time.sql` (cancelar Pro = sigue hasta `paid_until`; devuelve el Pro a
-  quienes se les cortó) y `20261225140000_abuse_guards.sql` (visitas, @, boards solo Pro, bucket sin HEIC/SVG): esta última DESPUÉS de
-  publicar el código. Pruebas en Postgres local: `supabase/tests/creem_live/run.sh` y `supabase/tests/abuse_guards/run.sh`.
+- **Cancelar y reembolsar (2026-12-26, decisión del usuario)**: reembolso = Premium y Pro se van en el momento. Cancelar dentro de los 30 días
+  incluidos = Pro se corta en el momento y Premium queda (no se devuelve nada a quien ya canceló). Quien pagó un mes aparte lo conserva hasta
+  la fecha paga: `20261225130000_cancel_paid_month.sql` (**SIN APLICAR**; primeras renovaciones: 14/1/2027).
+- **SIN APLICAR**: `20261225140000_abuse_guards.sql`, DESPUÉS de publicar el código: visitas (una cuenta suma 1 cada 30 min por perfil; sin
+  cuenta, 60 por minuto y 300 por hora; Explorar ordena por cuentas distintas), @, boards solo Pro, bucket sin HEIC/SVG. Pruebas en
+  Postgres local: `supabase/tests/creem_live/run.sh` y `supabase/tests/abuse_guards/run.sh`.
 - Fotos HEIC / SVG / BMP: se convierten al subir (`convertToWeb`) o se rechazan con aviso; antes entraban sin pasar por moderación.
 - Next 16.5.3 y sharp 0.35.6 (fallas de seguridad). El aviso «Unknown at rule: @tailwind» del build es viejo: no se usa Tailwind.
 - Captcha (Turnstile): programado, pero en producción falta `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, así que está apagado.

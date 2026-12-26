@@ -43,8 +43,8 @@ const CREEM_ES = (
     <h2>Cancelar sin reembolso</h2>
     <p>
       Cancelas cuando quieras desde <a href="/pro">{LEGAL.site}/pro</a> (botón «Administrar», portal de Creem) o desde el
-      link del correo de Creem. No se te vuelve a cobrar y conservas Pro hasta el final del período que ya pagaste (o de los
-      30 días). Premium no se pierde.
+      link del correo de Creem. No se te vuelve a cobrar y Premium no se pierde. Si cancelas dentro de los 30 días de Pro
+      incluidos con Premium, Pro termina en el momento. Si ya pagaste un mes de Pro, lo conservas hasta que ese mes termine.
     </p>
     <h2>Pagos sin terminar</h2>
     <p>
@@ -87,8 +87,9 @@ const CREEM_EN = (
     <h2>Cancel without a refund</h2>
     <p>
       Cancel anytime from <a href="/pro">{LEGAL.site}/pro</a> (the «Manage» button, Creem&apos;s portal) or from the link
-      in Creem&apos;s email. You won&apos;t be charged again and you keep Pro until the end of the period you already paid
-      for (or of the 30 days). You keep Premium.
+      in Creem&apos;s email. You won&apos;t be charged again and you keep Premium. If you cancel within the 30 days of
+      Pro included with Premium, Pro ends right away. If you already paid for a month of Pro, you keep it until that month
+      ends.
     </p>
     <h2>Unfinished payments</h2>
     <p>

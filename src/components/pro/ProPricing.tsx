@@ -120,13 +120,13 @@ function txt(lang: Lang) {
     faqs: (es ? [
       ["¿Premium se paga una sola vez?", `Sí. Es un pago único de ${usd(p.premium)} y no se renueva: la insignia, los efectos y lo demás quedan para siempre en tu cuenta.`],
       ["¿Cuál es la diferencia entre Premium y Pro?", "Premium es para tu card: insignia, efectos, stickers y posts con estilo, para siempre. Pro es mensual y suma lo que te hace destacar: más lugar, música, mascotas y tus posts más arriba en el Feed."],
-      ["¿Cómo cancelo Pro?", "Desde esta página, con «Administrar». No se te vuelve a cobrar, Pro sigue hasta el final del período pago y Premium queda."],
+      ["¿Cómo cancelo Pro?", "Desde esta página, con «Administrar». No se te vuelve a cobrar y Premium queda. Si cancelas dentro de los 30 días incluidos, Pro termina en el momento; si ya pagaste un mes de Pro, sigue hasta que termine."],
       ["¿Cómo pago?", `En la página segura de ${PROVIDER}, con los medios de pago de tu país. Si tu banco rechaza la tarjeta, revisa que tenga habilitadas las compras internacionales.`],
       ["¿Hay reembolso?", "Sí: 14 días de garantía. Escríbenos y te devolvemos el pago."],
     ] : [
       ["Is Premium a one-time payment?", `Yes. It's a single payment of ${usd(p.premium)} and it never renews: the badge, the effects and the rest stay on your account forever.`],
       ["What's the difference between Premium and Pro?", "Premium is for your card: badge, effects, stickers and styled posts, forever. Pro is monthly and adds what makes you stand out: more room, music, pets and your posts higher in the Feed."],
-      ["How do I cancel Pro?", "From this page, with «Manage». You won't be charged again, Pro lasts until the end of the paid period and Premium stays."],
+      ["How do I cancel Pro?", "From this page, with «Manage». You won't be charged again and Premium stays. If you cancel within the 30 included days, Pro ends right away; if you already paid for a month of Pro, it lasts until that month ends."],
       ["How do I pay?", `On ${PROVIDER}'s secure page, with your country's payment methods. If your bank declines the card, check that international purchases are enabled.`],
       ["Is there a refund?", "Yes: a 14-day guarantee. Write to us and we'll refund the payment."],
     ]) as [string, string][],

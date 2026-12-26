@@ -50,11 +50,17 @@ select t_eq('Pro vencido: upsert con imagen nueva', t_try($$insert into canvases
 
 -- ── Visitas ──
 select t_eq('visita propia', t_try($$insert into profile_views (profile_user_id, viewer_user_id, device_type) values ('00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000001', 'mobile')$$), 'ok:1');
+select t_eq('la misma cuenta recarga: no suma', t_try($$insert into profile_views (profile_user_id, viewer_user_id, device_type) values ('00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000001', 'mobile')$$), 'ok:0');
+select t_eq('la misma cuenta a otro perfil: suma', t_try($$insert into profile_views (profile_user_id, viewer_user_id) values ('00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000001')$$), 'ok:1');
 select t_eq('visita a nombre de otra persona', t_try($$insert into profile_views (profile_user_id, viewer_user_id) values ('00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000003')$$), 'sin permiso');
 set request.jwt.claim.sub = ''; set role anon;
 select t_eq('visita sin cuenta', t_try($$insert into profile_views (profile_user_id, viewed_at) values ('00000000-0000-0000-0000-000000000002', '2020-01-01')$$), 'ok:1');
 insert into profile_views (profile_user_id) select '00000000-0000-0000-0000-000000000002' from generate_series(1, 300);
 reset role;
-select t_eq('tope por minuto', (select count(*)::text from profile_views), '120');
-select t_eq('fecha de la base', (select count(*)::text from profile_views where viewed_at < now() - interval '1 hour'), '0');
+select t_eq('sin cuenta: tope por minuto', (select count(*)::text from profile_views where viewer_user_id is null), '60');
+update profile_views set viewed_at = now() - interval '2 hours' where profile_user_id = '00000000-0000-0000-0000-000000000002';
+insert into profile_views (profile_user_id) values ('00000000-0000-0000-0000-000000000002');
+select t_eq('pasa el tiempo: vuelve a contar', (select count(*)::text from profile_views where viewer_user_id is null), '61');
+select t_eq('Explorar cuenta cuentas, no recargas', (select views14::text from explore_signals(array['00000000-0000-0000-0000-000000000002']::uuid[])), '1');
+select t_eq('fecha de la base', (select count(*)::text from profile_views where viewed_at < now() - interval '1 day'), '0');
 select t_eq('bucket sin image/*', (select (not 'image/*' = any(allowed_mime_types))::text from storage.buckets), 'true');

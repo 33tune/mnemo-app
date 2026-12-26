@@ -37,7 +37,8 @@ const CREEM_ES = (
     <li>La suscripción a Pro se renueva sola cada mes hasta que la canceles. Los precios no incluyen impuestos, que se suman según tu país.</li>
     <li>
       Cancelas cuando quieras desde {LEGAL.site}/pro (botón «Administrar», que abre el portal de Creem) o desde el link del
-      correo de Creem. No se te vuelve a cobrar y conservas Pro hasta el final del período ya pagado (o de los 30 días).
+      correo de Creem. No se te vuelve a cobrar. Si cancelas dentro de los 30 días de Pro incluidos con Premium,
+      Pro termina en el momento; si ya pagaste un mes de Pro, lo conservas hasta que ese mes termine.
     </li>
     <li>
       Si empiezas una compra y no la terminas, Creem puede mandarte un correo para recordártelo. Lo puedes ignorar: no se
@@ -75,8 +76,8 @@ const CREEM_EN = (
     <li>The Pro subscription renews automatically every month until you cancel it. Prices exclude taxes, which are added according to your country.</li>
     <li>
       Cancel anytime from {LEGAL.site}/pro (the «Manage» button, which opens Creem&apos;s portal) or from the link in
-      Creem&apos;s email. You won&apos;t be charged again and you keep Pro until the end of the period already paid (or of
-      the 30 days).
+      Creem&apos;s email. You won&apos;t be charged again. If you cancel within the 30 days of Pro included with Premium,
+      Pro ends right away; if you already paid for a month of Pro, you keep it until that month ends.
     </li>
     <li>
       If you start a purchase and don&apos;t finish it, Creem may send you an email to remind you. You can ignore it:
