@@ -914,6 +914,8 @@ html[data-editor-theme="light"], html[data-editor-theme="limeLight"], html[data-
 }
 .ml-dsocial__bell .ml-badge { position: absolute; top: -6px; right: -6px; }
 .ml-dsocial .ml-win__close { height: 22px; }
+.ml-win__max { flex: none; display: grid; place-items: center; width: 36px; height: 22px; padding: 0; border: none; border-radius: 5px; cursor: pointer; color: var(--ml-ink); background: var(--ml-btn-glass); box-shadow: var(--ml-btn-glass-edge); }
+.ml-win__max:focus-visible { outline: 2px solid var(--ml-focus); outline-offset: 2px; }
 /* Interior opaco, radio 6, dentro del marco de vidrio. */
 .ml-dsocial__body { position: relative; flex: 1; min-height: 0; margin: 0 6px 6px; border-radius: var(--ml-r-sm); overflow: hidden; background: var(--ml-panel); }
 .ml-dsocial__pane { position: absolute; inset: 0; }

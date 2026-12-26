@@ -1,4 +1,6 @@
 /** myLand Pro — the pure part (types, limits, parsing): used by the server and the browser. */
+import { ART_IDS, type ArtId } from "./artBoxes";
+
 export type ProTier = "pro" | "founder";
 
 // ── Blinkies (Pro v2, 2026-11-30): little retro badges drawn with CSS from a tiny JSON — no image, no upload ──
@@ -43,6 +45,8 @@ export interface BoxDesign {
   bar: typeof BOX_BARS[number];
   ink: string;
   fx?: typeof BOX_FX[number][];
+  /** One of artBoxes.ts (wins over everything above) and its variant. */
+  art?: ArtId; av?: number;
 }
 export const MAX_BOXES = 12;
 
@@ -173,7 +177,7 @@ export function cleanBoxDesign(raw: unknown): BoxDesign | undefined {
   const b = obj(raw);
   if (!b) return undefined;
   const bg = obj(b.bg) ?? {}, bd = obj(b.border) ?? {};
-  const b2 = hex(bg.b), corner = oneOf(b.corner, BLINKIE_ICONS);
+  const b2 = hex(bg.b), corner = oneOf(b.corner, BLINKIE_ICONS), art = oneOf(b.art, ART_IDS);
   const fx = Array.isArray(b.fx) ? b.fx.filter(x => (BOX_FX as readonly string[]).includes(x as string)) as BoxDesign["fx"] : undefined;
   return {
     id: sid(b.id) ?? "x",
@@ -184,6 +188,7 @@ export function cleanBoxDesign(raw: unknown): BoxDesign | undefined {
     bar: oneOf(b.bar, BOX_BARS) ?? "none",
     ink: hex(b.ink) ?? "#f4f2f7",
     ...(fx?.length ? { fx } : null),
+    ...(art ? { art, ...(b.av ? { av: num(b.av, 0, 9) } : null) } : null),
   };
 }
 

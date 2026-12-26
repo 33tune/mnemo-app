@@ -67,7 +67,8 @@ export function DeskSocial({ view, onView, unread, onNotices, top, bottom, right
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
   }, [onClose]);
-  const width = Math.max(320, Math.min(DESK_SOCIAL_W, viewportW - right - 14));
+  const [max, setMax] = useState(false);
+  const width = max ? viewportW - 28 : Math.max(320, Math.min(DESK_SOCIAL_W, viewportW - right - 14));
   const options = [{ value: "feed" as const, label: "Feed" }, { value: "explorar" as const, label: "Explorar" }];
   const panelId = (v: SocialView) => `ml-dsocial-${v}`;
   const pane = (v: SocialView, node: React.ReactNode) => (
@@ -78,8 +79,8 @@ export function DeskSocial({ view, onView, unread, onNotices, top, bottom, right
   );
   return (
     <section ref={drag.ref as React.RefObject<HTMLElement>} id={DESK_SOCIAL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Social" className="ml ml-dsocial"
-      style={{ top, bottom, right, width, ...drag.style }}>
-      <div className="ml-dsocial__head" {...drag.headProps}>
+      style={{ top, bottom, right: max ? 14 : right, width, ...(max ? null : drag.style) }}>
+      <div className="ml-dsocial__head" {...(max ? null : drag.headProps)} onDoubleClick={e => { if (!(e.target as Element).closest("button,input,label")) setMax(m => !m); }}>
         <h2 className="ml-dsocial__title">Social</h2>
         {nav.back && <BridgeBack to={nav.back} onBack={nav.goBack} />}
         <MlSegmented<SocialView> aria-label="Social" value={notices ? ("" as SocialView) : view} onChange={nav.pick} options={options} panelId={panelId} className="ml-dsocial__seg" />
@@ -94,6 +95,9 @@ export function DeskSocial({ view, onView, unread, onNotices, top, bottom, right
         <button type="button" className="ml-dsocial__bell" onClick={onNotices} aria-pressed={notices} aria-label={unread ? `Avisos (${unread} nuevos)` : "Avisos"} title="Avisos">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden><path d={SHELL_ICON.bell} /></svg>
           {unread > 0 && <span className="ml-badge ml-socialbar__badge" aria-hidden>{badgeText(unread)}</span>}
+        </button>
+        <button type="button" className="ml-win__max" onClick={() => setMax(m => !m)} aria-pressed={max} aria-label={max ? "Achicar la ventana" : "Agrandar la ventana"} title={max ? "Achicar" : "Agrandar"}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round" aria-hidden>{max ? <path d="M8 8V4h12v12h-4M4 8h12v12H4z" /> : <path d="M4 5h16v14H4zM4 8h16" />}</svg>
         </button>
         <button type="button" className="ml-win__close" onClick={onClose} aria-label="Cerrar Social" title="Cerrar (esc)">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>

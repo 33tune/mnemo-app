@@ -3,6 +3,7 @@
  * A post's Pro look (Pro v2, 2026-11-30): the whole-post frame (a theme with personality, or a custom box), the pet
  * roaming inside it, and the blinkies decorating it. Everything is CSS; animations run only on screen.
  */
+import { ArtBox } from "./ArtBox";
 import React from "react";
 import type { BoxDesign, PostDeco, PostLook, ThemeId } from "@/lib/proCore";
 import { postPetsOf } from "@/lib/proCore";
@@ -182,6 +183,7 @@ export function BoxFrame({ box, handle, live, compact, pet, children }: { box: B
 export function LookFrame({ look, handle, live, children, compact }: { look: PostLook; handle: string; live: boolean; children: React.ReactNode; compact?: boolean }) {
   const list = postPetsOf(look);
   const pet = list.length ? <>{list.map((p, i) => <PetRoam key={p.kind + i} pet={p} live={live} size={compact ? 22 : 26} i={i} />)}</> : null;
+  if (look.frame?.art) return <ArtBox id={look.frame.art} variant={look.frame.av} live={live} compact={compact} pet={pet}>{children}</ArtBox>;
   if (look.frame) return <BoxFrame box={look.frame} handle={handle} live={live} compact={compact} pet={pet}>{children}</BoxFrame>;
   if (look.theme) {
     const t = THEME_INFO[look.theme];

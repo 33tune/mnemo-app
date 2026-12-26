@@ -17,6 +17,7 @@ import { ensureFont, isGothic } from "@/lib/gothicFonts";
 import { formatViewCount } from "@/lib/profileCardLayout";
 import { hexAlpha, timeAgo } from "@/lib/comments";
 import { peekClick } from "@/lib/profilePeek";
+import { artBox } from "@/lib/artBoxes";
 import { pieceSkin } from "./pieceSkin";
 import { DEFAULT_POST_STYLE, bubbleNeedsEdge, contrast, postFontFamily, readableOn, resolvePostStyle, type PostAttach, type WallPost } from "@/lib/wall";
 import { postFontFace } from "@/lib/postFonts";
@@ -41,13 +42,13 @@ export function learnRatio(src: string): Promise<void> {
 
 /** What the grid needs to know about a post. */
 export function tileItem(key: string, post: WallPost, extra = 0): GridItem {
-  const look = lookOf(post), a = post.attach;
+  const look = lookOf(post), a = post.attach, art = artBox(look.frame?.art);
   const blk = look.deco?.items.length ?? 0;
   return {
-    key, text: post.body, size: post.style?.size, k: postFontFace(post.style?.font ?? DEFAULT_POST_STYLE.font).k, score: hotScore(post),
+    key, text: post.title || post.body, size: post.style?.size, k: postFontFace(post.style?.font ?? DEFAULT_POST_STYLE.font).k, score: hotScore(post),
     framed: !!(look.frame || look.theme || look.card),
     ...(a ? { media: a.kind, ratio: a.gone ? 0.6 : ratioOf(a.src) } : {}),
-    extra: extra + (blk ? (blk === 1 ? 30 : Math.ceil(blk / 2) * 24) : 0) + (look.frame && look.frame.bar !== "none" ? 24 : 0),
+    extra: extra + (blk ? (blk === 1 ? 30 : Math.ceil(blk / 2) * 24) : 0) + (look.frame && look.frame.bar !== "none" ? 24 : 0) + (art ? art.pad[0] + art.pad[2] - 24 : 0) + (post.title ? 100 : 0),
   };
 }
 
@@ -75,10 +76,12 @@ export function PostTile(p: PostViewProps & {
 
   const { framed, bubble, ink, textColor } = pieceSkin(look, post.style, st, p.ink);
   const to = p.answer ? /^@([\w.-]{2,30})\s+(?=\S)/.exec(post.body.trim()) : null;
-  const text = to ? post.body.trim().slice(to[0].length) : post.body.trim();
+  const title = post.title?.trim();
+  const text = title || (to ? post.body.trim().slice(to[0].length) : post.body.trim());
   const a = post.attach;
   const onlyPic = !text && !!a;
-  const inner = width - (framed ? (look.frame?.corner || look.theme ? 50 : 34) : 0);
+  const art = artBox(look.frame?.art);
+  const inner = width - (framed ? art ? art.pad[1] * 2 + (art.glass ? 20 : 4) : (look.frame?.corner || look.theme ? 50 : 34) : 0);
   const family = postFontFamily(st.font), face = postFontFace(st.font);
   const base = fitFont(text, inner - (bubble ? 4 : 0), { size: post.style?.size, big: p.big || p.whole, k: face.k });
   const most = useWordFit(text, family, face.w, inner - (bubble ? 30 : framed ? 8 : 28));
@@ -96,7 +99,7 @@ export function PostTile(p: PostViewProps & {
     if (!box || !foot) return;
     el.style.fontSize = `${start}px`;
     const room = () => foot.getBoundingClientRect().top - box.getBoundingClientRect().top - (el.parentElement!.offsetHeight);
-    let free = room(), size = start;
+    let free = room() - (title ? el.closest(".pst-words")!.scrollHeight - el.parentElement!.offsetHeight : 0), size = start;
     const top = Math.min(fillFont(width, p.big) * face.k, most);
     // Bigger while it still fits: it only uses what its own piece has left, so nothing else changes.
     const h0 = el.offsetHeight, total = h0 + free - 6;
@@ -130,6 +133,10 @@ export function PostTile(p: PostViewProps & {
     </div>
     </div>
   ) : null;
+  const story = title && post.body.trim();
+  const read = story && (p.whole
+    ? <div className="pst-read" style={{ color: ink }}>{story}</div>
+    : <><div className="pst-exc" style={{ color: ink }}>{story}</div><span className="pst-readmore" style={{ color: ink }}>Leer <i>{Math.max(1, Math.round(story.split(/\s+/).length / 200))} min</i></span></>);
   const more = cut && !p.whole && <span className="pst-more" style={{ color: bubble ? st.color : ink }}>Leer más</span>;
 
   // A big one says how big its conversation is: a label over the picture, or in its corner.
@@ -144,7 +151,7 @@ export function PostTile(p: PostViewProps & {
       {look.deco?.place === "above" && <div className="pst-pad"><DecoRow deco={look.deco} live={live} /></div>}
       {words && (bubble
         ? <PostBox box={look.box} base={{ display: "flex", flexDirection: "column", flex: "1 0 auto", borderRadius: 8, background: st.bg, color: st.color }} inner={{ display: "block" }}>{words}{more}</PostBox>
-        : <div className="pst-words">{words}{more}</div>)}
+        : <div className="pst-words">{words}{more}{read}</div>)}
       {look.deco && look.deco.place !== "above" && <div className="pst-pad"><DecoRow deco={look.deco} live={live} /></div>}
       {chip && !a && <div className="pst-chiprow">{chip}</div>}
       <Foot {...p} ink={HEX.test(ink) ? ink : "#ffffff"} room={inner - (framed ? 0 : 18)} />
@@ -156,7 +163,7 @@ export function PostTile(p: PostViewProps & {
     p.onOpen?.();
   };
   const tier = post.author.pro?.tier ?? (post.author.premium ? "premium" : undefined);
-  const cls = ["pst", framed && "pst--framed", p.big && "pst--big", p.whole && "pst--whole", onlyPic && "pst--pic"].filter(Boolean).join(" ");
+  const cls = ["pst", framed && "pst--framed", p.big && "pst--big", p.whole && "pst--whole", onlyPic && "pst--pic", title && "pst--titled"].filter(Boolean).join(" ");
   return (
     <>
     <article ref={root} className={cls} data-tier={tier} aria-current={p.mark || undefined} onClick={open} aria-label={`${post.author.handle ? `@${post.author.handle}` : "alguien"}: ${text || "imagen"}`}

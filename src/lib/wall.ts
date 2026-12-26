@@ -43,6 +43,8 @@ export interface WallPost {
   repost?: { id: string; at: string };
   /** Feed v3 (2026-11-28): a fragment (sticker / room image) the post shows big. Only a reference. */
   attach?: PostAttach;
+  /** Post con título (propuesta, 2026-12-26): the piece shows the title; `body` is read when it opens. */
+  title?: string;
 }
 export interface PostAttach { ownerId: string; key: string; src: string; ownerHandle?: string; kind: "sticker" | "image";
   /** The owner deleted it: the post shows "Imagen borrada". */

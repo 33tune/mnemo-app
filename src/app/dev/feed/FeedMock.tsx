@@ -11,6 +11,8 @@ import type { FeedDemo } from "@/components/feed/FeedPanel";
 import { PostGrid } from "@/components/post/PostGrid";
 import { PostTile, tileItem } from "@/components/post/PostTile";
 import PostDesigner from "@/components/post/PostDesigner";
+import { ART_BOXES, artBox } from "@/lib/artBoxes";
+import NewPost, { artLook } from "@/components/post/NewPost";
 import { WallBody } from "@/components/wall/WallParts";
 import type { ThreadCtl } from "@/components/wall/PostThread";
 import { ComposeSheet } from "@/components/wall/AvatarDock";
@@ -77,6 +79,24 @@ const make = (): WallPost[] => [
   post(P.nico, "ok"),
   post(P.largo, "las letras chiquitas también cuentan", { style: { size: 12 } }),
 ];
+const SAYS = ["hoy salgo temprano", "no me esperen despiertos que llego mañana", "¿alguien vio mi otra media?", "te extraño, siesta"];
+const ARTS = ART_BOXES.map((b, i) => post([P.ro, P.vale, P.noc][i % 3], b.name + ": " + SAYS[i % 4], { look: artLook(b.id), style: { font: b.font }, likes: 3 + (i % 9), replies: i % 4 }));
+const MORE = ([["angel", 3, "me caí del cielo y nadie llamó"], ["blood", 1, "violeta también sangra"], ["coquette", 2, "moño para todo"], ["flames", 1, "fuego azul, el que más quema"], ["toxic", 1, "chicle pegado en el zapato"], ["emo", 1, "2007 nunca terminó"], ["chrome", 1, "todo lo que brilla"], ["fairy", 1, "perdida en el bosque"], ["candy", 2, "menta o frutilla"], ["sigil", 1, "no me mires tanto"]] as const)
+  .map(([id, av, t], i) => post([P.vale, P.ro, P.noc][i % 3], t, { look: artLook(id, av), style: { font: artBox(id)!.font }, likes: 2 + i, replies: i % 3 }));
+const BLOG = "Mi abuela tiene un cuaderno donde anota lo que sueña desde 1974. Ayer me dejó leerlo.\n\nEl primero dice: «soñé que volaba sobre el mercado y nadie levantaba la cabeza». El de la semana pasada dice exactamente lo mismo, con otra letra, más temblorosa.\n\nLe pregunté si se había dado cuenta. Me dijo que sí, que por eso lo sigue anotando: quiere saber si algún día alguien mira para arriba.\n\nDesde anoche no paro de pensar en eso. Hoy en la calle miré el cielo como un tonto durante diez minutos. Un señor se paró al lado mío y también miró. No había nada. Nos reímos y cada uno siguió.\n\nSi alguna vez vuelas sobre un mercado, avísame.";
+const NEW = (): WallPost[] => {
+  const o = make(), g = (id: Parameters<typeof artLook>[0], av: number, who_: PostAuthor, t: string, x: Parameters<typeof post>[2] = {}) => post(who_, t, { look: artLook(id, av), style: { font: artBox(id)!.font }, ...x });
+  const l = [
+    g("coquette", 0, P.ro, "hoy me puse moño para ir a comprar pan", { likes: 14, replies: 3 }), o[0],
+    { ...g("vampire", 0, P.vale, BLOG, { likes: 88, replies: 41 }), title: "El cuaderno de sueños de mi abuela" }, o[4],
+    g("aero", 0, P.juli, "extraño internet con pasto", { likes: 11, replies: 2 }), o[9], g("blood", 0, P.noc, "tercer café, ya veo los colores", { likes: 9 }), o[7], o[10],
+    g("sigil", 0, P.vale, "no me despierten antes de las doce", { likes: 7, replies: 1 }), o[12], { ...post(P.pato, "Primero: dejar el celular en otra habitación. Segundo: no hacer caso al primer punto. Llevo cuatro días y te cuento cómo va, porque algo raro pasó el martes a la noche.", { style: { bg: "#f4f1ea", color: "#111114", font: "Playfair Display" }, likes: 12, replies: 6 }), title: "Intenté dormir ocho horas una semana" },
+    g("cosmos", 0, P.luna, "si alguien ve mi nave, avise", { likes: 16, replies: 4 }), o[14], g("candy", 0, P.ro, "torta de desayuno, sin culpa", { likes: 6 }), o[11], g("flames", 0, P.noc, "rendí y no quiero hablar del tema", { likes: 13, replies: 5 }), o[17],
+    g("angel", 0, P.juli, "que tengan un día suave", { likes: 8, replies: 1 }), o[16], g("emo", 0, P.ro, "volvió el flequillo, no digan nada", { likes: 5 }), o[20], g("vapor", 0, P.luna, "manejar de noche sin apuro", { likes: 10, replies: 2 }), o[21],
+    g("wire", 0, P.vale, "no toques mis cosas", { likes: 4 }), o[5], g("fairy", 0, P.ro, "hoy hablé con un hongo", { likes: 9, replies: 7 }), o[22], g("doll", 0, P.juli, "llego tarde pero divina", { likes: 15 }), o[1],
+  ];
+  return l;
+};
 const BOXES = BOX_TEMPLATES.map((t, i) => post([P.ro, P.vale, P.noc][i % 3], ["hoy salgo temprano", "no me esperen despiertos que llego mañana", "¿alguien vio mi otra media?"][i % 3] + " (" + t.name + ")", { look: frame(t.name), likes: 4 + i, replies: i % 4 }));
 const TROLL: () => WallPost[] = () => [
   post(P.mili, "", img(pic(6000, 20, "#ff0055", "#ffffff"))),
@@ -111,13 +131,13 @@ export default function FeedMock() {
     if (p.get("t")) { document.documentElement.dataset.gfTheme = p.get("t")!; document.documentElement.dataset.editorTheme = p.get("t")!; }
   }, []);
   const [view, setView] = useState<SocialView>("feed");
-  const troll = !!q?.get("troll");
+  const troll = !!q?.get("troll"), fresh = q?.get("v") === "nuevo";
   const demo = useMemo<FeedDemo>(() => {
     const item = (p: WallPost): FeedItem => ({ kind: "post", at: p.createdAt, actor: p.author, post: p });
-    const page = () => ({ items: (troll ? [...TROLL(), ...make()] : make()).map(item), sugg: [] });
+    const page = () => ({ items: (troll ? [...TROLL(), ...make()] : fresh ? NEW() : make()).map(item), sugg: [] });
     const res = (i: number) => ({ ownerId: "x", ownerHandle: "lunamar", key: `im:${i}`, src: pic(500, 400 + i * 60, ["#8a2be2", "#ff4d00", "#0a7", "#d11", "#222"][i], "#fff") });
     const one = page();
-    one.items.splice(6, 0, ...[0, 1, 2, 3, 4].map(i => ({ kind: "repost_resource", at: new Date(Date.now() - 6 * 17 * 60e3 - i * 1000).toISOString(), actor: P.vale, resource: res(i) }) as unknown as FeedItem));
+    if (!fresh) one.items.splice(6, 0, ...[0, 1, 2, 3, 4].map(i => ({ kind: "repost_resource", at: new Date(Date.now() - 6 * 17 * 60e3 - i * 1000).toISOString(), actor: P.vale, resource: res(i) }) as unknown as FeedItem));
     one.items.splice(3, 0, { kind: "repost_post", at: new Date().toISOString(), actor: P.luna, post: post(P.nico, "esto lo reposteó otra persona") });
     const said = new Map<string, WallPost[]>();
     return {
@@ -128,7 +148,7 @@ export default function FeedMock() {
         return { list: said.get(p.id)!, owner: false, canWrite: true, like: none, remove: none, report: none, block: none, send: async () => "Solo una prueba: no se publica nada." } satisfies ThreadCtl;
       },
     };
-  }, [troll]);
+  }, [troll, fresh]);
   const [posts, setPosts] = useState<WallPost[]>([]);
   useEffect(() => { setPosts([...(troll ? TROLL() : []), ...make()]); }, [troll]);
   const [replies, setReplies] = useState<Record<string, WallPost[]>>({});
@@ -139,6 +159,17 @@ export default function FeedMock() {
   if (v === "box") return (
     <div className="pstf-black" style={{ minHeight: "100vh", padding: 6 }}>
       <PostGrid items={BOXES.map(p => tileItem(p.id, p))} render={(id, o) => <PostTile post={BOXES.find(p => p.id === id)!} ink="#f5f5f7" accent="#fff" wallBg="#000000" viewer="u-yo" onLike={() => {}} {...o} />} />
+    </div>
+  );
+  if (v === "publicar") return (
+    <div style={{ minHeight: "100vh", background: room }}>
+      <NewPost me={{ ...P.yo, premium: !q.get("free") } as PostAuthor} phone={vw < 700} premium={!q.get("free")} onClose={() => {}}
+        start={{ tab: (q.get("tab") ?? "color") as "color", art: (q.get("art") ?? undefined) as undefined, av: Number(q.get("av")) || 0, titled: !!q.get("title"), title: q.get("title") ?? "", text: q.get("text") ?? "", group: q.get("g") ?? undefined, style: q.get("bg") ? { bg: q.get("bg")!, color: q.get("c") ?? "#111114", font: q.get("f") ?? undefined } : undefined }} />
+    </div>
+  );
+  if (v === "art") return (
+    <div className="pstf-black" style={{ minHeight: "100vh", padding: 12 }}>
+      <PostGrid items={[...ARTS, ...MORE].map(p => tileItem(p.id, p))} render={(id, o) => <PostTile post={[...ARTS, ...MORE].find(p => p.id === id)!} ink="#f5f5f7" accent="#fff" wallBg="#000000" viewer="u-yo" onLike={() => {}} {...o} />} />
     </div>
   );
   if (v === "design") return <div style={{ minHeight: "100vh", background: room }}><PostDesigner seed={{ look: q.get("b") ? frame(q.get("b")!) : {}, style: {} }} text="Hoy la luna está rarísima" onText={() => {}} onClose={() => {}} /><PaywallHost /></div>;

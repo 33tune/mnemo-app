@@ -16,7 +16,9 @@ import { postFontFamily, resolvePostStyle, type PostAuthor, type PostStyle } fro
 import { fitFont } from "@/lib/postGrid";
 import { pieceSkin } from "./pieceSkin";
 
-export function PieceWriter({ look: raw, style, me, ink: wallInk, text, attach, left, placeholder, inputRef, onText, onEnter, onDropAttach }: {
+export function PieceWriter({ look: raw, style, me, ink: wallInk, text, attach, left, placeholder, inputRef, onText, onEnter, onDropAttach, title }: {
+  /** «Con título»: the title is what the piece shows big; the text goes under it, to read. */
+  title?: { value: string; onChange: (v: string) => void };
   look: PostLook; style: PostStyle; me: PostAuthor | null; ink: string;
   text: string; attach: AttachChoice | null;
   /** Characters left. */
@@ -32,7 +34,7 @@ export function PieceWriter({ look: raw, style, me, ink: wallInk, text, attach, 
   const [width, setWidth] = useState(340);
   useEffect(() => { if (root.current) setWidth(root.current.clientWidth); }, []);
   // The keyboard of an iPhone zooms the page under 16 px.
-  const size = Math.max(16, fitFont(text || placeholder, Math.min(width, 420), { size: style.size }));
+  const size = title ? 16 : Math.max(16, fitFont(text || placeholder, Math.min(width, 420), { size: style.size }));
   // Safari without field-sizing: the box follows the text.
   useEffect(() => {
     const el = inputRef.current;
@@ -43,8 +45,12 @@ export function PieceWriter({ look: raw, style, me, ink: wallInk, text, attach, 
     <textarea ref={inputRef} value={text} rows={3} placeholder={placeholder} aria-label={placeholder} className="mnw-ta pstw__ta"
       onChange={e => onText(e.target.value)}
       onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !("ontouchstart" in window)) { e.preventDefault(); onEnter(); } }}
-      style={{ color: textColor, fontFamily: postFontFamily(st.font), fontWeight: postFontFace(st.font).w, lineHeight: postFontFace(st.font).lh, ["--fs" as string]: `${size}px`, ["--ph" as string]: hexAlpha(/^#[0-9a-fA-F]{6}$/.test(textColor) ? textColor : "#ffffff", 0.55),
+      style={{ color: textColor, ...(title ? { fontFamily: "var(--ml-font)", fontWeight: 450, lineHeight: 1.5 } : { fontFamily: postFontFamily(st.font), fontWeight: postFontFace(st.font).w, lineHeight: postFontFace(st.font).lh }), ["--fs" as string]: `${size}px`, ["--ph" as string]: hexAlpha(/^#[0-9a-fA-F]{6}$/.test(textColor) ? textColor : "#ffffff", 0.55),
         ...(framed && !bubble ? { padding: "2px 0 4px" } : null) }} />
+  );
+  const head = title && (
+    <textarea value={title.value} rows={1} maxLength={90} placeholder="Título" aria-label="Título" className="mnw-ta pstw__ta pstw__title" onChange={e => title.onChange(e.target.value.replace(/\n/g, ""))}
+      style={{ color: textColor, fontFamily: postFontFamily(st.font), fontWeight: postFontFace(st.font).w, lineHeight: postFontFace(st.font).lh, ["--fs" as string]: `${Math.round(Math.min(34, fitFont(title.value || "Título", Math.min(width, 420), {}) * 1.15) * Math.min(1.25, postFontFace(st.font).k))}px`, ["--ph" as string]: hexAlpha(/^#[0-9a-fA-F]{6}$/.test(textColor) ? textColor : "#ffffff", 0.5), ...(framed && !bubble ? { padding: "2px 0 0" } : null) }} />
   );
   const deco = look.deco && <div className="pst-pad"><DecoRow deco={look.deco} live /></div>;
   const inside = (
@@ -58,7 +64,7 @@ export function PieceWriter({ look: raw, style, me, ink: wallInk, text, attach, 
         </div>
       )}
       {look.deco?.place === "above" && deco}
-      {bubble ? <PostBox box={look.box} base={{ display: "flex", flexDirection: "column", flex: "1 0 auto", borderRadius: 8, background: st.bg, color: st.color }} inner={{ display: "flex", flex: 1 }}>{area}</PostBox> : area}
+      {bubble ? <PostBox box={look.box} base={{ display: "flex", flexDirection: "column", flex: "1 0 auto", borderRadius: 8, background: st.bg, color: st.color }} inner={{ display: "flex", flex: 1 }}>{area}</PostBox> : <>{head}{area}</>}
       {look.deco && look.deco.place !== "above" && deco}
       <div className="pstw__foot" style={{ color: ink, ...(framed ? { padding: "6px 0 0" } : null) }}>
         {me && <Avatar a={me} size={26} ink={ink} />}
