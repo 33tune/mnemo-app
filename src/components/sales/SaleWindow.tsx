@@ -19,7 +19,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useLang } from "@/lib/i18n/useLang";
 import type { Lang } from "@/lib/i18n/lang";
-import { usePhoneLayout } from "@/components/post/PostDesigner";
+import { usePhoneLayout } from "@/hooks/usePhoneLayout";
 import { track } from "@/lib/track";
 import { myLimits, myPremiumNow, myProNow, LIMITS } from "@/lib/pro";
 import { PREMIUM_DESIGNS, PREMIUM_PUBLISH } from "@/lib/premiumCore";

@@ -12,7 +12,7 @@ import { createClient } from "@/lib/supabase/client";
 import { sessionUser } from "@/lib/supabase/sessionUser";
 import { useLang } from "@/lib/i18n/useLang";
 import type { Lang } from "@/lib/i18n/lang";
-import { usePhoneLayout } from "@/components/post/PostDesigner";
+import { usePhoneLayout } from "@/hooks/usePhoneLayout";
 import { track } from "@/lib/track";
 import { loadMyPro, myPremiumNow } from "@/lib/pro";
 import { usdLabel } from "@/lib/creemCore";

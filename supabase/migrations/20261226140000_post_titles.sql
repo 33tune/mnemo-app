@@ -1,4 +1,5 @@
--- Post con título (2026-12-26). Un post propio puede llevar un título (hasta 90) y un texto largo (hasta 3.000).
+-- Post con portada (2026-12-26). Un post propio puede salir en las listas solo con su título (hasta 90), con su imagen (título vacío) o con
+-- los dos, y llevar un texto largo adentro (hasta 3.000). title null = un post de siempre, que se ve entero.
 -- El Feed y los muros piden solo el título y cómo empieza el texto (body_short); el texto entero se lee al abrir el post.
 -- Va DESPUÉS de 20261226120000_mentions.sql (my_activity ya con las menciones).
 -- Todo lo que hay queda igual: la columna nace vacía y no se reescribe ninguna fila.
@@ -10,7 +11,7 @@ alter table public.comments add constraint comments_body_len check (
   and (char_length(btrim(body)) >= 1 or attach is not null));
 alter table public.comments drop constraint if exists comments_title_ok;
 alter table public.comments add constraint comments_title_ok check (
-  title is null or (char_length(title) between 1 and 90 and parent_id is null and author_user_id = profile_user_id));
+  title is null or (char_length(title) <= 90 and (title <> '' or attach is not null) and parent_id is null and author_user_id = profile_user_id));
 
 -- Columnas calculadas (PostgREST las lee como si fueran de la tabla). Un post sin título las paga cero: devuelve su texto tal cual.
 create or replace function public.body_short(c public.comments) returns text
@@ -19,7 +20,7 @@ language sql immutable set search_path to 'public' as $$
 $$;
 create or replace function public.read_min(c public.comments) returns int
 language sql immutable set search_path to 'public' as $$
-  select case when c.title is not null then greatest(1, round(char_length(c.body) / 1100.0))::int end
+  select case when c.title is not null and c.body <> '' then greatest(1, round(char_length(c.body) / 1100.0))::int end
 $$;
 revoke execute on function public.body_short(public.comments), public.read_min(public.comments) from public;
 grant execute on function public.body_short(public.comments), public.read_min(public.comments) to anon, authenticated, service_role;
@@ -31,10 +32,12 @@ create or replace function public.post_wall_v2(p_owner uuid, p_body text, p_pare
 returns public.comments language plpgsql security definer set search_path to 'public' as $function$
 declare me uuid := auth.uid(); b text := btrim(coalesce(p_body, '')); c public.comments; par public.comments;
   ao uuid; ak text; asrc text; att jsonb := null;
-  t text := nullif(btrim(regexp_replace(coalesce(p_title, ''), '\s+', ' ', 'g')), '');
+  t text := btrim(regexp_replace(p_title, '\s+', ' ', 'g'));
 begin
   if me is null then raise exception 'not_signed_in'; end if;
   if me <> p_owner and not public.is_verified(me) then raise exception 'verify_required'; end if;
+  -- Sin título ni imagen no hay portada: sale entero.
+  if t = '' and p_attach is null then t := null; end if;
   if t is not null and (p_parent is not null or me <> p_owner or char_length(t) > 90) then raise exception 'bad_title'; end if;
   if p_attach is not null then
     if p_parent is not null then raise exception 'bad_attach'; end if;
@@ -106,18 +109,18 @@ language sql stable security definer set search_path to 'public' as $$
       where r.parent_id in (select p.id from public.comments p where p.author_user_id = auth.uid() and p.parent_id is null)
         and r.profile_user_id <> auth.uid() and r.author_user_id <> auth.uid()
     union all
-    select 'mention', c.author_user_id, c.id, c.profile_user_id, coalesce(c.title, c.body), m.created_at from public.comment_mentions m
+    select 'mention', c.author_user_id, c.id, c.profile_user_id, coalesce(nullif(c.title, ''), left(c.body, 650)), m.created_at from public.comment_mentions m
       join public.comments c on c.id = m.comment_id
       where m.user_id = auth.uid()
     union all
-    select 'like', l.user_id, c.id, c.profile_user_id, coalesce(c.title, c.body), l.created_at from public.comment_likes l
+    select 'like', l.user_id, c.id, c.profile_user_id, coalesce(nullif(c.title, ''), left(c.body, 650)), l.created_at from public.comment_likes l
       join public.comments c on c.id = l.comment_id
       where c.author_user_id = auth.uid() and l.user_id <> auth.uid()
     union all
     select 'favorite', f.user_id, null::uuid, f.target_user_id, null::text, f.created_at from public.favorites f
       where f.target_user_id = auth.uid() and f.user_id <> auth.uid()
     union all
-    select 'repost', r.user_id, r.post_id, r.owner_id, coalesce(c.title, c.body, r.rkey), r.created_at from public.reposts r
+    select 'repost', r.user_id, r.post_id, r.owner_id, coalesce(nullif(c.title, ''), left(c.body, 650), r.rkey), r.created_at from public.reposts r
       left join public.comments c on c.id = r.post_id
       where r.owner_id = auth.uid() and r.user_id <> auth.uid()
     union all
@@ -139,7 +142,7 @@ begin
   if auth.uid() is null then raise exception 'not_signed_in'; end if;
   select * into c from public.comments where id = p_id; if c.id is null then return; end if;
   insert into public.comment_reports (comment_id, reporter_user_id, body, author_user_id, profile_user_id)
-  values (c.id, auth.uid(), concat_ws(E'\n', c.title, c.body), c.author_user_id, c.profile_user_id) on conflict do nothing;
+  values (c.id, auth.uid(), concat_ws(E'\n', nullif(c.title, ''), c.body), c.author_user_id, c.profile_user_id) on conflict do nothing;
 end $$;
 
 create or replace function public.admin_wall_v2(p_q text default '', p_filter text default 'all', p_limit integer default 60, p_before timestamptz default null)
@@ -149,7 +152,7 @@ declare q text := '%' || replace(replace(lower(coalesce(p_q, '')), '%', '\%'), '
 begin
   perform public.admin_guard();
   return query
-  select c.id, c.created_at, concat_ws(E'\n', c.title, c.body), c.parent_id, coalesce(c.pinned, false),
+  select c.id, c.created_at, concat_ws(E'\n', nullif(c.title, ''), c.body), c.parent_id, coalesce(c.pinned, false),
     c.author_user_id, pa.handle, exists (select 1 from public.verified_users v where v.user_id = c.author_user_id),
     c.profile_user_id, po.handle,
     (select count(*) from public.comment_likes l where l.comment_id = c.id),

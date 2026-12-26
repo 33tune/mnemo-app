@@ -1,7 +1,7 @@
 // Publicar (2026-12-26): el borrador, los temas guardados y lo que pide una lista de posts.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { parsePostDraft } from "./postDraft";
 import { ART_BOXES, artLook } from "./artBoxes";
 import { cleanBoxDesign } from "./proCore";
@@ -35,9 +35,18 @@ test("título: sin la migración no se pide nada nuevo; con ella, el texto llega
   assert.ok(!/title|body_short|read_min/.test(postCols(false)));
   assert.match(postCols(true), /title, body:body_short, read_min$/);
   const sql = readFileSync("supabase/migrations/20261226140000_post_titles.sql", "utf8");
-  assert.ok(sql.includes(`between 1 and ${TITLE_MAX}`) && sql.includes(`else ${LONG_MAX} end`), "la base y la app tienen los mismos límites");
+  assert.ok(sql.includes(`char_length(title) <= ${TITLE_MAX}`) && sql.includes(`else ${LONG_MAX} end`), "la base y la app tienen los mismos límites");
 });
 
 test("se escribe un post en un solo lugar: Feed, muro y Dock abren Publicar", () => {
   for (const f of ["feed/FeedPanel.tsx", "wall/WallParts.tsx", "wall/AvatarDock.tsx"]) assert.match(readFileSync(`src/components/${f}`, "utf8"), /<NewPost /);
+});
+
+test("every picture a theme uses is there, and none is heavy", () => {
+  for (const b of ART_BOXES) {
+    const names = new Set([...JSON.stringify(b).matchAll(/\/cajas\/([a-z_]+)\.webp/g)].map(m => m[1]));
+    for (const l of b.layers) if (l.at !== "css") names.add(l.img);
+    const kb = [...names].reduce((n, x) => n + statSync(`public/cajas/${x}.webp`).size / 1024, 0);
+    assert.ok(kb < 130, `${b.name}: ${Math.round(kb)} KB`);
+  }
 });

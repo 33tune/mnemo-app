@@ -6,7 +6,8 @@
  * picture. The whole piece opens the conversation (PostOpen); people and buttons do their own thing.
  */
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { PetRoam, LookFrame, DecoRow, lookInk } from "@/components/pro/Look";
+import { PetRoam, LookFrame, DecoRow } from "@/components/pro/Look";
+import { artMoves } from "@/lib/artBoxes";
 import { PostBox, RingAvatar, useBoxAnim } from "@/components/pro/ProBits";
 import { Avatar, MoreMenu, PostActions, PostName, PinIcon, type PostViewProps } from "@/components/wall/WallParts";
 import { PxIcon } from "./PxIcon";
@@ -20,7 +21,7 @@ import { peekClick } from "@/lib/profilePeek";
 import { artBox } from "@/lib/artBoxes";
 import { pieceSkin } from "./pieceSkin";
 import { fullText } from "@/lib/postText";
-import { DEFAULT_POST_STYLE, bubbleNeedsEdge, contrast, postFontFamily, readableOn, resolvePostStyle, type PostAttach, type WallPost } from "@/lib/wall";
+import { DEFAULT_POST_STYLE, bubbleNeedsEdge, postFontFamily, resolvePostStyle, type PostAttach, type WallPost } from "@/lib/wall";
 import { postFontFace } from "@/lib/postFonts";
 import { MAX_LINES, fillFont, fitFont, hotScore, mediaRatio, type GridItem } from "@/lib/postGrid";
 
@@ -46,10 +47,10 @@ export function tileItem(key: string, post: WallPost, extra = 0): GridItem {
   const look = lookOf(post), a = post.attach, art = artBox(look.frame?.art);
   const blk = look.deco?.items.length ?? 0;
   return {
-    key, text: post.title || post.body, size: post.style?.size, k: postFontFace(post.style?.font ?? DEFAULT_POST_STYLE.font).k, score: hotScore(post),
+    key, text: post.title ?? post.body, size: post.style?.size, k: postFontFace(post.style?.font ?? DEFAULT_POST_STYLE.font).k, score: hotScore(post),
     framed: !!(look.frame || look.theme || look.card),
     ...(a ? { media: a.kind, ratio: a.gone ? 0.6 : ratioOf(a.src) } : {}),
-    extra: extra + (blk ? (blk === 1 ? 30 : Math.ceil(blk / 2) * 24) : 0) + (look.frame && look.frame.bar !== "none" ? 24 : 0) + (art ? art.pad[0] + art.pad[2] - 24 : 0) + (post.title ? 100 : 0),
+    extra: extra + (blk ? (blk === 1 ? 30 : Math.ceil(blk / 2) * 24) : 0) + (look.frame && look.frame.bar !== "none" ? 24 : 0) + (art ? art.pad[0] + art.pad[2] - 24 : 0) + (post.title !== undefined && post.body ? 28 : 0),
   };
 }
 
@@ -73,14 +74,16 @@ export function PostTile(p: PostViewProps & {
   useEffect(() => { if (isGothic(st.font)) ensureFont(st.font); }, [st.font]);
   const root = useRef<HTMLElement>(null);
   const pets = postPetsOf(look);
-  const live = useBoxAnim(root, pets.some(x => (x.mode ?? "roam") === "roam") || !!look.deco?.items.some(b => b.anim !== "none"));
+  const live = useBoxAnim(root, pets.some(x => (x.mode ?? "roam") === "roam") || !!look.deco?.items.some(b => b.anim !== "none") || artMoves(look.frame?.art));
 
   const { framed, bubble, ink, textColor } = pieceSkin(look, post.style, st, p.ink);
   const to = p.answer ? /^@([\w.-]{2,30})\s+(?=\S)/.exec(post.body.trim()) : null;
   const title = post.title?.trim();
-  const text = title || (to ? post.body.trim().slice(to[0].length) : post.body.trim());
+  // A cover: in a list, its title and its picture; what it says is read inside.
+  const cover = title !== undefined;
+  const text = cover ? title : (to ? post.body.trim().slice(to[0].length) : post.body.trim());
   const a = post.attach;
-  const onlyPic = !text && !!a;
+  const onlyPic = !text && !!a && !(cover && post.body);
   const art = artBox(look.frame?.art);
   const inner = width - (framed ? art ? art.pad[1] * 2 + (art.glass || art.panel ? 26 : 4) : (look.frame?.corner || look.theme ? 50 : 34) : 0);
   const family = postFontFamily(st.font), face = postFontFace(st.font);
@@ -134,25 +137,26 @@ export function PostTile(p: PostViewProps & {
     </div>
     </div>
   ) : null;
-  // In a list a titled post brings only how it starts; opened, the rest.
+  // In a list a cover brings only how its text starts; opened, the rest.
   const [full, setFull] = useState<string | null>(null);
-  const cutBody = !!title && !!post.readMin;
+  const cutBody = cover && !!post.readMin;
   useEffect(() => {
     if (!p.whole || !cutBody) return;
     let on = true;
     fullText(post.id).then(t => { if (on) setFull(t); });
     return () => { on = false; };
   }, [p.whole, cutBody, post.id]);
-  const story = title && (p.whole && full || post.body).trim();
+  const story = cover && (p.whole && full || post.body).trim();
   const read = story && (p.whole
     ? <div className="pst-read" style={{ color: ink }}>{story}</div>
-    : <><div className="pst-exc" style={{ color: ink }}>{story}</div><span className="pst-readmore" style={{ color: ink }}>Leer <i>{post.readMin ?? Math.max(1, Math.round(story.split(/\s+/).length / 200))} min</i></span></>);
+    : <span className="pst-readmore" style={{ color: ink }}>Leer <i>{post.readMin ?? Math.max(1, Math.round(story.split(/\s+/).length / 200))} min</i></span>);
   const more = cut && !p.whole && <span className="pst-more" style={{ color: bubble ? st.color : ink }}>Leer más</span>;
 
   // A big one says how big its conversation is: a label over the picture, or in its corner.
   const chip = p.big && post.replies > 0 && (
     <button type="button" className="pst-chip" onClick={p.onOpen} aria-label={`Respuestas (${post.replies})`}><PxIcon n="msg" s={2.6} /><span>{formatViewCount(post.replies)}</span></button>
   );
+  const opener = read && (bubble || !words) && <div style={{ display: "flex", flexDirection: "column" }}>{read}</div>;
   const inside = (
     <>
       {a && (p.whole
@@ -162,6 +166,7 @@ export function PostTile(p: PostViewProps & {
       {words && (bubble
         ? <PostBox box={look.box} base={{ display: "flex", flexDirection: "column", flex: "1 0 auto", borderRadius: 8, background: st.bg, color: st.color }} inner={{ display: "block" }}>{words}{more}</PostBox>
         : <div className="pst-words">{words}{more}{read}</div>)}
+      {opener}
       {look.deco && look.deco.place !== "above" && <div className="pst-pad"><DecoRow deco={look.deco} live={live} /></div>}
       {chip && !a && <div className="pst-chiprow">{chip}</div>}
       <Foot {...p} ink={HEX.test(ink) ? ink : "#ffffff"} room={inner - (framed ? 0 : 18)} />
@@ -173,7 +178,7 @@ export function PostTile(p: PostViewProps & {
     p.onOpen?.();
   };
   const tier = post.author.pro?.tier ?? (post.author.premium ? "premium" : undefined);
-  const cls = ["pst", framed && "pst--framed", p.big && "pst--big", p.whole && "pst--whole", onlyPic && "pst--pic", title && "pst--titled"].filter(Boolean).join(" ");
+  const cls = ["pst", framed && "pst--framed", p.big && "pst--big", p.whole && "pst--whole", onlyPic && "pst--pic", cover && "pst--titled"].filter(Boolean).join(" ");
   return (
     <>
     <article ref={root} className={cls} data-tier={tier} aria-current={p.mark || undefined} onClick={open} aria-label={`${post.author.handle ? `@${post.author.handle}` : "alguien"}: ${text || "imagen"}`}

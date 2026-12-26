@@ -48,7 +48,7 @@ export async function sendPost({ owner, body, style, parent, attach, title }: {
   const { error } = await createClient().rpc("post_wall_v2", {
     p_owner: owner, p_body: body, p_parent: parent ?? null, p_style: Object.keys(st).length ? st : null,
     p_attach: attach && !parent ? { o: attach.ownerId, k: attach.key, s: attach.src } : null,
-    ...(title && !parent ? { p_title: title } : null),
+    ...(title !== undefined && !parent ? { p_title: title } : null),
   });
   if (!error) return null;
   if (isVerifyError(error)) requestVerify();

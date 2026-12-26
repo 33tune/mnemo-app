@@ -1,7 +1,7 @@
 "use client";
 /**
  * Escribir en la pieza (2026-12-26): the box you type in IS the post — its letter, colors, frame, pets and blinkies, with
- * your @ and badge at the foot. Only draws; the text, the design and publishing are the Composer's (WallParts.tsx).
+ * your @ and badge at the foot. The text effect moves while you type: the words are drawn behind the (see-through) field. Only draws; the text, the design and publishing are the Composer's (WallParts.tsx).
  */
 import React, { useEffect, useRef, useState } from "react";
 import { LookFrame, DecoRow, PetRoam } from "@/components/pro/Look";
@@ -9,6 +9,7 @@ import { PostBox, ProBadge } from "@/components/pro/ProBits";
 import { PremiumBadge } from "@/components/premium/PremiumBits";
 import { Avatar } from "@/components/wall/WallParts";
 import { fragSrc, type AttachChoice } from "@/components/feed/Fragments";
+import { PostText } from "@/components/wall/PostText";
 import { cleanLook, postPetsOf, type PostLook } from "@/lib/proCore";
 import { hexAlpha } from "@/lib/comments";
 import { postFontFace } from "@/lib/postFonts";
@@ -41,17 +42,33 @@ export function PieceWriter({ look: raw, style, me, ink: wallInk, text, attach, 
     if (!el || (typeof CSS !== "undefined" && CSS.supports("field-sizing", "content"))) return;
     el.style.height = "auto"; el.style.height = `${el.scrollHeight}px`;
   }, [text, size, inputRef]);
-  const area = (
+  const hex = /^#[0-9a-fA-F]{6}$/.test(textColor) ? textColor : "#ffffff";
+  const face = postFontFace(st.font), letter = { fontFamily: postFontFamily(st.font), fontWeight: face.w, lineHeight: face.lh };
+  /** The effect on what is written (or on the hint, so it can be seen before writing): same letter, same lines, under the caret. */
+  const field = (value: string, hint: string, el: React.ReactElement<{ className: string; style: React.CSSProperties }>) => {
+    if (!st.fx) return el;
+    const apart = st.fx === "bounce" || st.fx === "wave" || st.fx === "shake" ? { fontKerning: "none", fontVariantLigatures: "none" } as const : null;
+    const { style: css, className } = el.props;
+    return (
+      <div className={`pstw__live${className.includes("pstw__title") ? " pstw__live--t" : ""}`}>
+        <div aria-hidden className={className.replace("mnw-ta ", "")} style={{ ...css, ...apart, opacity: value ? undefined : 0.6 }}><PostText key={st.fx} plain text={value || hint} fx={st.fx} color={hex} />{"\u200b"}</div>
+        {React.cloneElement(el, { style: { ...css, ...apart, color: "transparent", WebkitTextFillColor: "transparent", caretColor: textColor, ["--ph" as string]: "transparent" } })}
+      </div>
+    );
+  };
+  const words = (
     <textarea ref={inputRef} value={text} rows={3} placeholder={placeholder} aria-label={placeholder} className="mnw-ta pstw__ta"
       onChange={e => onText(e.target.value)}
       onKeyDown={e => { if (onEnter && e.key === "Enter" && !e.shiftKey && !("ontouchstart" in window)) { e.preventDefault(); onEnter(); } }}
-      style={{ color: textColor, ...(title ? { fontFamily: "var(--ml-font)", fontWeight: 450, lineHeight: 1.5 } : { fontFamily: postFontFamily(st.font), fontWeight: postFontFace(st.font).w, lineHeight: postFontFace(st.font).lh }), ["--fs" as string]: `${size}px`, ["--ph" as string]: hexAlpha(/^#[0-9a-fA-F]{6}$/.test(textColor) ? textColor : "#ffffff", 0.55),
+      style={{ color: textColor, ...(title ? { fontFamily: "var(--ml-font)", fontWeight: 450, lineHeight: 1.5 } : letter), ["--fs" as string]: `${size}px`, ["--ph" as string]: hexAlpha(hex, 0.55),
         ...(framed && !bubble ? { padding: "2px 0 4px" } : null) }} />
   );
-  const head = title && (
+  // With a title, the title is what the Feed shows: the effect is its.
+  const area = title ? words : field(text, placeholder, words);
+  const head = title && field(title.value, "Título", (
     <textarea value={title.value} rows={1} maxLength={90} placeholder="Título" aria-label="Título" className="mnw-ta pstw__ta pstw__title" onChange={e => title.onChange(e.target.value.replace(/\n/g, ""))}
-      style={{ color: textColor, fontFamily: postFontFamily(st.font), fontWeight: postFontFace(st.font).w, lineHeight: postFontFace(st.font).lh, ["--fs" as string]: `${Math.round(Math.min(34, fitFont(title.value || "Título", Math.min(width, 420), {}) * 1.15) * Math.min(1.25, postFontFace(st.font).k))}px`, ["--ph" as string]: hexAlpha(/^#[0-9a-fA-F]{6}$/.test(textColor) ? textColor : "#ffffff", 0.5), ...(framed && !bubble ? { padding: "2px 0 0" } : null) }} />
-  );
+      style={{ color: textColor, ...letter, ["--fs" as string]: `${Math.round(Math.min(34, fitFont(title.value || "Título", Math.min(width, 420), {}) * 1.15) * Math.min(1.25, face.k))}px`, ["--ph" as string]: hexAlpha(hex, 0.5), ...(framed && !bubble ? { padding: "2px 0 0" } : null) }} />
+  ));
   const deco = look.deco && <div className="pst-pad"><DecoRow deco={look.deco} live /></div>;
   const inside = (
     <div className="pstw__in">

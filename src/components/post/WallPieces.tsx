@@ -42,7 +42,7 @@ function Piece({ p, w, h }: { p: WallPost; w: number; h: number }) {
   const { framed, ink, textColor, bubble } = pieceSkin(look, p.style, st, "#f5f5f7");
   useEffect(() => { if (isGothic(st.font)) ensureFont(st.font); }, [st.font]);
   const face = postFontFace(st.font);
-  const text = p.title || p.body.trim(), pic = !text && p.attach && !p.attach.gone;
+  const text = p.title ?? p.body.trim(), pic = !text && p.attach && !p.attach.gone;
   const fs = Math.min(22, Math.max(11, Math.round(fitFont(text, w, { size: p.style?.size, k: face.k }) * 0.78)));
   const lines = Math.max(1, Math.floor((h - 34) / (fs * 1.22)));
   const box = look.box?.bg;

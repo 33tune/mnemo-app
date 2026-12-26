@@ -500,21 +500,30 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 
 ### Temas (Pro) y «Publicar» (2026-12-26, en la rama de prueba con OK del usuario; sin mergear)
 - **`NewPost.tsx` = el único lugar donde se escribe un post** (Feed, Muro y «Post» del Dock; «Diseñar post» de Estudio Pro lo abre en Temas). Escribir y
-  diseñar en una pantalla: Colores · Temas · Letra · Extras (mascotas y blinkies). `Composer` quedó solo para responder. `PostDesigner` se abre desde ahí
-  para lo fino (crear caja, más letras, crear blinkie) y devuelve el diseño con `onUse`. Todos publican por `sendPost` (`useWall.ts`).
-- **Se llaman «Temas» y son de Pro** (decisión del usuario): 53, con nombres simples, sin «-core» ni nombres de estéticas. Cualquiera los prueba; publicar
+  diseñar en una pantalla: Colores · Temas · Texto · Extras. `Composer` quedó solo para responder. Todos publican por `sendPost` (`useWall.ts`).
+  **`PostDesigner` se borró** (pedido del usuario): crear una caja o un blinkie abre `BoxMaker` / `BlinkieMaker` ahí mismo; degradé, vidrio y borde de la
+  caja lisa, en `BoxFields.tsx` (Colores). «Texto» = `FontPicker.tsx` (una lista, cada nombre en su letra; sin ejemplos grandes), tamaño y efecto: el efecto
+  se ve en vivo mientras se escribe (`PieceWriter`, capa espejo) y «Ver en el Feed» muestra la pieza como la verán los demás.
+- **«Entero» / «Portada»**: entero = el Feed muestra todo; portada = solo el título, la imagen o los dos, y el texto se lee al entrar
+  (`title === ""` = portada de solo imagen). Portada necesita la migración de títulos.
+- **Se llaman «Temas» y son de Pro** (decisión del usuario): 64, con nombres simples, sin «-core» ni nombres de estéticas. Cualquiera los prueba; publicar
   pide Pro («Publicar sin caja» / «Hazte Pro», con el diseño y el texto guardados). No necesitan migración: al publicar se guarda `prefs.look` y la base
   lo copia en el post (`comments_stamp_pro`) solo a quien es Pro. Una versión vieja de la app los ve como una caja lisa de su color.
-- Datos en `src/lib/artBoxes.ts` + `artBoxesMore.ts`, dibujo en `ArtBox.tsx`, imágenes en `public/cajas/*.webp` (~1,5 MB en total, hasta 60 KB por tema, iguales
+- Datos en `src/lib/artBoxes.ts` + `artBoxesMore.ts` + `artBoxesSky.ts`, dibujo en `ArtBox.tsx`, imágenes en `public/cajas/*.webp` (~2 MB en total, menos de 130 KB por tema, iguales
   para todos, caché de 1 semana: si cambia una, cambiarle el nombre). El post guarda solo `look.frame.art` y `av` (tono: un filtro CSS, no otra imagen).
-  La galería baja solo los temas que se ven (`Near`). Los grupos «Clásicas» (las cajas de antes) y «Guardados» están ahí mismo.
+  La galería baja solo los temas que se ven (`Near`). Las cajas de antes
+  salen mezcladas en «Todo» y juntas en «Clásicos»; las propias, en «Tuyos».
+- **Movimiento** (2026-12-26, pedido del usuario: que floten, tengan sombra y sean más tumblr): `move: [nombre, segundos, desfase]` en una capa, o
+  `moves: true` en una dibujada con CSS (`.abx-*` en `post-tiles.css`). Solo corre con `data-pa` (en pantalla, 4 cajas a la vez como máximo, nunca con
+  «reducir movimiento») y solo con translate / rotate / scale / opacity. Quieto, cada tema tiene que verse terminado. Los adornos llevan sombra sola
+  (`flat` la quita) y no pueden tapar el texto: el `pad` les deja lugar.
 - Que el Feed no se vea todo igual (pedido del usuario): cada tema con su paleta y su forma, nada de sumar flúor. Personajes y adornos originales; lo gore
   va estilizado, sin autolesión ni pastillas (hay menores en la app).
 - **Post con título** (`TITLES_ON = false` en `wall.ts`): migración `20261226140000_post_titles.sql`, **SIN APLICAR** (va después de la de menciones).
   Título de hasta 90, texto de hasta 3.000 para todos, solo en el muro propio. Las listas piden título + 240 letras (`POST_COLS` en `wallPosts.ts`); el texto
   entero se lee una vez, al abrir (`postText.ts`). Apagado, no se ofrece ni se pide nada nuevo. Pruebas: `supabase/tests/post_titles/run.sh`.
 - Para activar las tres (menciones, colores gratis, título): aplicar las migraciones en orden, `TITLES_ON` y `FREE_COLORS_ON` en `true`, y publicar.
-- Banco: `/dev/feed?v=publicar` (`&plan=free|new|premium|pro|founder`, `&tab=art&art=vampire`, `&title=…&text=…`), `?v=art` (los 53), `?v=nuevo` (Feed mezclado).
+- Banco: `/dev/feed?v=publicar` (`&plan=free|new|premium|pro|founder`, `&tab=color|art|font|more&art=vampire`, `&title=…&text=…`), `?v=art` (todos; `&only=moon,cloud:2` = solo esos, tema:tono), `?v=nuevo` (Feed mezclado).
 
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).

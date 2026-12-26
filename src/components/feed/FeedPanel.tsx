@@ -29,7 +29,7 @@ import { PostOpen } from "@/components/post/PostOpen";
 import { mediaRatio } from "@/lib/postGrid";
 import { PostThread, type ThreadCtl } from "@/components/wall/PostThread";
 import { fragSrc, Gone } from "./Fragments";
-import { ResourceViewer, thumbOf, type ResourceTarget } from "@/components/wall/Resources";
+import { ResourceViewer, type ResourceTarget } from "@/components/wall/Resources";
 import { HeartIcon } from "@/components/canvas/StatsRow";
 import { deletePost, reportPost, sendPost, togglePostLike, togglePostRepost, useMe } from "@/hooks/useWall";
 import { useViewerId } from "@/lib/viewer";

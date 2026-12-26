@@ -50,7 +50,7 @@ export async function hydratePosts(supabase: SupabaseClient, rows: Row[], withWa
     const s = st.get(r.id);
     return {
       id: r.id, wallOwner: r.profile_user_id, parentId: r.parent_id, body: r.body, style: r.style, createdAt: r.created_at, pinned: !!r.pinned,
-      ...(r.title ? { title: r.title, ...(r.read_min ? { readMin: r.read_min } : {}) } : {}),
+      ...(typeof r.title === "string" ? { title: r.title, ...(r.read_min ? { readMin: r.read_min } : {}) } : {}),
       author: authors.get(r.author_user_id) ?? unknownAuthor(r.author_user_id),
       wallHandle: withWallHandle || r.repost_id ? authors.get(r.profile_user_id)?.handle : undefined,
       likes: Number(s?.likes ?? 0), replies: Number(s?.replies ?? 0), liked: !!s?.liked,

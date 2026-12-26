@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/client";
 import { premiumList } from "@/lib/pro";
 import { premiumPriceLabel } from "@/lib/premiumCore";
 import { buyPremium, giftLink, premiumOpen, type BuyResult } from "@/lib/premiumBuy";
-import { usePhoneLayout } from "@/components/post/PostDesigner";
+import { usePhoneLayout } from "@/hooks/usePhoneLayout";
 import type { LockedRow } from "@/lib/proLocked";
 import { GiftIcon, OkIcon, PremiumBadge, SecurePay, UserIcon } from "./PremiumBits";
 import { SaleWindow } from "@/components/sales/SaleWindow";

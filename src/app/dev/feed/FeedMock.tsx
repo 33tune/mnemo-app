@@ -11,7 +11,6 @@ import { PhoneSocial, type SocialView } from "@/components/os/PhoneSocial";
 import type { FeedDemo } from "@/components/feed/FeedPanel";
 import { PostGrid } from "@/components/post/PostGrid";
 import { PostTile, tileItem } from "@/components/post/PostTile";
-import PostDesigner from "@/components/post/PostDesigner";
 import { ART_BOXES, artBox, artLook, type ArtId } from "@/lib/artBoxes";
 import { _devSetMyPlan } from "@/lib/pro";
 import NewPost from "@/components/post/NewPost";
@@ -83,7 +82,7 @@ const make = (): WallPost[] => [
 ];
 const SAYS = ["hoy salgo temprano", "no me esperen despiertos que llego mañana", "¿alguien vio mi otra media?", "te extraño, siesta"];
 const ARTS = ART_BOXES.map((b, i) => post([P.ro, P.vale, P.noc][i % 3], b.name + ". " + SAYS[i % 4], { look: artLook(b.id), style: { font: b.font }, likes: 3 + (i % 9), replies: i % 4 }));
-const MORE = ([["teeth", 2, "sonrisa de foto carnet"], ["plush", 1, "abrazo de osito"], ["bones", 1, "la cripta está fría"], ["exec", 2, "aprobado con reservas"], ["heaven", 2, "una nube de mármol"], ["console", 1, "modo nocturno"], ["leopard", 2, "tarde de té"], ["swarm", 1, "tinta en el agua"], ["cork", 1, "regar las plantas"], ["jirai", 2, "llave perdida"], ["file", 2, "copia para el archivo"], ["blessed", 1, "noche, no me sueltes"], ["lace", 1, "té con puntillas"], ["porcelain", 2, "obsidiana y moño"], ["wave", 2, "plano de una canción"], ["spider", 2, "tejí toda la noche"]] as const)
+const MORE = ([["teeth", 2, "sonrisa de foto carnet"], ["plush", 1, "abrazo de osito"], ["bones", 1, "la cripta está fría"], ["exec", 2, "aprobado con reservas"], ["heaven", 2, "una nube de mármol"], ["console", 1, "modo nocturno"], ["leopard", 2, "tarde de té"], ["swarm", 1, "tinta en el agua"], ["cork", 1, "regar las plantas"], ["jirai", 2, "llave perdida"], ["file", 2, "copia para el archivo"], ["blessed", 1, "noche, no me sueltes"], ["lace", 1, "té con puntillas"], ["porcelain", 2, "obsidiana y moño"], ["wave", 2, "plano de una canción"], ["spider", 2, "tejí toda la noche"], ["cloud", 1, "algodón de azúcar"], ["cloud", 2, "se viene la tormenta"], ["skyfloat", 1, "cielo rosa a las siete"], ["moon", 1, "eclipse sin permiso"], ["rain", 1, "neón mojado"], ["butterfly", 2, "monarca de paso"], ["butterfly", 3, "vuelo nocturno"], ["jelly", 2, "agua verde"], ["candles", 1, "apagón en casa"], ["daisies", 2, "el campo de noche"], ["polaroid", 2, "invierno del mar"], ["discman", 1, "disco rayado"], ["glitter", 1, "plata para todos"]] as const)
   .map(([id, av, t], i) => post([P.vale, P.ro, P.noc][i % 3], t, { look: artLook(id, av), style: { font: artBox(id)!.font }, likes: 2 + i, replies: i % 3 }));
 const BLOG = "Mi abuela tiene un cuaderno donde anota lo que sueña desde 1974. Ayer me dejó leerlo.\n\nEl primero dice: «soñé que volaba sobre el mercado y nadie levantaba la cabeza». El de la semana pasada dice exactamente lo mismo, con otra letra, más temblorosa.\n\nLe pregunté si se había dado cuenta. Me dijo que sí, que por eso lo sigue anotando: quiere saber si algún día alguien mira para arriba.\n\nDesde anoche no paro de pensar en eso. Hoy en la calle miré el cielo como un tonto durante diez minutos. Un señor se paró al lado mío y también miró. No había nada. Nos reímos y cada uno siguió.\n\nSi alguna vez vuelas sobre un mercado, avísame.";
 const NEW = (): WallPost[] => {
@@ -180,12 +179,17 @@ export default function FeedMock() {
       </div>
     );
   }
+  // ?v=art&only=moon,cloud:2 = just those (theme:variant), 330 px each.
+  if (v === "art" && q.get("only")) return (
+    <div className="pstf-black" style={{ minHeight: "100vh", padding: 22, display: "flex", flexWrap: "wrap", gap: 22, alignItems: "stretch" }}>
+      {q.get("only")!.split(",").map(k => { const [id, av] = k.split(":"), b = artBox(id); return b && <div key={k} style={{ width: 330, minHeight: 170, display: "flex", flexDirection: "column" }}><PostTile post={post(P.ro, `${b.name} ${b.variants[Number(av) || 0].name}. hoy salgo temprano`, { look: artLook(b.id, Number(av) || 0), style: { font: b.font }, likes: 4, replies: 2 })} ink="#f5f5f7" accent="#fff" wallBg="#000000" viewer="u-yo" onLike={() => {}} width={330} /></div>; })}
+    </div>
+  );
   if (v === "art") return (
     <div className="pstf-black" style={{ minHeight: "100vh", padding: 12 }}>
       <PostGrid items={[...ARTS, ...MORE].map(p => tileItem(p.id, p))} render={(id, o) => <PostTile post={[...ARTS, ...MORE].find(p => p.id === id)!} ink="#f5f5f7" accent="#fff" wallBg="#000000" viewer="u-yo" onLike={() => {}} {...o} />} />
     </div>
   );
-  if (v === "design") return <div style={{ minHeight: "100vh", background: room }}><PostDesigner seed={{ look: q.get("b") ? frame(q.get("b")!) : {}, style: {} }} text="Hoy la luna está rarísima" onText={() => {}} onClose={() => {}} /><PaywallHost /></div>;
   if (v === "muro") {
     const w = {
       posts, loaded: true, more: false, viewer: "u-yo", isOwner: !q.get("visit"), canWrite: true, replies,

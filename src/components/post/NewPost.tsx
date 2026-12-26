@@ -1,48 +1,55 @@
 "use client";
 /**
  * Publicar (2026-12-26): writing and dressing the post are ONE screen — the Feed, a wall and the Dock's «Post» all open it.
- * The piece on top is the post itself; under it one row at a time, picked with four words: Colores · Temas · Letra · Extras.
- * Two ways to post: «Post» or «Con título» (the Feed shows the title, the text is read when it opens).
+ * The piece on top is the post itself; under it one row at a time, picked with four words: Colores · Temas · Texto · Extras.
+ * Two ways to post: whole (the Feed shows all of it) or as a cover (the Feed shows its title, its picture or both; the text is read inside).
  * What is Pro (temas, cajas, mascotas, blinkies) can be tried on by anybody; publishing it needs Pro, and the database decides:
  * it stamps each post with the design saved in the author's Pro prefs, so the design is saved right before the post goes out.
  */
-import React, { useEffect, useRef, useState, type ReactNode } from "react";
+import React, { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ensureFont } from "@/lib/gothicFonts";
 import { MlSegmented } from "@/ui/os";
 import { ArtBox } from "@/components/pro/ArtBox";
 import Blinkie, { BLINKIE_TEMPLATES } from "@/components/pro/Blinkie";
-import { BoxSample } from "@/components/pro/BoxMaker";
+import BlinkieMaker, { fromTemplate } from "@/components/pro/BlinkieMaker";
+import BoxMaker, { BoxSample, boxFromTemplate } from "@/components/pro/BoxMaker";
 import { BOX_TEMPLATES } from "@/components/pro/Look";
 import { PieceSample } from "@/components/pro/PieceSample";
 import { openPaywall } from "@/components/pro/Paywall";
-import { FX_LABEL } from "@/components/wall/PostText";
+import { FX_LABEL, FX_LABEL_EN, PostText, useCss as usePostCss } from "@/components/wall/PostText";
 import { AttachPicker, type AttachChoice } from "@/components/feed/Fragments";
 import { useMe, useFreeDesigns, usePostStyle } from "@/hooks/useWall";
-import { ART_BOXES, artBox, artGroups, artLook, type ArtId } from "@/lib/artBoxes";
+import { ART_BOXES, artMoves, artBox, artGroups, artLook, type ArtId } from "@/lib/artBoxes";
 import { PETS } from "@/lib/pets";
 import { postFontFace } from "@/lib/postFonts";
 import { addFreeDesign, designChoices, proPartsOf, DESIGN_DRAFT_KEY, type DesignChoice } from "@/lib/postDesign";
 import { clearPostDraft, keepPostDraft, readPostDraft } from "@/lib/postDraft";
 import { useMyPro, useMyPremium, myPremiumNow, limitsOf, saveMyProPrefs, effectsLockedForMe, postDesignLockedForMe, lookIsEmpty, newId, postPetsOf,
-  MAX_DECO, MAX_POST_PETS, MAX_PRESETS, type Blinkie as BlinkieT, type PostLook } from "@/lib/pro";
-import { FREE_BGS, FREE_COLORS, FREE_COLORS_ON, LONG_MAX, POST_SIZES, TITLES_ON, cleanPostStyle, contrast, freeStyleOf, postFontFamily, postLength, resolvePostStyle, styleNeedsPremium, withBoxColor, type PostFx, type PostStyle } from "@/lib/wall";
-import PostDesigner, { useApplyDesignDraft, usePhoneLayout, type DesignerSection, type DesignerSeed } from "./PostDesigner";
+  MAX_BLINKIES, MAX_BOXES, MAX_DECO, MAX_POST_PETS, MAX_PRESETS, type Blinkie as BlinkieT, type BoxDesign, type PostDeco, type PostLook } from "@/lib/pro";
+import { FREE_BGS, FREE_COLORS, FREE_COLORS_ON, LONG_MAX, POST_SIZES, TITLES_ON, cleanPostStyle, contrast, freeStyleOf, postFontFamily, postLength, resolvePostStyle, styleNeedsPremium, withBoxColor, type PostFx, type PostStyle, type WallPost } from "@/lib/wall";
+import { useLang } from "@/lib/i18n/useLang";
+import { unknownAuthor } from "@/lib/wallAuthors";
+import { useApplyDesignDraft } from "@/hooks/useDesignDraft";
+import { usePhoneLayout } from "@/hooks/usePhoneLayout";
+import { BoxFields, tidyBox } from "./BoxFields";
+import { FontPicker } from "./FontPicker";
+import { PostTile } from "./PostTile";
 import { PieceWriter } from "./PieceWriter";
 
 type Tab = "color" | "art" | "font" | "more";
 const TABS: { id: Tab; label: string; d: string }[] = [
   { id: "color", label: "Colores", d: "M12 3a9 9 0 1 0 0 18c1.6 0 2-1 1.5-2.2-.6-1.4.3-2.8 2-2.8H18a3 3 0 0 0 3-3c0-5.5-4-10-9-10ZM7.5 12h.01M9.5 7.8h.01M14.5 7.8h.01" },
   { id: "art", label: "Temas", d: "M12 3.5l2 5.5 5.5 2-5.5 2-2 5.5-2-5.5-5.5-2 5.5-2zM19 16.5v4M17 18.5h4" },
-  { id: "font", label: "Letra", d: "M4 19 9.5 5h1L16 19M6 14.5h8M17 12.5c3-1.500 4.500 0 4.500 2V19M21.500 15.500c-5 0-5 3.500-2 3.500 1 0 2-.8 2-1.500" },
+  { id: "font", label: "Texto", d: "M4 19 9.5 5h1L16 19M6 14.5h8M17 12.5c3-1.500 4.500 0 4.500 2V19M21.500 15.500c-5 0-5 3.500-2 3.500 1 0 2-.8 2-1.500" },
   { id: "more", label: "Extras", d: "M12 20s-7.500-4.300-7.500-9.700A4.300 4.300 0 0 1 12 7.600a4.300 4.300 0 0 1 7.500 2.700C19.500 15.700 12 20 12 20Z" },
 ];
-const FONTS = ["DM Sans", "Playfair Display", "Dancing Script", "Pacifico", "Bebas Neue", "Space Mono", "Quicksand", "Impact", "Courier New", "Great Vibes", "Comic Sans MS", "UnifrakturCook"];
-const FONT_LABEL: Record<string, string> = { "DM Sans": "Simple", "Playfair Display": "Elegante", "Dancing Script": "A mano", "Pacifico": "Dulce", "Bebas Neue": "Cartel", "Space Mono": "Código", "Quicksand": "Suave", "Impact": "Fuerte", "Courier New": "Máquina", "Great Vibes": "Carta", "Comic Sans MS": "Cómic", "UnifrakturCook": "Gótica" };
+const FX: PostFx[] = ["glow", "shimmer", "rainbow", "bounce", "wave", "shake"];
+const PET_MODES = [["roam", "Pasea"], ["sit", "Sentada"], ["sleep", "Dormida"]] as const;
 const SIZE_LABEL = { 12: "Chica", 15: "Normal", 18: "Grande" } as const;
 const Ico = ({ d, s = 20 }: { d: string; s?: number }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
-const PLUS = "M12 5v14M5 12h14", CROSS = "M6 6l12 12M18 6 6 18", NONE = "M5 5l14 14M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z";
+const PLUS = "M12 5v14M5 12h14", CROSS = "M6 6l12 12M18 6 6 18", PEN = "M4 20h4L19 9l-4-4L4 16zM13 7l4 4", EYE = "M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z", NONE = "M5 5l14 14M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z";
 
+const CLASSIC = BOX_TEMPLATES.map(({ name, ...b }, i) => ({ name, box: { ...b, id: `t${i}` } as BoxDesign }));
 const strip = (l: PostLook | undefined): PostLook => { const { style: _s, ...rest } = l ?? {}; return rest; };
 const tidy = (l: PostLook): PostLook => Object.fromEntries(Object.entries(l).filter(([, v]) => v !== undefined)) as PostLook;
 const same = (a: PostLook, b: PostLook) => JSON.stringify(tidy(strip(a))) === JSON.stringify(tidy(strip(b)));
@@ -74,7 +81,8 @@ export default function NewPost({ onSend, onClose, onSent, attachFor, wallOf, st
   /** /dev/feed: titles before the database has them. */
   titles?: boolean;
 }) {
-  const phone = usePhoneLayout();
+  usePostCss();
+  const phone = usePhoneLayout(), en = useLang() === "en";
   const me = useMe() ?? null;
   const pro = useMyPro();
   useMyPremium();
@@ -97,7 +105,12 @@ export default function NewPost({ onSend, onClose, onSent, attachFor, wallOf, st
   const [tab, setTab] = useState<Tab>(start?.tab ?? "color");
   const [group, setGroup] = useState(start?.group ?? "all");
   const [picking, setPicking] = useState(false);
-  const [designer, setDesigner] = useState<{ seed: DesignerSeed; at: DesignerSection } | null>(null);
+  /** Making or changing a box or a blinkie of mine. */
+  const [making, setMaking] = useState<{ box: BoxDesign; mine: boolean } | { blinkie: BlinkieT; mine: boolean } | null>(null);
+  const [fonts, setFonts] = useState(false);
+  const [finer, setFiner] = useState(!!start?.look?.box);
+  /** «Ver en el Feed»: the piece as the others will find it. */
+  const [peek, setPeek] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [out, setOut] = useState(false);
@@ -116,8 +129,6 @@ export default function NewPost({ onSend, onClose, onSent, attachFor, wallOf, st
     if (own) ps.setStyle(cleanPostStyle(own as PostStyle));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pro]);
-  // The gothic letters are not declared by the layout: they arrive when somebody looks at them.
-  useEffect(() => { ensureFont("UnifrakturCook"); }, []);
   useEffect(() => { if (!phone && window.matchMedia("(min-width: 761px)").matches) input.current?.focus({ preventScroll: true }); }, [phone]);
 
   // ── What it wears ──
@@ -152,12 +163,23 @@ export default function NewPost({ onSend, onClose, onSent, attachFor, wallOf, st
     const items = deco.some(x => x.id === b.id) ? deco.filter(x => x.id !== b.id) : deco.length < MAX_DECO ? [...deco, b] : deco;
     change({ ...look, deco: items.length ? { size: 1, place: "below", ...look.deco, items } : undefined });
   };
-  const design = (at: DesignerSection) => setDesigner({ seed: { look, style, presetId: preset }, at });
+  const setDeco = (d: Partial<PostDeco>) => change({ ...look, deco: look.deco && { ...look.deco, ...d } });
+  // ── My boxes and blinkies (kept with Pro; without it they are only tried on) ──
+  const myBoxes = pro?.prefs.boxes ?? [], myBlinkies = pro?.prefs.blinkies ?? [];
+  const put = <T extends { id: string }>(list: T[], x: T, max: number) => (list.some(y => y.id === x.id) ? list.map(y => (y.id === x.id ? x : y)) : [x, ...list].slice(0, max));
+  const keep = (patch: Partial<NonNullable<typeof pro>["prefs"]>) => { if (pro) saveMyProPrefs({ ...pro.prefs, ...patch }).then(ok => { if (!ok) setErr("No se pudo guardar. Prueba de nuevo."); }); };
+  const saveBox = (b: BoxDesign) => { wear(b); keep({ boxes: put(myBoxes, b, MAX_BOXES) }); setMaking(null); };
+  const dropBox = (id: string) => { if (look.frame?.id === id) bare(); keep({ boxes: myBoxes.filter(b => b.id !== id) }); setMaking(null); };
+  const saveBlinkie = (b: BlinkieT) => {
+    const items = deco.some(x => x.id === b.id) || deco.length < MAX_DECO ? put(deco, b, MAX_DECO) : deco;
+    change({ ...look, deco: { size: 1, place: "below", ...look.deco, items } }); keep({ blinkies: put(myBlinkies, b, MAX_BLINKIES) }); setMaking(null);
+  };
+  const dropBlinkie = (id: string) => { const items = deco.filter(b => b.id !== id); change({ ...look, deco: items.length ? { ...look.deco!, items } : undefined }); keep({ blinkies: myBlinkies.filter(b => b.id !== id) }); setMaking(null); };
 
   // ── Out it goes ──
   const max = titled ? LONG_MAX : limitsOf(pro?.tier).postChars;
   const left = max - postLength(text);
-  const cannot = busy || left < 0 || pro === undefined || (!text.trim() && !attach) || (titled && !title.trim());
+  const cannot = busy || left < 0 || pro === undefined || (!text.trim() && !attach) || (titled && !title.trim() && !attach);
   const send = async (l = look, s = style) => {
     if (cannot || out) return;
     setBusy(true); setErr(null);
@@ -229,11 +251,18 @@ export default function NewPost({ onSend, onClose, onSent, attachFor, wallOf, st
 
   // ── The parts ──
   const now = resolvePostStyle(style, me ?? undefined), bg = now.bg.toLowerCase(), color = now.color.toLowerCase();
+  /** What is on, as a post: the Feed draws it. */
+  const asPost: WallPost = { id: "muestra", wallOwner: "", parentId: null, body: text.trim(), createdAt: "", likes: 0, liked: false, replies: 0, author: me ?? { ...unknownAuthor(""), handle: "tu" }, ...(attach ? { attach } : {}),
+    ...(titled ? { title: title.trim() } : {}), style: { ...style, ...(lookIsEmpty(look) ? null : { pro: look }) } as PostStyle };
   const word = ((titled ? title : text).trim().split(/\s+/)[0] ?? "").slice(0, 7) || "Hola";
-  const stage = (
+  const stage = peek ? (
+    <div className="npw__stage npw__stage--peek">
+      <div style={{ width: phone ? 230 : 280 }}><PostTile post={asPost.body || asPost.title || attach ? asPost : { ...asPost, body: "¿Qué cuentas?" }} ink="#f5f5f7" accent="#f5f5f7" wallBg="#000000" viewer={undefined} width={phone ? 230 : 280} onLike={() => {}} onOpen={() => setPeek(false)} /></div>
+    </div>
+  ) : (
     <div className="npw__stage">
       <PieceWriter look={look} style={style} me={me} ink="#f5f5f7" text={text} attach={attach} left={left}
-        placeholder={titled ? "Escribe tranquilo, esto se lee al abrirlo" : attach ? "Escribe algo, si quieres" : wallOf ? `Escribe en el muro de @${wallOf}…` : "¿Qué cuentas?"}
+        placeholder={titled ? "Aquí va todo lo que quieras contar. Se lee al entrar" : attach ? "Escribe algo, si quieres" : wallOf ? `Escribe en el muro de @${wallOf}…` : "¿Qué cuentas?"}
         inputRef={input} onText={v => { setText(v.replace(/\n{3,}/g, "\n\n")); setErr(null); }} onEnter={titled || locked ? undefined : () => void send()} onDropAttach={() => setAttach(null)}
         title={titled ? { value: title, onChange: setTitle } : undefined} />
     </div>
@@ -241,21 +270,28 @@ export default function NewPost({ onSend, onClose, onSent, attachFor, wallOf, st
   const any = (label: string, value: string, on: boolean, set: (c: string) => void) => !styleLocked && (
     <label className="npw__sw npw__sw--any" title="Otro color" data-on={on || undefined}><input type="color" value={value} aria-label={label} onChange={e => set(e.target.value)} /></label>
   );
-  const boxColor = (c: string) => { if (styleLocked && !(FREE_COLORS_ON && FREE_BGS.includes(c))) { openPaywall("postDesign"); return; } change({ ...unboxed(look), box: undefined }); before.current = null; setStyle(withBoxColor(style, c)); };
+  const boxColor = (c: string) => { if (styleLocked && !(FREE_COLORS_ON && FREE_BGS.includes(c))) { openPaywall("postDesign"); return; } change({ ...unboxed(look), box: tidyBox({ ...look.box, bg: undefined }) }); before.current = null; setStyle(withBoxColor(style, c)); };
+  /** The letters' color as they come out on what is behind them. */
+  const inkNow = style.color && !def ? now.color : def ? def.variants[av]?.ink ?? def.ink : look.frame ? look.frame.ink : now.color;
   const inks = FREE_COLORS.filter(c => def || contrast(c, bg) >= 3);
   const colors = (
     <div className="npw__rows">
       <div className="npw__row"><span className="npw__l">Caja</span><div className="npw__sws" role="group" aria-label="Color de la caja">
-        {FREE_BGS.map(c => <button key={c} type="button" className="npw__sw" aria-label={c} aria-pressed={!look.frame && bg === c} style={{ background: c }} onClick={() => boxColor(c)} />)}
-        {any("Color de la caja: otro", bg, !look.frame && !!style.bg && !FREE_BGS.includes(bg), boxColor)}
+        {FREE_BGS.map(c => <button key={c} type="button" className="npw__sw" aria-label={c} aria-pressed={!look.frame && !look.box?.bg && bg === c} style={{ background: c }} onClick={() => boxColor(c)} />)}
+        {any("Color de la caja: otro", bg, !look.frame && !look.box?.bg && !!style.bg && !FREE_BGS.includes(bg), boxColor)}
       </div></div>
       <div className="npw__row"><span className="npw__l">Texto</span><div className="npw__sws" role="group" aria-label="Color del texto">
         {inks.map(c => <button key={c} type="button" className="npw__sw npw__sw--a" aria-label={c} aria-pressed={!!style.color && color === c} style={{ color: c, background: def ? def.variants[av]?.a ?? def.a : bg }} onClick={() => dress({ ...style, color: c })}>A</button>)}
         {any("Color del texto: otro", color, !!style.color && !FREE_COLORS.includes(color), c => dress({ ...style, color: c }))}
       </div></div>
+      <button type="button" className="npw__more" aria-expanded={finer} onClick={() => setFiner(!finer)}>Degradé, borde y esquinas <small>Pro</small><Ico s={16} d={finer ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"} /></button>
+      {finer && <BoxFields box={look.frame ? undefined : look.box} set={b => { before.current = null; change({ ...unboxed(look), box: b }); }} />}
     </div>
   );
-  const vars = def && def.variants.length > 1 && (
+  const own = look.frame && !art ? look.frame : null;
+  const vars = own ? (
+    <div className="npw__vars"><button type="button" className="npw__chip" onClick={() => setMaking({ box: myBoxes.some(b => b.id === own.id) ? own : { ...own, id: newId() }, mine: myBoxes.some(b => b.id === own.id) })}><Ico s={15} d={PEN} />Cambiar esta caja</button></div>
+  ) : def && def.variants.length > 1 && (
     <div className="npw__vars" role="radiogroup" aria-label="Tono">
       {def.variants.map((v, i) => <button key={v.name} type="button" role="radio" aria-checked={av === i} className="npw__var" onClick={() => change({ ...look, frame: artLook(def.id, i).frame })}><i style={{ background: v.dot }} />{v.name}</button>)}
     </div>
@@ -264,10 +300,14 @@ export default function NewPost({ onSend, onClose, onSent, attachFor, wallOf, st
     <div key={key} className="npw__cell">
       <button type="button" className="npw__card" aria-pressed={on} onClick={go}>{inner}<b>{name}</b></button>
       {x?.del && <button type="button" className="npw__del" aria-label={`Borrar ${name}`} title="Borrar" onClick={x.del}><Ico s={13} d={CROSS} /></button>}
+      {x?.edit && <button type="button" className="npw__del" aria-label={`Editar ${name}`} title="Editar" onClick={x.edit}><Ico s={14} d={PEN} /></button>}
     </div>
   );
   const sample = (node: ReactNode) => <Near className="npw__pic"><span className="npw__mini">{node}</span></Near>;
-  const groups = [{ id: "all", label: "Todos" }, ...artGroups, { id: "classic", label: "Clásicas" }, { id: "mine", label: "Guardados" }];
+  const groups = [{ id: "all", label: "Todo" }, { id: "mine", label: "Tuyos" }, { id: "classic", label: "Clásicos" }, { id: "move", label: "Se mueven" }, ...artGroups];
+  const plus = <span aria-hidden className="npw__pic npw__pic--none"><Ico d={PLUS} /></span>;
+  const boxPic = (b: BoxDesign) => sample(<BoxSample box={b} handle={me?.handle ?? "tu"} text={word} />);
+  const classic = (b: (typeof CLASSIC)[number]) => card(b.box.id, b.name, look.frame?.id === b.box.id, () => wear(b.box), boxPic(b.box));
   const boxes = (
     <div className="npw__rows">
       <div className="npw__chips">
@@ -275,57 +315,73 @@ export default function NewPost({ onSend, onClose, onSent, attachFor, wallOf, st
         {groups.map(g => <button key={g.id} type="button" className="npw__chip" aria-pressed={group === g.id} onClick={() => setGroup(g.id)}>{g.label}</button>)}
       </div>
       <div className="npw__strip" key={group}>
-        {group === "mine" ? <>
-          {card("save", "Guardar este", false, () => void saveThis(), <span aria-hidden className="npw__pic npw__pic--none"><Ico d={PLUS} /></span>)}
-          {mine.filter(c => c.kind !== "plain").map(c => card(c.id, c.name, c.kind === "pro" ? preset === c.id.slice(2) : JSON.stringify(c.style) === JSON.stringify(style), () => putOn(c),
-            sample(<PieceSample look={c.look} text={word} style={Object.keys(c.style).length ? c.style : style} handle={me?.handle ?? "tu"} />), c.kind === "free" || isPro ? { del: () => forget(c) } : undefined))}
-        </> : <>
-          {card("none", "Sin caja", !look.frame && !look.theme && !look.card, bare, <span aria-hidden className="npw__pic npw__pic--none"><Ico d={NONE} /></span>)}
-          {group === "classic" ? <>
-            {card("make", "Crear una", false, () => design("caja"), <span aria-hidden className="npw__pic npw__pic--none"><Ico d={PLUS} /></span>)}
-            {[...(pro?.prefs.boxes ?? []).map(b => ({ b, name: "Tuya" })), ...BOX_TEMPLATES.map(({ name, ...b }, i) => ({ b: { ...b, id: `t${i}` }, name }))].map(({ b, name }) =>
-              card(b.id, name, look.frame?.id === b.id, () => wear(b), sample(<BoxSample box={b} handle={me?.handle ?? "tu"} text={word} />)))}
-          </> : ART_BOXES.filter(b => group === "all" || b.group === group).map(b =>
-            card(b.id, b.name, art === b.id, () => pick(b.id), sample(
-              <ArtBox id={b.id} variant={art === b.id ? av : 0}><span style={{ display: "block", minHeight: 62, fontFamily: postFontFamily(b.font), fontWeight: postFontFace(b.font).w, fontSize: 25 * postFontFace(b.font).k, lineHeight: 1.1 }}>{word}</span></ArtBox>)))}
+        {group === "mine" ? card("save", "Guardar este", false, () => void saveThis(), plus) : card("none", "Sin caja", !look.frame && !look.theme && !look.card, bare, <span aria-hidden className="npw__pic npw__pic--none"><Ico d={NONE} /></span>)}
+        {(group === "mine" || group === "all") && <>
+          {card("make", "Crear una", false, () => setMaking({ box: boxFromTemplate(0), mine: false }), plus)}
+          {myBoxes.map(b => card(b.id, "Tuya", look.frame?.id === b.id, () => wear(b), boxPic(b), { edit: () => setMaking({ box: b, mine: true }) }))}
         </>}
+        {group === "mine" && mine.filter(c => c.kind !== "plain").map(c => card(c.id, c.name, c.kind === "pro" ? preset === c.id.slice(2) : JSON.stringify(c.style) === JSON.stringify(style), () => putOn(c),
+          sample(<PieceSample look={c.look} text={word} style={Object.keys(c.style).length ? c.style : style} handle={me?.handle ?? "tu"} />), c.kind === "free" || isPro ? { del: () => forget(c) } : undefined))}
+        {group === "classic" ? CLASSIC.map(classic) : ART_BOXES.filter(b => group === "all" || (group === "move" ? artMoves(b.id) : b.group === group)).map((b, i) => <Fragment key={b.id}>
+          {card(b.id, b.name, art === b.id, () => pick(b.id), sample(
+            <ArtBox id={b.id} variant={art === b.id ? av : 0} live={art === b.id}><span style={{ display: "block", minHeight: 62, fontFamily: postFontFamily(b.font), fontWeight: postFontFace(b.font).w, fontSize: 25 * postFontFace(b.font).k, lineHeight: 1.1 }}>{word}</span></ArtBox>))}
+          {/* The boxes from before, among the new ones: whoever wears one finds it without looking for it. */}
+          {group === "all" && i % 2 === 1 && CLASSIC[(i - 1) / 2] && classic(CLASSIC[(i - 1) / 2])}
+        </Fragment>)}
       </div>
       {phone && vars}
     </div>
   );
+  const font = style.font ?? "DM Sans", still = !style.fx;
   const letters = (
     <div className="npw__rows">
-      <div className="npw__strip npw__strip--font">
-        {FONTS.map(f => card(f, FONT_LABEL[f], (style.font ?? "DM Sans") === f, () => dress({ ...style, font: f === "DM Sans" ? undefined : f }), <span aria-hidden className="npw__pic npw__pic--font" style={{ fontFamily: postFontFamily(f), fontWeight: postFontFace(f).w, fontSize: 25 * Math.min(1.25, postFontFace(f).k) }}>Hola</span>))}
-        {card("fonts", "Más letras", false, () => design("texto"), <span aria-hidden className="npw__pic npw__pic--font"><Ico d={PLUS} /></span>)}
+      <div className="npw__type">
+        <FontPicker value={font} pro={isPro} open={fonts} onOpen={setFonts} onPick={f => dress({ ...style, font: f === "DM Sans" ? undefined : f })} />
+        <div className="npw__sizes" role="group" aria-label="Tamaño">{POST_SIZES.map((s, i) => <button key={s} type="button" aria-pressed={(style.size ?? 15) === s} aria-label={SIZE_LABEL[s]} title={SIZE_LABEL[s]} onClick={() => dress({ ...style, size: s === 15 ? undefined : s })} style={{ fontSize: 13 + i * 4 }}>A</button>)}</div>
       </div>
-      <div className="npw__chips" role="group" aria-label="Animación"><button type="button" className="npw__chip" aria-pressed={!style.fx} onClick={() => setStyle({ ...style, fx: undefined })}>Quieta</button>{(Object.keys(FX_LABEL) as PostFx[]).map(f => <button key={f} type="button" className="npw__chip" aria-pressed={style.fx === f} onClick={() => dress({ ...style, fx: f })}>{FX_LABEL[f]}</button>)}</div>
-      {!phone && <div className="npw__chips" role="group" aria-label="Tamaño">{POST_SIZES.map(s => <button key={s} type="button" className="npw__chip" aria-pressed={(style.size ?? 15) === s} onClick={() => dress({ ...style, size: s === 15 ? undefined : s })}>{SIZE_LABEL[s]}</button>)}</div>}
+      {!(fonts && phone) && <div>
+        <h3 className="npw__h">Efecto</h3>
+        {/* Each name does what it says, in the letter and the colors of the post. */}
+        <div className="npw__fxs" role="group" aria-label="Efecto del texto" style={{ ["--fx-bg" as string]: def ? def.variants[av]?.a ?? def.a : look.frame ? look.frame.bg.a : bg, color: inkNow }}>
+          <button type="button" className="npw__fx" aria-pressed={still} onClick={() => setStyle({ ...style, fx: undefined })}><span>Quieto</span></button>
+          {FX.map(f => <button key={f} type="button" className="npw__fx" aria-pressed={style.fx === f} aria-label={en ? FX_LABEL_EN[f] : FX_LABEL[f]} onClick={() => dress({ ...style, fx: f })}>
+            <span aria-hidden data-no-i18n="" style={{ fontFamily: postFontFamily(font), fontWeight: postFontFace(font).w, fontSize: 16 * Math.min(1.25, postFontFace(font).k) }}><PostText plain text={(en ? FX_LABEL_EN : FX_LABEL)[f]} fx={f} color={inkNow} /></span></button>)}
+        </div>
+      </div>}
     </div>
   );
-  const library = pro?.prefs.blinkies ?? [];
-  const blinkies: BlinkieT[] = [...deco.filter(b => !library.some(x => x.id === b.id) && !/^t\d+$/.test(b.id)), ...library, ...BLINKIE_TEMPLATES.map((t, i) => ({ ...t, id: `t${i}` }))];
+  const blinkies: BlinkieT[] = [...deco.filter(b => !myBlinkies.some(x => x.id === b.id) && !/^t\d+$/.test(b.id)), ...myBlinkies, ...BLINKIE_TEMPLATES.map((t, i) => ({ ...t, id: `t${i}` }))];
   const extras = (
     <div className="npw__rows">
+      <h3 className="npw__h">Mascotas <small>hasta {MAX_POST_PETS}</small></h3>
       <div className="npw__strip npw__strip--more" role="group" aria-label="Mascotas">
         {PETS.map(p => card(p.id, p.label, pets.some(x => x.kind === p.id), () => togglePet(p.id), <span aria-hidden className="npw__pic npw__pic--pet"><i style={{ backgroundImage: `url(${p.sheet})` }} /></span>))}
       </div>
+      {pets.length > 0 && <div className="npw__chips" role="group" aria-label="Qué hacen">{PET_MODES.map(([m, l]) => <button key={m} type="button" className="npw__chip" aria-pressed={pets.every(x => (x.mode ?? "roam") === m)} onClick={() => change({ ...look, pet: undefined, pets: pets.map(x => ({ ...x, mode: m })) })}>{l}</button>)}</div>}
+      <h3 className="npw__h">Blinkies <small>{deco.length}/{MAX_DECO}</small></h3>
+      {look.deco && <div className="npw__chips" role="group" aria-label="Lugar y tamaño">
+        {(["above", "below"] as const).map(p => <button key={p} type="button" className="npw__chip" aria-pressed={(look.deco!.place ?? "below") === p} onClick={() => setDeco({ place: p })}>{p === "above" ? "Arriba" : "Abajo"}</button>)}
+        {deco.length === 1 && ([1, 2, 3] as const).map(s => <button key={s} type="button" className="npw__chip" aria-pressed={(look.deco!.size ?? 1) === s} onClick={() => setDeco({ size: s })}>{["Normal", "Grande", "Enorme"][s - 1]}</button>)}
+      </div>}
       <div className="npw__blks" role="group" aria-label="Blinkies">
-        <button type="button" className="npw__chip" onClick={() => design("blinkies")}><Ico s={15} d={PLUS} />Crear blinkie</button>
+        <button type="button" className="npw__chip" onClick={() => setMaking({ blinkie: fromTemplate(BLINKIE_TEMPLATES[0]), mine: false })}><Ico s={15} d={PLUS} />Crear blinkie</button>
         {blinkies.map(b => <button key={b.id} type="button" className="npw__blk" aria-pressed={deco.some(x => x.id === b.id)} aria-label={b.text} onClick={() => toggleBlinkie(b)}><Blinkie b={b} scale={b.kind === "banner" ? 0.55 : 1} /></button>)}
+        {deco.filter(b => !/^t\d+$/.test(b.id)).map(b => <button key={`e${b.id}`} type="button" className="npw__chip" onClick={() => setMaking({ blinkie: b, mine: true })}><Ico s={15} d={PEN} />Editar «{b.text.slice(0, 14)}»</button>)}
       </div>
     </div>
   );
   const row = { color: colors, art: boxes, font: letters, more: extras }[tab];
   const tabs = (
     <div className="npw__tabs" role="tablist" aria-label="Diseño">
-      {TABS.map(t => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className="npw__tab" onClick={() => setTab(t.id)}><Ico d={t.d} /><span>{t.label}</span></button>)}
+      {TABS.map(t => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className="npw__tab" onClick={() => { setTab(t.id); setFonts(false); }}><Ico d={t.d} /><span>{t.label}</span></button>)}
     </div>
   );
   const seg = titles && attachFor
-    ? <MlSegmented<"a" | "b"> aria-label="Tipo de post" value={titled ? "b" : "a"} onChange={v => setTitled(v === "b")} options={[{ value: "a", label: "Post" }, { value: "b", label: "Con título" }]} className="npw__seg" />
+    ? <MlSegmented<"a" | "b"> aria-label="Tipo de post" value={titled ? "b" : "a"} onChange={v => setTitled(v === "b")} options={[{ value: "a", label: "Entero" }, { value: "b", label: "Portada" }]} className="npw__seg" />
     : null;
-  const image = attachFor && <button type="button" className="ml-btn ml-btn--secondary npw__img" onClick={() => setPicking(true)}><Ico s={18} d="M4 5h16v14H4zM4 16l5-5 4 4 2.500-2.500L20 17M15.500 9h.01" />Imagen</button>;
+  const hint = seg && <p className="npw__hint">{titled ? "En el Feed se ve solo el título, la imagen o los dos. El texto se lee al entrar." : "En el Feed se ve todo lo que escribes."}</p>;
+  const seen = <button type="button" className="ml-btn ml-btn--secondary npw__img" aria-pressed={peek} onClick={() => setPeek(!peek)}><Ico s={18} d={peek ? PEN : EYE} />{peek ? "Seguir escribiendo" : "Ver en el Feed"}</button>;
+  const image = attachFor && !peek && <button type="button" className="ml-btn ml-btn--secondary npw__img" onClick={() => setPicking(true)}><Ico s={18} d="M4 5h16v14H4zM4 16l5-5 4 4 2.500-2.500L20 17M15.500 9h.01" />Imagen</button>;
   const publish = <button type="button" className="ml-btn ml-btn--primary npw__pub" disabled={cannot} onClick={() => void send()}>{busy ? "Publicando…" : "Publicar"}</button>;
   const offer = locked && (
     <div className="npw__offer">
@@ -339,27 +395,35 @@ export default function NewPost({ onSend, onClose, onSent, attachFor, wallOf, st
   if (typeof document === "undefined") return null;
   return createPortal(
     <div className="npw-root" data-mnemo-ui="" data-export-skip="" onMouseDown={e => e.stopPropagation()} onPointerDown={e => e.stopPropagation()}
-      onKeyDown={e => { e.stopPropagation(); if (e.key === "Escape" && !picking && !designer) { e.preventDefault(); close(); } }}>
+      onKeyDown={e => { e.stopPropagation(); if (e.key === "Escape" && !picking) { e.preventDefault(); if (making) setMaking(null); else close(); } }}>
       {out ? (
         <div className="npw-scrim"><p className="npw__out ml" role="status">{onSent}</p></div>
       ) : phone ? (
         <div className="npw npw--phone pstf-black ml" role="dialog" aria-modal="true" aria-label={label}>
           <header className="npw__top"><button type="button" className="npw__x" onClick={close} aria-label="Cerrar"><Ico d={CROSS} /></button>{seg ?? <b className="npw__name">{label}</b>}{locked ? <span style={{ width: 40 }} /> : publish}</header>
-          <div className="npw__scroll">{stage}{said}<div className="npw__under">{image}</div></div>
-          <div className="npw__panel">{offer}{row}{tabs}</div>
+          <div className="npw__scroll">{hint}{stage}{said}<div className="npw__under">{image}{seen}</div></div>
+          <div className="npw__panel">{offer}<div className="npw__rowbox">{row}</div>{tabs}</div>
         </div>
       ) : (
         <div className="npw-scrim" onClick={e => { if (e.target === e.currentTarget) close(); }}>
           <section className="npw npw--desk ml ml-dsocial" role="dialog" aria-modal="true" aria-label={label}>
             <div className="ml-dsocial__head" style={{ cursor: "default" }}><h2 className="ml-dsocial__title">{label}</h2><span style={{ flex: 1 }} /><button type="button" className="ml-win__close" onClick={close} aria-label="Cerrar"><Ico s={12} d={CROSS} /></button></div>
             <div className="ml-dsocial__body pstf-black npw__two">
-              <div className="npw__left">{seg}<div className="npw__scroll">{stage}</div>{said}<div className="npw__under">{image}<span style={{ flex: 1 }} />{!locked && publish}</div></div>
+              <div className="npw__left">{seg}{hint}<div className="npw__scroll">{stage}</div>{said}<div className="npw__under">{image}{seen}<span style={{ flex: 1 }} />{!locked && publish}</div></div>
               <div className="npw__right">{tabs}<div className="npw__scroll">{row}</div>{tab === "art" && vars}{offer}</div>
             </div>
           </section>
         </div>
       )}
-      {designer && <PostDesigner seed={designer.seed} start={designer.at} text={text} onText={setText} onClose={() => setDesigner(null)} onUse={(l, id) => { touched.current = true; before.current = null; setLook(tidy(l)); setPreset(id); }} />}
+      {making && (
+        <div className="npw-scrim npw-scrim--make" onClick={e => { if (e.target === e.currentTarget) setMaking(null); }}>
+          <section className="npw__make" role="dialog" aria-modal="true" aria-label={"box" in making ? "Tu caja" : "Tu blinkie"}>
+            {"box" in making
+              ? <BoxMaker start={making.box} handle={me?.handle ?? "tu"} onSave={saveBox} onCancel={() => setMaking(null)} onDelete={making.mine ? () => dropBox(making.box.id) : undefined} />
+              : <BlinkieMaker start={making.blinkie} onSave={saveBlinkie} onCancel={() => setMaking(null)} onDelete={making.mine ? () => dropBlinkie(making.blinkie.id) : undefined} />}
+          </section>
+        </div>
+      )}
       {picking && attachFor && <AttachPicker viewer={attachFor} onClose={() => setPicking(false)} onPick={a => { setAttach(a); setPicking(false); }} />}
     </div>, document.body);
 }

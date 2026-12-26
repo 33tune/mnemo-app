@@ -43,7 +43,7 @@ export interface WallPost {
   repost?: { id: string; at: string };
   /** Feed v3 (2026-11-28): a fragment (sticker / room image) the post shows big. Only a reference. */
   attach?: PostAttach;
-  /** Post con título (2026-12-26): the piece shows the title; in a list `body` is only how it starts (postText.ts brings the rest when it opens). */
+  /** Portada (2026-12-26): in a list the piece shows only the title and the picture ("" = only the picture); there `body` is only how it starts (postText.ts brings the rest when it opens). */
   title?: string;
   /** Minutes to read the whole text (only a titled post in a list: its `body` is cut). */
   readMin?: number;

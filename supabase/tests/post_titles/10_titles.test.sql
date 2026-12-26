@@ -25,6 +25,10 @@ begin
   perform pg_temp.ok(pg_temp.fails(format('insert into comments (profile_user_id, author_user_id, body, title) values (%L, %L, %L, %L)', pg_temp.u(2), pg_temp.u(1), 'a', 'x'), 'comments_title_ok'), 'la tabla también lo controla');
   d := post_wall_v2(pg_temp.u(1), 'a', p_title => '   ');
   perform pg_temp.ok(d.title is null, 'un título vacío no cuenta');
+  d := post_wall_v2(pg_temp.u(1), 'adentro', p_attach => jsonb_build_object('o', pg_temp.u(1), 'k', 'im:1', 's', 'x'), p_title => '');
+  perform pg_temp.ok(d.title = '' and read_min(d) = 1 and body_short(d) = 'adentro', 'portada de solo imagen');
+  d := post_wall_v2(pg_temp.u(1), '', p_attach => jsonb_build_object('o', pg_temp.u(1), 'k', 'im:1', 's', 'x'), p_title => 'Foto');
+  perform pg_temp.ok(d.title = 'Foto' and read_min(d) is null, 'título e imagen, sin texto');
 
   perform pg_temp.me(2);
   insert into reposts (user_id, post_id, owner_id) values (pg_temp.u(2), c.id, pg_temp.u(1));

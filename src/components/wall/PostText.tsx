@@ -55,13 +55,22 @@ function useOnScreen(ref: React.RefObject<HTMLElement | null>, wants: boolean): 
   }, [ref, wants]);
   return on;
 }
+/** 0–1: how bright a color looks. */
+const HEX = /^#[0-9a-f]{6}$/i, rgb = (c: string) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+const bright = (c: string) => (HEX.test(c) ? rgb(c).reduce((s, v, i) => s + v * [0.3, 0.59, 0.11][i], 0) / 255 : 0);
+/** White, black or grey: turning its hue does nothing, so «Arcoíris» brings its own colors. */
+const grey = (c: string) => HEX.test(c) && Math.max(...rgb(c)) - Math.min(...rgb(c)) < 48;
+const rainbow = (c: string) => `linear-gradient(90deg, ${[0, 45, 100, 170, 220, 285, 360].map(h => `hsl(${h} 78% ${bright(c) > 0.5 ? 74 : 38}%)`).join(", ")})`;
+const clipped = (image: string): React.CSSProperties => ({ backgroundImage: image, backgroundSize: "200% 100%", WebkitBackgroundClip: "text", backgroundClip: "text", WebkitTextFillColor: "transparent", color: "transparent" });
 const coarse = () => typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)").matches;
 
-export function PostText({ text, fx, color }: { text: string; fx?: PostFx; color: string }) {
+/** `plain`: exactly what was typed (no short links), for the box where it is being written. */
+export function PostText({ text, fx, color, plain }: { text: string; fx?: PostFx; color: string; plain?: boolean }) {
   useCss();
   const ref = useRef<HTMLSpanElement>(null);
   const on = useOnScreen(ref, !!fx);
-  if (!fx) return <span data-no-i18n=""><Linked text={text} /></span>;
+  const said = plain ? text : <Linked text={text} />;
+  if (!fx) return <span data-no-i18n="">{said}</span>;
   const base = { "--c": color } as React.CSSProperties;
   if (fx === "bounce" || fx === "wave" || fx === "shake") {
     const pieces = fxPieces(text, coarse());
@@ -78,7 +87,7 @@ export function PostText({ text, fx, color }: { text: string; fx?: PostFx; color
       <span ref={ref} data-mnw-fx="" aria-label={text} style={base}>
         {words.map(w => {
           const inner = w.map(({ p, i }) => p.t === "\n" ? <br key={i} />
-            : !p.move ? <React.Fragment key={i}>{p.t}</React.Fragment>
+            : !p.move || !p.t.trim() ? <React.Fragment key={i}>{p.t}</React.Fragment>
             : <span key={i} aria-hidden className="mnw-l" style={on ? { animation: `${name} ${dur}s ease-in-out ${(i * step).toFixed(2)}s infinite` } : undefined}>{p.t}</span>);
           // A word never breaks between two of its letters (one longer than the line still can).
           return w.length > 1 && w.length <= 18 ? <span key={w[0].i} style={{ whiteSpace: "nowrap" }}>{inner}</span> : <React.Fragment key={w[0].i}>{inner}</React.Fragment>;
@@ -86,12 +95,12 @@ export function PostText({ text, fx, color }: { text: string; fx?: PostFx; color
       </span>
     );
   }
-  if (fx === "glow") return <span ref={ref} data-mnw-fx="" style={{ ...base, animation: on ? "mnw-glow 2.2s ease-in-out infinite" : undefined }}><Linked text={text} /></span>;
-  if (fx === "rainbow") return <span ref={ref} data-mnw-fx="" style={{ ...base, display: "inline", animation: on ? "mnw-rainbow 4s linear infinite" : undefined }}><Linked text={text} /></span>;
-  // shimmer: a light band sweeps over the text, in its own color.
+  if (fx === "glow") return <span ref={ref} data-mnw-fx="" style={{ ...base, animation: on ? "mnw-glow 2.2s ease-in-out infinite" : undefined }}>{said}</span>;
+  if (fx === "rainbow" && grey(color)) return <span ref={ref} data-mnw-fx="" style={{ ...base, ...clipped(rainbow(color)), animation: on ? "mnw-shimmer 7s linear infinite" : undefined }}>{said}</span>;
+  if (fx === "rainbow") return <span ref={ref} data-mnw-fx="" style={{ ...base, display: "inline", animation: on ? "mnw-rainbow 4s linear infinite" : undefined }}>{said}</span>;
+  // shimmer: a band sweeps over the text — of light, or see-through when the letters are already white.
   return (
-    <span ref={ref} data-mnw-fx="" style={{ ...base, backgroundImage: `linear-gradient(100deg, ${color} 40%, #ffffff 50%, ${color} 60%)`,
-      backgroundSize: "200% 100%", WebkitBackgroundClip: "text", backgroundClip: "text", WebkitTextFillColor: "transparent", color: "transparent",
+    <span ref={ref} data-mnw-fx="" style={{ ...base, ...clipped(`linear-gradient(100deg, ${color} 40%, ${bright(color) > 0.82 ? `${color}40` : "#ffffff"} 50%, ${color} 60%)`),
       animation: on ? "mnw-shimmer 2.6s linear infinite" : undefined }}>{text}</span>
   );
 }
@@ -99,4 +108,8 @@ export function PostText({ text, fx, color }: { text: string; fx?: PostFx; color
 /** The six animations as tiny previews for the picker (icons over words). */
 export const FX_LABEL: Record<PostFx, string> = {
   glow: "Brillo", shimmer: "Destello", rainbow: "Arcoíris", bounce: "Rebote", wave: "Ola", shake: "Temblor",
+};
+/** The picker writes each name moving (letter by letter, out of the translator's reach). */
+export const FX_LABEL_EN: Record<PostFx, string> = {
+  glow: "Glow", shimmer: "Shine", rainbow: "Rainbow", bounce: "Bounce", wave: "Wave", shake: "Shake",
 };

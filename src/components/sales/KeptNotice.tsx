@@ -9,7 +9,7 @@
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useLang } from "@/lib/i18n/useLang";
-import { usePhoneLayout } from "@/components/post/PostDesigner";
+import { usePhoneLayout } from "@/hooks/usePhoneLayout";
 import { track } from "@/lib/track";
 import { myPremiumNow, myProNow } from "@/lib/pro";
 import { premiumOpen } from "@/lib/premiumBuy";

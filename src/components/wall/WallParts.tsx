@@ -22,7 +22,6 @@ import { effectsLockedForMe, postDesignLockedForMe } from "@/lib/pro";
 import { openPaywall } from "@/components/pro/Paywall";
 import { isOfficial } from "@/lib/official";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { HeartIcon, CommentIcon } from "@/components/canvas/StatsRow";
 import { hexAlpha, timeAgo } from "@/lib/comments";
 import { formatViewCount } from "@/lib/profileCardLayout";
@@ -268,31 +267,6 @@ export function PostView(p: PostViewProps) {
     </div>
     </div>
   );
-}
-
-// ── Popover (anchored above a button, portaled so the card's layers never clip it) ──
-function Pop({ anchor, onClose, children, width = 260 }: { anchor: HTMLElement | null; onClose: () => void; children: React.ReactNode; width?: number }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
-  useEffect(() => {
-    if (!anchor) return;
-    const r = anchor.getBoundingClientRect();
-    const left = Math.max(8, Math.min(window.innerWidth - width - 8, r.left + r.width / 2 - width / 2));
-    setPos({ left, top: r.top - 8 });
-    const off = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node) && !anchor.contains(e.target as Node)) onClose(); };
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } };
-    window.addEventListener("pointerdown", off, true);
-    window.addEventListener("keydown", esc, true);
-    return () => { window.removeEventListener("pointerdown", off, true); window.removeEventListener("keydown", esc, true); };
-  }, [anchor, onClose, width]);
-  if (!pos || typeof document === "undefined") return null;
-  return createPortal(
-    <div ref={ref} data-mnemo-ui="" onMouseDown={e => e.stopPropagation()} onPointerDown={e => e.stopPropagation()}
-      style={{ position: "fixed", left: pos.left, top: pos.top, transform: "translateY(-100%)", width, zIndex: 2147483000,
-        background: "#141318", color: "#f4f2f7", borderRadius: 16, border: "1px solid rgba(255,255,255,.12)", boxShadow: "0 18px 50px rgba(0,0,0,.5)",
-        padding: 10, font: `500 13px ${UI_FONT}` }}>
-      {children}
-    </div>, document.body);
 }
 
 function FontPicker({ value, onPick, sample }: { value: string; onPick: (f: string) => void; sample: string }) {

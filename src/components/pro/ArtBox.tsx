@@ -1,15 +1,18 @@
 "use client";
 /** Draws a box of artBoxes.ts around a post: background, ornaments (they may hang out of the edge) and the words on top. */
 import React from "react";
-import { artBox, type ArtId, type ArtLayer, type ArtPic } from "@/lib/artBoxes";
+import { artBox, type ArtId, type ArtLayer, type ArtMove, type ArtPic } from "@/lib/artBoxes";
 
+const moving = (m: ArtMove | undefined) => (m ? ` abx-m abx-m--${m[0]}` : "");
+const timing = (m: ArtMove | undefined): React.CSSProperties => (m ? { animationDuration: m[1] ? `${m[1]}s` : undefined, animationDelay: m[2] ? `${m[2]}s` : undefined } : {});
 const size = (w: ArtPic["w"]) => (typeof w === "number" ? `${w}px` : `clamp(${w[0]}px, ${w[1]}cqi, ${w[2]}px)`);
 function layerCss(l: ArtPic): React.CSSProperties {
-  const url = `url(/cajas/${l.img}.webp)`, x = l.dx ?? 0, y = l.dy ?? 0, o = { opacity: l.opacity, filter: l.filter };
+  const url = `url(/cajas/${l.img}.webp)`, x = l.dx ?? 0, y = l.dy ?? 0, o = { opacity: l.opacity, filter: [l.filter, l.flat || l.at === "frame" ? "" : "drop-shadow(0 3px 3px rgba(0, 0, 0, .38))"].filter(Boolean).join(" ") || undefined, ...timing(l.move) };
   if (l.at === "frame") return { ...o, inset: -(l.out ?? 0), border: `${l.w}px solid transparent`, borderImage: `${url} ${l.slice} / ${l.w}px ${l.repeat ?? "stretch"}` };
   if (l.at === "xt" || l.at === "xb") {
     const top = l.at === "xt";
-    return { ...o, left: 0, right: 0, height: 128, [top ? "top" : "bottom"]: y, background: `${url} ${top || l.flip?.includes("Y") ? "0 0" : "0 100%"} / ${l.w}px auto repeat-x`, transform: l.flip };
+    // The wind needs one more repeat hidden at the side: it slides exactly that and starts again without a jump.
+    return { ...o, left: 0, right: l.move?.[0] === "wind" ? -Number(l.w) : 0, ["--w" as string]: `${l.w}px`, height: 128, [top ? "top" : "bottom"]: y, background: `${url} ${top || l.flip?.includes("Y") ? "0 0" : "0 100%"} / ${l.w}px auto repeat-x`, transform: l.flip };
   }
   const side = l.at === "t" || l.at === "b" ? { left: "50%", marginLeft: `calc(${size(l.w)} / -2 + ${x}px)` } : { [l.at.endsWith("l") ? "left" : "right"]: x };
   return { ...o, width: size(l.w), [l.at.startsWith("t") ? "top" : "bottom"]: y, ...side, transform: l.flip };
@@ -21,12 +24,14 @@ export function ArtBox({ id, variant = 0, live, compact, pet, children }: { id: 
   const b = artBox(id)!, v = b.variants[variant] ?? b.variants[0];
   const [t, s, bt] = compact ? b.pad.map(n => Math.round(n * 0.72)) : b.pad;
   const strip = (l: ArtPic) => l.at === "xt" || l.at === "xb", bgRadius = b.shape ? undefined : b.radius ?? 0;
-  const draw = (l: ArtLayer, i: number) => l.at === "css"
+  const draw = (l: ArtLayer, i: number): React.ReactNode => l.at === "css"
     ? <span key={i} className={`abx__l ${l.cls.split(" ").map(c => `abx-${c}`).join(" ")}`} style={l.style}><i /><i /><i /></span>
     : l.at === "frame" || strip(l)
-      ? <span key={i} className="abx__l" style={{ ...layerCss(l), ...(strip(l) ? { borderRadius: b.radius ?? 0 } : null) }} />
-      : <img key={i} className="abx__l" src={`/cajas/${l.img}.webp`} alt="" decoding="async" loading="lazy" draggable={false} style={layerCss(l)} />;
-  const over = (l: ArtLayer) => l.at !== "css" && !!l.over;
+      ? strip(l) && l.move?.[0] === "wind"
+        ? <span key={i} className="abx__clip" style={{ borderRadius: b.radius ?? 0 }}><span className={`abx__l${moving(l.move)}`} style={layerCss(l)} /></span>
+        : <span key={i} className={`abx__l${moving(l.move)}`} style={{ ...layerCss(l), ...(strip(l) ? { borderRadius: b.radius ?? 0 } : null) }} />
+      : <img key={i} className={`abx__l${moving(l.move)}`} src={`/cajas/${l.img}.webp`} alt="" decoding="async" loading="lazy" draggable={false} style={layerCss(l)} />;
+  const over = (l: ArtLayer) => !!l.over;
   return (
     <div className={`pth abx${light(v.ink ?? b.ink) ? " abx--lit" : b.halo ? " abx--halo" : ""}`} data-art={id} data-pa={live ? "" : undefined} style={{ padding: `${t}px ${s}px ${bt}px`, borderRadius: b.radius ?? 0, color: v.ink ?? b.ink }}>
       <span className="abx__art" aria-hidden style={{ filter: v.filter }}>
