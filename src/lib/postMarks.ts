@@ -5,8 +5,8 @@
  */
 export interface PostMark { s: number; e: number; /** Bigger. */ b?: 1; /** Its color. */ c?: string; /** Highlighted with. */ h?: string }
 export type MarkSet = Pick<PostMark, "b" | "c" | "h">;
-/** Offered only once 20261227120000_post_marks.sql is in the database (before that it would drop them). */
-export const MARKS_ON = false;
+/** On: 20261227120000_post_marks.sql is in the database (applied 2026-12-27). */
+export const MARKS_ON = true;
 export const MAX_MARKS = 12, BIG = 1.4;
 const HEX = /^#[0-9a-f]{6}$/i;
 

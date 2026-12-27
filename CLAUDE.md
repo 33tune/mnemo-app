@@ -509,8 +509,8 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   Letras, colores y efectos Premium siguen abriendo su paywall al tocarlos. Lo último usado queda en el navegador (`postWorn.ts`): NO en `pro_members.prefs`, que viaja con cada autor (egress).
 - **Ancho del post al escribir**: en iPhone el texto se salía y se arrastraba de costado (globo dentro de una caja vieja). Lo de adentro nunca decide el ancho (`.pstw__in`: `width: 100%`, `contain: inline-size`);
   nada de `field-sizing`; la altura la pone `PieceWriter`. Prueba en el banco: `?v=publicar&box=3&fx=1&text=…`.
-- **Palabras marcadas** (más grande, color, resaltado): seleccionar, o Color › Palabra. `style.m` del post (`postMarks.ts`, `MarkField.tsx` = la caja editable, `PostText` las dibuja). **Apagado**
-  (`MARKS_ON = false`) hasta aplicar `20261227120000_post_marks.sql` (**SIN APLICAR**, necesita OK). Pruebas: `supabase/tests/post_marks/run.sh`. En `/dev/feed` ya se puede probar.
+- **Palabras marcadas** (más grande, color, resaltado; hasta 12 por post, para todos): seleccionar, o Color › «Pintar o agrandar una palabra». `style.m` del post (`postMarks.ts`, `MarkField.tsx` = la caja editable,
+  `PostText` las dibuja). **Prendido** (`MARKS_ON = true`): migración `20261227120000_post_marks.sql`, aplicada el 2026-12-27. Pruebas: `supabase/tests/post_marks/run.sh`.
 - **Portadas apagadas (2026-12-27, pedido del usuario: «más adelante»)**: `TITLES_ON = false` en `wall.ts`; no se ofrecen ni se piden. El código (Entero / Portada,
   `title`) y la migración quedan para cuando vuelvan. En la base no había ningún post con título.
 - **Se llaman «Temas» y son de Pro**: 43, sin nombres a la vista. Todos los ven; sin Pro se prueban y «Usar» abre el paywall `themes` (el elegido queda en el borrador

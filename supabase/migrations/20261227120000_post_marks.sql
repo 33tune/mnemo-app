@@ -1,4 +1,4 @@
--- Palabras marcadas en un post (2026-12-27): partes del texto más grandes, pintadas o resaltadas. SIN APLICAR.
+-- Palabras marcadas en un post (2026-12-27): partes del texto más grandes, pintadas o resaltadas. Aplicada el 2026-12-27.
 -- Viajan dentro del estilo del post (comments.style.m = [{ s, e, b, c, h }]): sin tablas, columnas ni consultas nuevas,
 -- y unos 40 bytes por parte (hasta 12). Los posts de antes no cambian.
 -- Para volver atrás: aplicar de nuevo _post_style_for de 20261226130000_free_post_colors.sql.
