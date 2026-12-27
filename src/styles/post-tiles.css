@@ -177,6 +177,21 @@
 @container (max-width: 149.9px) { .abx > * { --px: 1px; } }
 @container (min-width: 310px) { .abx > * { --px: 3px; } }
 @container (min-width: 470px) { .abx > * { --px: 4px; } }
+/* Cut frames (ArtBox.tsx, `marco`): they grow by repeating whole pieces. The cell's size: the same steps as MARCO_STEPS in artBoxes.ts. */
+.abx[data-marco] > * { --fp: 1px; }
+@container (max-width: 149.9px) { .abx[data-marco="big"] > * { --fp: calc(100cqi / 150); } }
+@container (max-width: 199.9px) { .abx[data-marco="fine"] > * { --fp: calc(100cqi / 200); } }
+@container (max-width: 189.9px) { .abx[data-marco="dense"] > * { --fp: calc(100cqi / 190); } }
+@container (min-width: 250px) { .abx[data-marco="big"] > * { --fp: 1.5px; } }
+@container (min-width: 330px) { .abx[data-marco="big"] > * { --fp: 2px; } .abx[data-marco="fine"] > * { --fp: 1.5px; } }
+@container (min-width: 420px) { .abx[data-marco="dense"] > * { --fp: 1.5px; } }
+@container (min-width: 520px) { .abx[data-marco="fine"] > * { --fp: 2px; } }
+.abx-marco { inset: -2px; border: 1px solid transparent; image-rendering: pixelated; }
+.abx-marco--one { inset: -2px auto auto 50%; border: 0; background: 0 0 / 100% 100% no-repeat; }
+/* A wide one: its background is two mirrored halves (and its shadow again on top), instead of one picture blown up. */
+.abx__bg > i { display: none; position: absolute; inset: 0; border-radius: inherit; }
+.abx__bg > i:nth-child(1) { right: 50%; background: inherit; } .abx__bg > i:nth-child(2) { left: 50%; background: inherit; transform: scaleX(-1); } .abx__bg > i:nth-child(3) { box-shadow: inherit; }
+@container (min-width: 620px) { .abx__bg > i { display: block; } .abx__bg > i:nth-child(-n + 2) { border-radius: 0; } .abx__bg:has(> i) { overflow: hidden; } }
 .abx--ink > .abx__art { overflow: hidden; }
 .abx--ink > .pth__in { text-shadow: none; }
 .abx--center :is(.pst-text, .pstw__ta, .pstw__live > div) { text-align: center; }

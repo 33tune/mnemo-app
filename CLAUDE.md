@@ -522,6 +522,9 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Los otros 25 son de imagen (`artBoxes.ts`, `artBoxesMore.ts`, `artBoxesSky.ts`, `artBoxesDark.ts`, `public/temas/*.webp`, ~165 KB en total). Se quitaron 46 que el usuario llamó horribles
   (metal, vaca, bola de espejos…: foto pixelada a la fuerza y estirada). No volver a eso. Nadie los usaba. Si cambia una imagen, cambiarle el nombre (caché de 1 semana).
   Los marcos `fr_*` vienen de imágenes de internet de autor desconocido: si alguien reclama, cambiar esa imagen.
+- **Marcos por piezas (2026-12-27)**: los 6 marcos (Huesos, Telaraña, Vampiro, Carmesí, Rubíes, Espejo) nunca se estiran. `at: "marco"` en `artBoxesDark.ts`: `mc_<n>` = esquinas + tramo liso
+  (columnas iguales, crece sin que se note) y `mc_<n>_o` = adornos enteros, los que entren (`border-image-repeat: space`). Todo CSS, sin medir nada. La celda (`--fp` en `post-tiles.css` = `MARCO_STEPS` en
+  `artBoxes.ts`, un test los compara) y los márgenes del texto van en celdas. Los cortes se hacen con `docs/temas-marcos/cortar.py` desde los `fr_*` (originales: no borrarlos). Un marco nuevo se corta ahí, a mano.
 - **Movimiento**: `move: [nombre, segundos, desfase]`. Solo corre con `data-pa` (en pantalla, 4 cajas a la vez, nunca con «reducir movimiento») y solo con translate / rotate / scale / opacity.
 - **Rendimiento del Feed (2026-12-27)**: el vidrio borroso de `.ml-dsocial` (`backdrop-filter`) va solo detrás de la barra: sobre toda la ventana se recalculaba en cada cuadro del scroll
   (20 → 60 cuadros por segundo). Nunca un `backdrop-filter` detrás de algo que se mueve. `PostGrid` recuerda cada pieza (`deps(key)`: todo lo que la pieza muestra tiene que estar ahí, o no se

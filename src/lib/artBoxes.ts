@@ -49,8 +49,20 @@ export interface ArtInk {
   raw?: boolean;
   flip?: string; soft?: number; over?: boolean; move?: ArtMove;
 }
+/**
+ * A frame that never stretches (cut by docs/temas-marcos/cortar.py). `mc_<img>` = its corners and a plain stretch that grows
+ * unseen; `mc_<img>_o` = its ornaments: as many whole ones as fit along each side. All in cells (1 cell = 3 px of the picture).
+ */
+export interface ArtMarco {
+  at: "marco"; img: string;
+  /** Its corners: top, sides, bottom. `orn`: the same for the ornaments. */
+  cut: [number, number, number]; orn: [number, number, number];
+  /** One that goes in the middle of the top and never repeats: width, height. */
+  one?: [number, number];
+  move?: undefined; over?: undefined;
+}
 export type ArtMove = [name: "float" | "swing" | "sway" | "twinkle" | "spin" | "beat" | "rise" | "drift" | "wind" | "flutter" | "climb" | "burn" | "blink" | "glow" | "nudge", seconds?: number, delay?: number];
-export type ArtLayer = ArtPic | ArtCss | ArtInk;
+export type ArtLayer = ArtPic | ArtCss | ArtInk | ArtMarco;
 export interface ArtVariant { name: string; dot: string; filter?: string; ink?: string; a?: string; pal?: string[] }
 export interface ArtBoxDef {
   id: ArtId; name: string; group: "kawaii" | "suaves" | "oscuras" | "extremos" | "internet" | "mundos";
@@ -61,6 +73,8 @@ export interface ArtBoxDef {
   pad: [number, number, number];
   /** An ink theme: the words' margins in cells (top, right, bottom, left) instead of `pad`. */
   room?: [number, number, number, number];
+  /** A theme with a cut frame: how its cell grows (`MARCO_STEPS`), the room for the words in cells (top, sides, bottom) and where the background starts. */
+  marco?: { grow: MarcoGrow; room: [number, number, number]; bg: number };
   /** Its words go in the middle. */
   center?: boolean;
   /** The outline of the box when it is not a rectangle (`.abx__bg--<shape>`). */
@@ -83,7 +97,7 @@ const FIRST: ArtBoxDef[] = [
     layers: [{ img: "bubble", at: "tr", w: [30, 15, 54], dx: -7, dy: -8, move: ["float", 5] }, { img: "bubble", at: "bl", w: [18, 8, 28], dx: -5, dy: 26, move: ["rise", 6] }, { img: "bubble", at: "br", w: [11, 4, 16], dx: 4, dy: 34, move: ["rise", 4.6, -2] }],
     variants: [{ name: "Cielo", dot: "#35a8f0" }, { name: "Rosa", dot: "#ff8ac4", filter: "hue-rotate(118deg)", ink: "#6b1450" }, { name: "Durazno", dot: "#ffb03a", filter: "hue-rotate(-168deg) saturate(1.1)", ink: "#6b3208" }] },
   { id: "coquette", name: "Moñito", group: "kawaii", a: "#f9aac8", ink: "#6d1238", font: "Dancing Script", bg: pic("bg_satin"), radius: 6, pad: [54, 24, 22],
-    layers: [{ img: "pearls", at: "frame", w: 11, slice: 24, repeat: "round" }, { img: "bow_pink", at: "t", w: [82, 36, 134], dy: -12, move: ["swing", 3.6] }],
+    layers: [{ img: "pearls", at: "frame", w: 11, slice: 24, repeat: "round" }, { img: "bow_pink", at: "t", w: [82, 36, 104], dy: -12, move: ["swing", 3.6] }],
     variants: [{ name: "Rosa", dot: "#ff9cc6" }, { name: "Lila", dot: "#c3a2ff", filter: "hue-rotate(-70deg)", ink: "#3d1d7a" }, { name: "Cereza", dot: "#c4163c", filter: "saturate(2.3) brightness(.68) hue-rotate(14deg)", ink: "#fff0f3", a: "#a3203f" }] },
   { id: "ocean", name: "Sirena", group: "mundos", a: "#0a6f9e", ink: "#f2ffff", font: "Quicksand", bg: pic("bg_agua"), radius: 18, border: "2px solid #a8f3ff", shadow: "inset 0 0 40px rgba(0, 40, 90, .45)", pad: [30, 18, 14],
     layers: [{ img: "shell", at: "tr", w: [46, 19, 84], dx: -9, dy: -11, flip: "rotate(10deg)" }, { img: "bubble", at: "bl", w: [16, 8, 26], dx: 6, dy: 46, move: ["rise", 6] }, { img: "bubble", at: "br", w: [24, 10, 36], dx: 16, dy: 40, move: ["rise", 7.5, -3] }, { img: "bubble", at: "br", w: [9, 4, 14], dx: 52, dy: 58, move: ["rise", 5, -1] }],
@@ -102,9 +116,17 @@ export const artSide = (side: number, width: number): number => Math.max(12, Mat
 /** The size of a cell in a piece this wide: always whole pixels (the same steps as `--px` in post-tiles.css). */
 export const inkPx = (width: number): number => (width < 150 ? 1 : width < 310 ? 2 : width < 470 ? 3 : 4);
 export const inkSize = (n: InkName): readonly [number, number] => INK[n];
+/** The cell of a cut frame: from this width on, this many px (the same steps as `--fp` in post-tiles.css). Narrower than `fit` cells, all of it shrinks evenly. */
+export const MARCO_STEPS = { big: { fit: 150, at: [[0, 1], [250, 1.5], [330, 2]] }, fine: { fit: 200, at: [[0, 1], [330, 1.5], [520, 2]] }, dense: { fit: 190, at: [[0, 1], [420, 1.5]] } } as const;
+export type MarcoGrow = keyof typeof MARCO_STEPS;
+export const marcoPx = (grow: MarcoGrow, width: number): number => {
+  const { fit, at } = MARCO_STEPS[grow];
+  return width < fit ? width / fit : [...at].reverse().find(([w]) => width >= w)![1];
+};
 /** What a theme takes from the words in a piece this wide: at its sides, and above and below them. */
 export function artTakes(b: ArtBoxDef, width: number): { x: number; y: number } {
   if (b.room) { const px = inkPx(width), [t, r, bt, l] = b.room; return { x: (l + r) * px + (b.panel ? 24 : 0) + 8, y: (t + bt) * px }; }
+  if (b.marco) { const px = marcoPx(b.marco.grow, width), [t, r, bt] = b.marco.room; return { x: r * 2 * px + 4, y: (t + bt) * px }; }
   return { x: artSide(b.pad[1], width) * 2 + (b.glass || b.panel ? 26 : 4), y: b.pad[0] + b.pad[2] };
 }
 /** Something in it moves (only then it asks for one of the few turns to be animated). */

@@ -1,7 +1,7 @@
 "use client";
 /** Draws a box of artBoxes.ts around a post: background, ornaments (they may hang out of the edge) and the words on top. */
 import React from "react";
-import { artBox, inkSize, type ArtId, type ArtInk, type ArtLayer, type ArtMove, type ArtPic } from "@/lib/artBoxes";
+import { artBox, inkSize, type ArtId, type ArtInk, type ArtLayer, type ArtMarco, type ArtMove, type ArtPic } from "@/lib/artBoxes";
 
 const moving = (m: ArtMove | undefined) => (m ? ` abx-m abx-m--${m[0]}` : "");
 const timing = (m: ArtMove | undefined): React.CSSProperties => (m ? { animationDuration: m[1] ? `${m[1]}s` : undefined, animationDelay: m[2] ? `${m[2]}s` : undefined } : {});
@@ -31,15 +31,31 @@ function inkCss(l: ArtInk): React.CSSProperties {
   };
 }
 
+const fcells = (n: number) => `calc(var(--fp) * ${n})`;
+const three = (c: number[], of: (n: number) => string | number) => c.map(of).join(" ");
+/** A cut frame: its corners and plain sides, and over them the whole ornaments that fit. The browser does all of it: nothing is measured. */
+function marco(l: ArtMarco, tone: string | undefined, k: number) {
+  const edge = (img: string, c: number[], repeat: string): React.CSSProperties => ({ filter: tone, borderImage: `url(/temas/${img}.webp) ${three(c, n => n * 3)} / ${three(c, fcells)} ${repeat}` });
+  return (
+    <React.Fragment key={k}>
+      <span className="abx__l abx-marco" style={edge(`mc_${l.img}`, l.cut, "stretch round")} />
+      <span className="abx__l abx-marco" style={edge(`mc_${l.img}_o`, l.orn, "space")} />
+      {l.one && <span className="abx__l abx-marco abx-marco--one" style={{ filter: tone, width: fcells(l.one[0]), height: fcells(l.one[1]), marginLeft: fcells(-l.one[0] / 2), backgroundImage: `url(/temas/mc_${l.img}_1.webp)` }} />}
+    </React.Fragment>
+  );
+}
+
 const light = (c: string) => parseInt(c.slice(1, 3), 16) * 0.3 + parseInt(c.slice(3, 5), 16) * 0.59 + parseInt(c.slice(5, 7), 16) * 0.11 > 150;
 
 export function ArtBox({ id, variant = 0, live, compact, pet, children }: { id: ArtId; variant?: number; live?: boolean; compact?: boolean; pet?: React.ReactNode; children: React.ReactNode }) {
   const b = artBox(id)!, v = b.variants[variant] ?? b.variants[0];
   const [t, s, bt] = compact ? b.pad.map(n => Math.round(n * 0.72)) : b.pad;
-  const strip = (l: ArtPic) => l.at === "xt" || l.at === "xb", bgRadius = b.shape ? undefined : b.radius ?? 0;
+  const m = b.marco, tallest = m && b.layers.find((l): l is ArtMarco => l.at === "marco")!.cut;
+  const strip = (l: ArtPic) => l.at === "xt" || l.at === "xb";
+  const bgRadius = b.shape ? undefined : b.radius ?? 0;
   // Each layer takes the tone by itself: a filter around all of them would be worked out again on every frame of whatever moves inside.
   const tone = v.filter;
-  const draw = (l: ArtLayer, i: number): React.ReactNode => l.at === "ink" ? <span key={i} className={`abx__l${moving(l.move)}`} style={inkCss(l)} /> : l.at === "css"
+  const draw = (l: ArtLayer, i: number): React.ReactNode => l.at === "marco" ? marco(l, tone, i) : l.at === "ink" ? <span key={i} className={`abx__l${moving(l.move)}`} style={inkCss(l)} /> : l.at === "css"
     ? <span key={i} className={`abx__l ${l.cls.split(" ").map(c => `abx-${c}`).join(" ")}`} style={{ ...l.style, filter: tone }}><i /><i /><i /></span>
     : l.at === "frame" || strip(l)
       ? strip(l) && l.move?.[0] === "wind"
@@ -48,14 +64,16 @@ export function ArtBox({ id, variant = 0, live, compact, pet, children }: { id: 
       : <img key={i} className={`abx__l${moving(l.move)}`} src={`/temas/${l.img}.webp`} alt="" decoding="async" loading="lazy" draggable={false} style={layerCss(l, tone)} />;
   const over = (l: ArtLayer) => !!l.over;
   return (
-    <div className={`pth abx${b.room ? ` abx--ink${b.center ? " abx--center" : ""}` : light(v.ink ?? b.ink) ? " abx--lit" : b.halo ? " abx--halo" : ""}`} data-art={id} data-pa={live ? "" : undefined} style={{ ...Object.fromEntries((v.pal ?? []).map((c, i) => [`--c${i}`, c])), padding: b.room ? 0 : `${t}px max(12px, min(${s}px, ${(s / 3).toFixed(1)}%)) ${bt}px`, borderRadius: b.radius ?? 0, color: v.ink ?? b.ink }}>
+    <div className={`pth abx${b.room ? ` abx--ink${b.center ? " abx--center" : ""}` : light(v.ink ?? b.ink) ? " abx--lit" : b.halo ? " abx--halo" : ""}`} data-art={id} data-marco={m?.grow} data-pa={live ? "" : undefined} style={{ ...Object.fromEntries((v.pal ?? []).map((c, i) => [`--c${i}`, c])), padding: b.room || m ? 0 : `${t}px max(12px, min(${s}px, ${(s / 3).toFixed(1)}%)) ${bt}px`, borderRadius: b.radius ?? 0, color: v.ink ?? b.ink }}>
       <span className="abx__art" aria-hidden>
-        <span className={`abx__bg${b.shape ? ` abx__bg--${b.shape}` : ""}`} style={{ inset: b.inset, background: b.bg, filter: tone, borderRadius: bgRadius, border: b.border, boxShadow: [b.shadow, b.glow].filter(Boolean).join(", ") || undefined }} />
+        <span className={`abx__bg${b.shape ? ` abx__bg--${b.shape}` : ""}`} style={{ inset: m ? fcells(m.bg) : b.inset, background: b.bg, filter: tone, borderRadius: bgRadius, border: b.border, boxShadow: [b.shadow, b.glow].filter(Boolean).join(", ") || undefined }}>
+          {m && b.bg.startsWith("url") && <><i /><i /><i /></>}
+        </span>
         {b.layers.filter(l => !over(l)).map(draw)}
       </span>
       {pet}
       {/* The panel is painted apart, under the variant's filter: the words keep the exact color they were given. */}
-      <div className={`pth__in${b.glass || b.panel ? " abx__glass" : ""}`} style={b.glass || b.panel || b.room ? { margin: b.room?.map(cells).join(" "), padding: b.panel?.padding, borderRadius: b.panel?.borderRadius ?? (typeof b.radius === "number" ? Math.max(0, b.radius - 6) : 0), transform: b.panel?.transform } : undefined}>
+      <div className={`pth__in${b.glass || b.panel ? " abx__glass" : ""}`} style={m ? { margin: `${three(m.room, fcells)}`, minHeight: fcells(tallest![0] + tallest![2] - m.room[0] - m.room[2]) } : b.glass || b.panel || b.room ? { margin: b.room?.map(cells).join(" "), padding: b.panel?.padding, borderRadius: b.panel?.borderRadius ?? (typeof b.radius === "number" ? Math.max(0, b.radius - 6) : 0), transform: b.panel?.transform } : undefined}>
         {(b.glass || b.panel) && <span className="abx__pane" aria-hidden style={{ background: b.glass, ...b.panel, padding: undefined, transform: undefined, filter: v.filter }} />}
         {children}
       </div>

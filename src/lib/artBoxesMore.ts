@@ -25,7 +25,7 @@ export const MORE_BOXES: ArtBoxDef[] = [
     variants: [{ name: "Térmico", dot: "#f3f2ec" }, { name: "Amarillo", dot: "#ecd98e", filter: "sepia(1) saturate(1.7) hue-rotate(6deg)", ink: "#3a2c0a" }, { name: "Carbónico", dot: "#a9bfd6", filter: "sepia(1) hue-rotate(175deg) saturate(1.2)", ink: "#13304e" }] },
   // ── Mundos ──
   { id: "parchment", name: "Pergamino", group: "mundos", a: "#e3c890", ink: "#38200c", font: "UnifrakturCook", bg: pic("bg_pergamino"), shape: "rough", shadow: "inset 0 0 26px rgba(70, 36, 8, .55)", pad: [42, 22, 34],
-    layers: [{ img: "sword", at: "t", w: [150, 72, 330], dy: -2 }, { img: "seal", at: "b", w: [34, 13, 48], dy: -3 }],
+    layers: [{ img: "sword", at: "t", w: [150, 72, 260], dy: -8 }, { img: "seal", at: "b", w: [34, 13, 48], dy: -3 }],
     variants: [{ name: "Antiguo", dot: "#d6b478" }, { name: "Ceniza", dot: "#b9b6ac", filter: "saturate(.2)", ink: "#25231f" }, { name: "Bosque", dot: "#a7b184", filter: "hue-rotate(38deg) saturate(.6)", ink: "#1f2a10" }] },
   // ── Compu ──
   { id: "untitled", name: "Sin título", group: "internet", a: "#c6c6c8", ink: "#101013", font: "Courier New", bg: pic("bg_cd"), pad: [48, 28, 26], glass: "#c9c9cb", panel: { borderRadius: 0, boxShadow: "inset 1px 1px 0 #fff, inset -1px -1px 0 #55565c, 1px 1px 0 #111", padding: "9px 10px 2px" },

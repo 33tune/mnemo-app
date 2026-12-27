@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
 import { parsePostDraft } from "./postDraft";
-import { ART_BOXES, artLook } from "./artBoxes";
+import { ART_BOXES, MARCO_STEPS, artLook, artTakes, marcoPx } from "./artBoxes";
 import { cleanBoxDesign } from "./proCore";
 import { LONG_MAX, TITLE_MAX } from "./wall";
 import { postCols } from "./wallPosts";
@@ -52,9 +52,31 @@ test("every picture a theme uses is there, and none is heavy", () => {
     const names = new Set([...JSON.stringify(b).matchAll(/\/temas\/([a-z_]+)\.webp/g)].map(m => m[1]));
     for (const l of b.layers) {
       if (l.at === "ink") { assert.ok(statSync(`public/temas/ink/${l.svg}.svg`).size < 9000, l.svg); assert.ok(l.raw || b.variants.every(v => v.pal![l.c]), `${b.id}: falta un color`); }
+      else if (l.at === "marco") for (const x of ["", "_o", ...(l.one ? ["_1"] : [])]) names.add(`mc_${l.img}${x}`);
       else if (l.at !== "css") names.add(l.img);
     }
     const kb = [...names].reduce((n, x) => n + statSync(`public/temas/${x}.webp`).size / 1024, 0);
     assert.ok(kb < 130, `${b.name}: ${Math.round(kb)} KB`);
+  }
+});
+
+test("los marcos crecen por piezas: nada se estira, y la app y el CSS usan la misma celda", () => {
+  const css = readFileSync("src/styles/post-tiles.css", "utf8");
+  for (const [grow, { fit, at }] of Object.entries(MARCO_STEPS)) {
+    assert.ok(css.includes(`@container (max-width: ${fit - 0.1}px) { .abx[data-marco="${grow}"] > * { --fp: calc(100cqi / ${fit}); } }`), grow);
+    for (const [w, px] of at.slice(1)) assert.match(css, new RegExp(`@container \\(min-width: ${w}px\\) \\{[^\\n]*\\[data-marco="${grow}"\\] > \\* \\{ --fp: ${px}px; \\}`));
+  }
+  assert.equal(marcoPx("big", 1036), 2);
+  assert.equal(marcoPx("fine", 100), 0.5);
+  for (const b of ART_BOXES) for (const l of b.layers) {
+    if (l.at === "frame") assert.equal(l.repeat, "round", `${b.name}: este marco se estira`);
+    if (l.at !== "marco") continue;
+    assert.ok(b.marco, b.name);
+    // Las dos esquinas de arriba entran siempre, y queda lugar para escribir.
+    for (const w of [120, 180, 250, 330, 380, 520, 640, 1036]) {
+      const px = marcoPx(b.marco!.grow, w);
+      assert.ok(l.cut[1] * 2 * px <= w + 4, `${b.name} a ${w}`);
+      assert.ok(w - artTakes(b, w).x >= w * 0.6, `${b.name}: poco lugar a ${w}`);
+    }
   }
 });
