@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BIG_EVERY, HOT_AT, columnsFor, fitFont, hotScore, planBands, type GridItem } from "@/lib/postGrid";
+import { BIG_EVERY, HOT_AT, columnsFor, fitFont, hotScore, planBands, type GridItem, MAX_LINES, fillLines, firstLines, postRank, NEW_HOURS } from "@/lib/postGrid";
 
 const LEN = [16, 49, 28, 86, 12, 152, 40, 60, 244, 33, 21, 70];
 const list = (n: number, f: (i: number) => Partial<GridItem> = () => ({})): GridItem[] =>
@@ -69,4 +69,37 @@ test("en la compu, dos posts cortos entran lado a lado en una columna ancha; en 
   assert.ok(pairs(1030).length > 2);
   assert.ok(pairs(1030).every(r => r.split! > 0.3 && r.split! < 0.7));
   assert.equal(pairs(366).length, 0);
+});
+
+test("un texto largo usa el lugar que le quedó a su pieza antes de decir «Leer más»", () => {
+  assert.equal(firstLines(12), 12); // Por tres líneas no se corta.
+  assert.equal(firstLines(13), MAX_LINES);
+  assert.equal(fillLines(13, 9, 200, 21, 20), 13); // Sobraba lugar: entra todo.
+  assert.equal(fillLines(40, 9, 200, 21, 20), 18); // No entra todo: hasta donde llegue.
+  assert.equal(fillLines(40, 9, 5, 21, 20), 9);
+  assert.equal(fillLines(10, 9, 3, 21, 20), 10); // La última línea entra donde estaba «Leer más».
+});
+
+test("un post nuevo sale mediano; con interacciones se agranda y sin ellas se achica", () => {
+  const now = Date.parse("2026-12-27T12:00:00Z"), ago = (h: number) => new Date(now - h * 3.6e6).toISOString();
+  const rank = (h: number, likes = 0, replies = 0, official = false) => { const r = postRank({ likes, replies, createdAt: ago(h) }, official, now); return (r.score ?? 0) >= HOT_AT ? "grande" : r.mid ? "mediano" : "chico"; };
+  assert.equal(rank(0.1), "mediano");
+  assert.equal(rank(NEW_HOURS + 1), "chico");
+  assert.equal(rank(2, 5, 2), "grande"); // Se mueve rápido: crece antes.
+  assert.equal(rank(20, 5, 2), "mediano");
+  assert.equal(rank(20, 12, 5), "grande");
+  assert.equal(rank(1, 0, 0, true), "grande"); // La cuenta oficial, sus primeros 3 días.
+  assert.equal(rank(80, 0, 0, true), "chico");
+});
+
+test("los medianos van en los lugares anchos y los de la cuenta oficial no esperan turno", () => {
+  const mk = (i: number, o: object = {}): GridItem => ({ key: `k${i}`, text: "un texto cualquiera para probar", score: 0, ...o });
+  for (const width of [390, 700, 1000, 1400]) {
+    const items = Array.from({ length: 40 }, (_, i) => mk(i, { mid: i % 2 === 0 })), { bands } = planBands(items, width, true);
+    const w = (mid: boolean) => { const l = bands.flatMap(b => b.cols.flatMap(c => c.rows.flatMap(r => r.keys.map(k => ({ k, w: c.w / r.keys.length }))))).filter(x => !!items.find(i => i.key === x.k)!.mid === mid); return l.reduce((n, x) => n + x.w, 0) / l.length; };
+    assert.equal(bands.flatMap(b => b.cols.flatMap(c => c.rows.flatMap(r => r.keys))).length, 40);
+    assert.ok(w(true) > w(false) * 1.15, `${width}: ${w(true)} / ${w(false)}`);
+    const stars = planBands(Array.from({ length: 20 }, (_, i) => mk(i, i < 3 ? { star: true, mid: true, score: 54 } : {})), width, true).bands;
+    assert.deepEqual(stars.slice(0, 3).map(b => b.big), ["k0", "k1", "k2"]);
+  }
 });

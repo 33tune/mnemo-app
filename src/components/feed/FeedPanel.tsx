@@ -113,6 +113,8 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const cursorRef = useRef(cursor); cursorRef.current = cursor;
+  // Where the posts from before go on, once the new ones ran out.
+  const oldRef = useRef<string | null>(null);
   const pinnedRef = useRef(pinned); pinnedRef.current = pinned;
   const load = useCallback(async (next: boolean) => {
     setBusy(true); setFailed(false);
@@ -128,14 +130,14 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
       // What this visit already showed, so the next page brings other posts / people.
       const x = [...new Set([...prev.flatMap(p => [...p.items.map(i => i.post?.id), ...p.sugg.map(s => s.post.id)]), ...pinnedRef.current.map(p => p.id)].filter((v): v is string => !!v))];
       const xa = [...new Set(prev.flatMap(p => p.items.filter(i => i.kind !== "post").map(i => i.actor.id)))];
-      const args = { seed: seedRef.current, before: next ? cursorRef.current : null, fav: next ? favMoreRef.current : true, x: next ? x.slice(-300) : [], xa: next ? xa.slice(-200) : [] };
+      const args = { seed: seedRef.current, before: next ? cursorRef.current : null, fav: next ? favMoreRef.current : true, x: next ? x.slice(-300) : [], xa: next ? xa.slice(-200) : [], old: next ? oldRef.current : null };
       // 2026-11-30: straight to Supabase from the browser (closer and no Vercel); /api/feed only if that fails.
-      let j: { items: FeedItem[]; suggested?: SuggestedPost[]; favs?: number; pinned?: WallPost[]; more: boolean; cursor: string | null };
+      let j: { items: FeedItem[]; suggested?: SuggestedPost[]; favs?: number; pinned?: WallPost[]; more: boolean; cursor: string | null; old?: string | null };
       try {
         const sb = createClient();
         const { data: { session } } = await sb.auth.getSession();
         if (!session?.user) throw new Error("no session");
-        j = await loadFeed(sb, session.user.id, args.before, args.seed, args.fav, args.x, args.xa);
+        j = await loadFeed(sb, session.user.id, args.before, args.seed, args.fav, args.x, args.xa, args.old);
       } catch {
         const r = await fetch("/api/feed", { method: "POST", cache: "no-store", headers: { "content-type": "application/json" }, body: JSON.stringify(args) });
         if (!r.ok) throw new Error(String(r.status));
@@ -144,7 +146,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
       const page = { items: j.items, sugg: j.suggested ?? [] };
       setPages(list => (next ? [...(list ?? []), page] : [page]));
       if (!next) { setFavs(j.favs ?? 0); setPinned(j.pinned ?? []); setEpoch(n => n + 1); }
-      favMoreRef.current = !!j.cursor;
+      favMoreRef.current = !!j.cursor; oldRef.current = j.old ?? null;
       setMore(!!j.more); setCursor(j.cursor);
     } catch { setFailed(true); setPages(list => list ?? []); }
     finally { setBusy(false); }

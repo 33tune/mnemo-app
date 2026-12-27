@@ -24,7 +24,8 @@ import { fullText } from "@/lib/postText";
 import { DEFAULT_POST_STYLE, bubbleNeedsEdge, postFontFamily, resolvePostStyle, type PostAttach, type WallPost } from "@/lib/wall";
 import { postFontFace } from "@/lib/postFonts";
 import { BIG, cleanMarks } from "@/lib/postMarks";
-import { MAX_LINES, fillFont, fitFont, hotScore, mediaRatio, type GridItem } from "@/lib/postGrid";
+import { isOfficial } from "@/lib/official";
+import { MAX_LINES, fillFont, fillLines, firstLines, fitFont, mediaRatio, postRank, type GridItem } from "@/lib/postGrid";
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 export const lookOf = (post: WallPost): PostLook => cleanLook((post.style as { pro?: unknown } | null)?.pro);
@@ -43,12 +44,13 @@ export function learnRatio(src: string): Promise<void> {
   });
 }
 
+const TURNS = 5;
 /** What the grid needs to know about a post. */
 export function tileItem(key: string, post: WallPost, extra = 0): GridItem {
   const look = lookOf(post), a = post.attach, art = artBox(look.frame?.art);
   const blk = look.deco?.items.length ?? 0;
   return {
-    key, text: post.title ?? post.body, size: post.style?.size, k: postFontFace(post.style?.font ?? DEFAULT_POST_STYLE.font).k, score: hotScore(post),
+    key, text: post.title ?? post.body, size: post.style?.size, k: postFontFace(post.style?.font ?? DEFAULT_POST_STYLE.font).k, ...postRank(post, !post.parentId && isOfficial(post.author.handle)),
     framed: !!(look.frame || look.theme || look.card),
     ...(a ? { media: a.kind, ratio: a.gone ? 0.6 : ratioOf(a.src) } : {}),
     extra: extra + (blk ? (blk === 1 ? 30 : Math.ceil(blk / 2) * 24) : 0) + (look.frame && look.frame.bar !== "none" ? 24 : 0) + (art ? artTakes(art, 300).y - 24 : 0) + (post.title !== undefined && post.body ? 28 : 0),
@@ -99,7 +101,6 @@ export function PostTile(p: PostViewProps & {
   const font = Math.max(start, fit ?? 0);
 
   const body = useRef<HTMLDivElement>(null);
-  const [cut, setCut] = useState(false);
   useLayoutEffect(() => {
     const el = body.current;
     if (!el || p.whole || bubble || text.length > 140) { setFit(null); return; }
@@ -120,17 +121,62 @@ export function PostTile(p: PostViewProps & {
     }
     setFit(size > start ? size : null);
   }, [text, start, most, width, p.whole, p.big, bubble, family]);
+  // How much of a long text shows, settled before it is painted: first every piece of the band takes its lines, then the text
+  // goes on into whatever place the band left it (a few turns: two in a column share it). «Leer más» is only there when something really does not fit.
+  const at = `${font}|${width}|${text}`;
+  const [shown, setShown] = useState({ at: "", turn: 0, lines: MAX_LINES, cut: false });
+  const now = shown.at === at ? shown : { at, turn: 0, lines: MAX_LINES, cut: false };
+  const cut = now.cut && !p.whole;
   useLayoutEffect(() => {
     const el = body.current;
-    if (el && !p.whole && text.length > 60) setCut(el.scrollHeight > el.clientHeight + 6);
-  }, [text, font, width, p.whole]);
+    if (!el || p.whole || text.length <= 60 || now.turn >= TURNS) return;
+    const line = font * face.lh, total = Math.round(el.scrollHeight / line);
+    let lines = firstLines(total);
+    if (now.turn) {
+      const said = el.closest(".pst-text")!, box = said.parentElement!, more = box.querySelector<HTMLElement>(".pst-more");
+      const left = box.getBoundingClientRect().bottom - (more ?? said).getBoundingClientRect().bottom - parseFloat(getComputedStyle(box).paddingBottom);
+      if (now.cut) lines = fillLines(total, now.lines, left, line, more?.offsetHeight ?? 0);
+      else {
+        lines = now.lines;
+        // All of it shows and there is still a hole under it: bigger letters (a short text already did this, above).
+        const h = el.scrollHeight;
+        if (text.length > 140 && !bubble && left > line * 2) {
+          let size = Math.floor(Math.min(font * Math.sqrt((h + left) / h), font * 1.6, fillFont(width, p.big) * face.k, most));
+          for (let i = 0; i < 4 && size > font; i++, size--) {
+            el.style.fontSize = `${size}px`;
+            if (el.scrollHeight <= h + left - 4) { setFit(size); setShown({ at: `${size}|${width}|${text}`, turn: TURNS, lines, cut: false }); return; }
+          }
+          el.style.fontSize = `${font}px`;
+        }
+      }
+    }
+    setShown({ at, turn: now.turn && !now.cut ? TURNS : now.turn + 1, lines, cut: lines < total });
+  }, [at, now.turn, p.whole]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A neighbour settled after this one and left it more place: one last look, only for a text that is cut.
+  const looked = useRef("");
+  useEffect(() => {
+    if (!cut || now.turn < TURNS || looked.current === at) return;
+    const id = requestAnimationFrame(() => {
+      const box = body.current?.closest(".pst-text")?.parentElement, more = box?.querySelector(".pst-more");
+      looked.current = at;
+      if (box && more && box.getBoundingClientRect().bottom - more.getBoundingClientRect().bottom - parseFloat(getComputedStyle(box).paddingBottom) >= font * face.lh) setShown(s => ({ ...s, turn: 1 }));
+    });
+    return () => cancelAnimationFrame(id);
+  }, [at, cut, now.turn]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Its letter arrived later: the lines are others.
+  useEffect(() => {
+    if (p.whole || text.length <= 60 || !document.fonts || document.fonts.status === "loaded") return;
+    let on = true;
+    document.fonts.ready.then(() => { if (on) setShown(s => (s.turn >= TURNS ? { ...s, turn: 1 } : s)); });
+    return () => { on = false; };
+  }, [at, p.whole]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const lastTap = useRef(0);
   const words = text ? (
     <div className="pst-text">
     {to && <div className="pst-to" style={{ color: textColor }}><span>para</span> <b data-no-i18n="">@{to[1]}</b></div>}
     <div ref={body} className={p.whole ? undefined : "pst-text__cut"}
-      style={{ color: textColor, fontFamily: family, fontWeight: face.w, lineHeight: face.lh, fontSize: font, WebkitLineClamp: p.whole ? undefined : MAX_LINES, paddingBottom: cut ? 0 : undefined }}
+      style={{ color: textColor, fontFamily: family, fontWeight: face.w, lineHeight: face.lh, fontSize: font, WebkitLineClamp: p.whole || (now.turn && !now.cut) ? undefined : now.lines, paddingBottom: cut ? 0 : undefined }}
       // Opened, on a phone: two taps = like.
       onPointerUp={p.whole ? e => {
         if (e.pointerType !== "touch" || !p.viewer) return;
@@ -154,7 +200,7 @@ export function PostTile(p: PostViewProps & {
   const read = story && (p.whole
     ? <div className="pst-read" style={{ color: ink }}>{story}</div>
     : <span className="pst-readmore" style={{ color: ink }}>Leer <i>{post.readMin ?? Math.max(1, Math.round(story.split(/\s+/).length / 200))} min</i></span>);
-  const more = cut && !p.whole && <span className="pst-more" style={{ color: bubble ? st.color : ink }}>Leer más</span>;
+  const more = cut && <span className="pst-more" style={{ color: bubble ? st.color : ink }}>Leer más</span>;
 
   // A big one says how big its conversation is: a label over the picture, or in its corner.
   const chip = p.big && post.replies > 0 && (

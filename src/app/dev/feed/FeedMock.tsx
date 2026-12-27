@@ -195,6 +195,13 @@ export default function FeedMock() {
       {q.get("only")!.split(",").map(k => { const [id, av] = k.split(":"), b = artBox(id); return b && <div key={k} style={{ width: Number(q.get("w")) || 330, minHeight: Number(q.get("h")) || 170, display: "flex", flexDirection: "column" }}><PostTile post={post(P.ro, `${b.name} ${b.variants[Number(av) || 0].name}. hoy salgo temprano`, { look: artLook(b.id, Number(av) || 0), style: { font: b.font }, likes: 4, replies: 2 })} ink="#f5f5f7" accent="#fff" wallBg="#000000" viewer="u-yo" onLike={() => {}} width={Number(q.get("w")) || 330} /></div>; })}
     </div>
   );
+  // ?v=art&long=1 = texts of every length, in themes, bubbles and plain pieces.
+  if (v === "art" && q.get("long")) {
+    const talk = "Hola gente, bueno nada, este es un feed experimental que se me ocurrió anoche, así que pónganse a probar cosas y a ser creativos. Sé que puede ser difícil de digerir, pero si lo aprenden a usar va a estar bueno. ";
+    const longs = Array.from({ length: 36 }, (_, i) => post([P.ro, P.vale, P.noc][i % 3], talk.repeat(5).slice(0, [30, 230, 90, 420, 160, 640, 280, 60, 330][i % 9]).trim(), {
+      likes: i % 7, replies: i % 3, ...(i % 3 === 0 ? { look: artLook(ART_BOXES[(i * 5) % ART_BOXES.length].id, 0), style: { font: ART_BOXES[(i * 5) % ART_BOXES.length].font } } : i % 3 === 1 ? { style: { bg: "#2c4478", color: "#ffffff", ...(i % 2 ? { fx: "bounce" } : {}) } } : {}) }));
+    return <div className="pstf-black" style={{ minHeight: "100vh", padding: 12 }}><PostGrid deps={() => []} items={longs.map(p => tileItem(p.id, p))} render={(id, o) => <PostTile post={longs.find(p => p.id === id)!} ink="#f5f5f7" accent="#fff" wallBg="#000000" viewer="u-yo" onLike={() => {}} {...o} />} /></div>;
+  }
   if (v === "art") return (
     <div className="pstf-black" style={{ minHeight: "100vh", padding: 12 }}>
       <PostGrid deps={() => []} items={[...ARTS, ...MORE].map(p => tileItem(p.id, p))} render={(id, o) => <PostTile post={[...ARTS, ...MORE].find(p => p.id === id)!} ink="#f5f5f7" accent="#fff" wallBg="#000000" viewer="u-yo" onLike={() => {}} {...o} />} />

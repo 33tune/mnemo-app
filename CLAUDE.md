@@ -480,8 +480,12 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Mismo algoritmo y mismos datos; cambia el formato: grilla despareja de posts («bento», plano y negro). Sin migraciones.
 - **Fondo negro siempre** adentro del Feed y del post abierto (`.pstf-black`, también en tema claro); el Muro conserva el color del dorso.
 - `src/lib/postGrid.ts` (pura, tests): bandas de columnas desparejas que terminan a la misma altura, con pares lado a lado; una página nueva
-  no mueve lo ya visto. Todos entran del mismo tamaño; crece solo un post con muchas interacciones (`hotScore` ≥ `HOT_AT`, baja con las horas)
-  y lleva un cartel con sus respuestas. La letra se agranda hasta llenar la pieza. Imágenes con su forma, con mínimo y máximo (nada se rompe con una de 6000 × 20).
+  no mueve lo ya visto. Tamaños (2026-12-27, pedido del usuario; `postRank`): un post nuevo entra mediano 12 h (`NEW_HOURS`, lugares anchos), crece con
+  interacciones (`HOT_AT`; las respuestas pesan 3) y sin ellas se achica; los de @nico, grandes sus primeros 3 días. El grande lleva un cartel con sus respuestas. La letra se agranda hasta llenar la pieza. Imágenes con su forma, con mínimo y máximo (nada se rompe con una de 6000 × 20).
+- **El Feed no se termina (2026-12-27)**: las funciones de la base nunca repiten un post visto y miran 72 h; a quien ya vio casi todo le salía «Ya viste todo».
+  Si la página trae menos de `PAGE_MIN` (18), `olderPosts` (`feedLoad.ts`, sin migración) suma charlas vivas (`pickTalks`: 2+ personas comentando en las últimas 12 h,
+  vuelven aunque las hayas visto, hasta que se apagan) y posts de antes al azar (`pickOlder`, más los comentados). La consulta ordena por `parent_id` y `created_at`: sin eso, lee los 32 mil posts.
+- **«Leer más»**: solo si de verdad no entra. El texto usa el lugar que le dejó la banda (`fillLines`) o agranda la letra; hasta 12 renglones no se corta. Banco: `/dev/feed?v=art&long=1`.
 - `PostTile` (la pieza: letra, colores, animación, marco, blinkies y mascotas con que se publicó; `pieceSkin` = quién pinta qué; pie de una
   línea: quién y los números; repost, hora y menú están en el post abierto), `PostGrid`, `PostOpen` (post abierto: en la compu, la pieza a la
   izquierda y las respuestas a la derecha; en el celular, abajo), respuestas también en piezas (tocar una = responderle), `PieceWriter` (se

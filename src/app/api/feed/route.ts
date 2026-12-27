@@ -12,17 +12,17 @@ const ids = (v: unknown, max: number) => (Array.isArray(v) ? v.filter((x): x is 
 // `x` posts / `xa` people, so each page brings others), and the Feed goes on with it once my favorites run out
 // (`fav: false`). Everything shows once (my_feed_v6); a seen post only comes back while it is a live discussion.
 export async function POST(req: Request) {
-  const b = (await req.json().catch(() => ({}))) as { before?: string | null; seed?: number; fav?: boolean; x?: unknown; xa?: unknown };
-  return feed(b.before ?? null, b.seed ?? null, b.fav !== false, ids(b.x, 300), ids(b.xa, 200));
+  const b = (await req.json().catch(() => ({}))) as { before?: string | null; seed?: number; fav?: boolean; x?: unknown; xa?: unknown; old?: string | null };
+  return feed(b.before ?? null, b.seed ?? null, b.fav !== false, ids(b.x, 300), ids(b.xa, 200), typeof b.old === "string" ? b.old : null);
 }
 export async function GET(req: Request) {
   const sp = new URL(req.url).searchParams;
   return feed(sp.get("before"), Number(sp.get("seed")), true, [], []);
 }
 
-async function feed(before: string | null, seedIn: number | null, favs0: boolean, exclude: string[], excludeActors: string[]) {
+async function feed(before: string | null, seedIn: number | null, favs0: boolean, exclude: string[], excludeActors: string[], old: string | null = null) {
   const supabase = await createClient();
   const { data: { session } } = await supabase.auth.getSession();
   if (!session?.user) return NextResponse.json({ items: [] }, { status: 401 });
-  return NextResponse.json(await loadFeed(supabase, session.user.id, before, seedIn, favs0, exclude, excludeActors), { headers: { "Cache-Control": "private, no-store" } });
+  return NextResponse.json(await loadFeed(supabase, session.user.id, before, seedIn, favs0, exclude, excludeActors, old), { headers: { "Cache-Control": "private, no-store" } });
 }

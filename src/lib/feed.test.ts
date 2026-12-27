@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { groupFeed, withSuggested, discoveryEvery, alternateKinds, mergeByDate, spreadSuggested, capPerActor, type FeedItem, type SuggestedPost } from "./feed";
+import { groupFeed, withSuggested, discoveryEvery, alternateKinds, mergeByDate, spreadSuggested, capPerActor, pickOlder, pickTalks, type OlderRow, type TalkRow, type FeedItem, type SuggestedPost } from "./feed";
 import type { PostAuthor, WallPost } from "./wall";
 
 const who = (id: string): PostAuthor => ({ id, handle: id, name: id, photo: null, pfpRadius: "50%", bg: "#000", nameColor: "#fff" });
@@ -83,4 +83,31 @@ test("capPerActor: two places per person, a picture block takes one place", () =
   const rows = [r("a"), r("a"), r("a"), r("b"), r("a", "pic"), r("b", "pic"), r("b", "pic"), r("b")];
   const out = capPerActor(rows, 2, x => (x.kind === "pic" ? `pic:${x.actor}` : null));
   assert.deepEqual(out.map(x => x.actor + x.kind), ["apost", "apost", "bpost", "bpic", "bpic"]);
+});
+
+test("cuando no queda nada nuevo, el Feed sigue con posts de antes", () => {
+  const row = (i: number, a = `u${i}`, wall = a): OlderRow => ({ id: `p${i}`, author_user_id: a, profile_user_id: wall, created_at: at(i) });
+  const rows = [row(0, "yo"), row(1), row(2, "u1"), row(3, "u1"), row(4, "u4", "otro"), row(5), ...Array.from({ length: 40 }, (_, i) => row(10 + i))];
+  const out = pickOlder(rows, new Map(), { me: "yo", not: new Set(["p5"]) });
+  assert.equal(out.length, 24);
+  assert.equal(new Set(out).size, 24);
+  for (const no of ["p0", "p4", "p5"]) assert.ok(!out.includes(no)); // Ni míos, ni en muros ajenos, ni repetidos en la visita.
+  assert.equal(pickOlder([row(1), row(2, "u1"), row(3, "u1")], new Map(), { me: "yo", not: new Set() }).length, 2);
+  let first = 0;
+  for (let i = 0; i < 300; i++) if (pickOlder(rows, new Map([["p20", 30]]), { me: "yo", not: new Set() })[0] === "p20") first++;
+  assert.ok(first > 60, String(first)); // Los que tuvieron charla salen antes, pero no siempre.
+});
+
+test("una discusión vuelve mientras la gente siga comentando", () => {
+  const rows = ["viva", "vieja", "sola", "mia", "dos"].map((id, i): OlderRow => ({ id, author_user_id: id === "mia" ? "yo" : `a${i}`, profile_user_id: id === "mia" ? "yo" : `a${i}`, created_at: at(600) }));
+  const say = (p: string, who: string, min: number): TalkRow => ({ parent_id: p, author_user_id: who, created_at: at(min) });
+  const answers = [
+    ...["x", "y", "z", "w", "v"].map((u, i) => say("viva", u, i * 10)),
+    say("vieja", "x", 13 * 60), say("vieja", "y", 14 * 60), // Nadie escribe hace más de 12 horas: no vuelve.
+    say("sola", "x", 5), say("sola", "x", 6), say("sola", "yo", 7), // Una sola persona hablando (y yo) no es una discusión.
+    say("mia", "x", 5), say("mia", "y", 6), say("dos", "x", 300), say("dos", "y", 310),
+  ];
+  const go = (rnd?: () => number, not = new Set<string>()) => pickTalks(rows, answers, { me: "yo", not, now: T0, rnd });
+  assert.deepEqual(go(() => 0.5), ["viva", "dos"]);
+  assert.deepEqual(go(() => 0.5, new Set(["viva"])), ["dos"]); // Dos veces en la misma visita, no.
 });
