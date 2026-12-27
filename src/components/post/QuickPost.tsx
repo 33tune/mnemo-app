@@ -162,7 +162,7 @@ export default function QuickPost({ onSend, attachFor, wallOf, onClose, onSent, 
     <div className="qp__try" role="status">
       <span>{look.frame ? "Así queda tu post. Este estilo es de Pro." : "Así queda tu post. Lo que le pusiste es de Pro."}</span>
       <button type="button" className="ml-btn ml-btn--secondary" onClick={w.quit}>Quitar</button>
-      <button type="button" className="ml-btn ml-btn--primary" onClick={w.offer}>Usar</button>
+      <button type="button" className="ml-btn ml-btn--primary" onClick={() => w.offer()}>Usar</button>
     </div>
   ) : part ? (
     <div className="qp__part" role="group" aria-label="Lo que seleccionaste">
@@ -224,7 +224,7 @@ export default function QuickPost({ onSend, attachFor, wallOf, onClose, onSent, 
       </div>
     </div>
   );
-  const over = picking && attachFor && <AttachPicker viewer={attachFor} onClose={() => setPicking(false)} onPick={a => { w.setAttach(a); setPicking(false); input.current?.focus({ preventScroll: true }); }} />;
+  const over = picking && attachFor && <AttachPicker viewer={attachFor} foot="Toca una imagen para ponerla en tu post" onClose={() => setPicking(false)} onLocked={() => { setPicking(false); w.offer("myboard"); }} onPick={a => { w.setAttach(a); setPicking(false); input.current?.focus({ preventScroll: true }); }} />;
   if (!own) return <div ref={root} style={{ flex: 1, minWidth: 0 }}>{box}{over}</div>;
   const quiet = { "data-mnemo-ui": "", "data-export-skip": "", onMouseDown: (e: React.MouseEvent) => e.stopPropagation(), onPointerDown: (e: React.PointerEvent) => e.stopPropagation(), onKeyDown: (e: React.KeyboardEvent) => e.stopPropagation() };
   const done = w.out && onSent;

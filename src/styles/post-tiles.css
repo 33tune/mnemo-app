@@ -430,3 +430,19 @@
 .pstw__ta span::selection { background: rgba(88, 150, 255, .16); }
 .pstw__ta--rich { position: relative; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; -webkit-user-modify: read-write-plaintext-only; }
 .pstw__ta--rich[data-placeholder]::before { content: attr(data-placeholder); position: absolute; color: var(--ph); pointer-events: none; }
+
+/* Subir una imagen a mi board desde «Publicar» (2026-12-27) */
+.frag-up { position: relative; display: flex; align-items: center; gap: 11px; width: 100%; box-sizing: border-box; min-height: 58px; padding: 9px 12px; margin-bottom: 10px; border: 1.5px dashed var(--gf-ink3); border-radius: 14px; background: transparent; color: var(--gf-ink); font: 500 13px/1.3 var(--gf-font); text-align: left; cursor: pointer; }
+.frag-up:hover { background: var(--gf-hair); }
+.frag-up:focus-within, .frag-up:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.frag-up > i { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--gf-hair); }
+.frag-up > span { flex: 1; min-width: 0; }
+.frag-up b { display: block; font-size: 14.5px; font-weight: 700; }
+.frag-up small { display: block; font-size: 12px; color: var(--gf-ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.frag-up em { flex: none; padding: 3px 8px; border-radius: 7px; background: var(--gf-ink); color: var(--gf-bg, #111); font: 800 11px var(--gf-font); }
+.frag-up input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 16px; }
+.frag-up input::file-selector-button { cursor: pointer; }
+.frag-up[data-busy] { cursor: default; } .frag-up[data-busy] > i { animation: frag-busy 900ms ease-in-out infinite alternate; }
+@keyframes frag-busy { to { opacity: .35; } }
+.frag-full, .frag-err { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: var(--gf-hair); color: var(--gf-ink2); font: 500 13px/1.4 var(--gf-font); }
+.frag-err { color: #ff6b6b; }

@@ -655,6 +655,11 @@ export const EN: Record<string, string> = {
   "Haz tu myLand gratis": "Make your myLand for free", "Crear el mío": "Make mine",
   "No se pudo bloquear. Prueba de nuevo.": "Could not block. Try again.",
   "recién": "now",
+  // Subir a mi board desde «Publicar» (2026-12-27)
+  "Subir una imagen": "Upload an image", "Toca una imagen para ponerla en tu post": "Tap an image to put it in your post", "Se guarda en": "Saved in", "Queda en tu board y va directo al post": "It stays in your board and goes straight to the post",
+  "Se guarda en un board nuevo: Mis posts": "Saved in a new board: Mis posts", "No se pudo guardar en tu board. Prueba de nuevo.": "Could not save it in your board. Try again.",
+  "Este board ya tiene 15 imágenes. Sube a otro o borra alguna desde MyBoard.": "This board already has 15 images. Upload to another one or delete some in MyBoard.",
+  "Tus 3 boards están llenos. Borra alguna imagen desde MyBoard para subir otra.": "Your 3 boards are full. Delete an image in MyBoard to upload another.",
   // Bloquear personas (2026-12-27)
   "Personas bloqueadas": "Blocked people", "Sí, bloquear": "Yes, block", "Borrar lo que escribió en mi muro": "Delete what they wrote on my wall",
   "Si no, tus visitas lo siguen viendo.": "Otherwise your visitors still see it.",

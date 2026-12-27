@@ -101,10 +101,10 @@ export function usePostWriter({ onSend, attachFor, start, titles = TITLES_ON }: 
     setStyle({ fx: style.fx, size: style.size, font: font ?? style.font });
   };
   /** Using what is being tried on: the paywall. It puts itself on if they come back with Pro; the words wait too. */
-  const offer = () => {
-    try { localStorage.setItem(DESIGN_DRAFT_KEY, JSON.stringify({ look, style, at: Date.now() })); } catch { /* sin almacenamiento */ }
+  const offer = (why: "themes" | "myboard" = "themes") => {
+    if (why === "themes") try { localStorage.setItem(DESIGN_DRAFT_KEY, JSON.stringify({ look, style, at: Date.now() })); } catch { /* sin almacenamiento */ }
     if (attachFor) keepPostDraft({ title: titled ? title : "", text, marks });
-    if (paywallHere()) openPaywall("themes"); else window.location.href = "/pro?from=themes&plan=pro";
+    if (paywallHere()) openPaywall(why); else window.location.href = `/pro?from=${why}&plan=pro`;
   };
   const pick = (id: ArtId, v = 0) => wear(artLook(id, v).frame, artBox(id)!.font);
   /** Letter, colors, size and animation, with what each account can use. */

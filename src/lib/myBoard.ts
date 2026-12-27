@@ -161,6 +161,32 @@ export async function saveMyBoard(userId: string, d: MyBoardData): Promise<boole
   return !error;
 }
 
+// ── Subir desde «Publicar» (2026-12-27): la imagen va a un board mío y de ahí al post ──────────────────────────────
+/** Where a picture goes when I do not say: the board I used last that has room. Null = a new one; false = everything is full. */
+export function boardForUpload(boards: Board[]): Board | null | false {
+  const used = (b: Board) => Math.max(b.at, ...b.imgs.map(m => m.at));
+  const room = boards.filter(b => b.imgs.length < MAX_IMAGES).sort((a, b) => used(b) - used(a));
+  return room[0] ?? (boards.length < MAX_BOARDS ? null : false);
+}
+/** The board that is made when there is none with room. */
+export const POSTS_BOARD = "Mis posts";
+const changed = new Set<(userId: string, d: MyBoardData) => void>();
+/** MyBoard open somewhere else on the page (the back, the room) takes the new row, or its next save would undo it. */
+export const onBoardAdd = (f: (userId: string, d: MyBoardData) => void) => { changed.add(f); return () => { changed.delete(f); }; };
+/** Adds a picture to one of my boards, on the row as it is now. A full board never drops an old one: a post may be showing it. */
+export async function addToBoard(userId: string, boardId: string | null, src: string): Promise<{ board: Board; img: BoardImg } | null> {
+  const now = await loadMyBoard(userId);
+  if (!now) return null;
+  const to = (boardId ? now.boards.find(b => b.id === boardId && b.imgs.length < MAX_IMAGES) : undefined) ?? boardForUpload(now.boards);
+  if (to === false) return null;
+  const img: BoardImg = { id: newId(), src, at: Date.now() };
+  const board: Board = to ? { ...to, imgs: [...to.imgs, img] } : { id: newId(), name: POSTS_BOARD, col: 0, pat: 0, font: 0, lay: "grid", imgs: [img], at: Date.now() };
+  const next = { ...now, boards: to ? now.boards.map(b => (b.id === to.id ? board : b)) : [...now.boards, board] };
+  if (!(await saveMyBoard(userId, next))) return null;
+  changed.forEach(f => f(userId, cleanMyBoard(next)));
+  return { board, img };
+}
+
 // ── Pictures: the stored copies (s240 grid, a400 big cell, a960 viewer), never Vercel ─────────────────────────────
 const SB = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 /** The stored copy of `u` for `size` (240 still; 400 / 960 animated); the original when it is not ours or the copy is

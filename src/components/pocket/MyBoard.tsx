@@ -6,7 +6,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BOARD_COLORS, BOARD_FONTS, BOARD_PATTERNS, EMPTY, MAX_BOARDS, MAX_IMAGES, MAX_SUBS, NAME_MAX, REPOSTS_ID, boardGrid, boardPic, cleanMyBoard, coverOf,
-  isReposts, loadBoardsOf, loadMyBoardCached, loadRepostsCached, newId, saveMyBoard, type Board, type MyBoardData } from "@/lib/myBoard";
+  isReposts, loadBoardsOf, loadMyBoardCached, loadRepostsCached, newId, onBoardAdd, saveMyBoard, type Board, type MyBoardData } from "@/lib/myBoard";
 import { uploadToStorage } from "@/lib/storage";
 import { useMyPro } from "@/lib/pro";
 import { openPaywall } from "@/components/pro/Paywall";
@@ -28,14 +28,19 @@ function useMine(me: string | null | undefined) {
   const cur = useRef<MyBoardData>(EMPTY);
   const chain = useRef<Promise<unknown>>(Promise.resolve());
   const [err, setErr] = useState(false);
+  /** My row was read. If it was not, saving would leave only the new thing in it. */
+  const read = useRef(false);
   useEffect(() => {
+    read.current = false;
     if (!me) { setData(me === null ? EMPTY : null); return; }
     let live = true;
-    loadMyBoardCached(me).then(d => { if (!live) return; cur.current = d ?? EMPTY; setData(d ?? EMPTY); if (!d) setErr(true); }, () => { if (live) setErr(true); });
-    return () => { live = false; };
+    loadMyBoardCached(me).then(d => { if (!live) return; cur.current = d ?? EMPTY; read.current = !!d; setData(d ?? EMPTY); if (!d) setErr(true); }, () => { if (live) setErr(true); });
+    // Added from «Publicar» while this is open.
+    const off = onBoardAdd((u, d) => { if (u === me) { cur.current = d; read.current = true; setData(d); } });
+    return () => { live = false; off(); };
   }, [me]);
   const update = useCallback((fn: (d: MyBoardData) => MyBoardData): boolean => {
-    if (!me) return false;
+    if (!me || !read.current) return false;
     const next = cleanMyBoard(fn(cur.current));
     cur.current = next; setData(next);
     forgetFirstBoard(me);
@@ -429,3 +434,4 @@ export function useFirstBoard(ownerUserId: string, on: boolean) {
 }
 /** After the owner changes their boards, the Inicio's widget reads again. */
 export const forgetFirstBoard = (ownerUserId: string) => { firstCache.delete(ownerUserId); };
+onBoardAdd(forgetFirstBoard);

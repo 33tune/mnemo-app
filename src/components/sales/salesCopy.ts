@@ -68,7 +68,7 @@ export function saleCopy(reason: SaleReason | string, lang: Lang, n: SaleNums): 
     case "notes": return p("pro", "peek", "notes", "Que te sigan dejando *notitas*", "Keep getting *notes*",
       "Con Pro, Note it queda siempre activa.", "With Pro, Note it stays on for good.");
     case "myboard": return p("pro", "point", "room", "Arma tus *boards*", "Build your *boards*",
-      "MyBoard: hasta 3 boards con tus imágenes, en tu dorso.", "MyBoard: up to 3 boards with your images, on your back.");
+      "Sube tus imágenes a MyBoard: quedan en tu dorso y listas para tus posts.", "Upload your images to MyBoard: they stay on your back, ready for your posts.");
     case "roomWidgets": return p("pro", "peek", "studio", "Tus apps, *en tu sala*", "Your apps, *in your room*",
       "Pon tu Muro, MyBoard, Amigos, Note it y el reproductor en tu sala, del tamaño que quieras.", "Put your Wall, MyBoard, Friends, Note it and the player in your room, at any size.");
     case "proImages": return p("pro", "point", "room", `Usaste tus *${n.haveImages} imágenes*`, `You used your *${n.haveImages} images*`,
