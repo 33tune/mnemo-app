@@ -73,6 +73,7 @@
 .pst .pdeco--grid { grid-template-columns: repeat(auto-fit, minmax(min(104px, 100%), 1fr)) !important; }
 .pst-op { flex: none; padding: 1px 6px; border-radius: 4px; font: 700 10.5px/15px system-ui, sans-serif; color: #17200a; background: #c6f432; }
 .pst-meta { display: flex; align-items: center; gap: 7px; height: 26px; box-sizing: border-box; padding: 0 8px; min-width: 0; font: 600 12.5px/16px var(--gf-font, system-ui); color: var(--gf-ink2); }
+.pst-live { width: 7px; height: 7px; flex: none; background: var(--gf-lime, #c6f432); }
 .pst-meta > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* What someone reposted / added (pictures). */

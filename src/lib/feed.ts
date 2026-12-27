@@ -38,7 +38,6 @@ export type FeedEntry =
 
 /** Reposts of pictures by the same person less than this apart join one block. */
 export const GROUP_WINDOW_MS = 30 * 60_000;
-export const SUGGEST_EVERY = 6;
 
 const itemKey = (it: FeedItem) => `${it.kind}:${it.actor.id}:${it.post?.id ?? it.resource?.key ?? ""}:${it.at}`;
 
@@ -140,15 +139,6 @@ export function viewKeys(e: FeedEntry): string[] {
 }
 
 /**
- * Feed v3: how often discovery shows up between my favorites' things — with many
- * favorites ~1 every 3 (6 of mine : 1 rising + 1 fresh), with few or none, half.
- */
-export function discoveryEvery(_favorites: number): number {
-  // 2026-11-30 (pedido del usuario: "satura ver siempre a tus favoritos"): one favorite, one from the community.
-  return 1;
-}
-
-/**
  * At most `max` places per person in a page (2026-11-30: a few heavy posters filled the whole first page). The rest
  * waits: it was not seen, so it comes in a later visit.
  */
@@ -167,69 +157,6 @@ export function capPerActor<T extends { actor: string }>(rows: T[], max = 2, blo
   });
 }
 
-/** Rising and fresh take turns (each list keeps its own order). */
-export function alternateKinds(sugg: SuggestedPost[]): SuggestedPost[] {
-  const up = sugg.filter(s => s.kind === "rising"), other = sugg.filter(s => s.kind !== "rising");
-  const out: SuggestedPost[] = [];
-  for (let i = 0; i < Math.max(up.length, other.length); i++) { if (up[i]) out.push(up[i]); if (other[i]) out.push(other[i]); }
-  return out;
-}
-
-/** Sprinkles suggested posts (not already in the feed) after every `every` entries. */
-export function withSuggested(entries: FeedEntry[], sugg: SuggestedPost[], every = SUGGEST_EVERY): FeedEntry[] {
-  const shown = new Set(entries.flatMap(e => (e.type === "item" && e.item.post ? [e.item.post.id] : [])));
-  const pool = sugg.filter(s => !shown.has(s.post.id));
-  if (!pool.length) return entries;
-  const out: FeedEntry[] = [];
-  let n = 0, k = 0;
-  for (const e of entries) {
-    out.push(e);
-    if (++n % every === 0 && k < pool.length) { out.push({ type: "suggested", key: `s:${pool[k].post.id}`, s: pool[k] }); k++; }
-  }
-  // A short (or empty) feed still shows some: one after the 2nd entry, the rest at the end.
-  if (k === 0) {
-    out.splice(Math.min(2, out.length), 0, { type: "suggested", key: `s:${pool[0].post.id}`, s: pool[0] });
-    for (const s of pool.slice(1, 4)) out.push({ type: "suggested", key: `s:${s.post.id}`, s });
-  }
-  return out;
-}
-
-const entryTime = (e: FeedEntry): number =>
-  Date.parse(e.type === "item" ? e.item.at : e.type === "group" ? e.at : e.s.post.createdAt) || 0;
-
-/**
- * Feed v4 (2026-11-28, pedido del usuario: "lo más nuevo se pushea"): the whole
- * Feed in date order — my favorites, my own things and the discovery posts mixed
- * by when they were posted (not in fixed slots). How many discovery posts come
- * in still depends on the favorites (discoveryEvery).
- */
-export function mergeByDate(entries: FeedEntry[], sugg: SuggestedPost[], every: number): FeedEntry[] {
-  const shown = new Set(entries.flatMap(e => (e.type === "item" && e.item.post ? [e.item.post.id] : [])));
-  const pool = alternateKinds(sugg.filter(s => !shown.has(s.post.id)));
-  const n = entries.length ? Math.min(pool.length, Math.max(1, Math.ceil(entries.length / every))) : pool.length;
-  const extra: FeedEntry[] = pool.slice(0, n).map(s => ({ type: "suggested", key: `s:${s.post.id}`, s }));
-  const oldest = entries.length ? entryTime(entries[entries.length - 1]) : -Infinity;
-  // Only what falls inside the page already loaded (older ones would jump ahead of later pages).
-  const fit = extra.filter(e => entryTime(e) >= oldest || entries.length < 8);
-  return [...entries, ...fit].map((e, i) => ({ e, i, t: entryTime(e) })).sort((a, b) => b.t - a.t || a.i - b.i).map(x => x.e);
-}
-
-/**
- * Feed como Twitter (2026-11-29): a page after the first one — its discovery posts spread evenly through it (not
- * by date: they are newer than my older favorites and would pile up on top). With my favorites over, the page is
- * the discovery posts alone.
- */
-export function spreadSuggested(entries: FeedEntry[], sugg: SuggestedPost[], every: number): FeedEntry[] {
-  const shown = new Set(entries.flatMap(e => (e.type === "item" && e.item.post ? [e.item.post.id] : [])));
-  const pool = alternateKinds(sugg.filter(s => !shown.has(s.post.id))).map(s => ({ type: "suggested" as const, key: `s:${s.post.id}`, s }));
-  if (!entries.length) return pool;
-  const step = Math.max(1, Math.min(every, Math.floor(entries.length / Math.max(1, pool.length)) || 1));
-  const out: FeedEntry[] = [];
-  let k = 0;
-  entries.forEach((e, i) => { out.push(e); if ((i + 1) % step === 0 && k < pool.length) out.push(pool[k++]); });
-  return [...out, ...pool.slice(k)];
-}
-
 /** A page with fewer entries than this goes on with older posts: the Feed never says «ya viste todo» while there is something to read. */
 export const PAGE_MIN = 18;
 export const OLDER_PAGE = 24;
@@ -244,38 +171,4 @@ export function pickOlder(rows: OlderRow[], heat: Map<string, number>, o: { me: 
   const pool = rows.filter(r => r.author_user_id === r.profile_user_id && r.author_user_id !== o.me && !o.not.has(r.id))
     .map(r => ({ actor: r.author_user_id, id: r.id, at: Date.parse(r.created_at), rk: -Math.log(Math.max(1e-9, rnd())) / w(r) })).sort((a, b) => a.rk - b.rk);
   return capPerActor(pool, 2).slice(0, o.n ?? OLDER_PAGE).sort((a, b) => b.at - a.at).map(r => r.id);
-}
-/** The discussions go among the posts, never on top of them: the 4th place, the 10th, the 16th. */
-export function amongPosts(ids: string[], talks: string[]): string[] {
-  const out = [...ids];
-  talks.forEach((t, i) => out.splice(Math.min(out.length, 3 + i * 6), 0, t));
-  return out;
-}
-
-/** A discussion comes back while people keep writing in it: this long after the last answer it stops. */
-export const TALK_HOURS = 3;
-export const TALKS = 3;
-export type TalkRow = { parent_id: string; author_user_id: string; created_at: string };
-/**
- * Las charlas vivas (2026-12-27): posts where two or more people (not counting me) answered lately. One I saw is
- * in `not` unless somebody wrote since; the busiest and most recent more often. Only answers count: hearts do not keep a post coming back.
- */
-export function pickTalks(rows: OlderRow[], answers: TalkRow[], o: { me: string; not: { has(id: string): boolean }; n?: number; now?: number; rnd?: () => number }): string[] {
-  const rnd = o.rnd ?? Math.random, now = o.now ?? Date.now();
-  const by = new Map<string, { who: Set<string>; w: number }>();
-  for (const a of answers) {
-    const h = (now - Date.parse(a.created_at)) / 3.6e6;
-    if (a.author_user_id === o.me || !(h < TALK_HOURS)) continue;
-    const t = by.get(a.parent_id) ?? { who: new Set(), w: 0 };
-    // Somebody new in the talk weighs more than the same two going back and forth.
-    t.w += (t.who.has(a.author_user_id) ? 1 : 3) * Math.pow(0.5, Math.max(0, h) / 1.5);
-    t.who.add(a.author_user_id);
-    by.set(a.parent_id, t);
-  }
-  const pool = rows.flatMap(r => {
-    const t = by.get(r.id);
-    return t && t.who.size >= 2 && r.author_user_id === r.profile_user_id && r.author_user_id !== o.me && !o.not.has(r.id)
-      ? [{ actor: r.author_user_id, id: r.id, rk: -Math.log(Math.max(1e-9, rnd())) / (t.w * t.w) }] : [];
-  }).sort((a, b) => a.rk - b.rk);
-  return capPerActor(pool, 1).slice(0, o.n ?? TALKS).map(r => r.id);
 }

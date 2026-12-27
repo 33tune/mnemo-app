@@ -155,8 +155,10 @@ export default function FeedMock() {
     if (!fresh) one.items.splice(6, 0, ...[0, 1, 2, 3, 4].map(i => ({ kind: "repost_resource", at: new Date(Date.now() - 6 * 17 * 60e3 - i * 1000).toISOString(), actor: P.vale, resource: res(i) }) as unknown as FeedItem));
     one.items.splice(3, 0, { kind: "repost_post", at: new Date().toISOString(), actor: P.luna, post: post(P.nico, "esto lo reposteó otra persona") });
     const said = new Map<string, WallPost[]>();
+    // Two of them with people writing right now (feedMix.ts puts them up).
+    const answers = one.items.filter(i => i.kind === "post" && i.post!.replies > 1).slice(-2).flatMap((i, n) => ["a", "b", "c"].slice(n).map((who, k) => ({ parent_id: i.post!.id, author_user_id: who, created_at: new Date(Date.now() - (k + 2) * 6e4).toISOString() })));
     return {
-      viewer: "u-yo", pages: [one, page(), page()], pinned: [post(P.luna, "Hola, métanse al Discord", { pinned: false, likes: 41, replies: 12 })],
+      answers, viewer: "u-yo", pages: [one, page(), page()], pinned: [post(P.luna, "Hola, métanse al Discord", { pinned: false, likes: 41, replies: 12 })],
       thread: p => {
         if (!said.has(p.id)) said.set(p.id, talk(p));
         const none = () => {};

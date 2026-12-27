@@ -12,7 +12,7 @@ for (let i = 0; i < 9; i++) say("p107", `v${i % 6}`, 1.8 + i * 0.4);
 const db = { rpc: (n: string, a: { ids?: string[] }) => { const data = n === "post_stats" ? (a.ids ?? []).map(id => ({ id, likes: 0, replies: says.filter(s => s.parent_id === id).length, reposts: 0, liked: false, reposted: false })) : []; return Promise.resolve({ data, error: null }); },
   from: (t: string) => { let l: Record<string, unknown>[] = t === "comments" ? [...posts, ...says] : []; const q: Record<string, unknown> = {};
     const f = (g: (r: Record<string, unknown>) => boolean) => { l = l.filter(g); return q; };
-    Object.assign(q, { select: () => q, eq: (k: string, v: unknown) => f(r => r[k] === v), is: (k: string, v: unknown) => f(r => (r[k] ?? null) === v), in: (k: string, v: unknown[]) => f(r => v.includes(r[k])), lt: (k: string, v: string) => f(r => String(r[k]) < v), gt: (k: string, v: string) => f(r => String(r[k]) > v), or: () => q, not: () => q,
+    Object.assign(q, { select: () => q, eq: (k: string, v: unknown) => f(r => r[k] === v), is: (k: string, v: unknown) => f(r => (r[k] ?? null) === v), in: (k: string, v: unknown[]) => f(r => v.includes(r[k])), lt: (k: string, v: string) => f(r => String(r[k]) < v), gt: (k: string, v: string) => f(r => String(r[k]) > v), or: () => q, not: (k: string) => f(r => (r[k] ?? null) !== null),
       order: (k: string) => { if (k === "created_at") l = [...l].sort((a, b) => String(b[k]).localeCompare(String(a[k]))); return q; }, limit: (n: number) => { l = l.slice(0, n); return q; }, maybeSingle: () => Promise.resolve({ data: l[0] ?? null }),
       then: (ok: (x: unknown) => unknown) => Promise.resolve({ data: l, count: 0, error: null }).then(ok) }); return q; } };
 test("diez recargas sin repetir un post", async () => {
@@ -21,10 +21,10 @@ test("diez recargas sin repetir un post", async () => {
     const pg = await loadFeed(db as never, "yo", null, 0.5, true, [], [], null, seen);
     const l = pg.suggested.map(s => s.post), ids = l.map(p => p.id);
     for (const x of ids) { if (x === "p107") p107++; else assert.ok(!total.has(x)); total.add(x); }
-    assert.ok(l.length >= 12); seen = addSeen(seen, l.map(p => ({ id: p.id, replies: p.replies })));
+    assert.ok(l.length >= 12); seen = addSeen(seen, l.map(p => p.id));
   }
   assert.equal(p107, 1);
-  say("p107", "nuevo", 0.01);
+  seen.set("p107", { at: now - H, n: 1 }); say("p107", "nuevo", 0.01);
   const pg = await loadFeed(db as never, "yo", null, 0.5, true, [], [], null, seen);
   assert.ok(pg.suggested.some(s => s.post.id === "p107"));
 });

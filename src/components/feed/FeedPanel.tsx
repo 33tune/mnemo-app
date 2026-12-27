@@ -10,7 +10,7 @@ import { useDragWindow } from "@/lib/useDragWindow";
  *   - pull to refresh (finger) / keep scrolling up at the top (wheel), or the button;
  *   - what the cards you keep in favorites post and repost, a burst of picture
  *     reposts as one block (lib/feed.ts › groupFeed), and now and then a post
- *     from someone else with many interactions (withSuggested);
+ *     from someone else with many interactions (feedMix.ts puts each page in order);
  *   - replies right here (PostThread), never sending you to the other profile.
  * En piezas (2026-12-26): the same list, in the same order, drawn as an uneven grid (PostGrid / PostTile); a tap opens
  * the post with its conversation over the grid (PostOpen).
@@ -19,13 +19,15 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { flushSync } from "react-dom";
 import { createClient } from "@/lib/supabase/client";
 import { keepSeen, readSeen } from "@/lib/feedSeen";
+import { inOrder, orderPage, pulseOf, type Answer, type Why } from "@/lib/feedMix";
 import { loadFeed } from "@/lib/feedLoad";
-import { groupFeed, spreadSuggested, discoveryEvery, viewKeys, collapseFeed, repostersLine, type FeedItem, type FeedResource, type SuggestedPost } from "@/lib/feed";
+import { viewKeys, collapseFeed, repostersLine, type FeedItem, type FeedResource, type SuggestedPost } from "@/lib/feed";
 import type { PostStyle, WallPost } from "@/lib/wall";
 import { timeAgo } from "@/lib/comments";
 import { RepostGlyph } from "@/components/wall/WallParts";
 import { PostTile, ratioOf, tileItem } from "@/components/post/PostTile";
 import { PostGrid, SkelGrid, type GridEntry } from "@/components/post/PostGrid";
+import { HOT_AT } from "@/lib/postGrid";
 import QuickPost from "@/components/post/QuickPost";
 import { isTypingTarget } from "@/components/os/shellLogic";
 import { usePhoneLayout } from "@/hooks/usePhoneLayout";
@@ -45,6 +47,8 @@ import { CloseGlyph } from "@/components/gf/GfThemeButton";
 export interface FeedDemo {
   viewer: string;
   pages: { items: FeedItem[]; sugg: SuggestedPost[] }[];
+  /** Answers of the last hours: where people are writing now. */
+  answers?: Answer[];
   pinned: WallPost[];
   thread: (p: WallPost) => ThreadCtl;
 }
@@ -90,7 +94,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
     return () => window.removeEventListener("keydown", onKey, true);
   }, []);
   // Feed como Twitter (2026-11-29): one entry per page loaded (each with its own discovery posts).
-  const [pages, setPages] = useState<{ items: FeedItem[]; sugg: SuggestedPost[] }[] | null>(null);
+  const [pages, setPages] = useState<{ items: FeedItem[]; sugg: SuggestedPost[]; order: string[]; why: Why }[] | null>(null);
   const items = useMemo(() => (pages ? pages.flatMap(p => p.items) : null), [pages]);
   const pagesRef = useRef(pages); pagesRef.current = pages;
   // false once my favorites ran out: the next pages are the community only.
@@ -121,7 +125,8 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
     setBusy(true); setFailed(false);
     if (demo) {
       const n = next ? pagesRef.current?.length ?? 0 : 0;
-      setPages(list => (next ? [...(list ?? []), demo.pages[n]] : [demo.pages[0]]));
+      const d = demo.pages[n], page = { ...d, ...orderPage(d.items, d.sugg, { me: demo.viewer, pulse: pulseOf(demo.answers ?? [], demo.viewer) }) };
+      setPages(list => (next ? [...(list ?? []), page] : [page]));
       if (!next) { setPinned(demo.pinned); setFavs(9); setEpoch(k => k + 1); }
       setMore(n + 1 < demo.pages.length); setBusy(false);
       return;
@@ -133,7 +138,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
       const xa = [...new Set(prev.flatMap(p => p.items.filter(i => i.kind !== "post").map(i => i.actor.id)))];
       const args = { seed: seedRef.current, before: next ? cursorRef.current : null, fav: next ? favMoreRef.current : true, x: next ? x.slice(-300) : [], xa: next ? xa.slice(-200) : [], old: next ? oldRef.current : null };
       // 2026-11-30: straight to Supabase from the browser (closer and no Vercel); /api/feed only if that fails.
-      let j: { items: FeedItem[]; suggested?: SuggestedPost[]; favs?: number; pinned?: WallPost[]; more: boolean; cursor: string | null; old?: string | null };
+      let j: { items: FeedItem[]; suggested?: SuggestedPost[]; favs?: number; pinned?: WallPost[]; more: boolean; cursor: string | null; old?: string | null; order?: string[]; why?: Why };
       try {
         const sb = createClient();
         const { data: { session } } = await sb.auth.getSession();
@@ -144,7 +149,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
         if (!r.ok) throw new Error(String(r.status));
         j = await r.json();
       }
-      const page = { items: j.items, sugg: j.suggested ?? [] };
+      const page = { items: j.items, sugg: j.suggested ?? [], order: j.order ?? [], why: j.why ?? {} };
       setPages(list => (next ? [...(list ?? []), page] : [page]));
       if (!next) { setFavs(j.favs ?? 0); setPinned(j.pinned ?? []); setEpoch(n => n + 1); }
       favMoreRef.current = !!j.cursor; oldRef.current = j.old ?? null;
@@ -218,7 +223,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
 
   const patchPost = (id: string, f: (p: WallPost) => WallPost) => {
     setPages(list => list?.map(pg => ({
-      items: pg.items.map(it => (it.post?.id === id ? { ...it, post: f(it.post) } : it)),
+      ...pg, items: pg.items.map(it => (it.post?.id === id ? { ...it, post: f(it.post) } : it)),
       sugg: pg.sugg.map(s => (s.post.id === id ? { ...s, post: f(s.post) } : s)),
     })) ?? list);
     setPinned(list => list.map(x => (x.id === id ? f(x) : x)));
@@ -227,7 +232,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
     setOpenKey(null);
     deletePost(p.id).then(ok => {
       if (!ok) return;
-      setPages(list => list?.map(pg => ({ items: pg.items.filter(it => it.post?.id !== p.id), sugg: pg.sugg.filter(x => x.post.id !== p.id) })) ?? list);
+      setPages(list => list?.map(pg => ({ ...pg, items: pg.items.filter(it => it.post?.id !== p.id), sugg: pg.sugg.filter(x => x.post.id !== p.id) })) ?? list);
       setPinned(list => list.filter(x => x.id !== p.id));
     });
   };
@@ -254,11 +259,11 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
 
   const entries = useMemo(() => {
     const pin = new Set(pinned.map(p => p.id));
-    const every = discoveryEvery(favs);
-    // 2026-11-30: the community from the top too (by date it only got in when newer than my favorites).
-    return collapseFeed((pages ?? []).flatMap(pg => spreadSuggested(groupFeed(pg.items), pg.sugg, every)))
+    // Each page comes with its order decided (feedMix.ts).
+    return collapseFeed((pages ?? []).flatMap(pg => inOrder(pg.items, pg.sugg, pg.order)))
       .filter(e => !(e.type === "item" && e.item.post && pin.has(e.item.post.id)) && !(e.type === "suggested" && pin.has(e.s.post.id)));
-  }, [pages, favs, pinned]);
+  }, [pages, pinned]);
+  const why = useMemo<Why>(() => Object.assign({}, ...(pages ?? []).map(p => p.why)), [pages]);
 
 
   // The same entries, as pieces: what each one is for the grid, and the post it opens.
@@ -277,22 +282,24 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
       }
       const p = e.type === "suggested" ? e.s.post : e.item.post;
       if (!p) continue;
-      grid.push({ ...tileItem(e.key, p, metaOf(e) ? 26 : 0), src: p.attach?.gone ? undefined : p.attach?.src });
+      const tile = tileItem(e.key, p, metaOf(e, why) ? 26 : 0), live = why[p.id]?.live ?? 0;
+      // People writing in it right now: never small, and big from three on.
+      grid.push({ ...tile, ...(live ? { mid: true, score: Math.max(tile.score ?? 0, live > 2 ? HOT_AT : 0) } : null), src: p.attach?.gone ? undefined : p.attach?.src });
       byKey.set(e.key, { post: p, entry: e });
     }
     return { grid, byKey };
-  }, [entries, pinned, pages]);
+  }, [entries, pinned, pages, why]);
   const [laid, setLaid] = useState("");
 
   // Feed v3: which posts were really on screen (for their reach and so discovery
   // never repeats them) — half visible for a moment, sent in small batches.
   const seenSent = useRef(new Set<string>());
   const seenQueue = useRef(new Set<string>());
-  /** The posts of those keys, with their answers now: this device remembers them (feedSeen.ts). */
+  /** The posts of those keys: this device remembers them (feedSeen.ts). */
   const shown = useRef(byKey); shown.current = byKey;
   const seenPosts = (keys: string[]) => {
     const ids = new Set(keys.filter(k => /^r?p:/.test(k)).map(k => k.slice(k.lastIndexOf(":") + 1)));
-    return [...shown.current.values()].flatMap(x => (x.post && ids.has(x.post.id) ? [{ id: x.post.id, replies: x.post.replies }] : []));
+    return [...new Set([...shown.current.values()].flatMap(x => (x.post && ids.has(x.post.id) ? [x.post.id] : [])))];
   };
   useEffect(() => {
     const root = scrollRef.current;
@@ -330,7 +337,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   });
   const renderEntry = (key: string, o: { width: number; big: boolean }) => {
     const x = byKey.get(key);
-    if (x?.post) return <PostTile {...acts(x.post)} ink={INK} {...o} onOpen={() => setOpenKey(key)} meta={x.pin ? <Meta><PinGlyph /><span>Fijado</span></Meta> : x.entry && metaOf(x.entry)} />;
+    if (x?.post) return <PostTile {...acts(x.post)} ink={INK} {...o} onOpen={() => setOpenKey(key)} meta={x.pin ? <Meta><PinGlyph /><span>Fijado</span></Meta> : x.entry && metaOf(x.entry, why)} />;
     if (x?.entry?.type === "group") return <GroupTile e={x.entry} all={expanded.has(key)} ink={INK} onAll={() => setExpanded(s => new Set(s).add(key))} onOpen={openRes} />;
     return null;
   };
@@ -411,7 +418,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
             )}
             {!!items && (
               <PostGrid items={grid} epoch={epoch} more={more && !failed} onLaid={setLaid} render={renderEntry}
-                deps={key => { const x = byKey.get(key); return [x?.post ?? x?.entry, x?.pin, viewer, newTab, expanded.has(key), x?.post && x.entry ? metaKey(x.entry) : 0]; }}
+                deps={key => { const x = byKey.get(key); return [x?.post ?? x?.entry, x?.pin, viewer, newTab, expanded.has(key), x?.post && x.entry ? metaKey(x.entry, why) : 0]; }}
                 seen={key => { const e = byKey.get(key)?.entry; return e ? viewKeys(e).join(" ") : undefined; }}
                 onEnd={() => { if (more && !busy && !failed) load(true); }} />
             )}
@@ -422,10 +429,10 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
       </div>
       {opened && (
         <PostOpen label="Volver al Feed" blocked={!!open} onClose={() => setOpenKey(null)}
-          piece={width => <PostTile {...acts(opened)} ink={INK} width={width} whole meta={byKey.get(openKey!)?.entry && metaOf(byKey.get(openKey!)!.entry!)} />}>
+          piece={width => <PostTile {...acts(opened)} ink={INK} width={width} whole meta={byKey.get(openKey!)?.entry && metaOf(byKey.get(openKey!)!.entry!, why)} />}>
           <PostThread key={openKey} flat lima post={opened} viewer={viewer} ink={INK} accent={ACC} wallBg={BG} newTab={newTab}
             ctl={demo?.thread(opened)}
-            onReplied={() => { if (viewer) keepSeen(viewer, [{ id: opened.id, replies: opened.replies + 1 }]); patchPost(opened.id, x => ({ ...x, replies: x.replies + 1 })); }} onRemoved={() => patchPost(opened.id, x => ({ ...x, replies: Math.max(0, x.replies - 1) }))} />
+            onReplied={() => { patchPost(opened.id, x => ({ ...x, replies: x.replies + 1 })); }} onRemoved={() => patchPost(opened.id, x => ({ ...x, replies: Math.max(0, x.replies - 1) }))} />
         </PostOpen>
       )}
       {open && <ResourceViewer target={open} accent={ACC} newTab={newTab} onClose={() => setOpen(null)} />}
@@ -453,13 +460,16 @@ function Meta({ children }: { children: React.ReactNode }) {
 type Entry = ReturnType<typeof collapseFeed>[number];
 /** Why it is here: who reposted it, or its conversation went on. */
 /** What the line above a piece says, to know when it changed. */
-const metaKey = (e: Entry): string => (e.type === "group" ? "" : `${e.reposters?.length ? repostersLine(e.reposters) : e.type === "item" ? e.item.kind + (e.item.actor.handle ?? "") : ""}|${e.type === "suggested" ? e.s.back : e.item.back}`);
-function metaOf(e: Entry): React.ReactNode {
+const metaKey = (e: Entry, why: Why): string => (e.type === "group" ? "" : `${JSON.stringify(why[(e.type === "suggested" ? e.s.post.id : e.item.post?.id) ?? ""] ?? 0)}|${e.reposters?.length ? repostersLine(e.reposters) : e.type === "item" ? e.item.kind + (e.item.actor.handle ?? "") : ""}|${e.type === "suggested" ? e.s.back : e.item.back}`);
+function metaOf(e: Entry, why: Why): React.ReactNode {
   if (e.type === "group") return null;
   const back = e.type === "suggested" ? e.s.back && e.s.post.replies : e.item.back && e.item.post?.replies;
   const line = e.reposters?.length ? repostersLine(e.reposters)
     : e.type === "item" && e.item.kind === "repost_post" ? `${e.item.actor.handle ? `@${e.item.actor.handle}` : "alguien"} reposteó` : null;
   if (line) return <Meta><RepostGlyph /><span data-no-i18n="">{line}</span></Meta>;
+  const p = e.type === "suggested" ? e.s.post : e.item.post, w = p && why[p.id];
+  if (w?.live) return <Meta><i className="pst-live" aria-hidden /><span style={{ fontWeight: 650 }}><span>Comentando ahora</span> · {w.live} <span>personas</span></span></Meta>;
+  if (w?.ask && p?.replies === 0) return <Meta><span>Sé la primera respuesta</span></Meta>;
   // Only hearts brought it back: there is no conversation to go on with.
   return typeof back === "number" && back > 0 ? <Back n={back} /> : null;
 }
