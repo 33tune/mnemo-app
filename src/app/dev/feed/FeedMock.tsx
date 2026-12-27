@@ -4,6 +4,7 @@
  * ?v=feed (la ventana Social en la compu, la pantalla en el celular) · ?v=muro (el Muro, 380 px; &w=240 más angosto) ·
  * ?v=post (la hoja «Post» del Dock) · ?v=avisos (un aviso abre su post) · ?v=box (todas las cajas) · ?v=design (&b=Oro: «Diseñar post») · &t=light (tema claro) · &troll=1 (imágenes con medidas imposibles).
  */
+import { bench } from "@/lib/devBench";
 import { FREE_BGS, withBoxColor } from "@/lib/wall";
 import React, { useEffect, useMemo, useState } from "react";
 import { DeskSocial } from "@/components/os/DeskSocial";
@@ -12,7 +13,7 @@ import type { FeedDemo } from "@/components/feed/FeedPanel";
 import { PostGrid } from "@/components/post/PostGrid";
 import { PostTile, tileItem } from "@/components/post/PostTile";
 import { ART_BOXES, artBox, artLook, type ArtId } from "@/lib/artBoxes";
-import { _devSetMyPlan } from "@/lib/pro";
+import { _devSetMyPlan, myProNow } from "@/lib/pro";
 import { BLINKIE_TEMPLATES } from "@/components/pro/Blinkie";
 import QuickPost from "@/components/post/QuickPost";
 import type { PanelId } from "@/components/post/PostPanels";
@@ -162,6 +163,16 @@ const talk = (p: WallPost): WallPost[] => ([
   [P.fran, "@nico.t y el otro 50% es la actitud", { style: { bg: "#ff9f0a", color: "#111114" } }],
 ] as [PostAuthor, string, Parameters<typeof post>[2]?][]).map(([a, t, x]) => post(a, t, { ...x, parentId: p.id, wallOwner: p.wallOwner }));
 
+const chat = (p: WallPost): WallPost[] => ([
+  [P.mili, "jajaja no puede ser", { style: { bg: "#ffd60a", color: "#111114", font: "Comic Sans MS" } }],
+  [P.noc, "¿y después qué pasó?", { look: frame("Matrix"), style: { font: "Space Mono" } }],
+  [P.agus, "a mí me pasó algo parecido, pero con mi primo"],
+  [p.author, "@noctua mañana cuento la segunda parte"],
+  [P.caro, "necesito la parte dos", { style: { bg: "#0a2a3a", color: "#5ac8fa", font: "Great Vibes" } }],
+  [P.nico, "esto no lo inventa nadie"],
+  [P.juli, "me quedé pensando en esto todo el día", { style: { bg: "#af52de", color: "#ffffff", font: "Quicksand" } }],
+] as [PostAuthor, string, Parameters<typeof post>[2]?][]).map(([a, t, x]) => post(a, t, { ...x, parentId: p.id, wallOwner: p.wallOwner }));
+
 /** A design from before: a box of the classic ones, a bubble of its own inside, a pet and a blinkie. */
 const oldLook = (n: number, deco: boolean): PostLook => ({ frame: { ...BOX_TEMPLATES[n % BOX_TEMPLATES.length], id: `t${n}` }, box: { bg: { kind: "gradient", color: "#a05cd0", to: "#8a7bff", angle: 135 }, frame: "neon", frameColor: "#5fe1ff" },
   pets: [{ kind: "mochi", mode: "roam" }], ...(deco ? { deco: { size: 1, place: "below", items: [{ ...BLINKIE_TEMPLATES[0], id: "t0" }] } } : null) });
@@ -171,6 +182,7 @@ export default function FeedMock() {
   const [vw, setVw] = useState(1280);
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
+    bench.offline = true; bench.pics = ["heladera", "gato", "recital", "mate", "perro", "tarde", "compu"].map(F);
     setQ(p); setVw(window.innerWidth);
     // &plan=free|new|premium|pro|founder (new = created after the Premium cut): what each account sees in Publicar.
     const plan = p.get("plan");
@@ -182,6 +194,7 @@ export default function FeedMock() {
   }, []);
   const [view, setView] = useState<SocialView>("feed");
   const troll = !!q?.get("troll"), fresh = q?.get("v") === "nuevo", titles = q?.get("v") === "titulos";
+  const [, bump] = useState(0);
   const demo = useMemo<FeedDemo>(() => {
     const item = (p: WallPost): FeedItem => ({ kind: "post", at: p.createdAt, actor: p.author, post: p });
     const page = () => ({ items: (troll ? [...TROLL(), ...make()] : titles ? TITLED() : fresh ? NEW() : make()).map(item), sugg: [] });
@@ -190,14 +203,20 @@ export default function FeedMock() {
     if (!fresh && !titles) one.items.splice(6, 0, ...[0, 1, 2, 3, 4].map(i => ({ kind: "repost_resource", at: new Date(Date.now() - 6 * 17 * 60e3 - i * 1000).toISOString(), actor: P.vale, resource: res(i) }) as unknown as FeedItem));
     if (!titles) one.items.splice(3, 0, { kind: "repost_post", at: new Date().toISOString(), actor: P.luna, post: post(P.nico, "esto lo reposteó otra persona") });
     const said = new Map<string, WallPost[]>();
+    // Whoever tries it, with the plan of &plan=.
+    const tester = (): PostAuthor => { const pro = myProNow(); return { ...P.yo, handle: "tu", name: "tu", photo: null, bg: "#1c1c1c", ...(pro ? { pro: { tier: pro.tier, serial: null, prefs: {} } } : {}) } as PostAuthor; };
+    const dressed = (style: PostStyle): PostStyle => { const pr = myProNow()?.prefs; return { ...style, ...(pr && !pr.plain && pr.look ? { pro: pr.look } : {}) } as PostStyle; };
     // Two of them with people writing right now (feedMix.ts puts them up).
     const answers = one.items.filter(i => i.kind === "post" && i.post!.replies > 1).slice(-2).flatMap((i, n) => ["a", "b", "c"].slice(n).map((who, k) => ({ parent_id: i.post!.id, author_user_id: who, created_at: new Date(Date.now() - (k + 2) * 6e4).toISOString() })));
     return {
+      titles, ...(titles ? { publish: (body, style, attach, title) => { one.items.unshift(item(post(tester(), body, { style: dressed(style), title, createdAt: new Date().toISOString(), likes: 0, replies: 0, reposts: 0, liked: false, ...(attach ? { attach: { ownerId: "x", key: attach.key, src: attach.src, kind: "image" } } : {}) }))); } } : {}),
       answers, viewer: "u-yo", pages: [one, page(), page()], pinned: [post(P.luna, "Hola, métanse al Discord", { pinned: false, likes: 41, replies: 12 })],
       thread: p => {
-        if (!said.has(p.id)) said.set(p.id, talk(p));
+        if (!said.has(p.id)) said.set(p.id, p.author.id === P.yo.id ? [] : titles && !p.title?.includes("limón") ? chat(p) : talk(p));
         const none = () => {};
-        return { list: said.get(p.id)!, owner: false, canWrite: true, like: none, remove: none, report: none, block: none, send: async () => "Solo una prueba: no se publica nada." } satisfies ThreadCtl;
+        const own = titles ? async (body: string, style: PostStyle) => { said.set(p.id, [...said.get(p.id)!, post(tester(), body, { parentId: p.id, style: dressed(style), createdAt: new Date().toISOString(), likes: 0, replies: 0, reposts: 0, liked: false })]); return null; } : null;
+        const liked = titles ? (id: string) => { said.set(p.id, said.get(p.id)!.map(r => (r.id === id ? { ...r, liked: !r.liked, likes: r.likes + (r.liked ? -1 : 1) } : r))); bump(n => n + 1); } : none;
+        return { list: said.get(p.id)!, owner: false, canWrite: true, like: liked, remove: none, report: none, block: none, send: own ?? (async () => "Solo una prueba: no se publica nada.") } satisfies ThreadCtl;
       },
     };
   }, [troll, fresh, titles]);

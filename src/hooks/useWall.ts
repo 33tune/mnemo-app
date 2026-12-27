@@ -5,6 +5,7 @@
  * posts. Reads go through /api/wall, /api/feed, /api/activity, /api/me;
  * writes are RPCs (post_wall, toggle_post_like, report_post, set_post_style).
  */
+import { bench } from "@/lib/devBench";
 import { cleanMarks } from "@/lib/postMarks";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -272,6 +273,7 @@ export function useFreeDesigns(): { designs: FreeDesign[]; save: (next: FreeDesi
     const clean = cleanFreeDesigns(next);
     const prev = designsCache ?? [];
     setDesignsCache(clean);
+    if (bench.offline) return true;
     const { error } = await createClient().rpc("set_post_designs", { p: clean });
     if (error) { setDesignsCache(prev); return false; }
     return true;
@@ -312,7 +314,7 @@ export function usePostStyle(): { style: PostStyle; setStyle: (s: PostStyle) => 
     styleCache = { last: st, recent: rec };
     setRecent(rec);
     // supabase-js no manda un .rpc() hasta que alguien lo espera.
-    createClient().rpc("set_post_style", { p_style: st }).then(() => undefined);
+    if (!bench.offline) createClient().rpc("set_post_style", { p_style: st }).then(() => undefined);
   }, []);
   return { style, setStyle, recent, remember };
 }

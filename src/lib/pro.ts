@@ -4,6 +4,7 @@
  * the app only reads it. Limits are enforced again by the database (post length, file count); the numbers here are
  * the friendly checks before trying.
  */
+import { bench } from "@/lib/devBench";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { sessionUser } from "@/lib/supabase/sessionUser";
@@ -139,8 +140,10 @@ export function useMyPro(): ProInfo | null | undefined {
 /** Save my prefs (the database checks I am Pro). Updates every screen at once. */
 export async function saveMyProPrefs(prefs: ProPrefs): Promise<boolean> {
   const clean = cleanPrefs(prefs);
-  const { error } = await createClient().rpc("set_pro_prefs", { p: clean });
-  if (error) return false;
+  if (!bench.offline) {
+    const { error } = await createClient().rpc("set_pro_prefs", { p: clean });
+    if (error) return false;
+  }
   if (mine) { mine = { ...mine, prefs: clean }; subs.forEach(f => f(mine!)); }
   return true;
 }

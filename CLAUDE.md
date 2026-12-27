@@ -521,7 +521,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   nada de `field-sizing`; la altura la pone `PieceWriter`. Prueba en el banco: `?v=publicar&box=3&fx=1&text=…`.
 - **Palabras marcadas** (más grande, color, resaltado; hasta 12 por post, para todos): seleccionar, o Color › «Pintar o agrandar una palabra». `style.m` del post (`postMarks.ts`, `MarkField.tsx` = la caja editable,
   `PostText` las dibuja). **Prendido** (`MARKS_ON = true`): migración `20261227120000_post_marks.sql`, aplicada el 2026-12-27. Pruebas: `supabase/tests/post_marks/run.sh`.
-- **Posts con título, prototipo sin aprobar (2026-12-27, pedido del usuario: «formato experimental»)**: apagado (`TITLES_ON = false`); se ve en `/dev/feed?v=titulos` y `?v=publicar&title=…&pic=gato`. En el muro propio el
+- **Posts con título, prototipo sin aprobar (2026-12-27, pedido del usuario: «formato experimental»)**: apagado (`TITLES_ON = false`); se prueba en `/dev/feed?v=titulos&plan=founder` (publicar, dar corazón y responder, sin escribir en la base: `devBench.ts`) y `?v=publicar&title=…&pic=gato`. En el muro propio el
   título es obligatorio (80, `TITLE_MAX`) y el texto opcional (600, `LONG_MAX`; la base acepta 90 y 3.000). En el Feed: solo título + imagen + quién + respuestas, corazones y reposts; con imagen y sin caja, el título va encima
   (`coverOver`, `pst--over`). Abierto: título, autor, imagen, texto y las respuestas en piezas. Al publicar se ve al lado cómo queda en el Feed (celular: pestaña «En el Feed»). Los posts de antes no cambian. Falta: OK,
   textos en `en.ts`, mezclarlo con el algoritmo y contar quién abre cada post (pide migración). No hace falta migración para prenderlo.

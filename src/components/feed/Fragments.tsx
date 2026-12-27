@@ -13,6 +13,7 @@
  * (supabase/migrations/20261217120000_board_attach.sql). Loaded only when the tab is opened: my row + one query for
  * the boards I follow.
  */
+import { bench } from "@/lib/devBench";
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { createClient } from "@/lib/supabase/client";
@@ -30,6 +31,7 @@ export const boardKey = (boardId: string, imgId: string) => `bd:${boardId}-${img
 export const isBoardKey = (k: string) => k.startsWith("bd:");
 
 async function loadPickBoards(viewer: string): Promise<PickBoard[]> {
+  if (bench.offline) return [{ ownerId: viewer, mine: true, board: { id: "bench", name: "De prueba", col: 0, pat: 0, font: 0, lay: "grid", at: 0, imgs: bench.pics.map((src, i) => ({ id: `p${i}`, src, at: i })) } }];
   const [mine, reposts] = await Promise.all([loadMyBoardCached(viewer), loadRepostsCached(viewer)]);
   const out: PickBoard[] = [{ ownerId: viewer, mine: true, board: reposts }];
   if (!mine) return out;

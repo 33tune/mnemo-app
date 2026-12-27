@@ -51,6 +51,9 @@ export interface FeedDemo {
   answers?: Answer[];
   pinned: WallPost[];
   thread: (p: WallPost) => ThreadCtl;
+  /** Posts with a title, tried out: what is published goes into the list. */
+  titles?: boolean;
+  publish?: (body: string, style: PostStyle, attach: { ownerId: string; key: string; src: string } | null, title?: string) => void;
 }
 
 export const FEED_PANEL_ID = "mnemo-feed";
@@ -230,7 +233,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   };
   const removePost = (p: WallPost) => {
     setOpenKey(null);
-    deletePost(p.id).then(ok => {
+    (demo ? Promise.resolve(true) : deletePost(p.id)).then(ok => {
       if (!ok) return;
       setPages(list => list?.map(pg => ({ ...pg, items: pg.items.filter(it => it.post?.id !== p.id), sugg: pg.sugg.filter(x => x.post.id !== p.id) })) ?? list);
       setPinned(list => list.filter(x => x.id !== p.id));
@@ -239,16 +242,16 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   const like = (p: WallPost) => {
     const flip = (x: WallPost) => ({ ...x, liked: !x.liked, likes: Math.max(0, x.likes + (x.liked ? -1 : 1)) });
     patchPost(p.id, flip);
-    togglePostLike(p.id).then(r => { if (!r) patchPost(p.id, flip); else patchPost(p.id, x => ({ ...x, liked: r.liked, likes: r.n })); });
+    if (!demo) togglePostLike(p.id).then(r => { if (!r) patchPost(p.id, flip); else patchPost(p.id, x => ({ ...x, liked: r.liked, likes: r.n })); });
   };
   const repost = (p: WallPost) => {
     const flip = (x: WallPost) => ({ ...x, reposted: !x.reposted, reposts: Math.max(0, (x.reposts ?? 0) + (x.reposted ? -1 : 1)) });
     patchPost(p.id, flip);
-    togglePostRepost(p.id).then(r => { if (!r) patchPost(p.id, flip); else patchPost(p.id, x => ({ ...x, reposted: r.reposted, reposts: r.n })); });
+    if (!demo) togglePostRepost(p.id).then(r => { if (!r) patchPost(p.id, flip); else patchPost(p.id, x => ({ ...x, reposted: r.reposted, reposts: r.n })); });
   };
   const postMine = async (body: string, style: PostStyle, attach?: { ownerId: string; key: string; src: string } | null, title?: string): Promise<string | null> => {
     if (!viewer) return "Inicia sesión para escribir.";
-    if (demo) return null;
+    if (demo) { demo.publish?.(body, style, attach ?? null, title); if (demo.publish) void refresh("post"); return null; }
     const e = await sendPost({ owner: viewer, body, style, attach, title });
     if (e) return e;
     track("feed_post", { attach: !!attach, title: !!title });
@@ -395,7 +398,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
           <>
             {viewer && (
               <div className="pstf-top" data-writing={writing || undefined}>
-                {writing ? <QuickPost attachFor={viewer} onSend={postMine} onClose={closeWriter} words={demo ? true : undefined} /> : <>
+                {writing ? <QuickPost attachFor={viewer} onSend={postMine} onClose={closeWriter} words={demo ? true : undefined} titles={demo?.titles} /> : <>
                     <div ref={bar} className="ml-quickpost" role="button" tabIndex={0} onClick={openWriter}
                       onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openWriter(); } }}>
                       <span className="ml-quickpost__pfp" style={{ borderRadius: me?.pfpRadius ?? "50%", background: me?.bg ?? "var(--ml-panel-2)" }}>
