@@ -476,7 +476,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Next 16.5.3 y sharp 0.35.6 (fallas de seguridad). El aviso «Unknown at rule: @tailwind» del build es viejo: no se usa Tailwind.
 - Captcha (Turnstile): programado, pero en producción falta `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, así que está apagado.
 
-## Feed y Muro en piezas (2026-12-26, rama `claude/busy-rubin-4x7lh9`, sin mergear)
+## Feed y Muro en piezas (2026-12-26; en `main` desde el 2026-12-27)
 - Mismo algoritmo y mismos datos; cambia el formato: grilla despareja de posts («bento», plano y negro). Sin migraciones.
 - **Fondo negro siempre** adentro del Feed y del post abierto (`.pstf-black`, también en tema claro); el Muro conserva el color del dorso.
 - `src/lib/postGrid.ts` (pura, tests): bandas de columnas desparejas que terminan a la misma altura, con pares lado a lado; una página nueva
@@ -498,7 +498,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   nuevos en `proCore.ts` / `Look.tsx` / `pro.css`. «Diseñar post»: Colores · Caja · Letra · Animación · Blinkies · Mascota, con la pieza real de vista previa.
 - Banco: `/dev/feed` (`?v=muro`, `&w=240`, `?v=post`, `?v=avisos`, `?v=box`, `?v=design&b=Oro`, `&troll=1`, `&t=light`). Pendiente: pensar el algoritmo (pedido del usuario, sin empezar).
 
-### Temas (Pro) y «Publicar» (2026-12-26, en la rama de prueba con OK del usuario; sin mergear)
+### Temas (Pro) y «Publicar» (2026-12-26; en `main` desde el 2026-12-27)
 - **Publicar (2026-12-28, `QuickPost.tsx` = la única pantalla; `NewPost` y «Más diseño» se borraron)**: se escribe sobre la pieza real y debajo hay íconos: Imagen · Estilos · Color · Letra ·
   Efecto · Extras (paneles en `PostPanels.tsx`, siempre en grilla que baja, nada se arrastra de costado). Celular = pantalla completa, como X: los íconos van pegados al teclado y su panel ocupa el
   lugar del teclado (`useKeyboard`: `--vvt`, `--vvh`, `--kb`, `--panel`); tocar el texto lo vuelve a abrir. Compu = la barra crece en el lugar (N abre, Ctrl/⌘+Enter publica); el Dock, en una cajita
