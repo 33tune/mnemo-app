@@ -5,7 +5,7 @@ import { readFileSync, statSync } from "node:fs";
 import { parsePostDraft } from "./postDraft";
 import { ART_BOXES, MARCO_STEPS, artLook, artTakes, marcoPx } from "./artBoxes";
 import { cleanBoxDesign } from "./proCore";
-import { LONG_MAX, TITLE_MAX } from "./wall";
+import { titledBody, storyOf, LONG_MAX, TITLE_MAX } from "./wall";
 import { postCols } from "./wallPosts";
 import { proPartsOf } from "./postDesign";
 
@@ -81,4 +81,12 @@ test("los marcos crecen por piezas: nada se estira, y la app y el CSS usan la mi
       assert.ok(w - artTakes(b, w).x >= w * 0.6, `${b.name}: poco lugar a ${w}`);
     }
   }
+});
+
+test("un título solo se publica igual: va también como texto y no se lee dos veces", () => {
+  assert.equal(titledBody("Hola", "  ", false), "Hola");
+  assert.equal(titledBody("Hola", "", true), ""); // Con imagen no hace falta.
+  assert.equal(titledBody("Hola", "cuento", false), "cuento");
+  assert.equal(storyOf("Hola a todos", "Hola  a\ntodos"), "");
+  assert.equal(storyOf("Hola", "Hola a todos"), "Hola a todos");
 });

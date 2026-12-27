@@ -12,7 +12,7 @@ import { createClient } from "@/lib/supabase/client";
 import { apiJson } from "@/lib/api/direct";
 import { useViewerId } from "@/lib/viewer";
 import { bumpCommentCount } from "@/hooks/useComments";
-import { cleanPostStyle, wallError, postSortAt, type ActivityItem, type PostAuthor, type PostStyle, type WallPost } from "@/lib/wall";
+import { titledBody, cleanPostStyle, wallError, postSortAt, type ActivityItem, type PostAuthor, type PostStyle, type WallPost } from "@/lib/wall";
 import { isVerifyError, requestVerify } from "@/lib/verify";
 import { track } from "@/lib/track";
 import { cleanFreeDesigns, type FreeDesign } from "@/lib/postDesign";
@@ -48,7 +48,7 @@ export async function sendPost({ owner, body, style, parent, attach, title }: {
 }): Promise<string | null> {
   const m = cleanMarks(style.m, body.length), st: PostStyle = { ...cleanPostStyle(style), ...(m.length ? { m } : null) };
   const { error } = await createClient().rpc("post_wall_v2", {
-    p_owner: owner, p_body: body, p_parent: parent ?? null, p_style: Object.keys(st).length ? st : null,
+    p_owner: owner, p_body: title && !parent ? titledBody(title, body, !!attach) : body, p_parent: parent ?? null, p_style: Object.keys(st).length ? st : null,
     p_attach: attach && !parent ? { o: attach.ownerId, k: attach.key, s: attach.src } : null,
     ...(title !== undefined && !parent ? { p_title: title } : null),
   });

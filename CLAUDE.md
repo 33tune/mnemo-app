@@ -494,7 +494,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - **«Leer más»**: solo si de verdad no entra. El texto usa el lugar que le dejó la banda (`fillLines`) o agranda la letra; hasta 12 renglones no se corta. Banco: `/dev/feed?v=art&long=1`.
 - `PostTile` (la pieza: letra, colores, animación, marco, blinkies y mascotas con que se publicó; `pieceSkin` = quién pinta qué; pie de una
   línea: quién y los números; repost, hora y menú están en el post abierto), `PostGrid`, `PostOpen` (post abierto: en la compu, la pieza a la
-  izquierda y las respuestas a la derecha; en el celular, abajo), respuestas también en piezas (tocar una = responderle), `PieceWriter` (se
+  izquierda y las respuestas a la derecha; en el celular, abajo), respuestas en lista (desde el 2026-12-27), `PieceWriter` (se
   escribe sobre la pieza), `WallPieces` (widget Muro del dorso). CSS `post-tiles.css`, clases `pst-` (`pz-` ya es de
   Personalizar). Premium / Pro sin caja propia = borde de su color; Fundador, dorado.
 - `src/lib/postFonts.ts` + `layout.tsx`: las 12 letras de los posts se cargan con next/font (antes no cargaban nunca, por el `@import` perdido).
@@ -521,12 +521,15 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   nada de `field-sizing`; la altura la pone `PieceWriter`. Prueba en el banco: `?v=publicar&box=3&fx=1&text=…`.
 - **Palabras marcadas** (más grande, color, resaltado; hasta 12 por post, para todos): seleccionar, o Color › «Pintar o agrandar una palabra». `style.m` del post (`postMarks.ts`, `MarkField.tsx` = la caja editable,
   `PostText` las dibuja). **Prendido** (`MARKS_ON = true`): migración `20261227120000_post_marks.sql`, aplicada el 2026-12-27. Pruebas: `supabase/tests/post_marks/run.sh`.
-- **Posts con título, prototipo sin aprobar (2026-12-27, pedido del usuario: «formato experimental»)**: apagado (`TITLES_ON = false`); se prueba en `/dev/feed?v=titulos&plan=founder` (publicar, dar corazón y responder, sin escribir en la base: `devBench.ts`) y `?v=publicar&title=…&pic=gato`. En el muro propio el
-  título es obligatorio (80, `TITLE_MAX`) y el texto opcional (600, `LONG_MAX`; la base acepta 90 y 3.000). En el Feed: solo título + imagen + quién + respuestas, corazones y reposts; con imagen y sin caja, el título va encima
-  (`coverOver`, `pst--over`). Abierto: título, autor, imagen, texto y las respuestas en piezas. Al publicar se ve al lado cómo queda en el Feed (celular: pestaña «En el Feed»). Los posts de antes no cambian. Falta: OK,
-  textos en `en.ts`, mezclarlo con el algoritmo y contar quién abre cada post (pide migración). No hace falta migración para prenderlo.
-- **Portadas apagadas (2026-12-27, pedido del usuario: «más adelante»)**: `TITLES_ON = false` en `wall.ts`; no se ofrecen ni se piden. El código (Entero / Portada,
-  `title`) y la migración quedan para cuando vuelvan. En la base no había ningún post con título.
+- **Posts con título, prendidos para todos (2026-12-27, pedido del usuario: experimento de un día)**: `TITLES_ON = true` en `wall.ts` (apagarlo = `false` y otra subida). En el muro propio el título es
+  obligatorio (80, `TITLE_MAX`) y el texto opcional (600, `LONG_MAX`; la base acepta 90 y 3.000). En el Feed: solo título + imagen + quién + respuestas, corazones y reposts; con imagen y sin caja, el título va encima
+  (`coverOver`, `pst--over`). Abierto: título, autor, imagen, texto y la charla. Al publicar se ve al lado cómo queda en el Feed (celular: pestaña «En el Feed»). Los posts de antes no cambian.
+  La base rechaza un post sin texto ni imagen: un título solo viaja también como texto (`titledBody`) y al abrirlo no se repite (`storyOf`). El primer post (`FirstPostSheet`) también sale con título.
+  Palabras marcadas: no se ofrecen en un post con título. Banco: `/dev/feed?v=titulos&plan=founder` (no escribe en la base: `devBench.ts`).
+  **Algoritmo**: cada página lee los posts con título de las últimas 24 h (misma consulta que «lo recién publicado», ~3 ms) y suma hasta 14 que no vi, 2 por persona; lo nuevo con título pesa más y dura más
+  (`TITLED`, `TITLED_FOR` en `feedMix.ts`): son ~3 de los primeros 6 lugares y nunca más de 8 de los primeros 12. Sin hacer: frenar los que tienen varios reportes (la base no deja leerlos: pide migración).
+  **Acordado**: después de un día vuelve el Feed de antes (la lista de `1697bde^`) y los posts con título pasan a su propia pestaña, «Foro», que se abre sola la primera vez.
+- **Respuestas en lista (2026-12-27, pedido del usuario)**: adentro de un post van una abajo de la otra (`PostThread` con `PostView`), nunca en grilla. Vale en el Feed, el Muro y Avisos.
 - **Se llaman «Temas» y son de Pro**: 43, sin nombres a la vista. Todos los ven; sin Pro se prueban y «Usar» abre el paywall `themes` (el elegido queda en el borrador
   por si paga). Al publicar se guarda `prefs.look` y la base lo copia en el post (`comments_stamp_pro`) solo a quien es Pro.
 - **Temas de tinta (2026-12-27, `artBoxesInk.ts`, 18)**: la dirección de diseño que pidió el usuario. Las imágenes que manda son para inspirarse y transformar, NO para copiarlas.
@@ -545,9 +548,9 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   actualiza), `content-visibility` en `.pstg-band`, textos animados con tope (3 en celular, 6 en compu), filtros por capa. Nada de esto pide más a la base ni a Vercel.
 - Que el Feed no se vea todo igual (pedido del usuario): cada tema con su paleta y su forma, nada de sumar flúor. Personajes y adornos originales; lo gore
   va estilizado, sin autolesión ni pastillas (hay menores en la app).
-- **Post con título** (apagado, ver arriba): migración `20261226140000_post_titles.sql`, aplicada el 2026-12-26.
+- **Post con título** (prendido, ver arriba): migración `20261226140000_post_titles.sql`, aplicada el 2026-12-26.
   Título de hasta 90, texto de hasta 3.000 para todos, solo en el muro propio. Las listas piden título + 240 letras (`POST_COLS` en `wallPosts.ts`); el texto
-  entero se lee una vez, al abrir (`postText.ts`). Apagado, no se ofrece ni se pide nada nuevo. Pruebas: `supabase/tests/post_titles/run.sh`.
+  entero se lee una vez, al abrir (`postText.ts`). Pruebas: `supabase/tests/post_titles/run.sh`.
 - Banco: `/dev/feed?v=nuevo` (escribir en el Feed), `?v=publicar` (el del Dock: `&plan=free|new|premium|pro|founder`, `&open=styles|color|font|fx|more`, `&art=vampire`, `&box=3`, `&old=1`, `&text=…`), `?v=art` (todos; `&only=moon,cloud:2` = solo esos, tema:tono).
 
 ## Pendientes conocidos (no arrancar sin OK)

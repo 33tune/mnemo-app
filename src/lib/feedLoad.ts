@@ -3,7 +3,7 @@ import { hydratePosts, POST_COLS, type PostRow } from "@/lib/wallPosts";
 import { wallAuthors, unknownAuthor } from "@/lib/wallAuthors";
 import { OLDER_PAGE, PAGE_MIN, capPerActor, pickOlder, type OlderRow, type FeedItem, type SuggestedPost } from "@/lib/feed";
 import { PULSE_HOURS, heartsOf, liveNow, liveTalks, orderPage, pulseOf, type Answer } from "@/lib/feedMix";
-import type { WallPost } from "@/lib/wall";
+import { TITLES_ON, type WallPost } from "@/lib/wall";
 import { mayShow, type SeenPosts } from "@/lib/feedSeen";
 import { isOfficial } from "@/lib/official";
 
@@ -23,7 +23,7 @@ export type FeedPage = { items: FeedItem[]; suggested: SuggestedPost[]; favs: nu
   /** The keys of the page in order, and who is being answered right now by how many people (feedMix.ts). */
   order: string[]; live: Record<string, number> };
 
-const FIRST_READ = 200, NEXT_READ = 120, TALKS = 4, JUST_MIN = 15, JUST = 8;
+const FIRST_READ = 200, NEXT_READ = 120, TALKS = 4, JUST_MIN = 15, JUST = 8, TITLED_HOURS = 24, TITLED = 14;
 /** The posts from before, only asked when there is little new (measured: about 20 ms in the database each read). */
 async function olderPosts(supabase: SupabaseClient, me: string, from: string | null, skip: (id: string) => boolean): Promise<{ ids: string[]; old: string | null }> {
   let at = from;
@@ -74,8 +74,11 @@ export async function loadFeed(supabase: SupabaseClient, userId: string, before:
     supabase.from("comments").select("parent_id, author_user_id, created_at").not("parent_id", "is", null)
       .gt("created_at", new Date(now - PULSE_HOURS * 3.6e6).toISOString()).order("created_at", { ascending: false }).limit(200),
     // What was just published: the database takes up to ten minutes to count a post among the ones to discover.
-    top ? supabase.from("comments").select("id, author_user_id, profile_user_id").is("parent_id", null)
-      .gt("created_at", new Date(now - JUST_MIN * 6e4).toISOString()).order("created_at", { ascending: false }).limit(30) : Promise.resolve({ data: [] }),
+    // And the ones with a title of the last day, on every page: the new format renews the Feed little by little (about 3 ms).
+    top || TITLES_ON ? supabase.from("comments").select(TITLES_ON ? "id, author_user_id, profile_user_id, created_at, title" : "id, author_user_id, profile_user_id, created_at").is("parent_id", null)
+      .gt("created_at", new Date(now - (TITLES_ON ? TITLED_HOURS * 60 : JUST_MIN) * 6e4).toISOString())
+      .or(`created_at.gt.${new Date(now - JUST_MIN * 6e4).toISOString()}${TITLES_ON ? ",title.not.is.null" : ""}`)
+      .order("parent_id", { ascending: false, nullsFirst: true }).order("created_at", { ascending: false }).limit(TITLES_ON ? 200 : 30) : Promise.resolve({ data: [] }),
   ]);
   const answers = (said ?? []) as Answer[], pulse = pulseOf(answers, user.id, now);
   const out = new Set(exclude);
@@ -103,7 +106,9 @@ export async function loadFeed(supabase: SupabaseClient, userId: string, before:
   const boostIds = ((boosted ?? []) as { post_id: string }[]).map(r => r.post_id).filter(id => !pinIds.includes(id) && !again(id));
   const has = new Set([...exclude, ...pinIds, ...boostIds, ...sgRows.map(r => r.id), ...page.flatMap(r => r.post_id ?? [])]);
   const take = (ids: string[], n: number) => { const l = [...new Set(ids)].filter(id => !has.has(id) && !out.has(id) && !again(id)).slice(0, n); l.forEach(id => has.add(id)); return l; };
-  const newest = take(capPerActor(((just ?? []) as OlderRow[]).filter(r => r.author_user_id === r.profile_user_id && r.author_user_id !== user.id).map(r => ({ actor: r.author_user_id, id: r.id })), 1).map(r => r.id), JUST);
+  const recent = ((just ?? []) as unknown as (OlderRow & { title?: string | null })[]).filter(r => r.author_user_id === r.profile_user_id && r.author_user_id !== user.id);
+  const fresh = (l: typeof recent, each: number, n: number) => take(capPerActor(l.filter(r => !has.has(r.id) && !again(r.id)).map(r => ({ actor: r.author_user_id, id: r.id })), each).map(r => r.id), n);
+  const newest = [...fresh(recent.filter(r => typeof r.title === "string"), 2, TITLED), ...(top ? fresh(recent.filter(r => typeof r.title !== "string"), 1, JUST) : [])];
   const talks = take(liveTalks(pulse), TALKS);
   // Little new to see: the page goes on with posts from before.
   const older = page.length + sgRows.length + boostIds.length + newest.length < PAGE_MIN

@@ -9,7 +9,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "re
 import { PetRoam, LookFrame, DecoRow } from "@/components/pro/Look";
 import { artMoves } from "@/lib/artBoxes";
 import { PostBox, RingAvatar, useBoxAnim } from "@/components/pro/ProBits";
-import { Avatar, MoreMenu, PostActions, PostName, PinIcon, type PostViewProps } from "@/components/wall/WallParts";
+import { Avatar, PostActions, PostName, PinIcon, type PostViewProps } from "@/components/wall/WallParts";
 import { PxIcon } from "./PxIcon";
 import { PostText } from "@/components/wall/PostText";
 import { AttachView, Gone, fragSrc } from "@/components/feed/Fragments";
@@ -21,7 +21,7 @@ import { peekClick } from "@/lib/profilePeek";
 import { artBox, artTakes } from "@/lib/artBoxes";
 import { pieceSkin } from "./pieceSkin";
 import { fullText } from "@/lib/postText";
-import { DEFAULT_POST_STYLE, bubbleNeedsEdge, postFontFamily, resolvePostStyle, type PostAttach, type WallPost } from "@/lib/wall";
+import { storyOf, DEFAULT_POST_STYLE, bubbleNeedsEdge, postFontFamily, resolvePostStyle, type PostAttach, type WallPost } from "@/lib/wall";
 import { postFontFace } from "@/lib/postFonts";
 import { BIG, cleanMarks } from "@/lib/postMarks";
 import { isOfficial } from "@/lib/official";
@@ -69,10 +69,6 @@ export function PostTile(p: PostViewProps & {
   /** Opened: the whole text and the whole picture, no «Leer más». */
   whole?: boolean;
   onOpen?: () => void;
-  /** An answer inside an open post: who it talks to goes above its text, and its «Más» is at hand. */
-  answer?: boolean;
-  /** The one an aviso talks about. */
-  mark?: boolean;
   /** «@x reposteó», «Fijado»… above the piece. */
   meta?: React.ReactNode;
 }) {
@@ -87,14 +83,12 @@ export function PostTile(p: PostViewProps & {
   const over = !p.whole && coverOver(post, look);
   const skin = pieceSkin(look, post.style, st, p.ink), { framed, bubble } = skin;
   const ink = over ? "#ffffff" : skin.ink, textColor = over ? "#ffffff" : skin.textColor;
-  const to = p.answer ? /^@([\w.-]{2,30})\s+(?=\S)/.exec(post.body.trim()) : null;
   const title = post.title?.trim();
   // A cover: in a list, its title and its picture; what it says is read inside.
   const cover = title !== undefined;
-  const text = cover ? title : (to ? post.body.trim().slice(to[0].length) : post.body.trim());
-  // Marked words count from the text as it was published.
-  const raw = post.style?.m, skip = to?.[0].length ?? 0;
-  const marks = useMemo(() => (cover || !raw ? undefined : cleanMarks(raw, 3000).map(m => ({ ...m, s: m.s - skip, e: Math.min(m.e - skip, text.length) })).filter(m => m.e > m.s && m.s >= 0)), [raw, skip, cover, text]);
+  const text = cover ? title : post.body.trim();
+  const raw = post.style?.m;
+  const marks = useMemo(() => (cover || !raw ? undefined : cleanMarks(raw, 3000).map(m => ({ ...m, e: Math.min(m.e, text.length) })).filter(m => m.e > m.s)), [raw, cover, text]);
   const a = post.attach;
   const onlyPic = !text && !!a && !(cover && post.body);
   const art = artBox(look.frame?.art);
@@ -182,7 +176,6 @@ export function PostTile(p: PostViewProps & {
   const lastTap = useRef(0);
   const words = text ? (
     <div className="pst-text">
-    {to && <div className="pst-to" style={{ color: textColor }}><span>para</span> <b data-no-i18n="">@{to[1]}</b></div>}
     <div ref={body} className={p.whole ? undefined : "pst-text__cut"}
       style={{ color: textColor, fontFamily: family, fontWeight: face.w, lineHeight: face.lh, fontSize: font, WebkitLineClamp: p.whole || (now.turn && !now.cut) ? undefined : now.lines, paddingBottom: cut ? 0 : undefined }}
       // Opened, on a phone: two taps = like.
@@ -197,14 +190,14 @@ export function PostTile(p: PostViewProps & {
   ) : null;
   // In a list a cover brings only how its text starts; opened, the rest.
   const [full, setFull] = useState<string | null>(null);
-  const cutBody = cover && !!post.readMin;
+  const cutBody = cover && post.body.length >= 240;
   useEffect(() => {
     if (!p.whole || !cutBody) return;
     let on = true;
     fullText(post.id).then(t => { if (on) setFull(t); });
     return () => { on = false; };
   }, [p.whole, cutBody, post.id]);
-  const story = cover && (p.whole && full || post.body).trim();
+  const story = cover && storyOf(title, p.whole && full || post.body);
   // In the grid a title is all there is: what it says is inside.
   const read = p.whole && story && <div className="pst-read" style={{ color: ink }}>{story}</div>;
   const more = cut && <span className="pst-more" style={{ color: bubble ? st.color : ink }}>Leer más</span>;
@@ -249,7 +242,7 @@ export function PostTile(p: PostViewProps & {
   const cls = ["pst", framed && "pst--framed", p.big && "pst--big", p.whole && "pst--whole", onlyPic && "pst--pic", cover && "pst--titled", over && "pst--over"].filter(Boolean).join(" ");
   return (
     <>
-    <article ref={root} className={cls} data-tier={tier} aria-current={p.mark || undefined} onClick={open} aria-label={`${post.author.handle ? `@${post.author.handle}` : "alguien"}: ${text || "imagen"}`}
+    <article ref={root} className={cls} data-tier={tier} onClick={open} aria-label={`${post.author.handle ? `@${post.author.handle}` : "alguien"}: ${text || "imagen"}`}
       style={{ ["--pst-ink" as string]: ink }}>
       {p.meta}
       {framed
@@ -266,21 +259,20 @@ export function PostTile(p: PostViewProps & {
 }
 
 /** Who, in one line with the numbers. When it does not all fit, the answers' count goes first and the photo next: the @ and the heart always stay. */
-function Foot(p: PostViewProps & { room: number; big?: boolean; whole?: boolean; answer?: boolean; onOpen?: () => void }) {
+function Foot(p: PostViewProps & { room: number; big?: boolean; whole?: boolean; onOpen?: () => void }) {
   const { post, ink } = p, a = post.author;
   const size = p.whole ? 32 : 26;
   const name = 12 + ((a.handle?.length ?? 7) + 1) * 7.6 + (a.pro || a.premium ? 24 : 0) + (p.opId && a.id === p.opId ? 46 : 0);
   const likes = 28 + (post.likes > 0 ? String(formatViewCount(post.likes)).length * 8 : 0);
-  const talk = p.big || (!post.replies && !p.answer) ? 0 : 30 + String(formatViewCount(post.replies)).length * 8;
-  const menu = p.answer ? 26 : 0;
+  const talk = p.big || !post.replies ? 0 : 30 + String(formatViewCount(post.replies)).length * 8;
   const most = Math.min(name, 170);
-  const showTalk = !!talk && size + 6 + most + likes + talk + menu <= p.room;
-  const showFace = p.whole || size + 6 + Math.min(name, 170) + likes + menu <= p.room;
+  const showTalk = !!talk && size + 6 + most + likes + talk <= p.room;
+  const showFace = p.whole || size + 6 + Math.min(name, 170) + likes <= p.room;
   // Not even the @ and the heart fit (a narrow box with a wide frame): the numbers go under the name, which is never cut to two letters.
-  const two = !p.whole && most + likes + menu > p.room;
+  const two = !p.whole && most + likes > p.room;
   const on = post.liked;
   // With a title: who, and always its three numbers (in a line of their own when they do not fit next to the name).
-  if (post.title !== undefined && !p.whole && !p.answer) {
+  if (post.title !== undefined && !p.whole) {
     const num = (v: number) => (v > 0 ? 26 + String(formatViewCount(v)).length * 8 : 26);
     const all = (p.big ? 0 : num(post.replies)) + num(post.likes) + num(post.reposts ?? 0);
     const apart = size + 12 + most + all > p.room;
@@ -318,11 +310,10 @@ function Foot(p: PostViewProps & { room: number; big?: boolean; whole?: boolean;
         </button>
       )}
       {!p.whole && showTalk && (
-        <button type="button" className="pst-n" onClick={p.onOpen} aria-label={p.answer ? "Responder" : `Respuestas (${post.replies})`}>
+        <button type="button" className="pst-n" onClick={p.onOpen} aria-label={`Respuestas (${post.replies})`}>
           <PxIcon n="msg" s={1.9} />{post.replies > 0 && <span>{formatViewCount(post.replies)}</span>}
         </button>
       )}
-      {p.answer && <MoreMenu {...p} ink={ink} end />}
     </div>
   );
 }

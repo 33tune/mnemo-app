@@ -108,3 +108,15 @@ test("lo visto se guarda y se lee, también lo de la versión anterior", () => {
   assert.equal(parseSeen('{"x":1}').size, 0);
   assert.equal(addSeen(s, Array.from({ length: 2000 }, (_, i) => `n${i}`)).size, 1500);
 });
+
+test("un post con título: el nuevo entra arriba de los de antes, sin tapar una charla viva", () => {
+  // Uno de cada tres tiene título; el resto son de antes, de la misma hora.
+  const mixed = many.map((p, i) => (i % 3 === 1 ? { ...p, title: p.id } : p));
+  const all = Array.from({ length: 300 }, (_, i) => page(i * 104729 + 5, mixed.map(p => sg(p)))), at = (id: string) => avg(all.map(o => o.indexOf(`s:${id}`)));
+  assert.ok(at("p4") < at("p3") - 3 && at("p7") < at("p6") - 4, `${at("p4")} ${at("p3")} ${at("p7")} ${at("p6")}`);
+  assert.ok(at("p20") < 5, `charla viva: ${at("p20")}`);
+  // Con las horas afloja: uno de ayer no le gana a uno de antes recién publicado.
+  assert.ok(at("p34") > at("p0") + 8);
+  // Conviven: en los primeros doce lugares hay de los dos.
+  assert.ok(all.every(o => { const n = o.slice(0, 12).filter(k => +k.slice(3) % 3 === 1).length; return n >= 3 && n <= 9; }));
+});

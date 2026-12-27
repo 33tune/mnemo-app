@@ -59,7 +59,6 @@
 .pst-n { flex: none; display: flex; align-items: center; gap: 5px; height: 32px; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
 .pst-n:disabled { cursor: default; }
 .pst-n:focus-visible, .pst-chip:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
-.pst-to { font: 550 12px/16px var(--ml-font, system-ui); opacity: .72; padding-bottom: 2px; }
 /* A big one: how big its conversation is. */
 .pst-chip { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 12px; border: 0; background: #f4f1ea; color: #0b0b0d; font: 800 20px var(--ml-font, system-ui); font-variant-numeric: tabular-nums; cursor: pointer; }
 .pst-media .pst-chip { position: absolute; right: 12px; bottom: 0; }
@@ -101,8 +100,10 @@
 .psto__scroll--two > .pstt { flex: 1; min-width: 0; overflow-y: auto; }
 .psto__scroll--two .pstt__write { order: -1; top: 0; bottom: auto; margin-top: 0 !important; padding-bottom: 10px; }
 .pstt { flex: 1 0 auto; display: flex; flex-direction: column; min-width: 0; }
-.pstt__list { flex: none; }
-.pstt [aria-current="true"] { outline: 3px solid #f4f1ea; outline-offset: -3px; }
+.pstt__list { flex: none; padding: 0 12px 14px; }
+.pstt__list > * + * { border-top: 1px solid color-mix(in srgb, currentColor 13%, transparent); }
+.pstt__list > * { padding: 5px 0; }
+.pstt [aria-current="true"] { outline: 2px solid #f4f1ea; outline-offset: 4px; }
 .pstt__h { display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 12px 10px 8px; font: 700 15px/20px var(--gf-font, system-ui); }
 .pstt__none { margin: 0; padding: 10px 10px 18px; font: 500 14px/20px var(--gf-font, system-ui); opacity: .7; }
 .pstt__write { margin-top: auto !important; position: sticky; bottom: 0; z-index: 8; padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--pstt-bg, #141416); }

@@ -5,6 +5,8 @@
  *   - the pulse: every answer of the last hours, read once per page (about 2 ms in the database). Where people are writing
  *     now goes up, and it fades by half every two hours. Recent hearts count too, much less than an answer;
  *   - a new post goes up too, more if nobody answered it yet, and the one of somebody who is answering others a bit more;
+ *   - a post with a title (a conversation to enter, 2026-12-27) is the new format: it stays up longer than one of before while it is new,
+ *     and what people answer in it counts more;
  *   - it alternates (a live talk, something new, anything), nobody twice in a row, pictures apart;
  *   - some chance: another reload, another order. What I already saw never opens the page.
  * Pure: the numbers come from outside (tests in feedMix.test.ts).
@@ -17,6 +19,8 @@ export const PULSE_HOURS = 6;
 const HEART = 1;
 /** A post nobody answered gets a push while it is this new. */
 const ALONE_HOURS = 12;
+/** What is new fades by half in this many hours, and how much it weighs: a titled one goes in above the ones of before. */
+const NEW_FOR = 3, NEW = 3, TITLED_FOR = 5, TITLED = 12;
 
 export type Answer = { parent_id: string; author_user_id: string; created_at: string };
 export interface Talk {
@@ -69,10 +73,11 @@ export function worth(e: FeedEntry, o: MixCtx): number {
   if (!p) return 1 + 1.5 * Math.pow(0.5, hours(e.type === "group" ? e.at : e.type === "item" ? e.item.at : "", now) / 6);
   const age = hours(p.createdAt, now), heat = (o.pulse.get(p.id)?.heat ?? 0) + HEART * (o.hearts?.get(p.id) ?? 0);
   const total = Math.log1p(p.likes + 3 * p.replies + 2 * (p.reposts ?? 0));
-  return (1 + 2.2 * Math.log1p(heat)
-    + 3 * Math.pow(0.5, age / 3)
+  const t = p.title !== undefined;
+  return (1 + (t ? 2.8 : 2.2) * Math.log1p(heat)
+    + (t ? TITLED : NEW) * Math.pow(0.5, age / (t ? TITLED_FOR : NEW_FOR))
     + 0.5 * total * Math.pow(0.5, age / 24)
-    + (p.replies === 0 && age < ALONE_HOURS ? 0.8 : 0))
+    + (p.replies === 0 && age < ALONE_HOURS ? (t ? 1.2 : 0.8) : 0))
     * (o.givers?.has(p.author.id) ? 1.25 : 1) * (isBack(e) ? 0.6 : 1);
 }
 

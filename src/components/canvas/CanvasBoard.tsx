@@ -152,7 +152,7 @@ import { stickerEditing } from "@/lib/stickerEditing";
 import { VerifyPill } from "@/components/verify/Verify";
 import type { ObjectId } from "@/lib/inspectorObjects";
 import { guideSteps, PhoneGuidePill, FeedPill, CardReadySheet, DesktopTipSheet, FirstPostSheet, firstPostSeen, markFirstPostSeen, seen as guideSeen, markSeen as guideMarkSeen } from "@/components/explore/PhoneGuide";
-import { wallError } from "@/lib/wall";
+import { TITLES_ON, TITLE_MAX, wallError } from "@/lib/wall";
 import { track, trackOnce, markVisit } from "@/lib/track";
 import { crumb } from "@/lib/crashProbe";
 import {
@@ -1844,7 +1844,7 @@ export default function CanvasBoard({
   }, [canEdit, isLoading, cardDone, readyOpen, newsOpen, tourOn, shareOpen, plansWanted, plansOpen, askFirstPost]);
   const postFirst = async (text: string) => {
     if (!currentUserId) return "Inicia sesión para escribir.";
-    const { error } = await createClient().rpc("post_wall_v2", { p_owner: currentUserId, p_body: text, p_parent: null, p_style: null, p_attach: null });
+    const { error } = await createClient().rpc("post_wall_v2", { p_owner: currentUserId, p_body: text, p_parent: null, p_style: null, p_attach: null, ...(TITLES_ON && text.length <= TITLE_MAX ? { p_title: text } : null) });
     if (error) return wallError(error.message);
     track("wall_post", { first: true });
     return null;

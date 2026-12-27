@@ -656,6 +656,11 @@ export const EN: Record<string, string> = {
   "No se pudo bloquear. Prueba de nuevo.": "Could not block. Try again.",
   // Publicar rápido (2026-12-27)
   "Estilos": "Styles", "Palabra": "Word", "Más grande": "Bigger", "Resaltado": "Highlight", "Qué se pinta": "What gets painted", "Lo que seleccionaste": "What you selected",
+  "Ponle un título": "Give it a title",
+  "Cuenta más, si quieres. Se lee al entrar": "Say more, if you want. It shows when they open it",
+  "Así se ve en el Feed": "How it looks in the Feed",
+  "En el Feed": "In the Feed",
+  "Tu título": "Your title",
   "Descubrir": "Discover", "Así se ve tu post": "This is how your post looks", "¿Qué cuentas? · ⌘N": "What’s up? · ⌘N", "¿Qué cuentas?": "What’s up?", "Todo en Explorar ›": "All in Explore ›", "SALAS AHORA": "ROOMS NOW", "Buscar @usuario o nombre · ⌘K": "Search @user or name · ⌘K", "Ver todo": "See all", "Salas ahora": "Rooms now", "Cerrar Social": "Close Social", "Agrandar la ventana": "Make the window bigger", "Achicar la ventana": "Make the window smaller", "Agrandar": "Bigger", "Achicar": "Smaller", "Leer": "Read", "Cerrar (esc)": "Close (esc)",
   "Filtrar salas": "Filter rooms", "1 post nuevo": "1 new post", "1 post nuevo. Actualizar": "1 new post. Refresh",
   "No se pudieron cargar las cards.": "The cards could not load.",

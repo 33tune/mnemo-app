@@ -6,6 +6,7 @@
  * are done (copy your link / share), and a one-time note that the whole room
  * is edited in the desktop version (PC or Mac).
  */
+import { TITLES_ON, TITLE_MAX } from "@/lib/wall";
 import React, { useEffect, useState } from "react";
 import { PremiumBadge } from "@/components/premium/PremiumBits";
 import { openPaywall } from "@/components/pro/Paywall";
@@ -202,7 +203,7 @@ export function FirstPostSheet({ onPost, onClose, toFeed }: { onPost: (text: str
           <p style={{ margin: "6px 0 14px", color: "rgba(246,243,248,.65)", lineHeight: 1.45 }}>
             Tu primer post aparece en el Feed: así la gente conoce tu card y te deja likes.
           </p>
-          <textarea value={text} onChange={e => { setText(e.target.value); setErr(null); }} rows={3} maxLength={280} autoFocus
+          <textarea value={text} onChange={e => { setText(e.target.value); setErr(null); }} rows={3} maxLength={TITLES_ON ? TITLE_MAX : 280} autoFocus
             placeholder="Escribe algo…" aria-label="Tu primer post"
             style={{ width: "100%", boxSizing: "border-box", resize: "none", borderRadius: 16, border: "1px solid rgba(255,255,255,.16)",
               background: "rgba(255,255,255,.07)", color: INK, padding: "12px 14px", font: `500 16px/1.4 ${font}`, outline: "none" }} />

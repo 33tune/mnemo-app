@@ -80,8 +80,12 @@ export const FREE_COLORS_ON = true;
  * Post con título (2026-12-26). 20261226140000_post_titles.sql is in the database since that day. Off = nothing asks for the title and
  * Publicar does not offer it.
  */
-export const TITLES_ON = false;
+export const TITLES_ON = true;
 export const TITLE_MAX = 80;
+/** What goes out of a titled post: the database asks for some text or a picture, so a title alone goes as its text too (`storyOf` takes it away again). */
+export const titledBody = (title: string, body: string, attach: boolean): string => body.trim() || (attach ? "" : title);
+/** What a titled post says inside, apart from its title. */
+export const storyOf = (title: string, body: string): string => (body.trim().replace(/\s+/g, " ") === title.trim() ? "" : body.trim());
 /** The text under a title, for everybody (the database takes up to 3.000, and 90 for the title). */
 export const LONG_MAX = 600;
 /** What of a style a free account can publish. */
