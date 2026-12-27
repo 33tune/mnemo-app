@@ -1,20 +1,21 @@
--- Un post que reportan 3 personas se esconde solo hasta que un admin lo mire (2026-12-28, pedido del usuario). SIN APLICAR.
+-- Un post que reportan 3 personas se esconde solo hasta que un admin lo mire (2026-12-28, pedido del usuario). Aplicada el 2026-12-27.
 -- Va DESPUÉS de 20261227180000_post_images.sql (admin_wall_v2 sale de ahí).
--- comments.review: null = normal · 'held' = escondido, espera al admin · 'kept' = el admin lo miró y está bien: no se vuelve a esconder.
+-- comments.review: null = normal · 'test' = de prueba (20261228130000_post_test_mode.sql) · 'held' = escondido, espera al admin · 'kept' = el admin lo miró y está bien: no se vuelve a esconder.
 -- Escondido = lo siguen viendo quien lo escribió (sin aviso) y el dueño del muro; para los demás no existe, en ningún lado (regla de lectura).
 -- Costo: se cuenta SOLO al reportar, por el índice (comment_id, reporter_user_id); leer un post compara una columna más de la misma fila.
+set local lock_timeout = '5s';
 alter table public.comments add column if not exists review text;
 do $$ begin
   if not exists (select 1 from pg_constraint where conname = 'comments_review_ok') then
-    alter table public.comments add constraint comments_review_ok check (review is null or review in ('held', 'kept')) not valid;
+    alter table public.comments add constraint comments_review_ok check (review is null or review in ('held', 'kept', 'test')) not valid;
   end if;
 end $$;
-create index if not exists comments_held_idx on public.comments (created_at desc) where review = 'held';
+create index if not exists comments_held_idx on public.comments (created_at desc) where review in ('held', 'test');
 create index if not exists comment_reports_reporter_idx on public.comment_reports (reporter_user_id, created_at);
 
 drop policy if exists comments_read on public.comments;
 create policy comments_read on public.comments for select to anon, authenticated using (
-  (review is distinct from 'held' and not public.is_banned(author_user_id) and not public.is_banned(profile_user_id))
+  ((review is null or review = 'kept') and not public.is_banned(author_user_id) and not public.is_banned(profile_user_id))
   or author_user_id = auth.uid() or profile_user_id = auth.uid());
 
 -- Reportar: como antes, y al tercero que cuenta se esconde. Cuentan las cuentas verificadas, sin baneo y con más de 2 días (para que nadie

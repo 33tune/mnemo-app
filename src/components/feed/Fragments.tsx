@@ -22,7 +22,7 @@ import { createClient } from "@/lib/supabase/client";
 import { animThumbUrl } from "@/lib/thumbImages";
 import type { PostAttach } from "@/lib/wall";
 import { MAX_BOARDS, MAX_IMAGES, POSTS_BOARD, addToBoard, boardForUpload, boardPic, isAuto, isReposts, loadBoardsOf, loadMyBoardCached, loadRepostsCached, loadThingsCached, type Board } from "@/lib/myBoard";
-import { POST_IMAGES_ON, PostImageError, isPostImageKey, postImageAt, refused, uploadPostImage } from "@/lib/postImages";
+import { POST_IMAGES_ON, POST_TEST, PostImageError, isPostImageKey, postImageAt, refused, uploadPostImage } from "@/lib/postImages";
 import { uploadToStorage } from "@/lib/storage";
 import { useMyPro } from "@/lib/pro";
 import { wallAuthors } from "@/lib/wallAuthors";
@@ -87,7 +87,7 @@ export function AttachPicker({ viewer, onPick, onClose, title = "MyBoard", foot 
   const inMine = inBoard?.mine && !isAuto(inBoard.board.id) ? inBoard.board : null;
   const to = inMine ? (inMine.imgs.length < MAX_IMAGES ? inMine : false) : boardForUpload((boards ?? []).filter(b => b.mine && !isAuto(b.board.id)).map(b => b.board));
   /** Straight to the post, kept nowhere else: without Pro, and with Pro when every board is full. */
-  const direct = POST_IMAGES_ON && !inBoard && (!isPro || to === false);
+  const direct = POST_IMAGES_ON && !inBoard && (!isPro || POST_TEST || to === false);
   const upload = async (file: File | undefined) => {
     if (!file || busy) return;
     setErr(null); setNeedsPro(false); setBusy(true);

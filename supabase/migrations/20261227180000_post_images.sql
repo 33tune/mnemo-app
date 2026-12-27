@@ -1,4 +1,4 @@
--- Imágenes en los posts, para todos (2026-12-27, pedido del usuario). SIN APLICAR hasta tener la cuenta de Cloudflare R2.
+-- Imágenes en los posts, para todos (2026-12-27, pedido del usuario). Aplicada el 2026-12-27.
 -- La foto va del navegador a R2 (nunca a Supabase ni a Vercel); acá queda solo una fila por foto: de quién es, si pasó la revisión y en qué
 -- post está. La edge function post-image da el permiso para subir, la revisa con OpenAI y recién entonces la marca 'ok'. Un post solo puede
 -- llevar una foto 'ok', propia y sin usar: el navegador no decide nada.

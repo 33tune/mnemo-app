@@ -9,6 +9,7 @@ import { bench } from "@/lib/devBench";
 import { cleanMarks } from "@/lib/postMarks";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { loadBlocks, useBlocks } from "@/lib/blocks";
+import { POST_TEST } from "@/lib/postImages";
 import { createClient } from "@/lib/supabase/client";
 import { apiJson } from "@/lib/api/direct";
 import { useViewerId } from "@/lib/viewer";
@@ -44,7 +45,7 @@ export async function sendPost({ owner, body, style, parent, attach, title }: {
   owner: string; body: string; style: PostStyle; parent?: string | null; attach?: { ownerId: string; key: string; src: string } | null; title?: string;
 }): Promise<string | null> {
   const m = cleanMarks(style.m, body.length), st: PostStyle = { ...cleanPostStyle(style), ...(m.length ? { m } : null) };
-  const { error } = await createClient().rpc("post_wall_v2", {
+  const { error } = await createClient().rpc(POST_TEST ? "post_wall_test" : "post_wall_v2", {
     p_owner: owner, p_body: title && !parent ? titledBody(title, body, !!attach) : body, p_parent: parent ?? null, p_style: Object.keys(st).length ? st : null,
     p_attach: attach && !parent ? { o: attach.ownerId, k: attach.key, s: attach.src } : null,
     ...(title !== undefined && !parent ? { p_title: title } : null),

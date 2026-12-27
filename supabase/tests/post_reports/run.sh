@@ -10,7 +10,7 @@ $P -d postgres -c "drop database if exists $DB" -c "create database $DB"
 $P -d $DB -f $T/creem_test/00_stub.sql -f $T/mentions/00_stub.sql -f $T/post_titles/00_stub.sql -f $T/post_images/00_stub.sql -f $T/post_reports/00_stub.sql \
   -f $M/20261226120000_mentions.sql -f $M/20261226130000_free_post_colors.sql -f $M/20261226140000_post_titles.sql -f $M/20261227180000_post_images.sql
 # Dos veces: aplicarla de nuevo no debe fallar.
-$P -1 -d $DB -f $M/20261228120000_post_reports.sql; $P -1 -d $DB -f $M/20261228120000_post_reports.sql
+for i in 1 2; do $P -1 -d $DB -f $M/20261228120000_post_reports.sql; $P -1 -d $DB -f $M/20261228130000_post_test_mode.sql; done
 if out=$($P -d $DB -f $T/post_reports/10_reports.test.sql 2>&1); then
   echo "$out" | grep -c "ok  " | xargs echo "post_reports: OK, comprobaciones:"
 else

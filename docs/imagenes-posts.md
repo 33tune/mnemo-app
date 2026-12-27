@@ -39,7 +39,8 @@ Para apagarlo: borrar la variable de Vercel y volver a publicar. Los posts con f
 
 ## Pruebas
 - `supabase/tests/post_images/run.sh` (Postgres local) y `src/lib/postImagesServer.test.ts`.
-- Sin probar contra R2 de verdad: que acepte el peso firmado y «una sola vez». Es lo primero para mirar al prenderlo.
+- Contra R2 de verdad (2026-12-27): las claves y el borrado andan. Falta ver una subida real (peso firmado y «una sola vez»).
+- **Vista previa** (modo prueba, ver CLAUDE.md): `https://mnemo-app-git-claude-vigilant-hamilton-xjt3zw-33tunes-projects.vercel.app`. Esa dirección va también en `AllowedOrigins` mientras se prueba; después, sacarla.
 
 ## Reportes (`20261228120000_post_reports.sql`, va después; no depende de las imágenes)
 A la tercera persona que reporta un post, se esconde solo y espera en Admin › Muros › «Por revisar». Quien lo escribió lo sigue viendo, sin aviso.

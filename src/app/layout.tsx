@@ -102,6 +102,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ModerationNotice />
         <Translator />
         <DragScroll />
+        {process.env.NEXT_PUBLIC_POST_TEST === "1" && (
+          <div style={{ position: "fixed", top: 4, left: "50%", transform: "translateX(-50%)", zIndex: 99999, pointerEvents: "none", whiteSpace: "nowrap", padding: "3px 9px", borderRadius: 9, background: "#ffd54a", color: "#111", font: "600 11px/1.3 system-ui, sans-serif" }}>
+            Modo prueba: tus posts los ves solo tú y se borran solos
+          </div>
+        )}
         <AppInstallBoot />
         <PendingGiftBoot />
       </body>

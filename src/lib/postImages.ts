@@ -11,6 +11,8 @@ import { createClient } from "@/lib/supabase/client";
 
 export const POST_IMAGES_URL = (process.env.NEXT_PUBLIC_POST_IMAGES_URL || "").replace(/\/$/, "");
 export const POST_IMAGES_ON = !!POST_IMAGES_URL;
+/** Preview of the branch: posts are tests (only their author sees them, gone in an hour) and every plan uploads the new way. */
+export const POST_TEST = process.env.NEXT_PUBLIC_POST_TEST === "1";
 export const isPostImageKey = (k: string) => k.startsWith("pi:");
 
 /** Longest side and quality of each copy (the server takes up to COPIES in supabase/functions/post-image/imageHead.ts). */

@@ -20,6 +20,7 @@ do $$ declare a uuid; b uuid; c uuid; begin
   perform pg_temp.ok(not pg_temp.sees('authenticated', 5, a) and not pg_temp.sees('anon', 0, a), 'nadie más lo ve');
   perform pg_temp.ok(pg_temp.sees('authenticated', 1, a), 'quien lo escribió lo sigue viendo');
   perform pg_temp.ok(pg_temp.sees('anon', 0, b), 'los demás posts, igual');
+  perform set_config('request.jwt.claim.sub', pg_temp.u(9)::text, true);
   perform pg_temp.ok((select count(*) = 1 and max(body) = 'uno' from admin_wall_v2('', 'held')), 'el admin lo tiene en la cola');
   perform admin_keep_post(a);
   perform pg_temp.ok(pg_temp.sees('anon', 0, a) and pg_temp.rep(5, a) = 'kept' and pg_temp.rep(6, a) = 'kept', 'si el admin lo deja, no se vuelve a esconder');
@@ -29,4 +30,27 @@ do $$ declare a uuid; b uuid; c uuid; begin
   perform pg_temp.rep(2, b);
   perform pg_temp.ok((select count(*) = 0 from comment_reports where comment_id = b), 'más de 20 por día de una persona no se anotan');
   perform pg_temp.ok(not has_function_privilege('anon', 'report_post(uuid)', 'execute') and not has_function_privilege('anon', 'admin_keep_post(uuid)', 'execute'), 'permisos');
+
+  -- Modo prueba.
+  perform set_config('request.jwt.claim.sub', pg_temp.u(9)::text, true);
+  insert into feed_boost values (pg_temp.u(9)); -- como @nico: sale en el Feed de todos
+  perform set_config('request.jwt.claim.sub', pg_temp.u(5)::text, true);
+  perform pg_temp.ok(feed_count_since(now() - interval '1 hour') = 1, 'un post de verdad prende el puntito');
+  begin perform post_wall_test(pg_temp.u(5), 'x'); raise exception 'FALLA: otro pudo'; exception when others then perform pg_temp.ok(sqlerrm not like 'FALLA%', 'solo un admin publica de prueba'); end;
+  perform set_config('request.jwt.claim.sub', pg_temp.u(9)::text, true);
+  select id into a from post_wall_test(pg_temp.u(9), 'prueba @p5');
+  perform pg_temp.ok((select count(*) = 0 from comment_mentions where comment_id = a), 'a nadie le avisa');
+  perform set_config('request.jwt.claim.sub', pg_temp.u(5)::text, true);
+  perform pg_temp.ok(feed_count_since(now() - interval '1 hour') = 1, 'ni prende el puntito del Feed');
+  insert into reposts (user_id, kind, post_id) values (pg_temp.u(5), 'post', a), (pg_temp.u(5), 'post', c);
+  perform pg_temp.ok((select count(*) = 1 and max(body) = 'admin' from post_reposts_of(pg_temp.u(5))), 'ni se ve reposteado');
+  perform set_config('request.jwt.claim.sub', pg_temp.u(9)::text, true);
+  perform pg_temp.ok(pg_temp.sees('authenticated', 9, a) and not pg_temp.sees('authenticated', 5, a) and not pg_temp.sees('anon', 0, a), 'uno de prueba lo ve solo quien lo escribió');
+  perform set_config('request.jwt.claim.sub', pg_temp.u(9)::text, true);
+  perform pg_temp.ok((select count(*) = 0 from admin_wall_v2('', 'held')), 'y no va a la cola');
+  perform _post_tests_clean();
+  perform pg_temp.ok(exists (select 1 from comments where id = a), 'dura una hora');
+  update comments set created_at = now() - interval '61 minutes' where id in (a, b);
+  perform _post_tests_clean();
+  perform pg_temp.ok(not exists (select 1 from comments where id = a) and exists (select 1 from comments where id = b), 'y se borra solo; los de verdad, no');
 end $$;

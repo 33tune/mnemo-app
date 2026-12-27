@@ -567,14 +567,17 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Se bloquea desde ⋯ de un post o respuesta abierta, o ⋯ de su perfil (`BlockDialog.tsx`: opción de borrar lo que escribió en mi muro; aviso con «Deshacer»). Se quita en Vos › Cuenta › Personas bloqueadas (`BlockedList.tsx`).
 - No hace (pide migración): que la persona bloqueada no vea lo mío; descontar sus avisos del puntito (`my_unread_activity`) y sus respuestas del número del post. La búsqueda la sigue encontrando.
 
-## Imágenes en los posts, para todos (2026-12-27, pedido del usuario; rama `claude/vigilant-hamilton-xjt3zw`, APAGADO hasta tener Cloudflare)
+## Imágenes en los posts, para todos (2026-12-27, pedido del usuario; rama `claude/vigilant-hamilton-xjt3zw`, sin mergear; en `main` sigue apagado)
 - Toda cuenta verificada sube 1 imagen por post, sin límite a la vista (freno oculto: 20 por día). Solo posts: card, sala y boards siguen igual. Pro conserva GIF, boards y temas.
 - Va del navegador a **Cloudflare R2** y se ve desde ahí (nada de Supabase Storage ni Vercel). `src/lib/postImages.ts` (dos copias redibujadas: 1280 y 480 px), edge function `post-image`
   (permiso + revisión de OpenAI ANTES de poder publicar; solo pasa `ok`, lo dudoso no), tabla `post_images`, clave `pi:<id>` en `comments.attach`. `post_wall_v2` acepta solo una propia, aprobada y sin usar.
-- Se prende con `NEXT_PUBLIC_POST_IMAGES_URL`; vacío = como antes (subir es Pro). Migración `20261227180000_post_images.sql` **SIN APLICAR**. Pasos: `docs/imagenes-posts.md`. Pruebas: `supabase/tests/post_images/run.sh`.
+- Se prende con `NEXT_PUBLIC_POST_IMAGES_URL`; vacío = como antes (subir es Pro). Migración `20261227180000_post_images.sql` y función `post-image`: aplicadas el 2026-12-27. Pasos: `docs/imagenes-posts.md`. Pruebas: `supabase/tests/post_images/run.sh`.
 - La foto entra al post apenas se elige (`AttachChoice.coming`): sube y se revisa mientras se escribe; «Publicar» espera solo si no terminó. Limpieza de R2 una vez por hora, solo si hay algo. Banco: `/dev/feed?v=publicar&plan=free&wait=4000&fail=1`.
 - **Reportes (2026-12-28, pedido del usuario)**: a los 3 (cuentas verificadas con más de 2 días) el post se esconde solo (`comments.review = 'held'`, en la regla de lectura `comments_read`; quien lo escribió lo sigue viendo) y espera en
-  Admin › Muros › «Por revisar»; `admin_keep_post` lo devuelve y no se vuelve a esconder. Migración `20261228120000_post_reports.sql` **SIN APLICAR** (después de la de imágenes). Pruebas: `supabase/tests/post_reports/run.sh`.
+  Admin › Muros › «Por revisar»; `admin_keep_post` lo devuelve y no se vuelve a esconder. Migración `20261228120000_post_reports.sql`, aplicada el 2026-12-27 (ya esconde de verdad; la pantalla «Por revisar» llega a `main` con esta rama). Pruebas: `supabase/tests/post_reports/run.sh`.
+- **Modo prueba (2026-12-28, pedido del usuario)**: la vista previa de Vercel de esta rama usa la base de verdad. Ahí (`TRYING` en `next.config.ts` → `NEXT_PUBLIC_POST_TEST`) las imágenes están prendidas y se publica con
+  `post_wall_test` (solo admins, solo en el muro propio): entra con `review = 'test'`, lo ve solo quien lo escribió, no avisa a nadie y se borra a la hora con su foto. Migración `20261228130000_post_test_mode.sql`, aplicada. Al mergear: sacar
+  `TRYING`, `POST_TEST` y el cartel de `layout.tsx`. Una función `security definer` que lea `comments` tiene que mirar `review`: no pasa por la regla de lectura (`feed_count_since` y `post_reposts_of` ya lo hacen).
 - **«Mis cosas»** (`_things`, `loadThingsCached` en `myBoard.ts`): álbum automático al lado de Reposts con los stickers de la card y las imágenes de la sala, gratis y Pro, sin migración. `isAuto(id)` = los dos automáticos.
 - Después (acordado, sin empezar): que el Pro destaque más en el Feed: insignias propias y nombre personalizable (letra, colores, efectos). Mostrarle opciones antes de programar.
 
