@@ -334,7 +334,7 @@ function FxGrid({ value, onPick, color }: { value?: PostFx; onPick: (f?: PostFx)
 }
 
 // ── Answering a post ─────────────────────────────────────────────────────────
-/** The box under an open post (posts are written in Publicar, components/post/NewPost.tsx). */
+/** The box under an open post (posts are written in Publicar, components/post/QuickPost.tsx). */
 export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelReply, wallBg, lima, focusKey }: {
   ink: string; accent: string; wallBg: string;
   /** Grafito panels (Feed): the send button in lime gel. */

@@ -77,7 +77,10 @@ export interface ProPrefs {
   plain?: boolean;
   /** The preset the active look came from (for "modificado"). */
   active?: string;
+  /** From before 2026-12-28: kept, no longer shown (everybody started again with the new styles). */
   presets?: LookPreset[];
+  /** What I saved in the writer (up to MAX_SAVED). There, even empty = this account already writes with the new one. */
+  saved?: LookPreset[];
   /** My blinkie library. */
   blinkies?: Blinkie[];
   /** My box library. */
@@ -126,7 +129,7 @@ export const NEW_FREE_FROM = Date.parse("2026-11-30T17:00:00Z");
 export const NEW_FREE_LIMITS: ProLimits = { ...FREE_LIMITS, images: 3, stickers: 3 };
 export const isNewFreeAccount = (createdAt: string | null | undefined) => !!createdAt && Date.parse(createdAt) >= NEW_FREE_FROM;
 export const freeLimitsFor = (createdAt: string | null | undefined): ProLimits => (isNewFreeAccount(createdAt) ? NEW_FREE_LIMITS : FREE_LIMITS);
-export const MAX_PRESETS = 8;
+export const MAX_PRESETS = 8, MAX_SAVED = 3;
 export const MAX_BLINKIES = 24;
 /** Blinkies on a post (2026-12-01: 12; with more than one they shrink into a grid, see DecoRow). */
 export const MAX_DECO = 12;
@@ -259,14 +262,16 @@ export function cleanPrefs(raw: unknown): ProPrefs {
   if (!lookIsEmpty(look)) out.look = look;
   if (p.plain === true) out.plain = true;
   if (sid(p.active)) out.active = sid(p.active);
+  const designs = (list: unknown[], max: number) => (list.map(x => {
+    const o = obj(x);
+    const id = o && sid(o.id);
+    return o && id ? { id, name: txt(o.name, 24) || "Preset", look: cleanLook(o.look) } : null;
+  }).filter(Boolean) as LookPreset[]).slice(0, max);
   if (Array.isArray(p.presets)) {
-    const ps = p.presets.map(x => {
-      const o = obj(x);
-      const id = o && sid(o.id);
-      return o && id ? { id, name: txt(o.name, 24) || "Preset", look: cleanLook(o.look) } : null;
-    }).filter(Boolean) as LookPreset[];
-    if (ps.length) out.presets = ps.slice(0, MAX_PRESETS);
+    const ps = designs(p.presets, MAX_PRESETS);
+    if (ps.length) out.presets = ps;
   }
+  if (Array.isArray(p.saved)) out.saved = designs(p.saved, MAX_SAVED);
   const bl = blinkieList(p.blinkies, MAX_BLINKIES);
   if (bl.length) out.blinkies = bl;
   if (Array.isArray(p.boxes)) {

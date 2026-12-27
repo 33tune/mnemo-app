@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { bits, cleanMarks, moveMarks, putMark, tidyMarked, wordAt, wornAt, MAX_MARKS, type PostMark } from "./postMarks";
-import { addWorn, parseWorn, quickStyles, wornKey, MAX_WORN, MIN_QUICK } from "./postWorn";
+import { addWorn, parseWorn, quickStyles, wornKey, MAX_WORN, ROW } from "./postWorn";
 import { artLook } from "./artBoxes";
 import { FREE_BGS, FREE_COLORS, styleNeedsPremium } from "./wall";
 
@@ -70,15 +70,19 @@ test("estilos de un toque: lo último usado primero, sin repetir, y nada que la 
   assert.equal(addWorn(worn, { look: {}, style: {} }).length, 3);
   assert.deepEqual(parseWorn(JSON.stringify(worn)).map(wornKey), worn.map(wornKey));
   for (const bad of [null, "", "{", "3", "[null]"]) assert.deepEqual(parseWorn(bad), []);
-  const row = (o: object) => quickStyles({ worn, recent: [font, pal], saved: [], isPro: false, styleLocked: false, fxLocked: false, ...o });
+  const row = (o: object) => quickStyles({ worn, saved: [], isPro: false, styleLocked: false, fxLocked: false, ...o });
   const pro = row({ isPro: true });
   assert.equal(pro[0].id, "plain");
   assert.equal(wornKey(pro[1]), wornKey({ look: {}, style: pal }));
   assert.equal(pro[2].look.frame?.art, "vampire");
   assert.equal(new Set(pro.map(wornKey)).size, pro.length);
-  assert.ok(row({}).every(q => !q.look.frame));
-  assert.ok(row({ styleLocked: true }).every(q => !styleNeedsPremium(q.style)));
-  for (const r of [pro, row({}), row({ styleLocked: true }), row({ worn: [], recent: [] })]) assert.ok(r.length >= MIN_QUICK, String(r.length));
+  // Without Pro, what I wore with something Pro is not there; one theme to try is.
+  assert.ok(row({}).every(q => q.look.frame?.art !== "vampire"));
+  assert.equal(row({ worn: [] }).filter(q => q.look.frame).length, 1);
+  const kept = row({ isPro: true, saved: [{ id: "k", look: theme, style: {} }] });
+  assert.equal(kept[1].saved, "k", "lo guardado va primero");
+  assert.ok(row({ styleLocked: true }).every(q => q.look.frame || !styleNeedsPremium(q.style)));
+  for (const r of [pro, row({}), row({ styleLocked: true }), row({ worn: [] })]) assert.equal(r.length, ROW);
   let many = worn;
   for (let i = 0; i < 20; i++) many = addWorn(many, { look: {}, style: { bg: `#0000${String(i + 10)}` } });
   assert.equal(many.length, MAX_WORN);

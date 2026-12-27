@@ -72,7 +72,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   const viewer = demo ? demo.viewer : signed;
   const INK = "#f5f5f7", BG = "#000000";
   const me = useMe();
-  // The bar grows in place to write (QuickPost). In the same tap, so a phone opens its keyboard; on a computer, N opens it too.
+  // Writing (QuickPost): the bar grows in place; on a phone it covers the screen. In the same tap, so its keyboard opens; on a computer, N opens it too.
   const [writing, setWriting] = useState(false);
   const phone = usePhoneLayout(), bar = useRef<HTMLDivElement>(null);
   const openWriter = () => { flushSync(() => setWriting(true)); };
@@ -379,7 +379,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
           <>
             {viewer && (
               <div className="pstf-top" data-writing={writing || undefined}>
-                {writing ? <QuickPost attachFor={viewer} onSend={postMine} onClose={closeWriter} asleep={!!openKey || !!open} words={demo ? true : undefined} /> : <>
+                {writing ? <QuickPost attachFor={viewer} onSend={postMine} onClose={closeWriter} words={demo ? true : undefined} /> : <>
                     <div ref={bar} className="ml-quickpost" role="button" tabIndex={0} onClick={openWriter}
                       onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openWriter(); } }}>
                       <span className="ml-quickpost__pfp" style={{ borderRadius: me?.pfpRadius ?? "50%", background: me?.bg ?? "var(--ml-panel-2)" }}>

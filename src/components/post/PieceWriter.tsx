@@ -3,7 +3,7 @@
  * Escribir en la pieza (2026-12-26): the box you type in IS the post — its letter, colors, frame, pets and blinkies, with
  * your @ and badge at the foot. The text effect moves while you type: the words are drawn behind the (see-through) field. Only draws; the text, the design and publishing are the Composer's (WallParts.tsx).
  */
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { LookFrame, DecoRow, PetRoam } from "@/components/pro/Look";
 import { PostBox, ProBadge } from "@/components/pro/ProBits";
 import { PremiumBadge } from "@/components/premium/PremiumBits";
@@ -39,15 +39,20 @@ export function PieceWriter({ look: raw, style, me, ink: wallInk, text, marks = 
   const { framed, bubble, ink, textColor } = pieceSkin(look, style, st, wallInk);
   const root = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(340);
-  useEffect(() => { if (root.current) setWidth(root.current.clientWidth); }, []);
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setWidth(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   // The keyboard of an iPhone zooms the page under 16 px.
   const size = title ? 16 : Math.max(16, fitFont(text || placeholder, Math.min(width, 420), { size: style.size }));
-  // Safari without field-sizing: the box follows the text.
-  useEffect(() => {
-    const el = inputRef.current;
-    if (!(el instanceof HTMLTextAreaElement) || (typeof CSS !== "undefined" && CSS.supports("field-sizing", "content"))) return;
-    el.style.height = "auto"; el.style.height = `${el.scrollHeight}px`;
-  }, [text, size, inputRef]);
+  // The box follows the text down, never sideways (`field-sizing` made it as wide as the line on an iPhone).
+  const grow = () => root.current?.querySelectorAll("textarea").forEach(el => { el.style.height = "auto"; el.style.height = `${el.scrollHeight}px`; });
+  // A letter that arrives late measures different.
+  useEffect(() => { document.fonts?.addEventListener("loadingdone", grow); return () => document.fonts?.removeEventListener("loadingdone", grow); }, []);
+  useLayoutEffect(() => { grow(); }, [text, title?.value, size, width, st.font, look.frame?.id, look.frame?.art, bubble]);
   useEffect(() => { if (isGothic(st.font)) ensureFont(st.font); }, [st.font]);
   const hex = /^#[0-9a-fA-F]{6}$/.test(textColor) ? textColor : "#ffffff";
   const face = postFontFace(st.font), letter = { fontFamily: postFontFamily(st.font), fontWeight: face.w, lineHeight: face.lh };

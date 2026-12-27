@@ -13,8 +13,9 @@ import { PostGrid } from "@/components/post/PostGrid";
 import { PostTile, tileItem } from "@/components/post/PostTile";
 import { ART_BOXES, artBox, artLook, type ArtId } from "@/lib/artBoxes";
 import { _devSetMyPlan } from "@/lib/pro";
-import NewPost from "@/components/post/NewPost";
+import { BLINKIE_TEMPLATES } from "@/components/pro/Blinkie";
 import QuickPost from "@/components/post/QuickPost";
+import type { PanelId } from "@/components/post/PostPanels";
 import { WallBody } from "@/components/wall/WallParts";
 import type { ThreadCtl } from "@/components/wall/PostThread";
 import { ComposeSheet } from "@/components/wall/AvatarDock";
@@ -126,6 +127,10 @@ const talk = (p: WallPost): WallPost[] => ([
   [P.fran, "@nico.t y el otro 50% es la actitud", { style: { bg: "#ff9f0a", color: "#111114" } }],
 ] as [PostAuthor, string, Parameters<typeof post>[2]?][]).map(([a, t, x]) => post(a, t, { ...x, parentId: p.id, wallOwner: p.wallOwner }));
 
+/** A design from before: a box of the classic ones, a bubble of its own inside, a pet and a blinkie. */
+const oldLook = (n: number, deco: boolean): PostLook => ({ frame: { ...BOX_TEMPLATES[n % BOX_TEMPLATES.length], id: `t${n}` }, box: { bg: { kind: "gradient", color: "#a05cd0", to: "#8a7bff", angle: 135 }, frame: "neon", frameColor: "#5fe1ff" },
+  pets: [{ kind: "mochi", mode: "roam" }], ...(deco ? { deco: { size: 1, place: "below", items: [{ ...BLINKIE_TEMPLATES[0], id: "t0" }] } } : null) });
+
 export default function FeedMock() {
   const [q, setQ] = useState<URLSearchParams | null>(null);
   const [vw, setVw] = useState(1280);
@@ -135,7 +140,9 @@ export default function FeedMock() {
     // &plan=free|new|premium|pro|founder (new = created after the Premium cut): what each account sees in Publicar.
     const plan = p.get("plan");
     // Twice: reading the (missing) session can end after the first one.
-    if (plan) for (const ms of [900, 2600]) window.setTimeout(() => _devSetMyPlan(plan === "pro" || plan === "founder" ? plan : null, plan === "premium", plan === "new" ? "2026-12-20T00:00:00Z" : undefined), ms);
+    if (plan) for (const ms of [900, 2600]) window.setTimeout(() => _devSetMyPlan(plan === "pro" || plan === "founder" ? plan : null, plan === "premium", plan === "new" ? "2026-12-20T00:00:00Z" : undefined,
+      // &old=1: somebody who already published with a design from before.
+      p.get("old") ? { look: oldLook(3, true), active: "x", presets: [{ id: "x", name: "Viejo", look: oldLook(3, true) }] } : undefined), ms);
     if (p.get("t")) { document.documentElement.dataset.gfTheme = p.get("t")!; document.documentElement.dataset.editorTheme = p.get("t")!; }
   }, []);
   const [view, setView] = useState<SocialView>("feed");
@@ -169,20 +176,15 @@ export default function FeedMock() {
       <PostGrid deps={() => []} items={BOXES.map(p => tileItem(p.id, p))} render={(id, o) => <PostTile post={BOXES.find(p => p.id === id)!} ink="#f5f5f7" accent="#fff" wallBg="#000000" viewer="u-yo" onLike={() => {}} {...o} />} />
     </div>
   );
-  // ?v=publicar&quick=1: the Dock's «Post».
-  if (v === "publicar" && q.get("quick")) return (
-    <div style={{ minHeight: "100vh", background: room }}>
-      <QuickPost sheet words attachFor="u-yo" onClose={() => {}} onSent="Publicado en tu muro" onSend={async (body, style, attach) => { setTimeout(() => console.log("post", JSON.stringify({ body, style, attach }))); return null; }} />
-      <PaywallHost />
-    </div>
-  );
+  // ?v=publicar: the Dock's «Post» (&open=styles|color|font|fx|more, &art=, &text=, &box=3 = an old box with a bubble inside, &fx=1).
   if (v === "publicar") {
-    const a = q.get("art") as ArtId | null;
+    const a = q.get("art") as ArtId | null, dressed = !!(a || q.get("text") || q.get("title") || q.get("bg") || q.get("box"));
     return (
       <div style={{ minHeight: "100vh", background: room }}>
-        <NewPost attachFor="u-yo" onClose={() => {}} onSent="Publicado en tu muro" onSend={async (body, style, attach, title) => { setTimeout(() => console.log("post", JSON.stringify({ body, style, attach, title }))); return null; }}
-          start={{ tab: (q.get("tab") ?? "color") as "color", look: a ? artLook(a, Number(q.get("av")) || 0) : undefined, titled: !!q.get("title"), title: q.get("title") ?? "", text: q.get("text") ?? "", group: q.get("g") ?? undefined,
-            style: a ? { font: artBox(a)!.font } : q.get("bg") ? { bg: q.get("bg")!, color: q.get("c") ?? "#111114", font: q.get("f") ?? undefined } : {} }} />
+        <QuickPost sheet words titles={!!q.get("title")} attachFor="u-yo" onClose={() => {}} onSent="Publicado en tu muro" open={q.get("open") as PanelId | null}
+          onSend={async (body, style, attach, title) => { setTimeout(() => console.log("post", JSON.stringify({ body, style, attach, title }))); return null; }}
+          start={dressed ? { look: a ? artLook(a, Number(q.get("av")) || 0) : q.get("box") ? oldLook(+q.get("box")!, !!q.get("fx")) : undefined, titled: !!q.get("title"), title: q.get("title") ?? "", text: q.get("text") ?? "",
+            style: a ? { font: artBox(a)!.font } : q.get("box") ? { font: "Playfair Display", color: "#c6f432", fx: q.get("fx") ? "bounce" : undefined } : q.get("bg") ? { bg: q.get("bg")!, color: q.get("c") ?? "#111114", font: q.get("f") ?? undefined } : {} } : undefined} />
         <PaywallHost />
       </div>
     );

@@ -7,7 +7,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useDragWindow } from "@/lib/useDragWindow";
 import { roomPetsOf } from "@/lib/proCore";
-import { useMyPro, saveMyProPrefs, limitsOf, FOUNDER_BADGE, PRO_BADGE, serialLabel, MAX_PRESETS, newId, lookIsEmpty,
+import { useMyPro, saveMyProPrefs, limitsOf, FOUNDER_BADGE, PRO_BADGE, serialLabel, MAX_SAVED, newId, lookIsEmpty,
   type AvatarRing, type ProPrefs, type PostLook, type PostDeco } from "@/lib/pro";
 import type { ProPlayer } from "@/types";
 import { PostBox, RingAvatar, ProName } from "./ProBits";
@@ -144,7 +144,7 @@ export default function ProPanel(p: ProPanelProps) {
             <>
               <button type="button" className="ml-btn ml-btn--primary" onClick={() => { p.onClose?.(); window.dispatchEvent(new Event(OPEN_POST_DESIGNER)); }}
                 style={{ width: "100%", height: 46, font: `700 15px ${font}` }}>Diseñar post</button>
-              <Note>Letra, colores, globo, animación, caja, blinkies y mascotas: todo en una sola pantalla. También la abres con «Diseñar» al escribir un post o con «Post» en el Dock.</Note>
+              <Note>Estilos, colores, letra, efectos, blinkies y mascotas: todo en la misma pantalla donde escribes. Puedes guardar hasta 3 estilos.</Note>
               <Label>Tus diseños guardados</Label>
               <Presets prefs={prefs} look={look} change={change} />
             </>
@@ -217,13 +217,13 @@ function dropEmpty(l: PostLook): PostLook {
 }
 
 function Presets({ prefs, look, change }: { prefs: ProPrefs; look: PostLook; change: (n: ProPrefs) => void }) {
-  const presets = prefs.presets ?? [];
+  const presets = prefs.saved ?? [];
   const [name, setName] = useState("");
   const ps = usePostStyle();
   const save = () => {
     const n = name.trim() || `Diseño ${presets.length + 1}`;
     const id = newId();
-    change({ ...prefs, active: id, presets: [{ id, name: n.slice(0, 24), look: { ...look, style: cleanPostStyle(ps.style) } }, ...presets].slice(0, MAX_PRESETS) });
+    change({ ...prefs, active: id, saved: [...presets, { id, name: n.slice(0, 24), look: { ...look, style: cleanPostStyle(ps.style) } }].slice(0, MAX_SAVED) });
     setName("");
   };
   return (
@@ -231,7 +231,7 @@ function Presets({ prefs, look, change }: { prefs: ProPrefs; look: PostLook; cha
       <div style={{ display: "flex", gap: 8 }}>
         <input value={name} onChange={e => setName(e.target.value.replace(/[<>]/g, ""))} maxLength={24} placeholder={`Diseño ${presets.length + 1}`}
           aria-label="Nombre del preset" className="gf-field" style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 12, padding: "0 14px", font: `600 15px ${font}` }} />
-        <button type="button" className="gf-btn gf-btn--pill gf-btn--lima" disabled={lookIsEmpty(look) || presets.length >= MAX_PRESETS} onClick={save} style={{ height: 44 }}>Guardar este diseño</button>
+        <button type="button" className="gf-btn gf-btn--pill gf-btn--lima" disabled={lookIsEmpty(look) || presets.length >= MAX_SAVED} onClick={save} style={{ height: 44 }}>Guardar este diseño</button>
       </div>
       <Note>Al escribir un post eliges uno con un toque. Cada post guarda el suyo: cambiar un preset no toca lo que ya publicaste.</Note>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 8, marginTop: 12 }}>
@@ -246,12 +246,12 @@ function Presets({ prefs, look, change }: { prefs: ProPrefs; look: PostLook; cha
             </button>
             <div style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 6 }}>
               <input value={pr.name} maxLength={24} aria-label="Nombre" className="gf-field"
-                onChange={e => change({ ...prefs, presets: presets.map(x => (x.id === pr.id ? { ...x, name: e.target.value.replace(/[<>]/g, "") } : x)) })}
+                onChange={e => change({ ...prefs, saved: presets.map(x => (x.id === pr.id ? { ...x, name: e.target.value.replace(/[<>]/g, "") } : x)) })}
                 style={{ flex: 1, minWidth: 0, height: 30, borderRadius: 8, padding: "0 8px", font: `600 13px ${font}` }} />
               <button type="button" className="gf-btn gf-btn--round" aria-label={`Actualizar ${pr.name} con el diseño actual`} title="Actualizar con el diseño actual"
-                onClick={() => change({ ...prefs, presets: presets.map(x => (x.id === pr.id ? { ...x, look: { ...look, style: cleanPostStyle(ps.style) } } : x)) })} style={{ width: 30, height: 30 }}>↻</button>
+                onClick={() => change({ ...prefs, saved: presets.map(x => (x.id === pr.id ? { ...x, look: { ...look, style: cleanPostStyle(ps.style) } } : x)) })} style={{ width: 30, height: 30 }}>↻</button>
               <button type="button" className="gf-btn gf-btn--round" aria-label={`Borrar ${pr.name}`} title="Borrar"
-                onClick={() => change({ ...prefs, presets: presets.filter(x => x.id !== pr.id) })} style={{ width: 30, height: 30 }}><CloseGlyph /></button>
+                onClick={() => change({ ...prefs, saved: presets.filter(x => x.id !== pr.id) })} style={{ width: 30, height: 30 }}><CloseGlyph /></button>
             </div>
           </div>
         ))}

@@ -111,7 +111,7 @@ export function PostText({ text, fx, color, plain, marks }: { text: string; fx?:
             : !p.move || !p.t.trim() ? <React.Fragment key={i}>{p.t}</React.Fragment>
             : <span key={i} aria-hidden className="mnw-l" style={on || dress?.[i] ? { ...dress?.[i], ...(on ? { animation: `${name} ${dur}s ease-in-out ${(i * step).toFixed(2)}s infinite` } : null) } : undefined}>{p.t}</span>);
           // A word never breaks between two of its letters (one longer than the line still can).
-          return w.length > 1 && w.length <= 18 ? <span key={w[0].i} style={{ whiteSpace: "nowrap" }}>{inner}</span> : <React.Fragment key={w[0].i}>{inner}</React.Fragment>;
+          return w.length > 1 && w.reduce((n, { p }) => n + p.t.length, 0) <= 18 ? <span key={w[0].i} style={{ whiteSpace: "nowrap" }}>{inner}</span> : <React.Fragment key={w[0].i}>{inner}</React.Fragment>;
         })}
       </span>
     );

@@ -30,7 +30,7 @@ export function useApplyDesignDraft() {
     try { localStorage.removeItem(DESIGN_DRAFT_KEY); } catch { /* sin almacenamiento */ }
     if (!d) return;
     ps.setStyle(d.style);
-    saveMyProPrefs({ ...pro.prefs, plain: undefined, active: undefined, look: strip(d.look) }).then(() => undefined);
+    saveMyProPrefs({ ...pro.prefs, saved: pro.prefs.saved ?? [], plain: undefined, active: undefined, look: strip(d.look) }).then(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPro, premium]);
 }

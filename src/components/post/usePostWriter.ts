@@ -1,8 +1,9 @@
 "use client";
 /**
  * Lo que tiene un post mientras se escribe (2026-12-27): the words, the picture and what it wears, with the rules of each
- * account. One of these serves the quick writer (QuickPost.tsx) and «Más diseño» (NewPost.tsx): going from one to the
- * other changes the screen, never the post.
+ * account. The writer (QuickPost.tsx) shows it, its panels (PostPanels.tsx) change it.
+ * What is Pro goes on for anybody, to see it; publishing or keeping it is what asks for Pro (`offer`), and the database
+ * decides: it stamps each post with the design saved in the author's Pro prefs, saved right before the post goes out.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { openPaywall, paywallHere } from "@/components/pro/Paywall";
@@ -11,11 +12,11 @@ import type { AttachChoice } from "@/components/feed/Fragments";
 import { useApplyDesignDraft } from "@/hooks/useDesignDraft";
 import { useFreeDesigns, useMe, usePostStyle } from "@/hooks/useWall";
 import { artBox, artLook, type ArtId } from "@/lib/artBoxes";
-import { designChoices, proPartsOf, DESIGN_DRAFT_KEY, type DesignChoice } from "@/lib/postDesign";
+import { addFreeDesign, newDesigns, proPartsOf, DESIGN_DRAFT_KEY, FREE_DESIGNS_MAX, NEW_DESIGN } from "@/lib/postDesign";
 import { clearPostDraft, keepPostDraft, readPostDraft } from "@/lib/postDraft";
 import { cleanMarks, tidyMarked, type PostMark } from "@/lib/postMarks";
 import { keepWorn, lastWasPlain, quickStyles, readWorn, type Worn } from "@/lib/postWorn";
-import { useMyPro, useMyPremium, limitsOf, saveMyProPrefs, effectsLockedForMe, postDesignLockedForMe, lookIsEmpty, type PostLook } from "@/lib/pro";
+import { useMyPro, useMyPremium, limitsOf, saveMyProPrefs, effectsLockedForMe, postDesignLockedForMe, lookIsEmpty, newId, MAX_SAVED, type PostLook } from "@/lib/pro";
 import { FREE_BGS, FREE_COLORS_ON, LONG_MAX, TITLES_ON, cleanPostStyle, freeStyleOf, postLength, resolvePostStyle, styleNeedsPremium, withBoxColor, type PostStyle } from "@/lib/wall";
 
 export const strip = (l: PostLook | undefined): PostLook => { const { style: _s, ...rest } = l ?? {}; return rest; };
@@ -55,8 +56,6 @@ export function usePostWriter({ onSend, attachFor, start, titles = TITLES_ON }: 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [out, setOut] = useState(false);
-  /** The same, for who asks right after `send` (before drawing again). */
-  const sent = useRef(false);
   /** Something was chosen by hand: what arrives late (my plan, a design kept from before paying) no longer changes it. */
   const touched = useRef(!!start);
   const style = ps.style, setStyle = (s: PostStyle) => { touched.current = true; ps.setStyle(cleanPostStyle(s)); };
@@ -72,41 +71,48 @@ export function usePostWriter({ onSend, attachFor, start, titles = TITLES_ON }: 
   useEffect(() => {
     if (!begun.current) { if (start?.style) ps.setStyle(start.style); else if (!start && lastWasPlain()) ps.setStyle({}); }
     begun.current = true;
-    if (touched.current || !pro || pro.prefs.plain) return;
+    if (touched.current || !pro) return;
+    // Everybody with Pro starts again with the new styles (2026-12-28): the design from before stays in their prefs, off.
+    if (!pro.prefs.saved) { ps.setStyle({}); return; }
+    if (pro.prefs.plain) return;
     setLook(strip(pro.prefs.look));
     setPreset(pro.prefs.active);
-    const own = pro.prefs.presets?.find(x => x.id === pro.prefs.active)?.look.style;
+    const own = pro.prefs.saved.find(x => x.id === pro.prefs.active)?.look.style;
     if (own) ps.setStyle(cleanPostStyle(own as PostStyle));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pro]);
 
   // ── What it wears ──
   const art = look.frame?.art, av = look.frame?.av ?? 0, def = art ? artBox(art) : null;
+  /** Being tried on: it has something Pro and I do not. */
   const locked = pro === null && proPartsOf(look).length > 0;
-  /** The letters it had before trying a theme on: they come back with «Sin caja». */
+  /** The letters it had before trying a theme on: they come back when it goes. */
   const before = useRef<PostStyle | null>(null);
   const change = (l: PostLook) => { touched.current = true; setLook(tidy(l)); setPreset(undefined); setErr(null); };
-  const bare = () => { change(unboxed(look)); if (before.current) { setStyle(before.current); before.current = null; } };
+  const back = () => { if (before.current) { setStyle(before.current); before.current = null; } };
+  const bare = () => { change(unboxed(look)); back(); };
+  /** Trying is over: only what this account can publish stays. */
+  const quit = () => { change({}); back(); };
   const wear = (frame: PostLook["frame"], font?: string) => {
     if (!look.frame) before.current = style;
     change({ ...unboxed(look), box: undefined, frame });
     // A theme brings its letter; its own ink reads on it, so the text's color starts from there.
     setStyle({ fx: style.fx, size: style.size, font: font ?? style.font });
   };
-  /** Temas (Pro): everybody looks at them; putting one on without Pro opens the paywall, and it waits for them in case they pay. */
-  const allowed = (l: PostLook, s: PostStyle = style) => {
-    if (isPro) return true;
-    if (pro === undefined) return false;
-    try { localStorage.setItem(DESIGN_DRAFT_KEY, JSON.stringify({ look: l, style: s, at: Date.now() })); } catch { /* sin almacenamiento */ }
-    if (paywallHere()) openPaywall("themes"); else { if (attachFor) keepPostDraft({ title: "", text }); window.location.href = "/pro?from=themes&plan=pro"; }
-    return false;
+  /** Using what is being tried on: the paywall. It puts itself on if they come back with Pro; the words wait too. */
+  const offer = () => {
+    try { localStorage.setItem(DESIGN_DRAFT_KEY, JSON.stringify({ look, style, at: Date.now() })); } catch { /* sin almacenamiento */ }
+    if (attachFor) keepPostDraft({ title: titled ? title : "", text, marks });
+    if (paywallHere()) openPaywall("themes"); else window.location.href = "/pro?from=themes&plan=pro";
   };
-  const pick = (id: ArtId, v = 0) => { const f = artLook(id, v).frame, font = artBox(id)!.font; if (allowed({ ...unboxed(look), box: undefined, frame: f }, { fx: style.fx, size: style.size, font })) wear(f, font); };
+  const pick = (id: ArtId, v = 0) => wear(artLook(id, v).frame, artBox(id)!.font);
   /** Letter, colors, size and animation, with what each account can use. */
   const dress = (s: PostStyle) => {
     const n = cleanPostStyle(s);
-    if (styleLocked && styleNeedsPremium(n)) { openPaywall("postDesign"); return; }
-    if (n.fx && fxLocked) { openPaywall("effects"); return; }
+    // With a theme being tried on, its letter is part of the trial: colors can be tried too.
+    const trial = locked && !!look.frame && n.font === style.font;
+    if (styleLocked && !trial && styleNeedsPremium(n)) { openPaywall("postDesign"); return; }
+    if (n.fx && n.fx !== style.fx && fxLocked) { openPaywall("effects"); return; }
     setStyle(n);
   };
   const boxColor = (c: string) => {
@@ -116,30 +122,47 @@ export function usePostWriter({ onSend, attachFor, start, titles = TITLES_ON }: 
 
   // ── What I wore before and what I saved: one tap and it is on ──
   const [worn, setWorn] = useState<Worn[]>(readWorn);
-  const { mine } = designChoices({ isPro, prefs: pro?.prefs, free: fd.designs, templates: [] });
-  const quick = useMemo(() => quickStyles({ worn, recent: ps.recent, saved: mine.filter(c => c.kind !== "plain"), isPro, styleLocked, fxLocked }),
-    [worn, ps.recent, fd.designs, pro, styleLocked, fxLocked]); // eslint-disable-line react-hooks/exhaustive-deps
-  const putOn = (c: DesignChoice) => {
-    if (Object.keys(c.style).length) { if (styleLocked && styleNeedsPremium(c.style)) { openPaywall("postDesign"); return; } setStyle(c.style); }
-    change(c.look);
-    if (c.kind === "pro") setPreset(c.id.slice(2));
+  /** Up to three of mine: with Pro the whole design, without it letter and colors. */
+  const saved = useMemo((): (Worn & { id: string })[] => (isPro ? (pro?.prefs.saved ?? []).map(({ id, look: { style: st, ...l } }) => ({ id, look: l, style: cleanPostStyle(st as PostStyle) }))
+    : newDesigns(fd.designs).map(d => ({ id: d.id, look: {}, style: d.style }))), [isPro, pro, fd.designs]);
+  const savedMax = isPro ? MAX_SAVED : FREE_DESIGNS_MAX;
+  const quick = useMemo(() => quickStyles({ worn, saved, isPro, styleLocked, fxLocked }), [worn, saved, isPro, styleLocked, fxLocked]);
+  const save = async () => {
+    setErr(null);
+    if (locked) { offer(); return; }
+    if (styleLocked) { openPaywall("postDesign"); return; }
+    if (lookIsEmpty(look) && !Object.keys(style).length) { setErr("Ponle un estilo al post y guárdalo aquí."); return; }
+    const id = isPro ? newId() : NEW_DESIGN + newId();
+    setBusy(true);
+    let ok = false;
+    if (pro) ok = await saveMyProPrefs({ ...pro.prefs, saved: [...(pro.prefs.saved ?? []), { id, name: "Guardado", look: { ...look, style } }] });
+    else { const next = addFreeDesign(newDesigns(fd.designs), { id, name: "Guardado", style }); ok = !!next && await fd.save(next); }
+    setBusy(false);
+    if (ok) setPreset(id); else setErr("No se pudo guardar. Prueba de nuevo.");
+  };
+  const forget = (id: string) => {
+    if (preset === id) setPreset(undefined);
+    (pro ? saveMyProPrefs({ ...pro.prefs, saved: (pro.prefs.saved ?? []).filter(p => p.id !== id), active: pro.prefs.active === id ? undefined : pro.prefs.active }) : fd.save(newDesigns(fd.designs).filter(d => d.id !== id)))
+      .then(ok => { if (!ok) setErr("No se pudo borrar. Prueba de nuevo."); });
   };
   /** All of it, letter and colors included: what it had goes. */
-  const wearAll = (w: Worn, saved?: string) => { before.current = null; setStyle(w.style); change(w.look); if (saved) setPreset(saved); };
+  const wearAll = (w: Worn, from?: string) => { before.current = w.look.frame ? before.current ?? style : null; setStyle(w.style); change(w.look); if (from) setPreset(from); };
 
   // ── Out it goes ──
   const max = titled ? LONG_MAX : limitsOf(pro?.tier).postChars;
   const left = max - postLength(text);
   const cannot = busy || left < 0 || pro === undefined || (!text.trim() && !attach) || (titled && !title.trim() && !attach);
   /** True = published. */
-  const send = async (l = look, s = style): Promise<boolean> => {
+  const send = async (): Promise<boolean> => {
     if (cannot || out) return false;
+    if (locked) { offer(); return false; }
+    const l = look, s = style;
     setBusy(true); setErr(null);
     // The database dresses the post with what my prefs say at that moment.
     if (pro) {
       const plain = lookIsEmpty(l);
       if (plain ? !pro.prefs.plain && !lookIsEmpty(strip(pro.prefs.look)) : !!pro.prefs.plain || !same(l, pro.prefs.look ?? {}) || pro.prefs.active !== preset) {
-        const ok = await saveMyProPrefs(plain ? { ...pro.prefs, plain: true } : { ...pro.prefs, plain: undefined, active: preset, look: l });
+        const ok = await saveMyProPrefs(plain ? { ...pro.prefs, saved: pro.prefs.saved ?? [], plain: true } : { ...pro.prefs, saved: pro.prefs.saved ?? [], plain: undefined, active: preset, look: l });
         if (!ok) { setBusy(false); setErr("No se pudo guardar el diseño. Prueba de nuevo."); return false; }
       }
     }
@@ -152,13 +175,13 @@ export function usePostWriter({ onSend, attachFor, start, titles = TITLES_ON }: 
     ps.remember(st);
     setWorn(keepWorn({ look: isPro ? tidy(l) : {}, style: st }));
     if (attachFor) clearPostDraft();
-    sent.current = true; setOut(true);
+    setOut(true);
     return true;
   };
   /** Closing: a letter that was only being tried goes back, and the words wait. */
   const leave = () => { if (before.current) ps.setStyle(before.current); if (attachFor && !out && !start) keepPostDraft({ title: titled ? title : "", text, marks }); };
 
-  return { me, pro, isPro, fd, styleLocked, fxLocked, titled, setTitled, title, setTitle, text, setText, marks, attach, setAttach, look, preset, setPreset, busy, setBusy, err, setErr, out, sent,
-    style, setStyle, art, av, def, locked, before, change, bare, wear, allowed, pick, dress, boxColor, quick, mine, putOn, wearAll, left, cannot, send, leave,
+  return { me, pro, isPro, styleLocked, titled, setTitled, title, setTitle, text, setText, marks, attach, setAttach, look, busy, err, setErr, out,
+    style, setStyle, art, av, def, locked, before, change, bare, quit, offer, wear, pick, dress, boxColor, quick, saved, savedMax, save, forget, wearAll, left, cannot, send, leave,
     now: resolvePostStyle(style, me ?? undefined) };
 }

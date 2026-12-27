@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { proPartsOf, cleanFreeDesigns, addFreeDesign, designChoices, activeChoiceId, readDraft, FREE_DESIGNS_MAX, type FreeDesign } from "./postDesign";
-import type { PostLook } from "./proCore";
+import { proPartsOf, cleanFreeDesigns, addFreeDesign, newDesigns, readDraft, FREE_DESIGNS_MAX, NEW_DESIGN, type FreeDesign } from "./postDesign";
+import { cleanPrefs, newId, MAX_SAVED, type PostLook } from "./proCore";
 
 const frame = { id: "t0", bg: { kind: "solid", a: "#000000" }, border: { style: "double", color: "#ffffff", w: 3 }, radius: 4, bar: "none", ink: "#ffffff" } as PostLook["frame"];
 
@@ -39,26 +39,17 @@ test("addFreeDesign: reemplaza por id y no deja pasar un tercero", () => {
   assert.equal(edited[0].name, "A2");
 });
 
-test("designChoices: gratis ve Sin diseño + sus 2; plantillas siempre con candado", () => {
-  const free: FreeDesign[] = [{ id: "a", name: "Rosa", style: { color: "#ff00aa" } }];
-  const tpl = [{ name: "Gótico", bg: { kind: "solid", a: "#000000" }, border: { style: "double", color: "#ffffff", w: 3 }, radius: 4, bar: "none", ink: "#ffffff" }] as never;
-  const f = designChoices({ isPro: false, prefs: null, free, templates: tpl });
-  assert.deepEqual(f.mine.map(c => [c.id, c.pro]), [["plain", false], ["f:a", false]]);
-  assert.deepEqual(f.templates.map(c => [c.id, c.name, c.pro]), [["t0", "Gótico", true]]);
-  const p = designChoices({ isPro: true, prefs: { presets: [{ id: "x", name: "Mío", look: { frame, style: { color: "#ffffff" } } }] }, free, templates: tpl });
-  assert.deepEqual(p.mine.map(c => c.id), ["plain", "p:x"], "el Pro usa sus presets, no los gratis");
-  assert.deepEqual(p.mine[1].style, { color: "#ffffff" });
-  assert.equal(p.mine[1].look.style, undefined, "el estilo va aparte del look");
-});
-
-test("activeChoiceId: marca el diseño puesto", () => {
-  const free: FreeDesign[] = [{ id: "a", name: "Rosa", style: { color: "#ff00aa" } }];
-  assert.equal(activeChoiceId({ isPro: false, prefs: null, free, style: { color: "#ff00aa" } }), "f:a");
-  assert.equal(activeChoiceId({ isPro: false, prefs: null, free, style: {} }), "plain");
-  assert.equal(activeChoiceId({ isPro: false, prefs: null, free, style: { color: "#123456" } }), null);
-  assert.equal(activeChoiceId({ isPro: true, prefs: { look: { frame }, active: "x", presets: [{ id: "x", name: "M", look: { frame } }] }, free: [], style: {} }), "p:x");
-  assert.equal(activeChoiceId({ isPro: true, prefs: { look: { frame } }, free: [], style: {} }), "t0");
-  assert.equal(activeChoiceId({ isPro: true, prefs: { plain: true, look: { frame } }, free: [], style: {} }), "plain");
+test("empezar de nuevo: lo guardado antes no se muestra (ni se borra de Pro), lo nuevo sí, y solo 3", () => {
+  const old: FreeDesign = { id: "a", name: "Rosa", style: { color: "#ff00aa" } }, now = { ...old, id: `${NEW_DESIGN}x1` };
+  assert.deepEqual(newDesigns([old, now]), [now]);
+  const look = { frame }, p = cleanPrefs({ presets: [{ id: "x", name: "Mío", look }], look, active: "x" });
+  assert.equal(p.saved, undefined, "sin la clave = todavía no escribió con el nuevo");
+  assert.equal(p.presets?.length, 1);
+  const q = cleanPrefs({ ...p, saved: Array.from({ length: 5 }, (_, i) => ({ id: `s${i}`, name: "G", look })) });
+  assert.equal(q.saved?.length, MAX_SAVED);
+  assert.equal(q.presets?.length, 1);
+  assert.equal(cleanPrefs({ saved: [{ id: newId(), name: "G", look }] }).saved?.length, 1, "el id que se le pone sobrevive a la limpieza");
+  assert.deepEqual(cleanPrefs({ saved: [] }).saved, [], "vacío también cuenta");
 });
 
 test("readDraft: solo borradores con algo Pro (o un estilo) y de menos de 14 días", () => {

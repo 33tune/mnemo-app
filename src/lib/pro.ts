@@ -159,9 +159,9 @@ export async function proList(): Promise<Map<string, { tier: ProTier; serial: nu
 
 /** Dev harness only (/dev/pocket/live, 404 in production): sets THIS page's cached plan to test the UI. It grants
  * nothing: the editor's checks use the same cache, and the database checks again on publish (canvases guards). */
-export function _devSetMyPlan(tier: "pro" | "founder" | null, premium: boolean, createdAt?: string) {
+export function _devSetMyPlan(tier: "pro" | "founder" | null, premium: boolean, createdAt?: string, prefs?: ProPrefs) {
   if (createdAt) myCreatedAt = createdAt;
-  mine = tier ? proOf({ tier }) : null; myPremiumRow = premium;
+  mine = tier ? proOf({ tier, prefs }) : null; myPremiumRow = premium;
   subs.forEach(f => f(mine ?? null));
   const prem = myPremiumNow(); premiumSubs.forEach(f => f(prem));
 }

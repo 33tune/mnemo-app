@@ -143,7 +143,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   usuario, ver la insignia, reembolso desde Paddle, ver que se quita.
 
 ## Diseñar post (2026-12-09, rama `myland-os`)
-- (Historia: desde el 2026-12-26 esto vive en «Publicar», `NewPost.tsx`; `DesignRow` se borró.) Escritor: fila «DISEÑOS» (`src/components/post/DesignRow.tsx`: chips, «Ver todos», «Diseñar»)
+- (Historia: desde el 2026-12-26 esto vive en «Publicar», `QuickPost.tsx`; `DesignRow` se borró.) Escritor: fila «DISEÑOS» (`src/components/post/DesignRow.tsx`: chips, «Ver todos», «Diseñar»)
   en vez de «Diseño ▾» y «Aa» (las respuestas siguen con «Aa»). «Diseñar» abre `PostDesigner.tsx` (ventana en la compu,
   pantalla completa en el celular): Texto · Globo · Animación gratis (animación Pro en cuentas gratis nuevas); Caja,
   forma del globo, Blinkies y Mascota Pro, se pueden probar → «Tu diseño usa cosas Pro» (borrador en localStorage
@@ -499,22 +499,22 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Banco: `/dev/feed` (`?v=muro`, `&w=240`, `?v=post`, `?v=avisos`, `?v=box`, `?v=design&b=Oro`, `&troll=1`, `&t=light`). Pendiente: pensar el algoritmo (pedido del usuario, sin empezar).
 
 ### Temas (Pro) y «Publicar» (2026-12-26, en la rama de prueba con OK del usuario; sin mergear)
-- **Publicar rápido (2026-12-27, `QuickPost.tsx`)**: el usuario no quiere que se abra otra ventana para publicar. La barra «¿Qué cuentas?» crece en el lugar (Feed y Muro; el Dock, y
-  el Muro donde no entra, en una cajita `sheet`) y se escribe sobre la pieza ya vestida como la última vez. Una fila: Estilos (últimos 5 + guardados, un toque) · Imagen · Color · Letra ·
-  Efecto · Más diseño (= `NewPost` con el mismo post). Compu: N abre, Ctrl/⌘+Enter publica (Enter = renglón). Celular: la fila flota arriba del teclado (`visualViewport`); abrir siempre con
-  `flushSync` dentro del toque o el teclado no sale. Estado y reglas de cada cuenta en `usePostWriter.ts` (lo comparten las dos pantallas). Lo último usado, con tema, queda en el
-  navegador (`postWorn.ts`): NO en `pro_members.prefs`, que viaja con cada autor del Feed (egress).
+- **Publicar (2026-12-28, `QuickPost.tsx` = la única pantalla; `NewPost` y «Más diseño» se borraron)**: se escribe sobre la pieza real y debajo hay íconos: Imagen · Estilos · Color · Letra ·
+  Efecto · Extras (paneles en `PostPanels.tsx`, siempre en grilla que baja, nada se arrastra de costado). Celular = pantalla completa, como X: los íconos van pegados al teclado y su panel ocupa el
+  lugar del teclado (`useKeyboard`: `--vvt`, `--vvh`, `--kb`, `--panel`); tocar el texto lo vuelve a abrir. Compu = la barra crece en el lugar (N abre, Ctrl/⌘+Enter publica); el Dock, en una cajita
+  (`sheet`). Abrir siempre con `flushSync` dentro del toque o el teclado no sale. «Diseñar post» de Estudio Pro abre lo mismo en Estilos. Estado y reglas en `usePostWriter.ts`.
+- **Estilos**: fila a mano (sin estilo, lo guardado, lo último usado y «Más estilos»). Guardados: hasta 3 con Pro (`prefs.saved`, `MAX_SAVED`); 2 sin Pro (`set_post_designs` corta en 2; subirlo pide migración).
+  **Todos empezaron de nuevo (pedido del usuario)**: `prefs.presets` / `boxes` y los `designs` viejos siguen en la base pero no se muestran; `prefs.saved` presente (aunque vacío) = ya publicó con el nuevo.
+- **Lo Pro se prueba (pedido del usuario)**: sin Pro, un tema, mascota, blinkie o caja se pone y se ve («Así queda tu post… [Quitar] [Usar]»); «Usar» y «Publicar» abren el paywall `themes` y no publican (`offer`).
+  Letras, colores y efectos Premium siguen abriendo su paywall al tocarlos. Lo último usado queda en el navegador (`postWorn.ts`): NO en `pro_members.prefs`, que viaja con cada autor (egress).
+- **Ancho del post al escribir**: en iPhone el texto se salía y se arrastraba de costado (globo dentro de una caja vieja). Lo de adentro nunca decide el ancho (`.pstw__in`: `width: 100%`, `contain: inline-size`);
+  nada de `field-sizing`; la altura la pone `PieceWriter`. Prueba en el banco: `?v=publicar&box=3&fx=1&text=…`.
 - **Palabras marcadas** (más grande, color, resaltado): seleccionar, o Color › Palabra. `style.m` del post (`postMarks.ts`, `MarkField.tsx` = la caja editable, `PostText` las dibuja). **Apagado**
   (`MARKS_ON = false`) hasta aplicar `20261227120000_post_marks.sql` (**SIN APLICAR**, necesita OK). Pruebas: `supabase/tests/post_marks/run.sh`. En `/dev/feed` ya se puede probar.
-- **`NewPost.tsx` = «Más diseño»** (y «Diseñar post» de Estudio Pro, que lo abre en Temas). Escribir y
-  diseñar en una pantalla: Colores · Temas · Texto · Extras. `Composer` quedó solo para responder. Todos publican por `sendPost` (`useWall.ts`).
-  **`PostDesigner` se borró** (pedido del usuario): editar una caja propia o crear un blinkie abre `BoxMaker` / `BlinkieMaker` ahí mismo; degradé, vidrio y borde de la
-  caja lisa, en `BoxFields.tsx` (Colores). «Texto» = `FontPicker.tsx` (una lista, cada nombre en su letra; sin ejemplos grandes), tamaño y efecto: el efecto
-  se ve en vivo mientras se escribe (`PieceWriter`, capa espejo) y «Ver en el Feed» muestra la pieza como la verán los demás.
 - **Portadas apagadas (2026-12-27, pedido del usuario: «más adelante»)**: `TITLES_ON = false` en `wall.ts`; no se ofrecen ni se piden. El código (Entero / Portada,
   `title`) y la migración quedan para cuando vuelvan. En la base no había ningún post con título.
-- **Se llaman «Temas» y son de Pro**: 43, sin nombres a la vista. Todos los ven; **tocar uno sin Pro abre el paywall `themes` y no se aplica** (pedido del usuario; `allowed` en
-  `NewPost`; el elegido queda en el borrador por si paga). Al publicar se guarda `prefs.look` y la base lo copia en el post (`comments_stamp_pro`) solo a quien es Pro.
+- **Se llaman «Temas» y son de Pro**: 43, sin nombres a la vista. Todos los ven; sin Pro se prueban y «Usar» abre el paywall `themes` (el elegido queda en el borrador
+  por si paga). Al publicar se guarda `prefs.look` y la base lo copia en el post (`comments_stamp_pro`) solo a quien es Pro.
 - **Temas de tinta (2026-12-27, `artBoxesInk.ts`, 18)**: la dirección de diseño que pidió el usuario. Las imágenes que manda son para inspirarse y transformar, NO para copiarlas.
   Dibujos propios (SVG en celdas, `public/temas/ink/`, 50 KB en total; scripts en `docs/temas-tinta/`), 2 o 3 colores planos, un solo gesto y mucho aire. Se usan de máscara:
   los colores salen de `pal` (`--c0`…), así cada variante no es otra imagen ni un filtro. Una celda mide 1, 2, 3 o 4 px ENTEROS según el ancho (`inkPx` = los mismos cortes que
@@ -531,7 +531,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - **Post con título** (apagado, ver arriba): migración `20261226140000_post_titles.sql`, aplicada el 2026-12-26.
   Título de hasta 90, texto de hasta 3.000 para todos, solo en el muro propio. Las listas piden título + 240 letras (`POST_COLS` en `wallPosts.ts`); el texto
   entero se lee una vez, al abrir (`postText.ts`). Apagado, no se ofrece ni se pide nada nuevo. Pruebas: `supabase/tests/post_titles/run.sh`.
-- Banco: `/dev/feed?v=nuevo` (publicar rápido adentro del Feed), `?v=publicar&quick=1` (el del Dock), `/dev/feed?v=publicar` (`&plan=free|new|premium|pro|founder`, `&tab=color|art|font|more&art=vampire`, `&title=…&text=…`), `?v=art` (todos; `&only=moon,cloud:2` = solo esos, tema:tono), `?v=nuevo` (Feed mezclado).
+- Banco: `/dev/feed?v=nuevo` (escribir en el Feed), `?v=publicar` (el del Dock: `&plan=free|new|premium|pro|founder`, `&open=styles|color|font|fx|more`, `&art=vampire`, `&box=3`, `&old=1`, `&text=…`), `?v=art` (todos; `&only=moon,cloud:2` = solo esos, tema:tono).
 
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).

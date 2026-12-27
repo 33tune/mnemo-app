@@ -20,6 +20,20 @@ export const EN: Record<string, string> = {
   "Elegante": "Elegant",
   "Escribe tranquilo, esto se lee al abrirlo": "Take your time, people read this when they open it",
   "Extras": "Extras",
+  // Publicar (2026-12-28)
+  "Al azar": "Surprise me",
+  "Así queda tu post. Este estilo es de Pro.": "This is how your post looks. This style is Pro.",
+  "Así queda tu post. Lo que le pusiste es de Pro.": "This is how your post looks. What you added is Pro.",
+  "Estilos a mano": "Styles at hand",
+  "Guardar este estilo": "Save this style",
+  "Lugar libre": "Free spot",
+  "Más estilos": "More styles",
+  "No se pudo borrar. Prueba de nuevo.": "Couldn't delete it. Try again.",
+  "Pintar o agrandar una palabra": "Color or enlarge a word",
+  "Ponle un estilo al post y guárdalo aquí.": "Give your post a style and save it here.",
+  "Pro · pruébalos": "Pro · try them",
+  "Sin estilo": "No style",
+  "Estilos, colores, letra, efectos, blinkies y mascotas: todo en la misma pantalla donde escribes. Puedes guardar hasta 3 estilos.": "Styles, colors, font, effects, blinkies and pets: all on the screen where you write. You can save up to 3 styles.",
   "Guardados": "Saved",
   "Guardar este": "Save this one",
   "Gótica": "Gothic",
@@ -641,7 +655,7 @@ export const EN: Record<string, string> = {
   "Haz tu myLand gratis": "Make your myLand for free", "Crear el mío": "Make mine",
   "No se pudo bloquear. Prueba de nuevo.": "Could not block. Try again.",
   // Publicar rápido (2026-12-27)
-  "Estilos": "Styles", "Más diseño": "More design", "Palabra": "Word", "Más grande": "Bigger", "Resaltado": "Highlight", "Qué se pinta": "What gets painted", "Lo que seleccionaste": "What you selected",
+  "Estilos": "Styles", "Palabra": "Word", "Más grande": "Bigger", "Resaltado": "Highlight", "Qué se pinta": "What gets painted", "Lo que seleccionaste": "What you selected",
   "Descubrir": "Discover", "Así se ve tu post": "This is how your post looks", "¿Qué cuentas? · ⌘N": "What’s up? · ⌘N", "¿Qué cuentas?": "What’s up?", "Todo en Explorar ›": "All in Explore ›", "SALAS AHORA": "ROOMS NOW", "Buscar @usuario o nombre · ⌘K": "Search @user or name · ⌘K", "Ver todo": "See all", "Salas ahora": "Rooms now", "Cerrar Social": "Close Social", "Agrandar la ventana": "Make the window bigger", "Achicar la ventana": "Make the window smaller", "Agrandar": "Bigger", "Achicar": "Smaller", "Leer": "Read", "Cerrar (esc)": "Close (esc)",
   "Filtrar salas": "Filter rooms", "1 post nuevo": "1 new post", "1 post nuevo. Actualizar": "1 new post. Refresh",
   "No se pudieron cargar las cards.": "The cards could not load.",
@@ -1460,6 +1474,8 @@ export const EN: Record<string, string> = {
 
 /** Texts that carry a value: "2/4 · Tu foto", "Sala de @x en myLand"… */
 export const EN_PATTERNS: [RegExp, (m: RegExpMatchArray, t: (s: string) => string) => string][] = [
+  [/^hasta (\d+)$/, m => `up to ${m[1]}`],
+  [/^Guardado (\d+)$/, m => `Saved ${m[1]}`],
   [/^Escribe en el muro de @(.+)…$/, m => `Write on @${m[1]}'s wall…`],
   [/^Ya tienes (\d+) diseños guardados\. Borra uno para guardar otro\.$/, m => `You already have ${m[1]} saved designs. Delete one to save another.`],
   [/^Hasta (\d+) entre notitas y stickers$/, m => `Up to ${m[1]} notes and stickers`],
