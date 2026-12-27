@@ -15,7 +15,9 @@ import { useCss as usePostCss } from "@/components/wall/PostText";
 import { AttachPicker } from "@/components/feed/Fragments";
 import { MARKS_ON, MAX_MARKS, cleanMarks, putMark, wordAt, wornAt, type MarkSet } from "@/lib/postMarks";
 import { wornKey } from "@/lib/postWorn";
-import { FREE_BGS, TITLES_ON } from "@/lib/wall";
+import { unknownAuthor } from "@/lib/wallAuthors";
+import { FREE_BGS, TITLES_ON, type PostStyle, type WallPost } from "@/lib/wall";
+import { PostTile } from "./PostTile";
 import { fieldOf, putSel, readSel } from "./MarkField";
 import { PieceWriter } from "./PieceWriter";
 import { Ico, PostPanel, behindOf, inksFor, wordOf, type PanelId } from "./PostPanels";
@@ -56,6 +58,12 @@ function useKeyboard(on: boolean, root: React.RefObject<HTMLElement | null>, up:
   }, [on, root, up]);
 }
 
+/** What is being written, as the post it will be. */
+const asPost = (w: ReturnType<typeof usePostWriter>, style: PostStyle, look: unknown): WallPost => ({
+  id: "new", wallOwner: "me", wallHandle: w.me?.handle ?? null, parentId: null, body: w.text, title: w.title.trim() || "Tu título", createdAt: new Date().toISOString(), author: w.me ?? { ...unknownAuthor("me"), handle: "tu" },
+  likes: 0, replies: 0, liked: false, reposts: 0, style: { ...style, pro: look } as PostStyle, ...(w.attach ? { attach: { ...w.attach, kind: "kind" in w.attach && w.attach.kind === "sticker" ? "sticker" : "image" } } : {}),
+} as WallPost);
+
 export default function QuickPost({ onSend, attachFor, wallOf, onClose, onSent, sheet, words: canMark = MARKS_ON, titles = TITLES_ON, start, open = null }: WriterTo & {
   /** /dev/feed: marked words and titles before the database keeps them. */
   words?: boolean; titles?: boolean;
@@ -77,10 +85,16 @@ export default function QuickPost({ onSend, attachFor, wallOf, onClose, onSent, 
   const { style, look, text } = w;
   const [panel, setPanel] = useState<PanelId | null>(open);
   const [picking, setPicking] = useState(false);
+  /** Phone: how it will look in the Feed, instead of the writing. */
+  const [seeing, setSeeing] = useState(false);
   const input = useRef<HTMLElement>(null), root = useRef<HTMLDivElement>(null);
   const field = () => fieldOf(root.current), typing = () => !!field() && document.activeElement === field();
   // The tap that opened it also opens the keyboard: that only works inside the same tap (see openWriter in the callers).
-  useLayoutEffect(() => { if (!(phone && open)) putSel(input.current, w.text.length); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    if (phone && open) return;
+    if (w.titled && !w.title) root.current?.querySelector<HTMLElement>(".pstw__title")?.focus({ preventScroll: true }); else putSel(input.current, w.text.length);
+    const box = root.current?.querySelector(".qp__piece"); if (box) box.scrollTop = 0;
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // The keyboard is up: the panel it covers goes.
   const up = useRef(() => {});
   up.current = () => { if (typing()) setPanel(null); };
@@ -129,7 +143,7 @@ export default function QuickPost({ onSend, attachFor, wallOf, onClose, onSent, 
   };
 
   // ── The row over the icons ──
-  const word = wordOf(text), on = wornKey({ look, style }), handle = w.me?.handle ?? "tu";
+  const word = wordOf(w.titled ? w.title.split(/\s+/).filter(x => x.length > 3).join(" ") : text), on = wornKey({ look, style }), handle = w.me?.handle ?? "tu";
   const quick = useMemo(() => (
     <div className="qp__quick" role="group" aria-label="Estilos a mano">
       {w.quick.map(q => (
@@ -188,14 +202,16 @@ export default function QuickPost({ onSend, attachFor, wallOf, onClose, onSent, 
       }}>
       <div className="qp__head">
         <button type="button" className="npw__x" onClick={close} aria-label="Cerrar"><Ico s={20} d={D.close} /></button>
-        {titles && attachFor ? <MlSegmented<"a" | "b"> aria-label="Tipo de post" value={w.titled ? "b" : "a"} onChange={v => w.setTitled(v === "b")} options={[{ value: "a", label: "Entero" }, { value: "b", label: "Portada" }]} className="npw__seg" /> : null}
+        {w.titled && phone && <MlSegmented<"a" | "b"> aria-label="Ver" value={seeing ? "b" : "a"} onChange={v => { setSeeing(v === "b"); if (v === "b") { field()?.blur(); setPanel(null); } }} options={[{ value: "a", label: "Escribir" }, { value: "b", label: "En el Feed" }]} className="npw__seg" />}
         {publish}
       </div>
-      <div className="qp__piece"><div className="qp__in">
+      <div className={w.titled ? "qp__piece qp__piece--t" : "qp__piece"}>{!(phone && seeing) && <div className="qp__in">
         <PieceWriter look={look} style={style} me={w.me} ink="#f5f5f7" text={text} marks={w.titled ? undefined : w.marks} attach={w.attach} left={w.left} inputRef={input} onText={w.setText} onDropAttach={() => w.setAttach(null)}
           title={w.titled ? { value: w.title, onChange: w.setTitle } : undefined}
-          placeholder={w.titled ? "Aquí va todo lo que quieras contar. Se lee al entrar" : w.attach ? "Escribe algo, si quieres" : wallOf ? `Escribe en el muro de @${wallOf}…` : "¿Qué cuentas?"} />
-      </div></div>
+          placeholder={w.titled ? "Cuenta más, si quieres. Se lee al entrar" : w.attach ? "Escribe algo, si quieres" : wallOf ? `Escribe en el muro de @${wallOf}…` : "¿Qué cuentas?"} />
+      </div>}
+        {w.titled && (!phone || seeing) && <div className="qp__see" inert><span>Así se ve en el Feed</span><PostTile post={asPost(w, style, look)} width={phone ? 280 : 232} ink="#f5f5f7" accent="#fff" wallBg="#000000" viewer={null} onLike={() => {}} /></div>}
+      </div>
       {w.err && <p className="npw__err" role="alert">{w.err}</p>}
       <div className="qp__bar" onMouseDown={hold} onClick={letGo}>
         {above}

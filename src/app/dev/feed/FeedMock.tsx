@@ -102,6 +102,41 @@ const NEW = (): WallPost[] => {
     g("stain", 0, P.vale, "no toques mis cosas", { likes: 4 }), o[5], g("garden", 0, P.ro, "hoy hablé con un hongo", { likes: 9, replies: 7 }), g("stitch", 0, P.pato, "reunión que pudo ser un sticker", { likes: 17, replies: 2 }), o[22], g("window", 0, P.juli, "abrí 14 pestañas y ninguna era", { likes: 15 }), o[1],
   ];
 };
+/** ?v=titulos: every new post has its title (the text is inside); a few from before stay as they are. */
+const LEMON = "Cobro el viernes. En la heladera me quedan un limón, un kétchup y medio frasco de pepinillos.\n\nYa probé pan con kétchup y el horno no anda desde marzo. Tengo arroz para una taza y un sobre de té.\n\nQuiero ideas de verdad. La mejor la cocino hoy a la noche y subo la foto.";
+const TITLED = (): WallPost[] => {
+  let min = 3;
+  const t = (a: PostAuthor, title: string, x: Parameters<typeof post>[2] = {}, body = "Lo cuento entero adentro.") => post(a, body, { title, liked: false, createdAt: new Date(Date.now() - (min += 11) * 6e4).toISOString(), ...x });
+  const g = (id: Parameters<typeof artLook>[0], a: PostAuthor, title: string, x: Parameters<typeof post>[2] = {}) => t(a, title, { look: artLook(id, 0), style: { font: artBox(id)!.font }, ...x });
+  const c = (n: number, font?: string) => ({ style: { ...withBoxColor({}, FREE_BGS[n]), ...(font ? { font } : {}) } });
+  const old = make();
+  return ([
+    t(P.agus, "El del 3.º B sale todas las noches con una valija y vuelve sin nada", { likes: 12, replies: 9, reposts: 1 }),
+    t(P.pato, "Me quedan un limón, un kétchup y 4 días hasta cobrar", { ...img(F("heladera")), likes: 63, replies: 148, reposts: 21 }, LEMON),
+    g("vampire", P.vale, "Mi abuela anota lo que sueña desde 1974. Me dejó leerlo", { likes: 88, replies: 41, reposts: 12 }),
+    t(P.mili, "Tengo 23 y nunca aprendí a andar en bici", { ...c(6), likes: 7, replies: 4 }),
+    t(P.lauti, "El gato me mira fijo desde las 3 AM", { ...img(F("gato")), likes: 31, replies: 6, reposts: 3 }),
+    t(P.caro, "Renuncié hoy", { ...c(5, "Playfair Display"), likes: 12, replies: 9, reposts: 4 }),
+    g("untitled", P.noc, "Borré la carpeta equivocada. ¿Hay vuelta atrás?", { likes: 9, replies: 14, reposts: 1 }),
+    t(P.juli, "Fui a ver una banda y terminé arriba del escenario", { ...img(F("recital")), likes: 22, replies: 8, reposts: 5 }),
+    t(P.fran, "¿Azúcar o amargo? Esto define todo", { ...img(F("mate")), likes: 16, replies: 57, reposts: 2 }),
+    old[4],
+    g("bear", P.ro, "Cosas que mi mamá guardó «por las dudas» en los 90", { likes: 14, replies: 11, reposts: 2 }),
+    t(P.nico, "¿Qué mentira pusiste en tu currículum?", { ...c(3, "Comic Sans MS"), likes: 34, replies: 72, reposts: 6 }),
+    t(P.agus, "Mi perro aprendió a abrir la puerta. Ahora se va solo", { ...img(F("perro")), likes: 27, replies: 12, reposts: 8 }),
+    g("sketch", P.luna, "Una señora me confundió con su nieto y le seguí la corriente", { likes: 51, replies: 23, reposts: 9 }),
+    t(P.caro, "Se ve así desde mi ventana hace tres días", { ...img(F("tarde")), likes: 11, replies: 3, reposts: 1 }),
+    old[1],
+    t(P.lauti, "Nadie me avisó que era de disfraces", { ...c(8), likes: 6, replies: 2 }),
+    g("jirai", P.ro, "Mi mejor amiga no me habla hace un mes y no sé qué hice", { likes: 8, replies: 16 }),
+    t(P.mili, "Hace 40 minutos que estoy en el baño del trabajo", { likes: 5, replies: 3 }),
+    t(P.noc, "Encontré mi compu del 2006 y todavía prende", { ...img(F("compu")), likes: 25, replies: 10, reposts: 4 }),
+    g("stars", P.noc, "¿Alguien más soñó lo mismo anoche?", { likes: 6, replies: 5 }),
+    t(P.pato, "Ranking de galletitas. No acepto críticas", { ...c(9, "Poppins"), likes: 13, replies: 44, reposts: 1 }),
+    old[7],
+    t(P.fran, "Me ofrecieron 40 mil por mi @", { ...c(11), likes: 17, replies: 21 }),
+  ]).map(p => (p.attach ? { ...p, attach: { ...p.attach, ownerHandle: undefined } } : p));
+};
 const BOXES = BOX_TEMPLATES.map((t, i) => post([P.ro, P.vale, P.noc][i % 3], ["hoy salgo temprano", "no me esperen despiertos que llego mañana", "¿alguien vio mi otra media?"][i % 3] + " (" + t.name + ")", { look: frame(t.name), likes: 4 + i, replies: i % 4 }));
 const TROLL: () => WallPost[] = () => [
   post(P.mili, "", img(pic(6000, 20, "#ff0055", "#ffffff"))),
@@ -146,14 +181,14 @@ export default function FeedMock() {
     if (p.get("t")) { document.documentElement.dataset.gfTheme = p.get("t")!; document.documentElement.dataset.editorTheme = p.get("t")!; }
   }, []);
   const [view, setView] = useState<SocialView>("feed");
-  const troll = !!q?.get("troll"), fresh = q?.get("v") === "nuevo";
+  const troll = !!q?.get("troll"), fresh = q?.get("v") === "nuevo", titles = q?.get("v") === "titulos";
   const demo = useMemo<FeedDemo>(() => {
     const item = (p: WallPost): FeedItem => ({ kind: "post", at: p.createdAt, actor: p.author, post: p });
-    const page = () => ({ items: (troll ? [...TROLL(), ...make()] : fresh ? NEW() : make()).map(item), sugg: [] });
+    const page = () => ({ items: (troll ? [...TROLL(), ...make()] : titles ? TITLED() : fresh ? NEW() : make()).map(item), sugg: [] });
     const res = (i: number) => ({ ownerId: "x", ownerHandle: "lunamar", key: `im:${i}`, src: pic(500, 400 + i * 60, ["#8a2be2", "#ff4d00", "#0a7", "#d11", "#222"][i], "#fff") });
     const one = page();
-    if (!fresh) one.items.splice(6, 0, ...[0, 1, 2, 3, 4].map(i => ({ kind: "repost_resource", at: new Date(Date.now() - 6 * 17 * 60e3 - i * 1000).toISOString(), actor: P.vale, resource: res(i) }) as unknown as FeedItem));
-    one.items.splice(3, 0, { kind: "repost_post", at: new Date().toISOString(), actor: P.luna, post: post(P.nico, "esto lo reposteó otra persona") });
+    if (!fresh && !titles) one.items.splice(6, 0, ...[0, 1, 2, 3, 4].map(i => ({ kind: "repost_resource", at: new Date(Date.now() - 6 * 17 * 60e3 - i * 1000).toISOString(), actor: P.vale, resource: res(i) }) as unknown as FeedItem));
+    if (!titles) one.items.splice(3, 0, { kind: "repost_post", at: new Date().toISOString(), actor: P.luna, post: post(P.nico, "esto lo reposteó otra persona") });
     const said = new Map<string, WallPost[]>();
     // Two of them with people writing right now (feedMix.ts puts them up).
     const answers = one.items.filter(i => i.kind === "post" && i.post!.replies > 1).slice(-2).flatMap((i, n) => ["a", "b", "c"].slice(n).map((who, k) => ({ parent_id: i.post!.id, author_user_id: who, created_at: new Date(Date.now() - (k + 2) * 6e4).toISOString() })));
@@ -165,7 +200,7 @@ export default function FeedMock() {
         return { list: said.get(p.id)!, owner: false, canWrite: true, like: none, remove: none, report: none, block: none, send: async () => "Solo una prueba: no se publica nada." } satisfies ThreadCtl;
       },
     };
-  }, [troll, fresh]);
+  }, [troll, fresh, titles]);
   const [posts, setPosts] = useState<WallPost[]>([]);
   useEffect(() => { setPosts([...(troll ? TROLL() : []), ...make()]); }, [troll]);
   const [replies, setReplies] = useState<Record<string, WallPost[]>>({});
@@ -183,9 +218,9 @@ export default function FeedMock() {
     const a = q.get("art") as ArtId | null, dressed = !!(a || q.get("text") || q.get("title") || q.get("bg") || q.get("box"));
     return (
       <div style={{ minHeight: "100vh", background: room }}>
-        <QuickPost sheet words titles={!!q.get("title")} attachFor="u-yo" onClose={() => {}} onSent="Publicado en tu muro" open={q.get("open") as PanelId | null}
+        <QuickPost sheet words titles={q.has("title")} attachFor="u-yo" onClose={() => {}} onSent="Publicado en tu muro" open={q.get("open") as PanelId | null}
           onSend={async (body, style, attach, title) => { setTimeout(() => console.log("post", JSON.stringify({ body, style, attach, title }))); return null; }}
-          start={dressed ? { look: a ? artLook(a, Number(q.get("av")) || 0) : q.get("box") ? oldLook(+q.get("box")!, !!q.get("fx")) : undefined, titled: !!q.get("title"), title: q.get("title") ?? "", text: q.get("text") ?? "",
+          start={dressed ? { look: a ? artLook(a, Number(q.get("av")) || 0) : q.get("box") ? oldLook(+q.get("box")!, !!q.get("fx")) : undefined, attach: q.get("pic") ? { ownerId: "x", key: "im:1", src: F(q.get("pic")!), kind: "image" as const } : undefined, title: q.get("title") ?? "", text: q.get("text") ?? "",
             style: a ? { font: artBox(a)!.font, ...(q.get("fx") && q.get("fx") !== "1" ? { fx: q.get("fx") as PostStyle["fx"] } : {}) } : q.get("box") ? { font: "Playfair Display", color: "#c6f432", fx: q.get("fx") ? "bounce" : undefined } : q.get("bg") ? { bg: q.get("bg")!, color: q.get("c") ?? "#111114", font: q.get("f") ?? undefined } : {} } : undefined} />
         <PaywallHost />
       </div>

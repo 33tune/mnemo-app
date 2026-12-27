@@ -44,6 +44,10 @@ export function learnRatio(src: string): Promise<void> {
   });
 }
 
+/** A post with a title and a picture: the picture is the whole piece and the title goes over it (a box of its own keeps them apart). */
+const coverOver = (post: WallPost, look: PostLook): boolean =>
+  !!post.title && post.attach?.kind === "image" && !post.attach.gone && !look.frame && !look.theme && !look.card && !look.box?.bg;
+
 const TURNS = 5;
 /** What the grid needs to know about a post. */
 export function tileItem(key: string, post: WallPost, extra = 0): GridItem {
@@ -53,7 +57,8 @@ export function tileItem(key: string, post: WallPost, extra = 0): GridItem {
     key, text: post.title ?? post.body, size: post.style?.size, k: postFontFace(post.style?.font ?? DEFAULT_POST_STYLE.font).k, ...postRank(post, !post.parentId && isOfficial(post.author.handle)),
     framed: !!(look.frame || look.theme || look.card),
     ...(a ? { media: a.kind, ratio: a.gone ? 0.6 : ratioOf(a.src) } : {}),
-    extra: extra + (blk ? (blk === 1 ? 30 : Math.ceil(blk / 2) * 24) : 0) + (look.frame && look.frame.bar !== "none" ? 24 : 0) + (art ? artTakes(art, 300).y - 24 : 0) + (post.title !== undefined && post.body ? 28 : 0),
+    extra: extra + (blk ? (blk === 1 ? 30 : Math.ceil(blk / 2) * 24) : 0) + (look.frame && look.frame.bar !== "none" ? 24 : 0) + (art ? artTakes(art, 300).y - 24 : 0) + (post.title !== undefined ? 22 : 0),
+    ...(coverOver(post, look) ? { over: true } : {}),
   };
 }
 
@@ -79,7 +84,9 @@ export function PostTile(p: PostViewProps & {
   const pets = postPetsOf(look);
   const live = useBoxAnim(root, pets.some(x => (x.mode ?? "roam") === "roam") || !!look.deco?.items.some(b => b.anim !== "none") || artMoves(look.frame?.art));
 
-  const { framed, bubble, ink, textColor } = pieceSkin(look, post.style, st, p.ink);
+  const over = !p.whole && coverOver(post, look);
+  const skin = pieceSkin(look, post.style, st, p.ink), { framed, bubble } = skin;
+  const ink = over ? "#ffffff" : skin.ink, textColor = over ? "#ffffff" : skin.textColor;
   const to = p.answer ? /^@([\w.-]{2,30})\s+(?=\S)/.exec(post.body.trim()) : null;
   const title = post.title?.trim();
   // A cover: in a list, its title and its picture; what it says is read inside.
@@ -104,6 +111,7 @@ export function PostTile(p: PostViewProps & {
   useLayoutEffect(() => {
     const el = body.current;
     if (!el || p.whole || bubble || text.length > 140) { setFit(null); return; }
+    if (over) { setFit(null); return; }
     const box = el.closest<HTMLElement>(".pst-words"), foot = root.current?.querySelector<HTMLElement>(".pst-foot");
     if (!box || !foot) return;
     el.style.fontSize = `${start}px`;
@@ -197,9 +205,8 @@ export function PostTile(p: PostViewProps & {
     return () => { on = false; };
   }, [p.whole, cutBody, post.id]);
   const story = cover && (p.whole && full || post.body).trim();
-  const read = story && (p.whole
-    ? <div className="pst-read" style={{ color: ink }}>{story}</div>
-    : <span className="pst-readmore" style={{ color: ink }}>Leer <i>{post.readMin ?? Math.max(1, Math.round(story.split(/\s+/).length / 200))} min</i></span>);
+  // In the grid a title is all there is: what it says is inside.
+  const read = p.whole && story && <div className="pst-read" style={{ color: ink }}>{story}</div>;
   const more = cut && <span className="pst-more" style={{ color: bubble ? st.color : ink }}>Leer más</span>;
 
   // A big one says how big its conversation is: a label over the picture, or in its corner.
@@ -207,19 +214,30 @@ export function PostTile(p: PostViewProps & {
     <button type="button" className="pst-chip" onClick={p.onOpen} aria-label={`Respuestas (${post.replies})`}><PxIcon n="msg" s={2.6} /><span>{formatViewCount(post.replies)}</span></button>
   );
   const opener = read && (bubble || !words) && <div style={{ display: "flex", flexDirection: "column" }}>{read}</div>;
-  const inside = (
+  const foot = <Foot {...p} ink={HEX.test(ink) ? ink : "#ffffff"} room={inner - (framed ? 0 : 18)} />;
+  const inside = over ? (
+    <div className="pst-over" style={{ minHeight: Math.round(inner * mediaRatio(ratioOf(a!.src), "image", p.big)) }}>
+      <TileMedia a={a!} width={inner} big={p.big} ink={ink} framed={false}>{chip}</TileMedia>
+      <div className="pst-over__in">
+        {words}
+        {look.deco && <div className="pst-pad"><DecoRow deco={look.deco} live={live} /></div>}
+        <Foot {...p} ink={ink} room={inner - 18} />
+      </div>
+    </div>
+  ) : (
     <>
+      {p.whole && cover && words && !bubble && <><div className="pst-words pst-words--t">{words}</div>{foot}</>}
       {a && (p.whole
         ? <div className="pst-whole"><AttachView a={a} authorId={post.author.id} ink={ink} onOpen={p.onOpenAttach ? () => p.onOpenAttach!(a) : undefined} /></div>
         : <TileMedia a={a} width={inner} big={p.big} ink={ink} framed={framed}>{chip}</TileMedia>)}
       {look.deco?.place === "above" && <div className="pst-pad"><DecoRow deco={look.deco} live={live} /></div>}
       {words && (bubble
         ? <PostBox box={look.box} base={{ display: "flex", flexDirection: "column", flex: "1 0 auto", borderRadius: 8, background: st.bg, color: st.color }} inner={{ display: "block" }}>{words}{more}</PostBox>
-        : <div className="pst-words">{words}{more}{read}</div>)}
+        : p.whole && cover ? <div className="pst-words">{read}</div> : <div className="pst-words">{words}{more}{read}</div>)}
       {opener}
       {look.deco && look.deco.place !== "above" && <div className="pst-pad"><DecoRow deco={look.deco} live={live} /></div>}
       {chip && !a && <div className="pst-chiprow">{chip}</div>}
-      <Foot {...p} ink={HEX.test(ink) ? ink : "#ffffff"} room={inner - (framed ? 0 : 18)} />
+      {!(p.whole && cover && words && !bubble) && foot}
     </>
   );
 
@@ -228,7 +246,7 @@ export function PostTile(p: PostViewProps & {
     p.onOpen?.();
   };
   const tier = post.author.pro?.tier ?? (post.author.premium ? "premium" : undefined);
-  const cls = ["pst", framed && "pst--framed", p.big && "pst--big", p.whole && "pst--whole", onlyPic && "pst--pic", cover && "pst--titled"].filter(Boolean).join(" ");
+  const cls = ["pst", framed && "pst--framed", p.big && "pst--big", p.whole && "pst--whole", onlyPic && "pst--pic", cover && "pst--titled", over && "pst--over"].filter(Boolean).join(" ");
   return (
     <>
     <article ref={root} className={cls} data-tier={tier} aria-current={p.mark || undefined} onClick={open} aria-label={`${post.author.handle ? `@${post.author.handle}` : "alguien"}: ${text || "imagen"}`}
@@ -261,6 +279,26 @@ function Foot(p: PostViewProps & { room: number; big?: boolean; whole?: boolean;
   // Not even the @ and the heart fit (a narrow box with a wide frame): the numbers go under the name, which is never cut to two letters.
   const two = !p.whole && most + likes + menu > p.room;
   const on = post.liked;
+  // With a title: who, and always its three numbers (in a line of their own when they do not fit next to the name).
+  if (post.title !== undefined && !p.whole && !p.answer) {
+    const num = (v: number) => (v > 0 ? 26 + String(formatViewCount(v)).length * 8 : 26);
+    const all = (p.big ? 0 : num(post.replies)) + num(post.likes) + num(post.reposts ?? 0);
+    const apart = size + 12 + most + all > p.room;
+    return (
+      <div className={`pst-foot pst-foot--t${apart ? " pst-foot--rows" : ""}`} style={{ color: ink }}>
+        <span className="pst-by">
+          <a href={a.handle ? `/${a.handle}` : undefined} target={p.newTab ? "_blank" : undefined} rel="noreferrer" tabIndex={-1} aria-hidden="true" style={{ textDecoration: "none", flex: "none" }}
+            onClick={e => { if (a.handle) peekClick(e, { handle: a.handle, userId: a.id, name: a.name, photo: a.photo }); }}><Avatar a={a} size={apart ? 20 : 24} ink={ink} /></a>
+          <span className="pst-name"><PostName post={post} ink={ink} size={13} newTab={p.newTab} opId={p.opId} /></span>
+        </span>
+        <span className="pst-nums">
+          {!p.big && <button type="button" className="pst-n" onClick={p.onOpen} aria-label={`Respuestas (${post.replies})`}><PxIcon n="msg" s={2} />{post.replies > 0 && <span>{formatViewCount(post.replies)}</span>}</button>}
+          <button type="button" className="pst-n" onClick={p.viewer ? p.onLike : undefined} aria-pressed={on} disabled={!p.viewer} title={p.viewer ? undefined : "Inicia sesión"} aria-label={`${on ? "Quitar me gusta" : "Me gusta"} (${post.likes})`}><PxIcon n={on ? "heart" : "heartO"} s={2.1} />{post.likes > 0 && <span>{formatViewCount(post.likes)}</span>}</button>
+          {all + 4 <= p.room && <button type="button" className="pst-n" onClick={p.viewer ? p.onRepost : undefined} aria-pressed={!!post.reposted} disabled={!p.viewer || !p.onRepost} aria-label={`Repostear en mi muro (${post.reposts ?? 0})`}><PxIcon n="rep" s={1.9} />{(post.reposts ?? 0) > 0 && <span>{formatViewCount(post.reposts ?? 0)}</span>}</button>}
+        </span>
+      </div>
+    );
+  }
   return (
     <div className={two ? "pst-foot pst-foot--two" : "pst-foot"} style={{ color: ink }}>
       {showFace && (

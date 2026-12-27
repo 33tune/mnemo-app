@@ -81,9 +81,9 @@ export const FREE_COLORS_ON = true;
  * Publicar does not offer it.
  */
 export const TITLES_ON = false;
-export const TITLE_MAX = 90;
-/** The text under a title, for everybody (the database checks it). */
-export const LONG_MAX = 3000;
+export const TITLE_MAX = 80;
+/** The text under a title, for everybody (the database takes up to 3.000, and 90 for the title). */
+export const LONG_MAX = 600;
 /** What of a style a free account can publish. */
 export function freeStyleOf(s?: PostStyle | null): PostStyle {
   const bg = s?.bg?.toLowerCase(), color = s?.color?.toLowerCase();

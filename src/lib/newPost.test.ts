@@ -35,7 +35,9 @@ test("título: sin la migración no se pide nada nuevo; con ella, el texto llega
   assert.ok(!/title|body_short|read_min/.test(postCols(false)));
   assert.match(postCols(true), /title, body:body_short, read_min$/);
   const sql = readFileSync("supabase/migrations/20261226140000_post_titles.sql", "utf8");
-  assert.ok(sql.includes(`char_length(title) <= ${TITLE_MAX}`) && sql.includes(`else ${LONG_MAX} end`), "la base y la app tienen los mismos límites");
+  // The app may ask for less than the database takes, never for more.
+  const top = (re: RegExp) => Number(re.exec(sql)![1]);
+  assert.ok(TITLE_MAX <= top(/char_length\(title\) <= (\d+)/) && LONG_MAX <= top(/when title is null then 650 else (\d+) end/));
 });
 
 test("se escribe un post en un solo lugar: Feed, muro y Dock abren el mismo publicador", () => {

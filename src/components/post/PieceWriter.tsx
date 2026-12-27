@@ -14,7 +14,7 @@ import { cleanLook, postPetsOf, type PostLook } from "@/lib/proCore";
 import { hexAlpha } from "@/lib/comments";
 import { ensureFont, isGothic } from "@/lib/gothicFonts";
 import { postFontFace } from "@/lib/postFonts";
-import { postFontFamily, resolvePostStyle, type PostAuthor, type PostStyle } from "@/lib/wall";
+import { TITLE_MAX, postFontFamily, resolvePostStyle, type PostAuthor, type PostStyle } from "@/lib/wall";
 import { fitFont } from "@/lib/postGrid";
 import type { PostMark } from "@/lib/postMarks";
 import { MarkField } from "./MarkField";
@@ -84,22 +84,24 @@ export function PieceWriter({ look: raw, style, me, ink: wallInk, text, marks = 
   // With a title, the title is what the Feed shows: the effect is its.
   const area = title ? words : field(text, placeholder, words);
   const head = title && field(title.value, "Título", (
-    <textarea value={title.value} rows={1} maxLength={90} placeholder="Título" aria-label="Título" className="mnw-ta pstw__ta pstw__title" onChange={e => title.onChange(e.target.value.replace(/\n/g, ""))}
+    <textarea value={title.value} rows={1} maxLength={TITLE_MAX} placeholder="Ponle un título" aria-label="Título" className="mnw-ta pstw__ta pstw__title" onChange={e => title.onChange(e.target.value.replace(/\n/g, ""))}
       style={{ color: textColor, ...letter, ["--fs" as string]: `${Math.round(Math.min(34, fitFont(title.value || "Título", Math.min(width, 420), {}) * 1.15) * Math.min(1.25, face.k))}px`, ["--ph" as string]: hexAlpha(hex, 0.5), ...(framed && !bubble ? { padding: "2px 0 0" } : null) }} />
   ));
   const deco = look.deco && <div className="pst-pad"><DecoRow deco={look.deco} live /></div>;
-  const inside = (
-    <div className="pstw__in">
-      {attach && (
+  const pic = attach && (
         <div className="pstw__pic">
           <img src={fragSrc(attach.src, 720)} alt="" draggable={false} />
           <button type="button" className="pstw__x" onClick={onDropAttach} aria-label="Quitar la imagen">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" aria-hidden><path d="M18 6 6 18M6 6l12 12" /></svg>
           </button>
         </div>
-      )}
+  );
+  // With a title it is written the way it opens: title, picture, text.
+  const inside = (
+    <div className="pstw__in">
+      {title ? <>{head}<div className="pstw__n" style={{ color: hexAlpha(hex, 0.62) }} aria-live="polite">{title.value.length} / {TITLE_MAX}</div>{pic}</> : pic}
       {look.deco?.place === "above" && deco}
-      {bubble ? <PostBox box={look.box} base={{ display: "flex", flexDirection: "column", flex: "1 0 auto", borderRadius: 8, background: st.bg, color: st.color }} inner={{ display: "flex", flex: 1 }}>{area}</PostBox> : <>{head}{area}</>}
+      {bubble ? <PostBox box={look.box} base={{ display: "flex", flexDirection: "column", flex: "1 0 auto", borderRadius: 8, background: st.bg, color: st.color }} inner={{ display: "flex", flex: 1 }}>{area}</PostBox> : area}
       {look.deco && look.deco.place !== "above" && deco}
       <div className="pstw__foot" style={{ color: ink, ...(framed ? { padding: "6px 0 0" } : null) }}>
         {me && <Avatar a={me} size={26} ink={ink} />}

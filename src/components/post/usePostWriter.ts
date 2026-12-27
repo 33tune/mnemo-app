@@ -24,7 +24,7 @@ export const tidy = (l: PostLook): PostLook => Object.fromEntries(Object.entries
 const same = (a: PostLook, b: PostLook) => JSON.stringify(tidy(strip(a))) === JSON.stringify(tidy(strip(b)));
 export const unboxed = (l: PostLook): PostLook => ({ ...l, frame: undefined, theme: undefined, card: undefined });
 
-export interface WriterStart { look?: PostLook; titled?: boolean; title?: string; text?: string; style?: PostStyle }
+export interface WriterStart { attach?: AttachChoice; look?: PostLook; title?: string; text?: string; style?: PostStyle }
 export interface WriterTo {
   /** Publishes; what comes back is the error to show (null = published). */
   onSend: (body: string, style: PostStyle, attach: AttachChoice | null, title?: string) => Promise<string | null>;
@@ -46,10 +46,11 @@ export function usePostWriter({ onSend, attachFor, start, titles = TITLES_ON }: 
   const fxLocked = !isPro && effectsLockedForMe();
 
   const kept = useRef(start || !attachFor ? null : readPostDraft());
-  const [titled, setTitled] = useState(titles && !!(start?.titled ?? kept.current?.title));
+  // A post on my own wall always has its title.
+  const titled = titles && !!attachFor;
   const [title, setTitle] = useState(start?.title ?? kept.current?.title ?? "");
   const [text, setWords] = useState(start?.text ?? kept.current?.text ?? "");
-  const [attach, setAttach] = useState<AttachChoice | null>(null);
+  const [attach, setAttach] = useState<AttachChoice | null>(start?.attach ?? null);
   const [look, setLook] = useState<PostLook>(start?.look ?? {});
   /** The saved design it came from, while nothing changes. */
   const [preset, setPreset] = useState<string | undefined>();
@@ -151,7 +152,7 @@ export function usePostWriter({ onSend, attachFor, start, titles = TITLES_ON }: 
   // ── Out it goes ──
   const max = titled ? LONG_MAX : limitsOf(pro?.tier).postChars;
   const left = max - postLength(text);
-  const cannot = busy || left < 0 || pro === undefined || (!text.trim() && !attach) || (titled && !title.trim() && !attach);
+  const cannot = busy || left < 0 || pro === undefined || (titled ? !title.trim() : !text.trim() && !attach);
   /** True = published. */
   const send = async (): Promise<boolean> => {
     if (cannot || out) return false;
@@ -181,7 +182,7 @@ export function usePostWriter({ onSend, attachFor, start, titles = TITLES_ON }: 
   /** Closing: a letter that was only being tried goes back, and the words wait. */
   const leave = () => { if (before.current) ps.setStyle(before.current); if (attachFor && !out && !start) keepPostDraft({ title: titled ? title : "", text, marks }); };
 
-  return { me, pro, isPro, styleLocked, titled, setTitled, title, setTitle, text, setText, marks, attach, setAttach, look, busy, err, setErr, out,
+  return { me, pro, isPro, styleLocked, titled, title, setTitle, text, setText, marks, attach, setAttach, look, busy, err, setErr, out,
     style, setStyle, art, av, def, locked, before, change, bare, quit, offer, wear, pick, dress, boxColor, quick, saved, savedMax, save, forget, wearAll, left, cannot, send, leave,
     now: resolvePostStyle(style, me ?? undefined) };
 }

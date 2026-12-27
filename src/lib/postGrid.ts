@@ -24,6 +24,8 @@ export interface GridItem {
   extra?: number;
   /** A box around the whole post takes some of its width. */
   framed?: boolean;
+  /** Its words go over its picture (a post with a title). */
+  over?: boolean;
   score?: number;
   /** Medium: it gets the wide places. */
   mid?: boolean;
@@ -100,6 +102,7 @@ export function guessHeight(it: GridItem, width: number, big = false): number {
   const font = fitFont(text, inner + 24, { size: it.size, big, k: it.k });
   const t = text ? linesOf(text, inner, font / (it.k ?? 1)) * font * 1.28 + 20 : 0;
   const m = it.media === "group" ? width * 0.9 : it.media ? width * mediaRatio(it.ratio, it.media, big) : 0;
+  if (it.over && m) return Math.round(Math.max(m, t + 100) + (it.extra ?? 0));
   return Math.round(t + m + 46 + (it.framed ? 26 : 0) + (it.extra ?? 0));
 }
 /** A picture's box in the grid (height / width): its own shape, short of a very long strip (the rest is cut). A big post's is shorter, so its text stays on screen. */
