@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { groupFeed, withSuggested, discoveryEvery, alternateKinds, mergeByDate, spreadSuggested, capPerActor, pickOlder, pickTalks, type OlderRow, type TalkRow, type FeedItem, type SuggestedPost } from "./feed";
+import { groupFeed, withSuggested, discoveryEvery, alternateKinds, mergeByDate, spreadSuggested, capPerActor, amongPosts, pickOlder, pickTalks, type OlderRow, type TalkRow, type FeedItem, type SuggestedPost } from "./feed";
+import { addSeen, nothingNew, parseSeen } from "./feedSeen";
 import type { PostAuthor, WallPost } from "./wall";
 
 const who = (id: string): PostAuthor => ({ id, handle: id, name: id, photo: null, pfpRadius: "50%", bg: "#000", nameColor: "#fff" });
@@ -88,26 +89,37 @@ test("capPerActor: two places per person, a picture block takes one place", () =
 test("cuando no queda nada nuevo, el Feed sigue con posts de antes", () => {
   const row = (i: number, a = `u${i}`, wall = a): OlderRow => ({ id: `p${i}`, author_user_id: a, profile_user_id: wall, created_at: at(i) });
   const rows = [row(0, "yo"), row(1), row(2, "u1"), row(3, "u1"), row(4, "u4", "otro"), row(5), ...Array.from({ length: 40 }, (_, i) => row(10 + i))];
-  const out = pickOlder(rows, new Map(), { me: "yo", not: new Set(["p5"]) });
-  assert.equal(out.length, 24);
+  const o = { me: "yo", not: new Set(["p5"]), now: T0 }, out = pickOlder(rows, new Map(), o);
   assert.equal(new Set(out).size, 24);
-  for (const no of ["p0", "p4", "p5"]) assert.ok(!out.includes(no)); // Ni míos, ni en muros ajenos, ni repetidos en la visita.
-  assert.equal(pickOlder([row(1), row(2, "u1"), row(3, "u1")], new Map(), { me: "yo", not: new Set() }).length, 2);
-  let first = 0;
-  for (let i = 0; i < 300; i++) if (pickOlder(rows, new Map([["p20", 30]]), { me: "yo", not: new Set() })[0] === "p20") first++;
-  assert.ok(first > 60, String(first)); // Los que tuvieron charla salen antes, pero no siempre.
+  for (const no of ["p0", "p4", "p5"]) assert.ok(!out.includes(no)); // Ni míos, ni en muros ajenos, ni uno que ya vi.
+  assert.deepEqual(out, [...out].sort((a, b) => +a.slice(1) - +b.slice(1))); // Lo más nuevo primero.
+  assert.equal(pickOlder([row(1), row(2, "u1"), row(3, "u1")], new Map(), { ...o, not: new Set() }).length, 2);
+  let hot = 0, cold = 0;
+  for (let i = 0; i < 300; i++) { const few = pickOlder(rows, new Map([["p20", 30]]), { ...o, n: 5 }); if (few.includes("p20")) hot++; if (few.includes("p21")) cold++; }
+  assert.ok(hot > cold * 2, `${hot} / ${cold}`); // Los comentados salen más.
+  assert.deepEqual(amongPosts(["a", "b", "c", "d"], ["x", "y"]), ["a", "b", "c", "x", "d", "y"]); // Las charlas, entre los posts.
 });
 
-test("una discusión vuelve mientras la gente siga comentando", () => {
+test("una discusión vuelve solo mientras la gente siga comentando", () => {
   const rows = ["viva", "vieja", "sola", "mia", "dos"].map((id, i): OlderRow => ({ id, author_user_id: id === "mia" ? "yo" : `a${i}`, profile_user_id: id === "mia" ? "yo" : `a${i}`, created_at: at(600) }));
   const say = (p: string, who: string, min: number): TalkRow => ({ parent_id: p, author_user_id: who, created_at: at(min) });
   const answers = [
     ...["x", "y", "z", "w", "v"].map((u, i) => say("viva", u, i * 10)),
-    say("vieja", "x", 13 * 60), say("vieja", "y", 14 * 60), // Nadie escribe hace más de 12 horas: no vuelve.
+    say("vieja", "x", 185), say("vieja", "y", 200), // Hace más de 3 horas que nadie escribe: no vuelve.
     say("sola", "x", 5), say("sola", "x", 6), say("sola", "yo", 7), // Una sola persona hablando (y yo) no es una discusión.
-    say("mia", "x", 5), say("mia", "y", 6), say("dos", "x", 300), say("dos", "y", 310),
+    say("mia", "x", 5), say("mia", "y", 6), say("dos", "x", 120), say("dos", "y", 130),
   ];
-  const go = (rnd?: () => number, not = new Set<string>()) => pickTalks(rows, answers, { me: "yo", not, now: T0, rnd });
-  assert.deepEqual(go(() => 0.5), ["viva", "dos"]);
-  assert.deepEqual(go(() => 0.5, new Set(["viva"])), ["dos"]); // Dos veces en la misma visita, no.
+  const go = (not = new Set<string>()) => pickTalks(rows, answers, { me: "yo", not, now: T0, rnd: () => 0.5 });
+  assert.deepEqual(go(), ["viva", "dos"]);
+  assert.deepEqual(go(new Set(["viva"])), ["dos"]);
+});
+
+test("un post visto no vuelve al recargar, salvo que haya respuestas nuevas", () => {
+  const seen = addSeen(parseSeen(null), [{ id: "a", replies: 9 }, { id: "b", replies: 0 }]);
+  assert.ok(nothingNew(seen, "a", 9)); assert.ok(!nothingNew(seen, "a", 10)); assert.ok(!nothingNew(seen, "c", 9));
+  assert.ok(nothingNew(addSeen(seen, [{ id: "a", replies: 10 }]), "a", 10));
+  assert.deepEqual([...parseSeen(JSON.stringify([...seen]))], [...seen]);
+  assert.equal(parseSeen('{"roto":1}').size, 0);
+  const many = addSeen(seen, Array.from({ length: 2000 }, (_, i) => ({ id: `n${i}`, replies: 0 })));
+  assert.equal(many.size, 1500); assert.ok(many.has("n1999") && !many.has("a"));
 });

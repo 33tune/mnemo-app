@@ -18,6 +18,7 @@ import { useDragWindow } from "@/lib/useDragWindow";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { createClient } from "@/lib/supabase/client";
+import { keepSeen, readSeen } from "@/lib/feedSeen";
 import { loadFeed } from "@/lib/feedLoad";
 import { groupFeed, spreadSuggested, discoveryEvery, viewKeys, collapseFeed, repostersLine, type FeedItem, type FeedResource, type SuggestedPost } from "@/lib/feed";
 import type { PostStyle, WallPost } from "@/lib/wall";
@@ -137,7 +138,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
         const sb = createClient();
         const { data: { session } } = await sb.auth.getSession();
         if (!session?.user) throw new Error("no session");
-        j = await loadFeed(sb, session.user.id, args.before, args.seed, args.fav, args.x, args.xa, args.old);
+        j = await loadFeed(sb, session.user.id, args.before, args.seed, args.fav, args.x, args.xa, args.old, readSeen(session.user.id));
       } catch {
         const r = await fetch("/api/feed", { method: "POST", cache: "no-store", headers: { "content-type": "application/json" }, body: JSON.stringify(args) });
         if (!r.ok) throw new Error(String(r.status));
@@ -287,6 +288,12 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   // never repeats them) — half visible for a moment, sent in small batches.
   const seenSent = useRef(new Set<string>());
   const seenQueue = useRef(new Set<string>());
+  /** The posts of those keys, with their answers now: this device remembers them (feedSeen.ts). */
+  const shown = useRef(byKey); shown.current = byKey;
+  const seenPosts = (keys: string[]) => {
+    const ids = new Set(keys.filter(k => /^r?p:/.test(k)).map(k => k.slice(k.lastIndexOf(":") + 1)));
+    return [...shown.current.values()].flatMap(x => (x.post && ids.has(x.post.id) ? [{ id: x.post.id, replies: x.post.replies }] : []));
+  };
   useEffect(() => {
     const root = scrollRef.current;
     if (!root || !viewer) return;
@@ -297,7 +304,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
         // Feed view cap: one entry = one or more keys (a block of pictures counts each); once per visit.
         const keys = id ? id.split(" ").filter(k => k && !seenSent.current.has(k)) : [];
         if (!keys.length) continue;
-        if (e.isIntersecting) timers.set(e.target, window.setTimeout(() => { keys.forEach(k => seenQueue.current.add(k)); }, 700));
+        if (e.isIntersecting) timers.set(e.target, window.setTimeout(() => { keys.forEach(k => seenQueue.current.add(k)); keepSeen(viewer, seenPosts(keys)); }, 700));
         else { window.clearTimeout(timers.get(e.target)); timers.delete(e.target); }
       }
     }, { root, threshold: 0.5 });
@@ -418,7 +425,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
           piece={width => <PostTile {...acts(opened)} ink={INK} width={width} whole meta={byKey.get(openKey!)?.entry && metaOf(byKey.get(openKey!)!.entry!)} />}>
           <PostThread key={openKey} flat lima post={opened} viewer={viewer} ink={INK} accent={ACC} wallBg={BG} newTab={newTab}
             ctl={demo?.thread(opened)}
-            onReplied={() => patchPost(opened.id, x => ({ ...x, replies: x.replies + 1 }))} onRemoved={() => patchPost(opened.id, x => ({ ...x, replies: Math.max(0, x.replies - 1) }))} />
+            onReplied={() => { if (viewer) keepSeen(viewer, [{ id: opened.id, replies: opened.replies + 1 }]); patchPost(opened.id, x => ({ ...x, replies: x.replies + 1 })); }} onRemoved={() => patchPost(opened.id, x => ({ ...x, replies: Math.max(0, x.replies - 1) }))} />
         </PostOpen>
       )}
       {open && <ResourceViewer target={open} accent={ACC} newTab={newTab} onClose={() => setOpen(null)} />}
@@ -436,7 +443,7 @@ function SparkGlyph() {
 
 /** A seen post back in the Feed because its conversation kept going (2026-11-30). */
 function Back({ n }: { n: number }) {
-  return <Meta><span style={{ color: "var(--gf-lime-ink, inherit)", fontWeight: 650 }}>Sigue la conversación{n > 0 ? ` · ${n} ${n === 1 ? "respuesta" : "respuestas"}` : ""}</span></Meta>;
+  return <Meta><span style={{ color: "var(--gf-lime-ink, inherit)", fontWeight: 650 }}>Sigue la conversación{` · ${n} ${n === 1 ? "respuesta" : "respuestas"}`}</span></Meta>;
 }
 
 function Meta({ children }: { children: React.ReactNode }) {
@@ -453,7 +460,8 @@ function metaOf(e: Entry): React.ReactNode {
   const line = e.reposters?.length ? repostersLine(e.reposters)
     : e.type === "item" && e.item.kind === "repost_post" ? `${e.item.actor.handle ? `@${e.item.actor.handle}` : "alguien"} reposteó` : null;
   if (line) return <Meta><RepostGlyph /><span data-no-i18n="">{line}</span></Meta>;
-  return typeof back === "number" ? <Back n={back} /> : null;
+  // Only hearts brought it back: there is no conversation to go on with.
+  return typeof back === "number" && back > 0 ? <Back n={back} /> : null;
 }
 
 /** Pictures someone reposted or added to their card: one shows whole, several as a small board. */

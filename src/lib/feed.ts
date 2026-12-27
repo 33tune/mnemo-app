@@ -235,25 +235,32 @@ export const PAGE_MIN = 18;
 export const OLDER_PAGE = 24;
 export type OlderRow = { id: string; author_user_id: string; profile_user_id: string; created_at: string };
 /**
- * El Feed no se termina (2026-12-27): which posts from before fill a page. Drawn by chance (another refresh brings others),
- * the ones people answered and liked more often, two per person at most, never mine nor one of this visit.
+ * El Feed no se termina (2026-12-27): which posts from before fill a page. Drawn by chance, the recent ones and the ones
+ * people answered more often, and shown newest first; two per person at most, never mine nor one I already saw.
  */
-export function pickOlder(rows: OlderRow[], heat: Map<string, number>, o: { me: string; not: Set<string>; n?: number; rnd?: () => number }): string[] {
-  const rnd = o.rnd ?? Math.random;
+export function pickOlder(rows: OlderRow[], heat: Map<string, number>, o: { me: string; not: { has(id: string): boolean }; n?: number; now?: number; rnd?: () => number }): string[] {
+  const rnd = o.rnd ?? Math.random, now = o.now ?? Date.now();
+  const w = (r: OlderRow) => (1 + (heat.get(r.id) ?? 0)) * Math.pow(0.5, Math.max(0, now - Date.parse(r.created_at)) / 864e5);
   const pool = rows.filter(r => r.author_user_id === r.profile_user_id && r.author_user_id !== o.me && !o.not.has(r.id))
-    .map(r => ({ actor: r.author_user_id, id: r.id, rk: -Math.log(Math.max(1e-9, rnd())) / (1 + (heat.get(r.id) ?? 0)) })).sort((a, b) => a.rk - b.rk);
-  return capPerActor(pool, 2).slice(0, o.n ?? OLDER_PAGE).map(r => r.id);
+    .map(r => ({ actor: r.author_user_id, id: r.id, at: Date.parse(r.created_at), rk: -Math.log(Math.max(1e-9, rnd())) / w(r) })).sort((a, b) => a.rk - b.rk);
+  return capPerActor(pool, 2).slice(0, o.n ?? OLDER_PAGE).sort((a, b) => b.at - a.at).map(r => r.id);
+}
+/** The discussions go among the posts, never on top of them: the 4th place, the 10th, the 16th. */
+export function amongPosts(ids: string[], talks: string[]): string[] {
+  const out = [...ids];
+  talks.forEach((t, i) => out.splice(Math.min(out.length, 3 + i * 6), 0, t));
+  return out;
 }
 
 /** A discussion comes back while people keep writing in it: this long after the last answer it stops. */
-export const TALK_HOURS = 12;
-export const TALKS = 5;
+export const TALK_HOURS = 3;
+export const TALKS = 3;
 export type TalkRow = { parent_id: string; author_user_id: string; created_at: string };
 /**
- * Las charlas vivas (2026-12-27): posts where two or more people (not counting me) answered lately. They come back even if I
- * saw them, the busiest and most recent more often. Only answers count: hearts do not keep a post coming back.
+ * Las charlas vivas (2026-12-27): posts where two or more people (not counting me) answered lately. One I saw is
+ * in `not` unless somebody wrote since; the busiest and most recent more often. Only answers count: hearts do not keep a post coming back.
  */
-export function pickTalks(rows: OlderRow[], answers: TalkRow[], o: { me: string; not: Set<string>; n?: number; now?: number; rnd?: () => number }): string[] {
+export function pickTalks(rows: OlderRow[], answers: TalkRow[], o: { me: string; not: { has(id: string): boolean }; n?: number; now?: number; rnd?: () => number }): string[] {
   const rnd = o.rnd ?? Math.random, now = o.now ?? Date.now();
   const by = new Map<string, { who: Set<string>; w: number }>();
   for (const a of answers) {
@@ -261,7 +268,7 @@ export function pickTalks(rows: OlderRow[], answers: TalkRow[], o: { me: string;
     if (a.author_user_id === o.me || !(h < TALK_HOURS)) continue;
     const t = by.get(a.parent_id) ?? { who: new Set(), w: 0 };
     // Somebody new in the talk weighs more than the same two going back and forth.
-    t.w += (t.who.has(a.author_user_id) ? 1 : 3) * Math.pow(0.5, Math.max(0, h) / 4);
+    t.w += (t.who.has(a.author_user_id) ? 1 : 3) * Math.pow(0.5, Math.max(0, h) / 1.5);
     t.who.add(a.author_user_id);
     by.set(a.parent_id, t);
   }

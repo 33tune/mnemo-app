@@ -184,7 +184,7 @@ export default function FeedMock() {
         <QuickPost sheet words titles={!!q.get("title")} attachFor="u-yo" onClose={() => {}} onSent="Publicado en tu muro" open={q.get("open") as PanelId | null}
           onSend={async (body, style, attach, title) => { setTimeout(() => console.log("post", JSON.stringify({ body, style, attach, title }))); return null; }}
           start={dressed ? { look: a ? artLook(a, Number(q.get("av")) || 0) : q.get("box") ? oldLook(+q.get("box")!, !!q.get("fx")) : undefined, titled: !!q.get("title"), title: q.get("title") ?? "", text: q.get("text") ?? "",
-            style: a ? { font: artBox(a)!.font } : q.get("box") ? { font: "Playfair Display", color: "#c6f432", fx: q.get("fx") ? "bounce" : undefined } : q.get("bg") ? { bg: q.get("bg")!, color: q.get("c") ?? "#111114", font: q.get("f") ?? undefined } : {} } : undefined} />
+            style: a ? { font: artBox(a)!.font, ...(q.get("fx") && q.get("fx") !== "1" ? { fx: q.get("fx") as PostStyle["fx"] } : {}) } : q.get("box") ? { font: "Playfair Display", color: "#c6f432", fx: q.get("fx") ? "bounce" : undefined } : q.get("bg") ? { bg: q.get("bg")!, color: q.get("c") ?? "#111114", font: q.get("f") ?? undefined } : {} } : undefined} />
         <PaywallHost />
       </div>
     );
@@ -199,7 +199,7 @@ export default function FeedMock() {
   if (v === "art" && q.get("long")) {
     const talk = "Hola gente, bueno nada, este es un feed experimental que se me ocurrió anoche, así que pónganse a probar cosas y a ser creativos. Sé que puede ser difícil de digerir, pero si lo aprenden a usar va a estar bueno. ";
     const longs = Array.from({ length: 36 }, (_, i) => post([P.ro, P.vale, P.noc][i % 3], talk.repeat(5).slice(0, [30, 230, 90, 420, 160, 640, 280, 60, 330][i % 9]).trim(), {
-      likes: i % 7, replies: i % 3, ...(i % 3 === 0 ? { look: artLook(ART_BOXES[(i * 5) % ART_BOXES.length].id, 0), style: { font: ART_BOXES[(i * 5) % ART_BOXES.length].font } } : i % 3 === 1 ? { style: { bg: "#2c4478", color: "#ffffff", ...(i % 2 ? { fx: "bounce" } : {}) } } : {}) }));
+      likes: i % 7, replies: i % 3, ...(i % 3 === 0 ? { look: artLook((q.get("frame") as ArtId | null) ?? ART_BOXES[(i * 5) % ART_BOXES.length].id, 0), style: { font: ART_BOXES[(i * 5) % ART_BOXES.length].font, ...(q.get("fx") ? { fx: q.get("fx") as PostStyle["fx"] } : {}) } } : i % 3 === 1 ? { style: { bg: "#2c4478", color: "#ffffff", ...(i % 2 ? { fx: "bounce" } : {}) } } : {}) }));
     return <div className="pstf-black" style={{ minHeight: "100vh", padding: 12 }}><PostGrid deps={() => []} items={longs.map(p => tileItem(p.id, p))} render={(id, o) => <PostTile post={longs.find(p => p.id === id)!} ink="#f5f5f7" accent="#fff" wallBg="#000000" viewer="u-yo" onLike={() => {}} {...o} />} /></div>;
   }
   if (v === "art") return (
