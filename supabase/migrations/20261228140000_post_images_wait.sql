@@ -1,4 +1,4 @@
--- Publicar sin esperar la revisión de la foto (2026-12-28, SIN APLICAR; pedido del usuario: «que la persona lo vea al instante, los demás segundos después, y si no
+-- Publicar sin esperar la revisión de la foto (2026-12-28, aplicada el 2026-12-27; pedido del usuario: «que la persona lo vea al instante, los demás segundos después, y si no
 -- pasa el filtro que se borre»). El post entra enseguida con review = 'wait': solo lo ve quien lo escribió (regla comments_read). La revisión, que ya
 -- estaba corriendo en el servidor, lo muestra (review = null) o lo borra. No depende de que la persona siga en la app.
 -- Si la revisión no terminó (OpenAI ocupado, se cortó la conexión), post-images-wait la vuelve a pedir: mira un índice casi siempre vacío, una vez por minuto.
