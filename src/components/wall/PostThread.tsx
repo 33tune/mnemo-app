@@ -7,7 +7,8 @@
  * wall (post_wall with p_parent).
  */
 import { apiJson } from "@/lib/api/direct";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useBlocks } from "@/lib/blocks";
 import { hexAlpha } from "@/lib/comments";
 import type { PostStyle, WallPost } from "@/lib/wall";
 import { deletePost, reportPost, sendPost, togglePostLike } from "@/hooks/useWall";
@@ -29,7 +30,6 @@ export interface ThreadCtl {
   like: (id: string) => void;
   remove: (id: string) => void;
   report: (id: string) => void;
-  block: (authorId: string) => void;
   send: (body: string, style: PostStyle) => Promise<string | null>;
 }
 
@@ -59,7 +59,8 @@ export function PostThread({ post, viewer, ink, accent, wallBg, newTab, onReplie
       .then(d => setOwn(d?.posts ?? []), () => setOwn([]));
   }, [post.id, local]);
   useEffect(() => { load(); }, [load]);
-  const list = ctl ? ctl.list : own;
+  const blocked = useBlocks(), all = ctl ? ctl.list : own;
+  const list = useMemo(() => (blocked.size ? all?.filter(r => !blocked.has(r.author.id)) ?? null : all), [all, blocked]);
   const like = ctl?.like ?? ((id: string) => {
     const flip = (p: WallPost) => (p.id === id ? { ...p, liked: !p.liked, likes: Math.max(0, p.likes + (p.liked ? -1 : 1)) } : p);
     setOwn(l => l?.map(flip) ?? l);
@@ -84,7 +85,7 @@ export function PostThread({ post, viewer, ink, accent, wallBg, newTab, onReplie
   const answer = (r: WallPost) => { setTo(r.author); setFocusKey(k => k + 1); };
   const acts = (r: WallPost) => ({
     post: r, accent, wallBg, viewer, newTab, opId: post.author.id, wallOwner: ctl?.owner,
-    onLike: () => like(r.id), onDelete: () => remove(r.id), onReport: () => report(r.id), onBlock: ctl ? () => ctl.block(r.author.id) : undefined,
+    onLike: () => like(r.id), onDelete: () => remove(r.id), onReport: () => report(r.id),
   });
   // One under the other, in the order they were said (2026-12-27, pedido del usuario: not in a grid).
   const rows = list?.map(r => <div key={r.id} aria-current={r.id === focus || undefined}><PostView {...acts(r)} compact ink={ink} onReply={canWrite ? () => answer(r) : undefined} /></div>);

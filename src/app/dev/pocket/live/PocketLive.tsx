@@ -40,7 +40,7 @@ const POSTS = ["hola desde mi celular", "fijate el tema nuevo", "música en la s
 }));
 const noop = () => {};
 const W: WallState = { posts: POSTS, loaded: true, more: false, off: false, viewer: "me", isOwner: true, canWrite: true, replies: {},
-  loadMore: noop, loadReplies: noop, post: async () => null, like: noop, remove: noop, report: async () => false, block: async () => false, pin: noop, repost: noop };
+  loadMore: noop, loadReplies: noop, post: async () => null, like: noop, remove: noop, report: async () => false, pin: noop, repost: noop };
 
 /** What the database guard would publish (same rule as supabase/migrations/20261214150000_pocket_guard.sql). */
 function pocketPublished(card: ProfileCardData, plan: Plan) {

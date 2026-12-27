@@ -3,7 +3,8 @@
  * Un aviso abre su post ahí mismo (2026-12-26): over Avisos, the post with its conversation, the answer it talks about marked
  * and the box ready to answer that person. (Before, it opened that wall in another tab and you had to look for it.)
  */
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { useBlocks } from "@/lib/blocks";
 import { apiJson } from "@/lib/api/direct";
 import type { WallPost } from "@/lib/wall";
 import { deletePost, reportPost, togglePostLike } from "@/hooks/useWall";
@@ -30,6 +31,9 @@ export function NoticePost({ id, onClose, newTab, demo }: { id: string; onClose:
     return () => { on = false; };
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   const post = d?.post;
+  // Blocked from here: there is nothing left to show.
+  const gone = useBlocks().has(post?.author.id ?? ""), leave = useRef(onClose); leave.current = onClose;
+  useEffect(() => { if (gone) leave.current(); }, [gone]);
   const viewer = demo ? "u-yo" : me;
   const patch = (f: (p: WallPost) => WallPost) => setD(x => (x?.post ? { ...x, post: f(x.post) } : x));
   const flip = () => patch(p => ({ ...p, liked: !p.liked, likes: Math.max(0, p.likes + (p.liked ? -1 : 1)) }));

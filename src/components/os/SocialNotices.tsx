@@ -16,6 +16,7 @@ import type { ActivityItem } from "@/lib/wall";
 import { useViewerId } from "@/lib/viewer";
 import { createClient } from "@/lib/supabase/client";
 import { track } from "@/lib/track";
+import { useBlocks } from "@/lib/blocks";
 import { NoticePost, type NoticeDemo } from "@/components/post/NoticePost";
 import { isVerifyError, requestVerify } from "@/lib/verify";
 
@@ -70,7 +71,8 @@ export function SocialNotices({ unread, newTab, onResources, screen, demo, demoP
   const [post, setPost] = useState<string | null>(null);
   const [cleared, setCleared] = useState(false);
   const [filter, setFilter] = useState<NoticeFilter>("todo");
-  const items = useMemo(() => a.items.map((it, i) => ({ it, isNew: !cleared && i < fresh })).filter(x => noticeMatches(x.it.kind, filter)), [a.items, filter, fresh, cleared]);
+  const blocked = useBlocks();
+  const items = useMemo(() => a.items.map((it, i) => ({ it, isNew: !cleared && i < fresh })).filter(x => !blocked.has(x.it.actor.id) && noticeMatches(x.it.kind, filter)), [a.items, filter, fresh, cleared, blocked]);
   return (
     <div className={`ml-avisos${screen ? " ml-avisos--screen" : ""}`} style={screen ? { top: screen.top, bottom: screen.bottom } : undefined}>
       <div className="ml-avisos__head">

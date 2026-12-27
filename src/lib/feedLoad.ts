@@ -50,7 +50,7 @@ async function olderPosts(supabase: SupabaseClient, me: string, from: string | n
 
 // Feed (2026-11-25 … 2026-11-30): my favorites + the community, everything at once. 2026-11-30: runs in the BROWSER,
 // straight against Supabase (FeedPanel) — no hop through Vercel; /api/feed still answers with the same function.
-export async function loadFeed(supabase: SupabaseClient, userId: string, before: string | null, seedIn: number | null, favs0: boolean, exclude: string[], excludeActors: string[], oldFrom: string | null = null, seen: SeenPosts = new Map()): Promise<FeedPage> {
+export async function loadFeed(supabase: SupabaseClient, userId: string, before: string | null, seedIn: number | null, favs0: boolean, exclude: string[], excludeActors: string[], oldFrom: string | null = null, seen: SeenPosts = new Map(), blocked: ReadonlySet<string> = new Set()): Promise<FeedPage> {
   const seedN = Number(seedIn);
   const seed = Number.isFinite(seedN) && seedN >= 0 && seedN < 1 ? seedN : null;
   const first = !before && favs0 && !exclude.length;
@@ -80,16 +80,18 @@ export async function loadFeed(supabase: SupabaseClient, userId: string, before:
       .or(`created_at.gt.${new Date(now - JUST_MIN * 6e4).toISOString()}${TITLES_ON ? ",title.not.is.null" : ""}`)
       .order("parent_id", { ascending: false, nullsFirst: true }).order("created_at", { ascending: false }).limit(TITLES_ON ? 200 : 30) : Promise.resolve({ data: [] }),
   ]);
-  const answers = (said ?? []) as Answer[], pulse = pulseOf(answers, user.id, now);
+  const answers = ((said ?? []) as Answer[]).filter(a => !blocked.has(a.author_user_id)), pulse = pulseOf(answers, user.id, now);
   const out = new Set(exclude);
   const rows = (data ?? []) as Row[];
+  /** Not from (or of) someone I blocked. */
+  const mayBe = (r: Row) => !blocked.has(r.actor) && !(r.owner_id && blocked.has(r.owner_id));
   /** Seen, and nothing new in it since. */
   const again = (id: string | null | undefined) => !!id && !mayShow(seen, id, pulse.get(id), now);
   // 2026-11-30: two places per person per page (picture reposts count once: they become one block).
   const own = rows.slice(0, PAGE);
-  const ownRows = capPerActor(own.filter(r => !again(r.post_id) || r.actor === user.id), 2, r => (r.kind === "repost_resource" || r.kind === "new_resource" ? `${r.kind}:${r.actor}` : null));
+  const ownRows = capPerActor(own.filter(r => mayBe(r) && (!again(r.post_id) || r.actor === user.id)), 2, r => (r.kind === "repost_resource" || r.kind === "new_resource" ? `${r.kind}:${r.actor}` : null));
   const seenKey = new Set(ownRows.map(r => `${r.kind}:${r.actor}:${r.post_id ?? r.rkey}`));
-  const extra = ((dr ?? []) as Row[]).filter(r => !again(r.post_id) && !seenKey.has(`${r.kind}:${r.actor}:${r.post_id ?? r.rkey}`));
+  const extra = ((dr ?? []) as Row[]).filter(r => mayBe(r) && !again(r.post_id) && !seenKey.has(`${r.kind}:${r.actor}:${r.post_id ?? r.rkey}`));
   // 2026-11-30: the community's reposts spread through every page.
   let page: Row[];
   {
@@ -106,7 +108,7 @@ export async function loadFeed(supabase: SupabaseClient, userId: string, before:
   const boostIds = ((boosted ?? []) as { post_id: string }[]).map(r => r.post_id).filter(id => !pinIds.includes(id) && !again(id));
   const has = new Set([...exclude, ...pinIds, ...boostIds, ...sgRows.map(r => r.id), ...page.flatMap(r => r.post_id ?? [])]);
   const take = (ids: string[], n: number) => { const l = [...new Set(ids)].filter(id => !has.has(id) && !out.has(id) && !again(id)).slice(0, n); l.forEach(id => has.add(id)); return l; };
-  const recent = ((just ?? []) as unknown as (OlderRow & { title?: string | null })[]).filter(r => r.author_user_id === r.profile_user_id && r.author_user_id !== user.id);
+  const recent = ((just ?? []) as unknown as (OlderRow & { title?: string | null })[]).filter(r => r.author_user_id === r.profile_user_id && r.author_user_id !== user.id && !blocked.has(r.author_user_id));
   const fresh = (l: typeof recent, each: number, n: number) => take(capPerActor(l.filter(r => !has.has(r.id) && !again(r.id)).map(r => ({ actor: r.author_user_id, id: r.id })), each).map(r => r.id), n);
   const newest = [...fresh(recent.filter(r => typeof r.title === "string"), 2, TITLED), ...(top ? fresh(recent.filter(r => typeof r.title !== "string"), 1, JUST) : [])];
   const talks = take(liveTalks(pulse), TALKS);
@@ -125,7 +127,7 @@ export async function loadFeed(supabase: SupabaseClient, userId: string, before:
       .gt("created_at", new Date(now - PULSE_HOURS * 3.6e6).toISOString()).order("created_at", { ascending: false }).limit(300) : Promise.resolve({ data: [] }),
     wallAuthors(supabase, page.flatMap(r => [r.actor, r.owner_id ?? ""])),
   ]);
-  const posts = new Map((await hydratePosts(supabase, (postRows ?? []) as unknown as PostRow[], true)).map(p => [p.id, p]));
+  const posts = new Map((await hydratePosts(supabase, (postRows ?? []) as unknown as PostRow[], true)).filter(p => !blocked.has(p.author.id)).map(p => [p.id, p]));
   const author = (id: string | null) => (id ? who.get(id) ?? unknownAuthor(id) : undefined);
   const items: FeedItem[] = [];
   // 2026-12-01: @nico's announcements on top; a boosted Pro post goes 3rd, among the rest (not forced on top).

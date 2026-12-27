@@ -557,6 +557,12 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   entero se lee una vez, al abrir (`postText.ts`). Pruebas: `supabase/tests/post_titles/run.sh`.
 - Banco: `/dev/feed?v=nuevo` (escribir en el Feed), `?v=publicar` (el del Dock: `&plan=free|new|premium|pro|founder`, `&open=styles|color|font|fx|more`, `&art=vampire`, `&box=3`, `&old=1`, `&text=…`), `?v=art` (todos; `&only=moon,cloud:2` = solo esos, tema:tono).
 
+## Bloquear personas (2026-12-27, pedido del usuario; sin migración)
+- `src/lib/blocks.ts` (`useBlocks`, `loadBlocks`, `blockUser`, `unblockUser`): la lista (`wall_blocks`, la tabla que ya existía) se lee una vez por visita y esconde a esa persona en el Feed (`loadFeed` + `itemShows`),
+  muros, respuestas, Avisos y Explorar. En su propio muro sí se ve (hay que ir a propósito). La base ya impedía que escriba en mi muro, responda mis posts o me mencione. No se le avisa.
+- Se bloquea desde ⋯ de un post o respuesta abierta, o ⋯ de su perfil (`BlockDialog.tsx`: opción de borrar lo que escribió en mi muro; aviso con «Deshacer»). Se quita en Vos › Cuenta › Personas bloqueadas (`BlockedList.tsx`).
+- No hace (pide migración): que la persona bloqueada no vea lo mío; descontar sus avisos del puntito (`my_unread_activity`) y sus respuestas del número del post. La búsqueda la sigue encontrando.
+
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).
 - Fuentes de Google que no cargan (`@import` perdido en `globals.css`): arreglarlo cambia el aspecto de muchas cards.

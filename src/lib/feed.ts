@@ -172,3 +172,7 @@ export function pickOlder(rows: OlderRow[], heat: Map<string, number>, o: { me: 
     .map(r => ({ actor: r.author_user_id, id: r.id, at: Date.parse(r.created_at), rk: -Math.log(Math.max(1e-9, rnd())) / w(r) })).sort((a, b) => a.rk - b.rk);
   return capPerActor(pool, 2).slice(0, o.n ?? OLDER_PAGE).sort((a, b) => b.at - a.at).map(r => r.id);
 }
+
+/** Without the people I blocked: what they publish, what they repost and what others repost of theirs. */
+export const itemShows = (i: FeedItem, blocked: ReadonlySet<string>): boolean =>
+  !blocked.size || !(blocked.has(i.actor.id) || (i.post && blocked.has(i.post.author.id)) || (i.resource && blocked.has(i.resource.ownerId)));

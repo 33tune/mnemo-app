@@ -23,6 +23,7 @@ import { cleanSearchQuery, type SearchHit } from "@/lib/userSearch";
 import { createClient } from "@/lib/supabase/client";
 import { useViewerId } from "@/lib/viewer";
 import { track } from "@/lib/track";
+import { useBlocks } from "@/lib/blocks";
 import { loadExplore, saveExplore, markExploreReopen } from "@/lib/exploreMemory";
 import { CloseGlyph } from "@/components/gf/GfThemeButton";
 import { PEEK_FAV, peekClick } from "@/lib/profilePeek";
@@ -86,6 +87,7 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
   const [part, setPart] = useState<"cards" | "stickers">(() => { if (startTab || !STICKERS_ON) return "cards"; try { return sessionStorage.getItem("ml_explore_part") === "stickers" ? "stickers" : "cards"; } catch { return "cards"; } });
   useEffect(() => { try { sessionStorage.setItem("ml_explore_part", part); } catch { /* private mode */ } }, [part]);
   const [items, setItems] = useState<ExploreItem[] | null>(mem?.items ?? null);
+  const blocked = useBlocks();
   const [more, setMore] = useState(mem?.more ?? false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -329,7 +331,7 @@ export default function ExplorePanel({ mode, onClose, top = 14, bottom = 14, rig
               <p style={{ color: "var(--gf-ink2)", margin: "4px" }}>{tab === "vivo" ? "Nadie en vivo ahora. Vuelve en un rato." : "Todavía no hay cards acá."}</p>
             ) : (
               <div style={{ display: "grid", gridTemplateColumns: gridCols, gap: 10 }}>
-                {items.map((it, i) => <ExploreThumb key={it.userId} item={it} canFavorite={!!viewer} onFavorite={toggleFavorite} onOpen={() => { track("explore_card", { tab, pos: i }); leaving(); }} />)}
+                {items.filter(it => !blocked.has(it.userId)).map((it, i) => <ExploreThumb key={it.userId} item={it} canFavorite={!!viewer} onFavorite={toggleFavorite} onOpen={() => { track("explore_card", { tab, pos: i }); leaving(); }} />)}
               </div>
             )}
             <div ref={endRef} aria-hidden style={{ height: 1 }} />

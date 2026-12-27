@@ -1449,3 +1449,18 @@ html[data-desk-studio][data-dock-clash-r] .mn-panel.mn-panel--docked[data-mnemo-
 .ml-aviso__at { flex: none; font-size: 12px; opacity: .55; }
 .ml-socialbar__bell[aria-pressed="true"], .ml-dsocial__bell[aria-pressed="true"] { color: var(--ml-accent-ink); background: var(--ml-btn-pri); box-shadow: var(--ml-btn-pri-edge); }
 .ml-seg[data-none] .ml-seg__pill { opacity: 0; }
+
+/* Bloquear a una persona (2026-12-27) */
+.ml-blk { position: fixed; inset: 0; z-index: 2147483200; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .62); color: var(--ml-ink); }
+.ml-blk__box { width: min(360px, 100%); max-height: 100%; overflow-y: auto; box-sizing: border-box; padding: 20px; border-radius: 18px; outline: none; background: var(--ml-panel); box-shadow: inset 0 0 0 1px var(--ml-line), 0 24px 60px rgba(0, 0, 0, .5); font: 500 14.5px/1.4 var(--ml-font); }
+.ml-blk__box h2 { margin: 0 0 10px; font: 700 18px/1.25 var(--ml-font); overflow-wrap: anywhere; }
+.ml-blk__box ul { margin: 0 0 14px; padding-left: 18px; color: var(--ml-ink-2); display: grid; gap: 5px; }
+.ml-blk__box p { margin: 0 0 12px; color: var(--ml-red-ink); }
+.ml-blk__wipe { display: flex; gap: 10px; align-items: flex-start; padding: 11px 12px; margin-bottom: 16px; border-radius: 12px; background: var(--ml-panel-2); cursor: pointer; }
+.ml-blk__wipe input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--ml-red-ink); }
+.ml-blk__wipe b { display: block; font-weight: 600; }
+.ml-blk__wipe small { font-size: 12.5px; color: var(--ml-ink-2); }
+.ml-blk__acts { display: flex; gap: 8px; }
+.ml-blk__acts > .ml-btn { flex: 1; }
+.ml-blk__row { cursor: default; }
+.ml-vos__card:has(> .ml-blk__row) + .ml-vos__note { margin-top: 10px; }

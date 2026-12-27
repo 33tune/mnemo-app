@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { loadFeed } from "@/lib/feedLoad";
+import { itemShows } from "@/lib/feed";
 import { addSeen, type SeenPosts } from "@/lib/feedSeen";
 type Row = { id: string; author_user_id: string; profile_user_id: string; parent_id: string | null; body: string; created_at: string };
 const now = Date.now(), H = 3.6e6;
@@ -27,4 +28,17 @@ test("diez recargas sin repetir un post", async () => {
   seen.set("p107", { at: now - H, n: 1 }); say("p107", "nuevo", 0.01);
   const pg = await loadFeed(db as never, "yo", null, 0.5, true, [], [], null, seen);
   assert.ok(pg.suggested.some(s => s.post.id === "p107"));
+});
+
+test("a quien bloqueé no me sale: ni sus posts ni lo que otros repostean de esa persona", async () => {
+  const bad = new Set(["u1", "u2", "u3"]);
+  const all = await loadFeed(db as never, "yo", null, 0.5, true, [], []);
+  assert.ok(all.suggested.some(s => bad.has(s.post.author.id)));
+  const pg = await loadFeed(db as never, "yo", null, 0.5, true, [], [], null, new Map(), bad);
+  assert.ok(pg.suggested.length >= 10 && !pg.suggested.some(s => bad.has(s.post.author.id)));
+  const by = (id: string) => ({ id }) as never, it = { kind: "post" as const, at: "", actor: by("a") };
+  assert.ok(itemShows(it, bad));
+  assert.ok(!itemShows({ ...it, actor: by("u1") }, bad)); // Lo repostea.
+  assert.ok(!itemShows({ ...it, post: { author: by("u2") } as never }, bad)); // Es suyo.
+  assert.ok(!itemShows({ ...it, resource: { ownerId: "u3" } as never }, bad)); // La imagen es suya.
 });

@@ -2,7 +2,7 @@
 /**
  * MyLand OS (Etapa 5) — Perfil ajeno. Es la misma sala que su dueño edita, sin herramientas:
  * - Arriba, una barra flotante: volver a donde estabas · @usuario con tilde, insignia Pro y «En vivo» · ♥ · Compartir ·
- *   ⋯ (Copiar link, Compartir como historia, Escribir en su muro, Ver sus boards, Bloquear en mi muro) · Siguiente card.
+ *   ⋯ (Copiar link, Compartir como historia, Escribir en su muro, Ver sus boards, Bloquear persona) · Siguiente card.
  *   Reemplaza la pastilla de marca (compu) y la de presencia (celular); el ♥ y Compartir de abajo a la derecha.
  * - Abajo, sin cuenta: «Haz tu myLand gratis» (Crear el mío · Entrar) y Explorar. Con cuenta va tu Dock (lo monta CanvasBoard).
  * «Está en la sala X · Entrar» sigue siendo la sala del dueño que flota en su perfil (ProfileRoom).
@@ -16,7 +16,8 @@ import { PremiumBadge } from "@/components/premium/PremiumBits";
 import { premiumList } from "@/lib/pro";
 import { PresenceLabel } from "@/components/presence/Presence";
 import { HeartPill } from "@/components/canvas/StatsRow";
-import { blockFromWall } from "@/hooks/useWall";
+import { unblockUser, useBlocks } from "@/lib/blocks";
+import { BlockDialog } from "./BlockDialog";
 import { useEscLayer } from "@/ui/os/osLayers";
 import { useMe, useUnreadActivity } from "@/hooks/useWall";
 import { DeskDock } from "./DeskDock";
@@ -70,19 +71,22 @@ export function VisitorBar({ handle, ownerId, viewerId, phone, onShare, onWall }
     if (sameSite && window.history.length > 1) router.back();
     else router.push(viewerId ? "/dashboard" : "/");
   };
+  const isBlocked = useBlocks().has(ownerId ?? "");
+  const [ask, setAsk] = useState(false);
   const canBlock = !!viewerId && !!ownerId && viewerId !== ownerId;
   const items: { label: string; run: () => void; hide?: boolean }[] = [
     { label: "Copiar link", run: () => { void copyMyLink(h); } },
     { label: "Compartir como historia", run: () => onShare?.(), hide: !onShare },
     { label: "Escribir en su muro", run: () => onWall("wall") },
     { label: "Ver sus boards", run: () => onWall("resources") },
-    { label: "Bloquear en mi muro", hide: !canBlock, run: () => {
-      if (!window.confirm(`@${h} no va a poder escribir en tu muro. ¿Seguro?`)) return;
-      void blockFromWall(viewerId!, ownerId!).then(ok => shellToast(ok ? `Bloqueaste a @${h} en tu muro` : "No se pudo bloquear. Prueba de nuevo."));
+    { label: isBlocked ? "Quitar bloqueo" : "Bloquear persona", hide: !canBlock, run: () => {
+      if (!isBlocked) { setAsk(true); return; }
+      void unblockUser(ownerId!).then(ok => shellToast(ok ? "Bloqueo quitado" : "No se pudo. Prueba de nuevo."));
     } },
   ];
   return (
     <div data-mnemo-ui="" data-export-skip="" className={`ml-vbar ${phone ? "ml-vbar--phone" : ""}`} onMouseDown={e => e.stopPropagation()} onPointerDown={e => e.stopPropagation()}>
+      {ask && ownerId && <BlockDialog id={ownerId} handle={h} onClose={() => setAsk(false)} />}
       <button type="button" className="ml-vbar__btn" onClick={back} aria-label="Volver" title="Volver"><Chevron /></button>
       {!phone && <img src="/logo.webp" alt="" width={28} height={28} draggable={false} className="ml-vbar__logo" />}
       <span className="ml-vbar__who">

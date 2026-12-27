@@ -7,7 +7,8 @@
  */
 import { bench } from "@/lib/devBench";
 import { cleanMarks } from "@/lib/postMarks";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { loadBlocks, useBlocks } from "@/lib/blocks";
 import { createClient } from "@/lib/supabase/client";
 import { apiJson } from "@/lib/api/direct";
 import { useViewerId } from "@/lib/viewer";
@@ -36,10 +37,6 @@ export async function reportPost(id: string): Promise<boolean> {
 export async function deletePost(id: string): Promise<boolean> {
   const { error } = await createClient().from("comments").delete().eq("id", id);
   return !error;
-}
-export async function blockFromWall(owner: string, who: string): Promise<boolean> {
-  const { error } = await createClient().from("wall_blocks").insert({ owner_user_id: owner, blocked_user_id: who });
-  return !error || /duplicate/i.test(error.message);
 }
 
 /** Publish on a wall or answer a post: the one door to post_wall_v2. What comes back is the error to show (null = published). */
@@ -74,7 +71,6 @@ export interface WallState {
   like: (id: string) => void;
   remove: (id: string) => void;
   report: (id: string) => Promise<boolean>;
-  block: (authorId: string) => Promise<boolean>;
   pin: (id: string, on: boolean) => void;
   repost: (id: string) => void;
 }
@@ -95,11 +91,16 @@ export async function togglePostRepost(id: string): Promise<{ reposted: boolean;
 /** `live = false` (widgets de la sala): sin canal de Realtime; la página se lee una vez. */
 export function useWall(owner: string | undefined, open: boolean, live = true): WallState {
   const viewer = useViewerId();
-  const [posts, setPosts] = useState<WallPost[]>([]);
+  const [all, setPosts] = useState<WallPost[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [more, setMore] = useState(false);
   const [off, setOff] = useState(false);
-  const [replies, setReplies] = useState<Record<string, WallPost[] | undefined>>({});
+  const [said, setReplies] = useState<Record<string, WallPost[] | undefined>>({});
+  // Nobody I blocked, except on their own wall: whoever goes there wants to see it.
+  const blocked = useBlocks();
+  const shows = useCallback((p: WallPost) => !blocked.has(p.author.id) || p.author.id === owner, [blocked, owner]);
+  const posts = useMemo(() => (blocked.size ? all.filter(shows) : all), [all, blocked, shows]);
+  const replies = useMemo(() => (blocked.size ? Object.fromEntries(Object.entries(said).map(([k, v]) => [k, v?.filter(shows)])) : said), [said, blocked, shows]);
   const isOwner = !!viewer && viewer === owner;
 
   const fetchPage = useCallback((before?: string) => {
@@ -109,7 +110,7 @@ export function useWall(owner: string | undefined, open: boolean, live = true): 
     return json<{ posts: WallPost[]; more: boolean; off: boolean }>(`/api/wall?${q}`);
   }, [owner]);
 
-  const reload = useCallback(() => fetchPage().then(d => {
+  const reload = useCallback(() => Promise.all([fetchPage(), loadBlocks()]).then(([d]) => {
     if (!d) return;
     setPosts(d.posts); setMore(d.more); setOff(d.off); setLoaded(true);
   }), [fetchPage]);
@@ -141,14 +142,14 @@ export function useWall(owner: string | undefined, open: boolean, live = true): 
   }, [open, owner, live, reload, loadReplies]);
 
   const loadMore = useCallback(() => {
-    const last = posts[posts.length - 1];
+    const last = all[all.length - 1];
     if (!last) return;
     fetchPage(postSortAt(last)).then(d => {
       if (!d) return;
       setPosts(prev => [...prev, ...d.posts.filter(c => !prev.some(p => postKey(p) === postKey(c)))]);
       setMore(d.more);
     });
-  }, [posts, fetchPage]);
+  }, [all, fetchPage]);
 
   const post = useCallback(async (body: string, style: PostStyle, parent?: string | null, attach?: { ownerId: string; key: string; src: string } | null, title?: string): Promise<string | null> => {
     if (!owner) return wallError(undefined);
@@ -189,11 +190,6 @@ export function useWall(owner: string | undefined, open: boolean, live = true): 
   }, [posts, replies, reload, owner]);
 
   const report = useCallback((id: string) => reportPost(id), []);
-  const block = useCallback(async (authorId: string) => {
-    if (!owner || !isOwner) return false;
-    const ok = await blockFromWall(owner, authorId);
-    return ok;
-  }, [owner, isOwner]);
 
   const pin = useCallback((id: string, on: boolean) => {
     if (!isOwner) return;
@@ -217,7 +213,7 @@ export function useWall(owner: string | undefined, open: boolean, live = true): 
 
   return {
     posts, loaded, more, off, viewer, isOwner, canWrite: !!viewer && (isOwner || !off), replies,
-    loadMore, loadReplies, post, like, remove, report, block, pin, repost,
+    loadMore, loadReplies, post, like, remove, report, pin, repost,
   };
 }
 

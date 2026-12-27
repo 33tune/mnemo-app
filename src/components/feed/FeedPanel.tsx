@@ -21,7 +21,7 @@ import { createClient } from "@/lib/supabase/client";
 import { keepSeen, readSeen } from "@/lib/feedSeen";
 import { inOrder, liveNow, orderPage, pulseOf, type Answer } from "@/lib/feedMix";
 import { loadFeed } from "@/lib/feedLoad";
-import { viewKeys, collapseFeed, repostersLine, type FeedItem, type FeedResource, type SuggestedPost } from "@/lib/feed";
+import { viewKeys, collapseFeed, repostersLine, itemShows, type FeedItem, type FeedResource, type SuggestedPost } from "@/lib/feed";
 import type { PostStyle, WallPost } from "@/lib/wall";
 import { timeAgo } from "@/lib/comments";
 import { RepostGlyph } from "@/components/wall/WallParts";
@@ -29,6 +29,7 @@ import { PostTile, ratioOf, tileItem } from "@/components/post/PostTile";
 import { PostGrid, SkelGrid, type GridEntry } from "@/components/post/PostGrid";
 import { HOT_AT } from "@/lib/postGrid";
 import QuickPost from "@/components/post/QuickPost";
+import { loadBlocks, useBlocks } from "@/lib/blocks";
 import { isTypingTarget } from "@/components/os/shellLogic";
 import { usePhoneLayout } from "@/hooks/usePhoneLayout";
 import { readPostDraft } from "@/lib/postDraft";
@@ -144,9 +145,9 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
       let j: { items: FeedItem[]; suggested?: SuggestedPost[]; favs?: number; pinned?: WallPost[]; more: boolean; cursor: string | null; old?: string | null; order?: string[]; live?: Record<string, number> };
       try {
         const sb = createClient();
-        const { data: { session } } = await sb.auth.getSession();
+        const [{ data: { session } }, blocked] = await Promise.all([sb.auth.getSession(), loadBlocks()]);
         if (!session?.user) throw new Error("no session");
-        j = await loadFeed(sb, session.user.id, args.before, args.seed, args.fav, args.x, args.xa, args.old, readSeen(session.user.id));
+        j = await loadFeed(sb, session.user.id, args.before, args.seed, args.fav, args.x, args.xa, args.old, readSeen(session.user.id), blocked);
       } catch {
         const r = await fetch("/api/feed", { method: "POST", cache: "no-store", headers: { "content-type": "application/json" }, body: JSON.stringify(args) });
         if (!r.ok) throw new Error(String(r.status));
@@ -260,12 +261,13 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   };
   const openRes = (r: FeedResource) => { setOpen({ ownerId: r.ownerId, ownerHandle: r.ownerHandle, owner: r.owner, key: r.key, src: r.src }); track("resource_open", { from: "feed" }); };
 
+  const blocked = useBlocks();
   const entries = useMemo(() => {
     const pin = new Set(pinned.map(p => p.id));
     // Each page comes with its order decided (feedMix.ts).
-    return collapseFeed((pages ?? []).flatMap(pg => inOrder(pg.items, pg.sugg, pg.order)))
+    return collapseFeed((pages ?? []).flatMap(pg => inOrder(pg.items.filter(i => itemShows(i, blocked)), pg.sugg.filter(s => !blocked.has(s.post.author.id)), pg.order)))
       .filter(e => !(e.type === "item" && e.item.post && pin.has(e.item.post.id)) && !(e.type === "suggested" && pin.has(e.s.post.id)));
-  }, [pages, pinned]);
+  }, [pages, pinned, blocked]);
   const live = useMemo<Record<string, number>>(() => Object.assign({}, ...(pages ?? []).map(p => p.live)), [pages]);
 
 
@@ -273,6 +275,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   const { grid, byKey } = useMemo(() => {
     const grid: GridEntry[] = [], byKey = new Map<string, { post?: WallPost; entry?: (typeof entries)[number]; pin?: boolean }>();
     if (pages) for (const p of pinned) {
+      if (blocked.has(p.author.id)) continue;
       grid.push({ ...tileItem(`pin:${p.id}`, p, 26), full: true, src: p.attach?.gone ? undefined : p.attach?.src });
       byKey.set(`pin:${p.id}`, { post: p, pin: true });
     }
@@ -291,7 +294,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
       byKey.set(e.key, { post: p, entry: e });
     }
     return { grid, byKey };
-  }, [entries, pinned, pages, live]);
+  }, [entries, pinned, pages, live, blocked]);
   const [laid, setLaid] = useState("");
 
   // Feed v3: which posts were really on screen (for their reach and so discovery

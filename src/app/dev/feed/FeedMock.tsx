@@ -11,6 +11,7 @@ import { DeskSocial } from "@/components/os/DeskSocial";
 import { PhoneSocial, type SocialView } from "@/components/os/PhoneSocial";
 import type { FeedDemo } from "@/components/feed/FeedPanel";
 import { PostGrid } from "@/components/post/PostGrid";
+import { ShellToasts } from "@/components/os/ShellToast";
 import { PostTile, tileItem } from "@/components/post/PostTile";
 import { ART_BOXES, artBox, artLook, type ArtId } from "@/lib/artBoxes";
 import { _devSetMyPlan, myProNow } from "@/lib/pro";
@@ -216,7 +217,7 @@ export default function FeedMock() {
         const none = () => {};
         const own = titles ? async (body: string, style: PostStyle) => { said.set(p.id, [...said.get(p.id)!, post(tester(), body, { parentId: p.id, style: dressed(style), createdAt: new Date().toISOString(), likes: 0, replies: 0, reposts: 0, liked: false })]); return null; } : null;
         const liked = titles ? (id: string) => { said.set(p.id, said.get(p.id)!.map(r => (r.id === id ? { ...r, liked: !r.liked, likes: r.likes + (r.liked ? -1 : 1) } : r))); bump(n => n + 1); } : none;
-        return { list: said.get(p.id)!, owner: false, canWrite: true, like: liked, remove: none, report: none, block: none, send: own ?? (async () => "Solo una prueba: no se publica nada.") } satisfies ThreadCtl;
+        return { list: said.get(p.id)!, owner: false, canWrite: true, like: liked, remove: none, report: none, send: own ?? (async () => "Solo una prueba: no se publica nada.") } satisfies ThreadCtl;
       },
     };
   }, [troll, fresh, titles]);
@@ -271,7 +272,7 @@ export default function FeedMock() {
       posts: mine ?? posts, loaded: true, more: false, viewer: "u-yo", isOwner: !q.get("visit"), canWrite: true, replies,
       loadReplies: (id: string) => setReplies(r => ({ ...r, [id]: talk(posts.find(p => p.id === id)!) })), loadMore: () => {},
       like: (id: string) => setPosts(l => l.map(p => (p.id === id ? { ...p, liked: !p.liked, likes: p.likes + (p.liked ? -1 : 1) } : p))),
-      remove: (id: string) => setPosts(l => l.filter(p => p.id !== id)), report: async () => true, block: async () => true, repost: () => {},
+      remove: (id: string) => setPosts(l => l.filter(p => p.id !== id)), report: async () => true, repost: () => {},
       pin: (id: string, on: boolean) => setPosts(l => l.map(p => ({ ...p, pinned: p.id === id && on }))),
       post: async (body: string, style: PostStyle, parent?: string | null) => {
         const p = post(P.yo, body, { style, likes: 0, replies: 0, reposts: 0, liked: false, createdAt: new Date().toISOString(), parentId: parent ?? null });
@@ -307,6 +308,7 @@ export default function FeedMock() {
         ? <DeskSocial view={view} onView={setView} unread={3} {...nt} top={40} bottom={20} viewportW={vw} onClose={() => {}} feedDemo={demo} />
         : <PhoneSocial view={view} onView={setView} unread={3} {...nt} bottom={0} feedDemo={demo} />}
       <PaywallHost />
+      <ShellToasts />
     </div>
   );
 }

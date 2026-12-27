@@ -22,6 +22,7 @@ import { cleanLook, postPetsOf } from "@/lib/proCore";
 import { effectsLockedForMe, postDesignLockedForMe } from "@/lib/pro";
 import { openPaywall } from "@/components/pro/Paywall";
 import { isOfficial } from "@/lib/official";
+import { BlockDialog } from "@/components/os/BlockDialog";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { HeartIcon, CommentIcon } from "@/components/canvas/StatsRow";
@@ -93,7 +94,6 @@ export interface PostViewProps {
   onThread?: () => void;
   onDelete?: () => void;
   onReport?: () => void;
-  onBlock?: () => void;
   onPin?: () => void;
   /** Recursos (2026-11-28): repost it on my own wall. */
   onRepost?: () => void;
@@ -132,7 +132,8 @@ export function PostName({ post, ink, size = 16, newTab, opId }: { post: WallPos
 export function MoreMenu(p: PostViewProps & { /** Opens towards the inside. */ end?: boolean; px?: boolean }) {
   const { post, ink } = p;
   const [menu, setMenu] = useState(false);
-  const [done, setDone] = useState<null | "report" | "block">(null);
+  const [done, setDone] = useState(false);
+  const [ask, setAsk] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!menu) return;
@@ -144,7 +145,7 @@ export function MoreMenu(p: PostViewProps & { /** Opens towards the inside. */ e
   const mine = !!p.viewer && p.viewer === post.author.id;
   const canDelete = (mine || !!p.wallOwner) && !!p.onDelete;
   const canReport = !!p.viewer && !mine && !!p.onReport;
-  const canBlock = !!p.wallOwner && !mine && !!p.onBlock;
+  const canBlock = !!p.viewer && !mine && !!p.onReport;
   const canPin = !!p.wallOwner && !post.parentId && !!p.onPin;
   return (
     <>
@@ -158,13 +159,15 @@ export function MoreMenu(p: PostViewProps & { /** Opens towards the inside. */ e
               background: "#111114", color: "#fff", boxShadow: "0 8px 24px rgba(0,0,0,.4)", border: "1px solid rgba(255,255,255,.12)" }}>
               {canPin && <button type="button" role="menuitem" aria-label={post.pinned ? "Soltar" : "Fijar arriba"} title={post.pinned ? "Soltar" : "Fijar"} onClick={() => { setMenu(false); p.onPin?.(); }} style={{ ...roundBtn, width: 32, height: 32, color: post.pinned ? p.accent : "#fff" }}><PinIcon /></button>}
               {canDelete && <button type="button" role="menuitem" aria-label="Borrar" title="Borrar" onClick={() => { setMenu(false); p.onDelete?.(); }} style={{ ...roundBtn, width: 32, height: 32 }}><TrashIcon /></button>}
-              {canReport && <button type="button" role="menuitem" aria-label="Reportar" title="Reportar" onClick={() => { setMenu(false); p.onReport?.(); setDone("report"); }} style={{ ...roundBtn, width: 32, height: 32 }}><FlagIcon /></button>}
-              {canBlock && <button type="button" role="menuitem" aria-label={`Bloquear a ${who} en mi muro`} title="Bloquear" onClick={() => { setMenu(false); p.onBlock?.(); setDone("block"); }} style={{ ...roundBtn, width: 32, height: 32 }}><BlockIcon /></button>}
+              {canReport && <button type="button" role="menuitem" aria-label="Reportar" title="Reportar" onClick={() => { setMenu(false); p.onReport?.(); setDone(true); }} style={{ ...roundBtn, width: 32, height: 32 }}><FlagIcon /></button>}
+              {canBlock && <button type="button" role="menuitem" aria-label={`Bloquear a ${who}`} onClick={() => { setMenu(false); setAsk(true); }}
+                style={{ ...roundBtn, display: "flex", width: "auto", height: 32, gap: 6, padding: "0 12px 0 9px", font: `600 13px ${UI_FONT}`, whiteSpace: "nowrap" }}><BlockIcon /><span>Bloquear persona</span></button>}
             </div>
           )}
         </div>
       )}
-      {done && <span role="status" aria-label={done === "report" ? "Reportado" : "Bloqueado"} style={{ display: "inline-flex", alignItems: "center", gap: 4, color: p.accent }}>{done === "report" ? <FlagIcon size={12} /> : <BlockIcon size={12} />}</span>}
+      {done && <span role="status" aria-label="Reportado" style={{ display: "inline-flex", alignItems: "center", gap: 4, color: p.accent }}><FlagIcon size={12} /></span>}
+      {ask && <BlockDialog id={post.author.id} handle={post.author.handle ?? ""} onClose={() => setAsk(false)} />}
     </>
   );
 }
@@ -480,7 +483,7 @@ export function WallBody({ w, ink, accent, wallBg, ownerHandle, newTab, loginHre
   const acts = (post: WallPost): Omit<PostViewProps, "ink"> => ({
     post, accent, wallBg, viewer: w.viewer, wallOwner: w.isOwner && !post.repost, newTab,
     onRepost: w.viewer && post.wallOwner !== w.viewer ? () => wall.current.repost(post.id) : undefined,
-    onLike: () => wall.current.like(post.id), onDelete: () => { setOpenKey(null); wall.current.remove(post.id); }, onReport: () => wall.current.report(post.id), onBlock: () => wall.current.block(post.author.id),
+    onLike: () => wall.current.like(post.id), onDelete: () => { setOpenKey(null); wall.current.remove(post.id); }, onReport: () => wall.current.report(post.id),
     onPin: post.repost ? undefined : () => wall.current.pin(post.id, !post.pinned), onOpenAttach: setFrag,
   });
   const show = (post: WallPost) => {
@@ -536,7 +539,7 @@ export function WallBody({ w, ink, accent, wallBg, ownerHandle, newTab, loginHre
           piece={width => <PostTile {...acts(open)} ink={face.ink} wallBg={face.bg} width={width} whole />}>
           <PostThread key={openKey} flat post={open} viewer={w.viewer} ink={face.ink} accent={accent} wallBg={face.bg} newTab={newTab} loginHref={loginHref}
             ctl={open.repost ? undefined : {
-              list: w.replies[open.id] ?? null, owner: w.isOwner, canWrite: w.canWrite, like: w.like, remove: w.remove, report: w.report, block: w.block,
+              list: w.replies[open.id] ?? null, owner: w.isOwner, canWrite: w.canWrite, like: w.like, remove: w.remove, report: w.report,
               send: (body, style) => w.post(body, style, open.id, null),
             }} />
         </PostOpen>
