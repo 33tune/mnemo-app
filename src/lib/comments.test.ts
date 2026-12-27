@@ -20,6 +20,8 @@ test("comments: hexAlpha and timeAgo", () => {
   assert.equal(timeAgo("2026-11-17T11:15:00Z", now), "45 min");
   assert.equal(timeAgo("2026-11-17T07:00:00Z", now), "5 h");
   assert.equal(timeAgo("2026-11-14T12:00:00Z", now), "3 d");
+  const days = (n: number) => timeAgo(new Date(now - n * 864e5).toISOString(), now);
+  assert.deepEqual([1, 29, 30, 59, 60, 364, 365, 800].map(days), ["1 d", "29 d", "1 mes", "1 mes", "2 meses", "11 meses", "1 año", "2 años"]);
 });
 
 test("comments: errors in Spanish", () => {

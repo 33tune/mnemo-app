@@ -533,6 +533,8 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   los posts de antes y las respuestas; lo elegido a mano y los temas quedan igual.
 - **Tamaños en el Muro (2026-12-27)**: ahí no cuenta ser nuevo ni ser @nico (salían todos gigantes, uno abajo del otro): todo en grilla, y crece solo el que tiene el doble de movimiento que lo habitual en ese muro
   (`wallRanks` en `postGrid.ts`). Dos columnas desde 230 px. Un post en `feed_pins` ocupa todo el ancho y sale enorme: para dar alcance a uno de @nico alcanza con el boost de siempre. Banco: `/dev/feed?v=muro&mine=1&w=280`.
+- **Hace cuánto se publicó (2026-12-27, pedido del usuario)**: al lado del @ en todas las piezas (`PostWhen.tsx`): recién, min, h, d, meses, años. Corre sola con un único reloj para toda la página (nada va a la base);
+  más clara los primeros 10 minutos. En una pieza muy angosta baja al renglón de los números, en el lugar del repost (que sigue adentro del post).
 - **Respuestas en lista (2026-12-27, pedido del usuario)**: adentro de un post van una abajo de la otra (`PostThread` con `PostView`), nunca en grilla. Vale en el Feed, el Muro y Avisos.
 - **Se llaman «Temas» y son de Pro**: 43, sin nombres a la vista. Todos los ven; sin Pro se prueban y «Usar» abre el paywall `themes` (el elegido queda en el borrador
   por si paga). Al publicar se guarda `prefs.look` y la base lo copia en el post (`comments_stamp_pro`) solo a quien es Pro.

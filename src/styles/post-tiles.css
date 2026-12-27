@@ -51,11 +51,15 @@
 .pst--whole .pst-foot { height: 52px; padding: 0 12px; gap: 9px; font-size: 14.5px; }
 .pst-foot.pst-foot--two { flex-wrap: wrap; height: auto; row-gap: 0; padding-top: 4px; }
 .pst-foot--two .pst-name { flex: 1 0 100%; }
-.pst-foot--two .pst-name + span { display: none; }
+.pst-foot--two .pst-gap { display: none; }
 .pst-foot--two .pst-n { height: 28px; padding-left: 0; }
 .pst-foot--two > :last-child { margin-left: auto; }
 .pst-name { display: flex; align-items: center; gap: 4px; min-width: 0; line-height: 18px; }
 .pst-when { display: flex; align-items: center; flex: none; font-weight: 500; font-size: 12.5px; }
+.pst-ago { white-space: nowrap; opacity: .66; }
+.pst-ago[data-fresh] { opacity: 1; }
+.pst-ago::before { content: "·"; margin-right: 4px; }
+.pst-foot--two .pst-ago::before, .pst-nums .pst-ago::before { content: none; }
 .pst-n { flex: none; display: flex; align-items: center; gap: 5px; height: 32px; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
 .pst-n:disabled { cursor: default; }
 .pst-n:focus-visible, .pst-chip:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }

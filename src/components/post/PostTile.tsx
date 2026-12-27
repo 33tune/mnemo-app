@@ -16,7 +16,8 @@ import { AttachView, Gone, fragSrc } from "@/components/feed/Fragments";
 import { cleanLook, postPetsOf, type PostLook } from "@/lib/proCore";
 import { ensureFont, isGothic } from "@/lib/gothicFonts";
 import { formatViewCount } from "@/lib/profileCardLayout";
-import { hexAlpha, timeAgo } from "@/lib/comments";
+import { hexAlpha } from "@/lib/comments";
+import { PostWhen, agoW } from "./PostWhen";
 import { peekClick } from "@/lib/profilePeek";
 import { artBox, artTakes } from "@/lib/artBoxes";
 import { pieceSkin } from "./pieceSkin";
@@ -265,9 +266,9 @@ function Foot(p: PostViewProps & { room: number; big?: boolean; whole?: boolean;
   const name = 12 + ((a.handle?.length ?? 7) + 1) * 7.6 + (a.pro || a.premium ? 24 : 0) + (p.opId && a.id === p.opId ? 46 : 0);
   const likes = 28 + (post.likes > 0 ? String(formatViewCount(post.likes)).length * 8 : 0);
   const talk = p.big || !post.replies ? 0 : 30 + String(formatViewCount(post.replies)).length * 8;
-  const most = Math.min(name, 170);
+  const when = agoW(post.createdAt), most = Math.min(name, 170) + when;
   const showTalk = !!talk && size + 6 + most + likes + talk <= p.room;
-  const showFace = p.whole || size + 6 + Math.min(name, 170) + likes <= p.room;
+  const showFace = p.whole || size + 6 + most + likes <= p.room;
   // Not even the @ and the heart fit (a narrow box with a wide frame): the numbers go under the name, which is never cut to two letters.
   const two = !p.whole && most + likes > p.room;
   const on = post.liked;
@@ -276,17 +277,22 @@ function Foot(p: PostViewProps & { room: number; big?: boolean; whole?: boolean;
     const num = (v: number) => (v > 0 ? 26 + String(formatViewCount(v)).length * 8 : 26);
     const all = (p.big ? 0 : num(post.replies)) + num(post.likes) + num(post.reposts ?? 0);
     const apart = size + 12 + most + all > p.room;
+    // Very narrow: the time would leave the name in two letters. It goes with the numbers, in the repost's place (that one is inside the
+    // post); when the numbers are long too, it stays and the photo goes.
+    const tight = apart && 14 + most > p.room, low = tight && all - num(post.reposts ?? 0) + when <= p.room + 14;
     return (
       <div className={`pst-foot pst-foot--t${apart ? " pst-foot--rows" : ""}`} style={{ color: ink }}>
         <span className="pst-by">
-          <a href={a.handle ? `/${a.handle}` : undefined} target={p.newTab ? "_blank" : undefined} rel="noreferrer" tabIndex={-1} aria-hidden="true" style={{ textDecoration: "none", flex: "none" }}
-            onClick={e => { if (a.handle) peekClick(e, { handle: a.handle, userId: a.id, name: a.name, photo: a.photo }); }}><Avatar a={a} size={apart ? 20 : 24} ink={ink} /></a>
+          {(!tight || low) && <a href={a.handle ? `/${a.handle}` : undefined} target={p.newTab ? "_blank" : undefined} rel="noreferrer" tabIndex={-1} aria-hidden="true" style={{ textDecoration: "none", flex: "none" }}
+            onClick={e => { if (a.handle) peekClick(e, { handle: a.handle, userId: a.id, name: a.name, photo: a.photo }); }}><Avatar a={a} size={apart ? 20 : 24} ink={ink} /></a>}
           <span className="pst-name"><PostName post={post} ink={ink} size={13} newTab={p.newTab} opId={p.opId} /></span>
+          {!low && <PostWhen iso={post.createdAt} />}
         </span>
         <span className="pst-nums">
           {!p.big && <button type="button" className="pst-n" onClick={p.onOpen} aria-label={`Respuestas (${post.replies})`}><PxIcon n="msg" s={2} />{post.replies > 0 && <span>{formatViewCount(post.replies)}</span>}</button>}
           <button type="button" className="pst-n" onClick={p.viewer ? p.onLike : undefined} aria-pressed={on} disabled={!p.viewer} title={p.viewer ? undefined : "Inicia sesión"} aria-label={`${on ? "Quitar me gusta" : "Me gusta"} (${post.likes})`}><PxIcon n={on ? "heart" : "heartO"} s={2.1} />{post.likes > 0 && <span>{formatViewCount(post.likes)}</span>}</button>
-          {all + 4 <= p.room && <button type="button" className="pst-n" onClick={p.viewer ? p.onRepost : undefined} aria-pressed={!!post.reposted} disabled={!p.viewer || !p.onRepost} aria-label={`Repostear en mi muro (${post.reposts ?? 0})`}><PxIcon n="rep" s={1.9} />{(post.reposts ?? 0) > 0 && <span>{formatViewCount(post.reposts ?? 0)}</span>}</button>}
+          {low && <PostWhen iso={post.createdAt} />}
+          {!low && all + 4 <= p.room && <button type="button" className="pst-n" onClick={p.viewer ? p.onRepost : undefined} aria-pressed={!!post.reposted} disabled={!p.viewer || !p.onRepost} aria-label={`Repostear en mi muro (${post.reposts ?? 0})`}><PxIcon n="rep" s={1.9} />{(post.reposts ?? 0) > 0 && <span>{formatViewCount(post.reposts ?? 0)}</span>}</button>}
         </span>
       </div>
     );
@@ -300,9 +306,9 @@ function Foot(p: PostViewProps & { room: number; big?: boolean; whole?: boolean;
         </a>
       )}
       <span className="pst-name"><PostName post={post} ink={ink} size={14} newTab={p.newTab} opId={p.opId} /></span>
-      {p.whole && <span className="pst-when" style={{ color: hexAlpha(ink, 0.7) }}>{timeAgo(post.createdAt)}</span>}
+      <PostWhen iso={post.createdAt} />
       {post.pinned && <span className="pst-when" aria-label="Fijado" title="Fijado"><PinIcon size={12} /></span>}
-      <span style={{ flex: 1 }} />
+      <span className="pst-gap" style={{ flex: 1 }} />
       {!p.whole && (
         <button type="button" className="pst-n" onClick={p.viewer ? p.onLike : undefined} aria-pressed={on} disabled={!p.viewer} title={p.viewer ? undefined : "Inicia sesión"}
           aria-label={`${on ? "Quitar me gusta" : "Me gusta"} (${post.likes})`}>

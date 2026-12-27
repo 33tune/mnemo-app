@@ -54,9 +54,9 @@ export function timeAgo(iso: string, now = Date.now()): string {
   const h = Math.floor(m / 60);
   if (h < 24) return `${h} h`;
   const d = Math.floor(h / 24);
-  if (d < 7) return `${d} d`;
-  if (d < 365) return `${Math.floor(d / 7)} sem`;
-  return `${Math.floor(d / 365)} a`;
+  if (d < 30) return `${d} d`;
+  const y = Math.floor(d / 365), mo = Math.min(11, Math.floor(d / 30));
+  return y ? `${y} ${y > 1 ? "años" : "año"}` : `${mo} ${mo > 1 ? "meses" : "mes"}`;
 }
 
 /** Error code from post_comment → what the person reads. */

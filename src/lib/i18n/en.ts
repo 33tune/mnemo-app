@@ -654,6 +654,7 @@ export const EN: Record<string, string> = {
   "Siguiente card": "Next card", "Ver Fragmentos": "See Fragments", "Bloquear persona": "Block person", "Quitar bloqueo": "Unblock", "Bloqueo quitado": "Unblocked",
   "Haz tu myLand gratis": "Make your myLand for free", "Crear el mío": "Make mine",
   "No se pudo bloquear. Prueba de nuevo.": "Could not block. Try again.",
+  "recién": "now",
   // Bloquear personas (2026-12-27)
   "Personas bloqueadas": "Blocked people", "Sí, bloquear": "Yes, block", "Borrar lo que escribió en mi muro": "Delete what they wrote on my wall",
   "Si no, tus visitas lo siguen viendo.": "Otherwise your visitors still see it.",
@@ -1516,6 +1517,8 @@ export const EN_PATTERNS: [RegExp, (m: RegExpMatchArray, t: (s: string) => strin
   [/^Partes: (.+)$/, (m, t) => `Parts: ${t(m[1])}`],
   [/^(.+), con cambios$/, (m, t) => `${t(m[1])}, changed`],
   [/^hace (\d+) min$/, m => `${m[1]} min ago`],
+  [/^(\d+) mes(?:es)?$/, m => `${m[1]} mo`],
+  [/^(\d+) años?$/, m => `${m[1]} y`],
   [/^hace (\d+) h$/, m => `${m[1]} h ago`],
   [/^hace (\d+) d$/, m => `${m[1]} d ago`],
   [/^Recurso vía @(.+)$/, m => `Resource via @${m[1]}`],
