@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { hydratePosts, POST_COLS, type PostRow } from "@/lib/wallPosts";
 import { wallAuthors, unknownAuthor } from "@/lib/wallAuthors";
 import { OLDER_PAGE, PAGE_MIN, capPerActor, pickOlder, type OlderRow, type FeedItem, type SuggestedPost } from "@/lib/feed";
-import { PULSE_HOURS, liveTalks, orderPage, pulseOf, type Answer, type Why } from "@/lib/feedMix";
+import { PULSE_HOURS, heartsOf, liveNow, liveTalks, orderPage, pulseOf, type Answer } from "@/lib/feedMix";
 import type { WallPost } from "@/lib/wall";
 import { mayShow, type SeenPosts } from "@/lib/feedSeen";
 import { isOfficial } from "@/lib/official";
@@ -20,8 +20,8 @@ async function rpcOr(supabase: SupabaseClient, name: string, old: string, args: 
 export type FeedPage = { items: FeedItem[]; suggested: SuggestedPost[]; favs: number; pinned: WallPost[]; more: boolean; cursor: string | null;
   /** Where the older posts go on (null = not needed yet). */
   old: string | null;
-  /** The keys of the page in order, and what some pieces say above (feedMix.ts). */
-  order: string[]; why: Why };
+  /** The keys of the page in order, and who is being answered right now by how many people (feedMix.ts). */
+  order: string[]; live: Record<string, number> };
 
 const FIRST_READ = 200, NEXT_READ = 120, TALKS = 4, JUST_MIN = 15, JUST = 8;
 /** The posts from before, only asked when there is little new (measured: about 20 ms in the database each read). */
@@ -111,10 +111,13 @@ export async function loadFeed(supabase: SupabaseClient, userId: string, before:
     : { ids: [], old: oldFrom };
   // Every post of the answer (mine, discovery, pinned, talks, from before) read and completed in ONE pass.
   const postIds = [...new Set([...page.map(r => r.post_id), ...sgRows.map(r => r.id), ...pinIds, ...boostIds, ...newest, ...talks, ...older.ids].filter((x): x is string => !!x))];
-  const [{ data: postRows }, who] = await Promise.all([
+  const [{ data: postRows }, { data: loved }, who] = await Promise.all([
     postIds.length
       ? supabase.from("comments").select(POST_COLS).in("id", postIds)
       : Promise.resolve({ data: [] }),
+    // Their hearts of the last hours (index comment_likes_comment_at).
+    postIds.length ? supabase.from("comment_likes").select("comment_id, created_at").in("comment_id", postIds)
+      .gt("created_at", new Date(now - PULSE_HOURS * 3.6e6).toISOString()).order("created_at", { ascending: false }).limit(300) : Promise.resolve({ data: [] }),
     wallAuthors(supabase, page.flatMap(r => [r.actor, r.owner_id ?? ""])),
   ]);
   const posts = new Map((await hydratePosts(supabase, (postRows ?? []) as unknown as PostRow[], true)).map(p => [p.id, p]));
@@ -145,8 +148,8 @@ export async function loadFeed(supabase: SupabaseClient, userId: string, before:
   const more = (ids: string[], kind: SuggestedPost["kind"]) => { for (const id of ids) { const post = posts.get(id); if (post && !post.parentId && post.author.id === post.wallOwner && post.author.id !== user.id) suggested.push({ post, likedByFavs: 0, kind, ...(seen.has(id) ? { back: true } : {}) }); } };
   more(newest, "fresh"); more(talks, "rising"); more(older.ids, "older");
   const pinned: WallPost[] = pinIds.flatMap(id => { const p = posts.get(id); return p ? [p] : []; });
-  const mixed = orderPage(items, suggested, { me: user.id, pulse, now, givers: new Set(answers.map(a => a.author_user_id)), top: official, third: new Set(proBoost.map(i => i.post!.id)) });
-  return { items, suggested, favs, pinned, ...mixed, more: rows.length > PAGE || sgRows.length > 0 || extra.length > 0 || !!older.old,
+  const order = orderPage(items, suggested, { me: user.id, pulse, now, hearts: heartsOf((loved ?? []) as { comment_id: string; created_at: string }[], now), lift: new Set([...newest, ...talks]), givers: new Set(answers.map(a => a.author_user_id)), top: official, third: new Set(proBoost.map(i => i.post!.id)) });
+  return { items, suggested, favs, pinned, order, live: liveNow(pulse, postIds, now), more: rows.length > PAGE || sgRows.length > 0 || extra.length > 0 || !!older.old,
     // null = my favorites ran out: the next pages are the community only.
     cursor: rows.length > PAGE ? own[own.length - 1]?.at ?? null : null, old: older.old };
 }

@@ -482,11 +482,11 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - `src/lib/postGrid.ts` (pura, tests): bandas de columnas desparejas que terminan a la misma altura, con pares lado a lado; una página nueva
   no mueve lo ya visto. Tamaños (2026-12-27, pedido del usuario; `postRank`): un post nuevo entra mediano 12 h (`NEW_HOURS`, lugares anchos), crece con
   interacciones (`HOT_AT`; las respuestas pesan 3) y sin ellas se achica; los de @nico, grandes sus primeros 3 días. El grande lleva un cartel con sus respuestas. La letra se agranda hasta llenar la pieza. Imágenes con su forma, con mínimo y máximo (nada se rompe con una de 6000 × 20).
-- **Algoritmo del Feed (2026-12-27, pedido del usuario: «inteligente»; sin migración)**: la base elige qué puede ver cada uno (`my_feed_v8`, `feed_discover_v6b`); `src/lib/feedMix.ts` (pura, tests)
-  ordena cada página con lo que pasa en ese momento. «Pulso» = todas las respuestas de las últimas 6 h, leídas una vez por página (~2 ms): sube lo que se comenta ahora (se apaga a la mitad cada 2 h; solo
-  comentarios, no corazones), lo nuevo, lo que nadie respondió y, un poco, los posts de quien les responde a otros. Alterna charla / nuevo / libre, nadie seguido, algo de azar: cada recarga, otro orden.
-  El orden se decide al cargar (`order`, `why`): un corazón después no mueve nada. Los publicados hace menos de 15 min se leen aparte (la base tarda hasta 10 min en contarlos).
-  Carteles: «Comentando ahora · N personas» (2+ personas, 45 min; con 3+ la pieza va grande) y «Sé la primera respuesta» (uno cada 8 piezas).
+- **Algoritmo del Feed (2026-12-27, pedido del usuario: «inteligente», mejorando el que ya funcionaba; sin migración)**: la base elige qué ve cada uno (`my_feed_v8`, `feed_discover_v6b`) y su orden es el
+  punto de partida (`baseOrder`: favoritos y comunidad por turnos); `src/lib/feedMix.ts` (pura, tests) lo mueve con lo que pasa en ese momento. «Pulso» = las respuestas de las últimas 6 h, leídas una vez por
+  página (~2 ms), y los corazones recientes de esos posts, que pesan un tercio que la respuesta de alguien nuevo; todo se apaga a la mitad cada 2 h. También suben lo nuevo, lo que nadie respondió y, un poco,
+  los posts de quien les responde a otros. Nadie dos veces en 4 lugares, algo de azar: cada recarga, otro orden. El orden se decide al cargar (`order`, `live`): un corazón después no mueve nada. Los
+  publicados hace menos de 15 min se leen aparte (la base tarda hasta 10 min en contarlos). Una charla con 3+ personas en los últimos 45 min va grande. **Sin carteles** de «Comentando ahora» (el usuario no los quiere).
 - **Repetidos** (`feedSeen.ts`, en el navegador, `ml_feed_posts:<id>`: cuándo vi cada post y cuántas veces): vuelve si escribieron después de que lo vi (cada vez hacen falta más respuestas), o a las 2 h si la
   charla sigue viva; nunca en los primeros 5 lugares ni a los pocos minutos. La base también lo sabe (`feed_seen`) pero no deja leerlo.
 - **El Feed no se termina**: si la página trae menos de `PAGE_MIN` (18), `olderPosts` (`feedLoad.ts`) suma posts de antes que no vi. La consulta ordena por `parent_id` y `created_at`: sin eso, lee los 32 mil.
