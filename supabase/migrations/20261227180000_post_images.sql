@@ -78,7 +78,7 @@ begin
   perform public.moderation_check_secret(p_secret);
   update public.post_images set gone = true where id = any (p_ids) and post_id is null;
 end $$;
--- Cada 10 minutos, y solo llama a la función si hay algo para borrar.
+-- Una vez por hora, y solo llama a la función si hay algo para borrar.
 create or replace function public.post_images_tick() returns void
 language plpgsql security definer set search_path to 'public' as $$
 begin
@@ -203,5 +203,5 @@ begin
   limit greatest(1, least(p_limit, 200));
 end $function$;
 
-select cron.schedule('post-images-clean', '*/10 * * * *', 'select public.post_images_tick()');
+select cron.schedule('post-images-clean', '23 * * * *', 'select public.post_images_tick()');
 notify pgrst, 'reload schema';

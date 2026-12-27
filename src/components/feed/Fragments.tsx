@@ -22,13 +22,15 @@ import { createClient } from "@/lib/supabase/client";
 import { animThumbUrl } from "@/lib/thumbImages";
 import type { PostAttach } from "@/lib/wall";
 import { MAX_BOARDS, MAX_IMAGES, POSTS_BOARD, addToBoard, boardForUpload, boardPic, isAuto, isReposts, loadBoardsOf, loadMyBoardCached, loadRepostsCached, loadThingsCached, type Board } from "@/lib/myBoard";
-import { POST_IMAGES_ON, PostImageError, isPostImageKey, postImageAt, uploadPostImage } from "@/lib/postImages";
+import { POST_IMAGES_ON, PostImageError, isPostImageKey, postImageAt, refused, uploadPostImage } from "@/lib/postImages";
 import { uploadToStorage } from "@/lib/storage";
 import { useMyPro } from "@/lib/pro";
 import { wallAuthors } from "@/lib/wallAuthors";
 import { myUserId } from "@/lib/boardPick";
 
-export interface AttachChoice { ownerId: string; key: string; src: string; kind: "sticker" | "image"; ownerHandle?: string }
+export interface AttachChoice { ownerId: string; key: string; src: string; kind: "sticker" | "image"; ownerHandle?: string;
+  /** Still going up and being checked: what it will be (rejects with a PostImageError). */
+  coming?: Promise<{ key: string; src: string }> }
 /** A board to pick from: its owner and whether it is mine. */
 interface PickBoard { ownerId: string; ownerHandle?: string; mine: boolean; board: Board }
 /** The key of a board's image in a post. */
@@ -91,8 +93,13 @@ export function AttachPicker({ viewer, onPick, onClose, title = "MyBoard", foot 
     setErr(null); setNeedsPro(false); setBusy(true);
     try {
       if (direct) {
-        const { key, src } = bench.offline ? { key: "pi:bench", src: URL.createObjectURL(file) } : await uploadPostImage(file);
-        if (here.current) onPick({ ownerId: viewer, key, src, kind: "image" });
+        const why = await refused(file);
+        if (why) throw new PostImageError(why);
+        if (!here.current) return;
+        // Into the post right away: it goes up and is checked while the person writes; publishing waits for it only if it is not ready.
+        const seen = URL.createObjectURL(file), coming = bench.offline ? new Promise<{ key: string; src: string }>((ok, no) => setTimeout(() => (bench.fail ? no(new PostImageError("rejected")) : ok({ key: "pi:bench", src: seen })), bench.wait)) : uploadPostImage(file);
+        coming.catch(() => undefined);
+        onPick({ ownerId: viewer, key: "pi:", src: seen, kind: "image", coming });
         return;
       }
       const src = bench.offline ? URL.createObjectURL(file) : (await uploadToStorage(file)).publicUrl;
@@ -113,7 +120,7 @@ export function AttachPicker({ viewer, onPick, onClose, title = "MyBoard", foot 
       : isPro || direct ? (
         <label className="frag-up" data-busy={busy || undefined}>
           <UpIcon />
-          <span><b>{busy ? (direct ? "Subiendo y revisando…" : "Subiendo…") : "Subir una imagen"}</b><small>{direct ? "De tu galería, directo al post" : to ? <>Se guarda en <span data-no-i18n="">{to.name}</span></> : `Se guarda en un board nuevo: ${POSTS_BOARD}`}</small></span>
+          <span><b>{busy ? "Subiendo…" : "Subir una imagen"}</b><small>{direct ? "De tu galería, directo al post" : to ? <>Se guarda en <span data-no-i18n="">{to.name}</span></> : `Se guarda en un board nuevo: ${POSTS_BOARD}`}</small></span>
           <input type="file" accept="image/*" disabled={busy} aria-label="Subir una imagen" onChange={e => { const f = e.target.files?.[0]; e.target.value = ""; void upload(f); }} />
         </label>
       ) : (

@@ -183,7 +183,7 @@ export default function FeedMock() {
   const [vw, setVw] = useState(1280);
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
-    bench.offline = true; bench.pics = ["heladera", "gato", "recital", "mate", "perro", "tarde", "compu"].map(F);
+    bench.offline = true; bench.wait = Number(p.get("wait")) || 0; bench.fail = !!p.get("fail"); bench.pics = ["heladera", "gato", "recital", "mate", "perro", "tarde", "compu"].map(F);
     setQ(p); setVw(window.innerWidth);
     // &plan=free|new|premium|pro|founder (new = created after the Premium cut): what each account sees in Publicar.
     const plan = p.get("plan");

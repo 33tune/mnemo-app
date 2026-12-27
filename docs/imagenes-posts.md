@@ -6,9 +6,9 @@ Pro conserva los GIF, los boards y todo lo de la card y la sala.
 ## Cómo funciona
 1. El navegador la redibuja en dos copias (1280 y 480 px). Así tampoco viaja la ubicación donde se sacó.
 2. La función `post-image` da permiso para subir esas dos, con ese peso exacto y una sola vez.
-3. OpenAI mira las dos. Si no pasa, se borra y nunca se puede publicar. Si OpenAI no responde, se avisa y no se publica.
+3. Todo eso pasa mientras la persona escribe: la foto ya está en el post, y «Publicar» espera solo si no terminó. OpenAI mira las dos. Si no pasa, se borra y nunca se puede publicar. Si OpenAI no responde, se avisa y no se publica.
 4. `post_wall_v2` acepta solo una foto propia, aprobada y sin usar.
-5. Cada 10 minutos se borran los archivos de posts borrados y las fotos que no se publicaron en un día.
+5. Una vez por hora se borran los archivos de posts borrados y las fotos que no se publicaron en un día.
 
 Frenos: 20 por día por cuenta; con 3 rechazadas por contenido en 24 horas, no sube más hasta el otro día.
 
@@ -40,3 +40,8 @@ Para apagarlo: borrar la variable de Vercel y volver a publicar. Los posts con f
 ## Pruebas
 - `supabase/tests/post_images/run.sh` (Postgres local) y `src/lib/postImagesServer.test.ts`.
 - Sin probar contra R2 de verdad: que acepte el peso firmado y «una sola vez». Es lo primero para mirar al prenderlo.
+
+## Reportes (`20261228120000_post_reports.sql`, va después; no depende de las imágenes)
+A la tercera persona que reporta un post, se esconde solo y espera en Admin › Muros › «Por revisar». Quien lo escribió lo sigue viendo, sin aviso.
+«Está bien, mostrar» lo devuelve y ya no se esconde solo; «Borrar post» lo saca. Cuentan solo cuentas verificadas, sin baneo y con más de 2 días.
+Se cuenta únicamente al reportar (46 reportes en el primer mes): no hay tareas automáticas ni lecturas de más. Pruebas: `supabase/tests/post_reports/run.sh`.

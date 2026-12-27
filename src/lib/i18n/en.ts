@@ -658,7 +658,7 @@ export const EN: Record<string, string> = {
   // Subir a mi board desde «Publicar» (2026-12-27)
   "Esa imagen ya no está disponible. Quítala o elige otra.": "That image is no longer available. Remove it or choose another.",
   "Mis cosas": "My things", "Tus stickers y las imágenes de tu sala, listos para tus posts.": "Your stickers and your room's images, ready for your posts.",
-  "De tu galería, directo al post": "From your gallery, straight to the post", "Subiendo y revisando…": "Uploading and checking…",
+  "De tu galería, directo al post": "From your gallery, straight to the post",
   "Los GIF y las imágenes animadas son de Pro.": "GIFs and animated images are Pro.", "Ese archivo no es una imagen.": "That file is not an image.",
   "La imagen pesa más de 25 MB. Prueba con una más liviana.": "The image is over 25 MB. Try a lighter one.",
   "Tu navegador no puede leer esa imagen. Guárdala como JPG o PNG y prueba de nuevo.": "Your browser can't read that image. Save it as JPG or PNG and try again.",

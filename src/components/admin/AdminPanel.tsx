@@ -643,7 +643,7 @@ type WallRow = { id: string; created_at: string; body: string; parent_id: string
   attach: { o: string; k: string; s: string } | null; attach_owner: string | null; attach_ok: boolean | null };
 function Walls() {
   const [q, setQ] = useState("");
-  const [filter, setFilter] = useState<"all" | "images" | "others" | "reported" | "unverified">("all");
+  const [filter, setFilter] = useState<"all" | "images" | "others" | "held" | "reported" | "unverified">("all");
   const [rows, setRows] = useState<WallRow[] | null>(null);
   const [more, setMore] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -661,19 +661,26 @@ function Walls() {
     if (error) { setErr(error.message); return; }
     setRows(list => list?.filter(x => x.id !== r.id && x.parent_id !== r.id) ?? list);
   };
+  /** Hidden by its reports, and it is fine: everybody sees it again, and reports no longer hide it. */
+  const keep = async (r: WallRow) => {
+    const { error } = await createClient().rpc("admin_keep_post", { p_id: r.id });
+    if (error) { setErr(error.message); return; }
+    setRows(list => list?.filter(x => x.id !== r.id) ?? list);
+  };
   return (
     <div style={{ display: "grid", gap: 12 }}>
       <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar texto o @usuario" style={{ ...input, flex: "1 1 280px" }} />
       </div>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-        {([["all", "Todo"], ["images", "Con imagen"], ["others", "En muros ajenos"], ["unverified", "De cuentas sin verificar"], ["reported", "Reportados"]] as const).map(([k, l]) => (
+        {([["all", "Todo"], ["held", "Por revisar"], ["images", "Con imagen"], ["others", "En muros ajenos"], ["unverified", "De cuentas sin verificar"], ["reported", "Reportados"]] as const).map(([k, l]) => (
           <button key={k} onClick={() => setFilter(k)} style={chip(filter === k)}>{l}</button>
         ))}
       </div>
       {err && <Box><span style={{ color: C.red }}>{err}</span></Box>}
       {!rows && !err && <Box><span style={{ color: C.dim }}>Cargando…</span></Box>}
-      {rows && rows.length === 0 && <Box><span style={{ color: C.dim }}>No hay posts.</span></Box>}
+      {filter === "held" && <span style={{ color: C.dim, fontSize: 13 }}>Los reportaron 3 personas o más. Están ocultos para todos menos para quien los escribió, hasta que decidas.</span>}
+      {rows && rows.length === 0 && <Box><span style={{ color: C.dim }}>{filter === "held" ? "No hay nada para revisar." : "No hay posts."}</span></Box>}
       {rows?.map(r => (
         <Box key={r.id}>
           <div style={{ display: "flex", gap: 8, color: C.dim, fontSize: 12.5, flexWrap: "wrap", alignItems: "center" }}>
@@ -691,6 +698,8 @@ function Walls() {
           </div>
           {r.body && <div style={{ marginTop: 8, whiteSpace: "pre-wrap", overflowWrap: "anywhere", lineHeight: 1.45 }}>{r.body}</div>}
           {r.attach && <WallAttach r={r} />}
+          {filter === "held" && <button type="button" onClick={() => keep(r)}
+            style={{ marginTop: 8, marginRight: 8, padding: "5px 12px", borderRadius: 8, border: `1px solid ${C.text}`, background: "transparent", color: C.text, cursor: "pointer" }}>Está bien, mostrar</button>}
           <button type="button" onClick={() => del(r)}
             style={{ marginTop: 8, padding: "5px 12px", borderRadius: 8, border: `1px solid ${C.red}`, background: "transparent", color: C.red, cursor: "pointer" }}>Borrar post</button>
         </Box>

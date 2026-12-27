@@ -51,6 +51,14 @@ export function usePostWriter({ onSend, attachFor, start, titles = TITLES_ON }: 
   const [title, setTitle] = useState(start?.title ?? kept.current?.title ?? "");
   const [text, setWords] = useState(start?.text ?? kept.current?.text ?? "");
   const [attach, setAttach] = useState<AttachChoice | null>(start?.attach ?? null);
+  // A picture still going up when it was chosen: ready while the person writes, or out with its reason.
+  useEffect(() => {
+    if (!attach?.coming) return;
+    let on = true;
+    const { coming, ...a } = attach;
+    coming.then(got => { if (on) setAttach({ ...a, key: got.key }); }, (e: Error) => { if (on) { setAttach(null); setErr(e.message); } });
+    return () => { on = false; };
+  }, [attach]);
   const [look, setLook] = useState<PostLook>(start?.look ?? {});
   /** The saved design it came from, while nothing changes. */
   const [preset, setPreset] = useState<string | undefined>();
@@ -159,6 +167,10 @@ export function usePostWriter({ onSend, attachFor, start, titles = TITLES_ON }: 
     if (locked) { offer(); return false; }
     const l = look, s = style;
     setBusy(true); setErr(null);
+    let pic = attach;
+    if (pic?.coming) {
+      try { const { coming, ...a } = pic; pic = { ...a, ...await coming }; } catch { setBusy(false); return false; }
+    }
     // The database dresses the post with what my prefs say at that moment.
     if (pro) {
       const plain = lookIsEmpty(l);
@@ -170,7 +182,7 @@ export function usePostWriter({ onSend, attachFor, start, titles = TITLES_ON }: 
     // What this account cannot use stays out (the database would leave it out anyway).
     const st = styleLocked ? (FREE_COLORS_ON ? freeStyleOf(s) : {}) : s;
     const said = tidyMarked(text, titled ? [] : marks);
-    const e = await onSend(said.text, said.marks.length ? { ...st, m: said.marks } : st, attachFor ? attach : null, titled ? title.trim().replace(/\s+/g, " ") : undefined);
+    const e = await onSend(said.text, said.marks.length ? { ...st, m: said.marks } : st, attachFor ? pic : null, titled ? title.trim().replace(/\s+/g, " ") : undefined);
     setBusy(false);
     if (e) { setErr(e); return false; }
     ps.remember(st);

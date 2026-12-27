@@ -572,6 +572,9 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Va del navegador a **Cloudflare R2** y se ve desde ahí (nada de Supabase Storage ni Vercel). `src/lib/postImages.ts` (dos copias redibujadas: 1280 y 480 px), edge function `post-image`
   (permiso + revisión de OpenAI ANTES de poder publicar; solo pasa `ok`, lo dudoso no), tabla `post_images`, clave `pi:<id>` en `comments.attach`. `post_wall_v2` acepta solo una propia, aprobada y sin usar.
 - Se prende con `NEXT_PUBLIC_POST_IMAGES_URL`; vacío = como antes (subir es Pro). Migración `20261227180000_post_images.sql` **SIN APLICAR**. Pasos: `docs/imagenes-posts.md`. Pruebas: `supabase/tests/post_images/run.sh`.
+- La foto entra al post apenas se elige (`AttachChoice.coming`): sube y se revisa mientras se escribe; «Publicar» espera solo si no terminó. Limpieza de R2 una vez por hora, solo si hay algo. Banco: `/dev/feed?v=publicar&plan=free&wait=4000&fail=1`.
+- **Reportes (2026-12-28, pedido del usuario)**: a los 3 (cuentas verificadas con más de 2 días) el post se esconde solo (`comments.review = 'held'`, en la regla de lectura `comments_read`; quien lo escribió lo sigue viendo) y espera en
+  Admin › Muros › «Por revisar»; `admin_keep_post` lo devuelve y no se vuelve a esconder. Migración `20261228120000_post_reports.sql` **SIN APLICAR** (después de la de imágenes). Pruebas: `supabase/tests/post_reports/run.sh`.
 - **«Mis cosas»** (`_things`, `loadThingsCached` en `myBoard.ts`): álbum automático al lado de Reposts con los stickers de la card y las imágenes de la sala, gratis y Pro, sin migración. `isAuto(id)` = los dos automáticos.
 - Después (acordado, sin empezar): que el Pro destaque más en el Feed: insignias propias y nombre personalizable (letra, colores, efectos). Mostrarle opciones antes de programar.
 
