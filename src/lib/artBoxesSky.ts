@@ -2,7 +2,7 @@
 import type { ArtBoxDef } from "./artBoxes";
 
 const pic = (n: string, pos = "center") => `url(/temas/${n}.webp) ${pos} / cover`;
-export const SKY_IDS = ["cloud", "skyfloat", "moon", "rain", "butterfly", "jelly", "candles", "daisies", "polaroid", "discman", "glitter"] as const;
+export const SKY_IDS = ["cloud", "skyfloat", "moon", "butterfly", "jelly", "candles", "daisies", "polaroid", "glitter"] as const;
 
 export const SKY_BOXES: ArtBoxDef[] = [
   { id: "cloud", name: "Nube", group: "suaves", a: "#f6f7fd", ink: "#4a5488", font: "Quicksand", bg: "linear-gradient(180deg, #fdfdff, #eff1fb)", inset: 17, radius: 30, pad: [44, 42, 34],
@@ -14,9 +14,6 @@ export const SKY_BOXES: ArtBoxDef[] = [
   { id: "moon", name: "Luna", group: "mundos", a: "#11163a", ink: "#f4efff", font: "Playfair Display", bg: pic("bg_noche"), radius: 6, pad: [70, 20, 34],
     layers: [{ at: "css", cls: "stars", moves: true }, { at: "css", cls: "moonlight" }, { img: "moon", at: "tr", w: [80, 33, 128], dx: -14, dy: -18, flat: true, move: ["float", 8] }, { img: "cloudbank", at: "xb", w: 340, dy: -52, flat: true, filter: "brightness(.34) sepia(1) hue-rotate(196deg) saturate(2.6)", opacity: .9, move: ["wind", 80] }, { img: "cloud", at: "tr", w: [58, 26, 120], dx: -12, dy: 32, filter: "brightness(.5) sepia(1) hue-rotate(196deg) saturate(1.9)", move: ["drift", 12] }],
     variants: [{ name: "Noche", dot: "#23307a" }, { name: "Eclipse", dot: "#8a1f2c", filter: "sepia(.7) hue-rotate(-38deg) saturate(2.4) brightness(.82)", ink: "#ffe5dc", a: "#260a0c" }, { name: "Lila", dot: "#7a55c4", filter: "hue-rotate(38deg) saturate(1.1)", ink: "#f6ecff" }] },
-  { id: "rain", name: "Lluvia", group: "suaves", a: "#1a2336", ink: "#f2f5fa", font: "DM Sans", bg: `linear-gradient(180deg, rgba(8, 12, 24, .3), rgba(8, 12, 24, .05) 50%, rgba(8, 12, 24, .5)), ${pic("bg_lluvia", "40% 60%")}`, radius: 4, border: "7px solid #17181d", shadow: "inset 0 0 0 1px #3a3d47, inset 0 6px 14px rgba(0, 0, 0, .6)", pad: [30, 24, 20],
-    layers: [{ at: "css", cls: "drops", moves: true }],
-    variants: [{ name: "Ventana", dot: "#2f4266" }, { name: "Neón", dot: "#6a3a8f", filter: "hue-rotate(58deg) saturate(1.35)" }, { name: "Blanco y negro", dot: "#77777c", filter: "grayscale(1)" }] },
   { id: "butterfly", name: "Mariposa", group: "suaves", a: "#dfeaf8", ink: "#152a5e", font: "Dancing Script", bg: "radial-gradient(70% 60% at 85% 0%, #ffffff, transparent), linear-gradient(160deg, #e4eefb, #b9cfee)", radius: 4, border: "1px solid #ffffff", pad: [50, 20, 16],
     layers: [{ at: "css", cls: "sheen" }, { at: "css", cls: "moth", moves: true, over: true, style: { right: "7%", top: -16, rotate: "18deg" } }, { at: "css", cls: "moth moth--s", moves: true, over: true, style: { right: "44%", top: 8, rotate: "-24deg" } }],
     variants: [{ name: "Azul", dot: "#3b7fe0" }, { name: "Rosa", dot: "#f08ab8", filter: "hue-rotate(112deg) saturate(.9)", ink: "#6a1746" }, { name: "Monarca", dot: "#f0953a", filter: "hue-rotate(178deg) saturate(1.1)", ink: "#532608" }, { name: "Noche", dot: "#1a1f3a", filter: "invert(1) hue-rotate(180deg) saturate(1.3)", ink: "#e6edff", a: "#10142a" }] },
@@ -32,9 +29,6 @@ export const SKY_BOXES: ArtBoxDef[] = [
   { id: "polaroid", name: "Recuerdos", group: "suaves", a: "#fbf8f1", ink: "#3a2f2a", font: "Dancing Script", bg: "linear-gradient(rgba(214, 186, 160, .55), rgba(190, 150, 130, .55)), url(/temas/bg_papel.webp) center / cover", pad: [56, 20, 24], glass: "url(/temas/bg_papel.webp) center / 520px, #fbf8f1", panel: { borderRadius: 1, boxShadow: "0 9px 14px -2px rgba(60, 30, 20, .5), 0 1px 2px rgba(60, 30, 20, .4)", transform: "rotate(-1deg)", padding: "20px 14px 6px" },
     layers: [{ at: "css", cls: "photo", over: true, moves: true, style: { right: -7, top: -9, rotate: "9deg" } }, { img: "cinta", at: "tl", w: [58, 25, 96], dx: -6, dy: 40, flip: "rotate(-24deg)", over: true }],
     variants: [{ name: "Papel madera", dot: "#d9b99c" }, { name: "Rosa", dot: "#eebccb", filter: "hue-rotate(-38deg) saturate(1.2)", ink: "#5a1f36" }, { name: "Azulado", dot: "#b4c4d8", filter: "hue-rotate(172deg) saturate(.75)", ink: "#1f3350" }] },
-  { id: "discman", name: "CD", group: "internet", a: "#e8e9f0", ink: "#1e1d2c", font: "Space Mono", bg: "linear-gradient(135deg, #f7f7fb, #cfd1de 48%, #f1f1f6 50%, #c4c7d6)", radius: 5, shadow: "inset 0 0 0 1px #ffffff, inset 14px 0 0 -1px #b9bccb, inset 15px 0 0 #8d91a5", pad: [66, 28, 14],
-    layers: [{ img: "cd_iris", at: "tr", w: [92, 40, 140], dx: -14, dy: -28, move: ["spin", 9] }, { img: "star_chrome", at: "br", w: [26, 11, 44], dx: -6, dy: -8, move: ["twinkle", 3.4] }],
-    variants: [{ name: "Iris", dot: "#c9b9ff" }, { name: "Negro", dot: "#1d1d24", filter: "invert(1) hue-rotate(180deg)", ink: "#f0f0f6", a: "#17161d" }, { name: "Dorado", dot: "#e2c27a", filter: "sepia(.85) saturate(1.5)", ink: "#3a2707" }] },
   { id: "glitter", name: "Brillitos", group: "kawaii", a: "#fff0f7", ink: "#a02563", font: "Pacifico", bg: pic("bg_brillitos"), radius: 14, pad: [26, 20, 22], glass: "rgba(255, 246, 251, .93)", panel: { borderRadius: 16, boxShadow: "0 0 0 2px #ffffff, 0 8px 16px rgba(90, 10, 60, .5)", padding: "13px 14px 6px" },
     layers: [{ at: "css", cls: "glints", moves: true }, { img: "bow_pink", at: "tl", w: [58, 26, 100], dx: -11, dy: -11, flip: "rotate(-16deg)", over: true, move: ["swing", 3.6] }],
     variants: [{ name: "Rosa", dot: "#ec86b6" }, { name: "Plata", dot: "#b9b9c2", filter: "grayscale(1) brightness(1.08)", ink: "#33333c" }, { name: "Lila", dot: "#a98ae0", filter: "hue-rotate(-62deg)", ink: "#4a2496" }, { name: "Rojo", dot: "#c42036", filter: "hue-rotate(28deg) saturate(1.8) brightness(.93)", ink: "#7a0c1c" }] },

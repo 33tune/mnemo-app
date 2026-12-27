@@ -14,7 +14,7 @@ import type { FoxPose } from "./Fox";
 export type SalePlan = "premium" | "pro";
 export type SaleReason =
   | "premium" | "ad" | "plans" | "effects" | "cardFx" | "stickers" | "images" | "postDesign" | "badge" | "publish" | "pocket" | "pocketStickers"
-  | "music" | "pets" | "notes" | "myboard" | "roomWidgets" | "proImages" | "proStickers" | "poster" | "decorator" | "general" | "views" | "share";
+  | "music" | "pets" | "themes" | "notes" | "myboard" | "roomWidgets" | "proImages" | "proStickers" | "poster" | "decorator" | "general" | "views" | "share";
 
 export interface SaleNums {
   premImages: number; premStickers: number; premDesigns: number;
@@ -63,6 +63,8 @@ export function saleCopy(reason: SaleReason | string, lang: Lang, n: SaleNums): 
       "Música en tu perfil con reproductor WMP, iPod o Cassette.", "Music on your profile with a WMP, iPod or Cassette player.");
     case "pets": return p("pro", "point", "pets", "Una *mascota* para tu perfil", "A *pet* for your profile",
       "Pasean por tu sala y por tus posts.", "They roam your room and your posts.");
+    case "themes": return p("pro", "point", "postx", "Ponle *tema* a tus posts", "Give your posts a *theme*",
+      "Más de 40 temas para que tu post no se parezca a ninguno.", "Over 40 themes, so your post looks like nobody else's.");
     case "notes": return p("pro", "peek", "notes", "Que te sigan dejando *notitas*", "Keep getting *notes*",
       "Con Pro, Note it queda siempre activa.", "With Pro, Note it stays on for good.");
     case "myboard": return p("pro", "point", "room", "Arma tus *boards*", "Build your *boards*",
@@ -162,7 +164,7 @@ export interface DirectCta { plan: SalePlan; label: string; fine: string }
  * al tocar un tema, casi por curiosidad: 24 abrieron el pago y pagó 1), ni en los anuncios automáticos ni al compartir.
  */
 const DIRECT_PAY = new Set<string>(["premium", "cardFx", "effects", "stickers", "images", "postDesign", "badge", "publish", "views",
-  "music", "pets", "notes", "proImages", "proStickers"]);
+  "music", "pets", "themes", "notes", "proImages", "proStickers"]);
 export const directPayOk = (reason: string) => DIRECT_PAY.has(reason);
 export function directCta(o: SaleOffer, lang: Lang, p: { premium: string; pro: string; days: number }): DirectCta | null {
   const es = lang === "es";

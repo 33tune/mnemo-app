@@ -893,9 +893,11 @@ html[data-editor-theme="light"], html[data-editor-theme="limeLight"], html[data-
 .ml-dsocial {
   position: fixed; z-index: 2147481050; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--ml-r-lg);
   color: var(--ml-ink); font: 450 15px/1.5 var(--ml-font);
-  background: var(--ml-glass); backdrop-filter: blur(24px) saturate(140%); box-shadow: var(--ml-e3);
+  background: var(--ml-glass); box-shadow: var(--ml-e3);
   animation: ml-win-in 340ms cubic-bezier(.34,1.3,.64,1);
 }
+/* The glass is only where it shows, behind the title bar: over the whole window it was blurred again on every frame of the Feed's scroll (20 → 60 fps). */
+.ml-dsocial::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: 46px; -webkit-backdrop-filter: blur(24px) saturate(140%); backdrop-filter: blur(24px) saturate(140%); }
 /* Barra de título de vidrio: título con brillo, segmentado chico, búsqueda, campana y cierre rojo de gel. */
 .ml-dsocial__head { flex: none; display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 8px 0 12px; cursor: grab; user-select: none; }
 .ml-dsocial__title { flex: none; margin: 0; font: 700 14px/1 var(--ml-font); color: var(--ml-win-title); text-shadow: var(--ml-win-title-glow); }

@@ -42,16 +42,19 @@ function Linked({ text }: { text: string }) {
     : <React.Fragment key={i}>{s}</React.Fragment>))}</>;
 }
 
-/** Whether the text is on screen (true where the browser cannot tell). */
+/** The texts on screen, in the order they came in: only the first few move, so a page full of effects stays light. */
+const turns = new Set<(on: boolean) => void>();
+const deal = () => { let left = coarse() ? 3 : 6; turns.forEach(set => set(left-- > 0)); };
+/** Whether the text is on screen and has its turn (true where the browser cannot tell). */
 function useOnScreen(ref: React.RefObject<HTMLElement | null>, wants: boolean): boolean {
   const [on, setOn] = useState(false);
   useEffect(() => {
     const el = ref.current;
     if (!el || !wants) return;
     if (typeof IntersectionObserver === "undefined") { setOn(true); return; }
-    const io = new IntersectionObserver(es => setOn(es[es.length - 1].isIntersecting));
+    const io = new IntersectionObserver(es => { if (es[es.length - 1].isIntersecting) turns.add(setOn); else { turns.delete(setOn); setOn(false); } deal(); });
     io.observe(el);
-    return () => io.disconnect();
+    return () => { io.disconnect(); turns.delete(setOn); deal(); };
   }, [ref, wants]);
   return on;
 }
@@ -59,9 +62,11 @@ function useOnScreen(ref: React.RefObject<HTMLElement | null>, wants: boolean): 
 const HEX = /^#[0-9a-f]{6}$/i, rgb = (c: string) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 const bright = (c: string) => (HEX.test(c) ? rgb(c).reduce((s, v, i) => s + v * [0.3, 0.59, 0.11][i], 0) / 255 : 0);
 /** White, black or grey: turning its hue does nothing, so «Arcoíris» brings its own colors. */
+/** A dark letter shines in a lighter tone of itself: pure white would leave a hole in it on a light box. */
+const lighter = (c: string) => (HEX.test(c) ? `rgb(${rgb(c).map(v => Math.round(v + (255 - v) * 0.42)).join(", ")})` : "#ffffff");
 const grey = (c: string) => HEX.test(c) && Math.max(...rgb(c)) - Math.min(...rgb(c)) < 48;
 const rainbow = (c: string) => `linear-gradient(90deg, ${[0, 45, 100, 170, 220, 285, 360].map(h => `hsl(${h} 78% ${bright(c) > 0.5 ? 74 : 38}%)`).join(", ")})`;
-const clipped = (image: string): React.CSSProperties => ({ backgroundImage: image, backgroundSize: "200% 100%", WebkitBackgroundClip: "text", backgroundClip: "text", WebkitTextFillColor: "transparent", color: "transparent" });
+const clipped = (image: string): React.CSSProperties => ({ backgroundImage: image, backgroundSize: "200% 100%", WebkitBackgroundClip: "text", backgroundClip: "text", WebkitTextFillColor: "transparent", color: "transparent", textShadow: "none" });
 const coarse = () => typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)").matches;
 
 /** `plain`: exactly what was typed (no short links), for the box where it is being written. */
@@ -100,7 +105,7 @@ export function PostText({ text, fx, color, plain }: { text: string; fx?: PostFx
   if (fx === "rainbow") return <span ref={ref} data-mnw-fx="" style={{ ...base, display: "inline", animation: on ? "mnw-rainbow 4s linear infinite" : undefined }}>{said}</span>;
   // shimmer: a band sweeps over the text — of light, or see-through when the letters are already white.
   return (
-    <span ref={ref} data-mnw-fx="" style={{ ...base, ...clipped(`linear-gradient(100deg, ${color} 40%, ${bright(color) > 0.82 ? `${color}40` : "#ffffff"} 50%, ${color} 60%)`),
+    <span ref={ref} data-mnw-fx="" style={{ ...base, ...clipped(`linear-gradient(100deg, ${color} 40%, ${bright(color) > 0.82 ? `${color}40` : bright(color) < 0.42 ? lighter(color) : "#ffffff"} 50%, ${color} 60%)`),
       animation: on ? "mnw-shimmer 2.6s linear infinite" : undefined }}>{text}</span>
   );
 }

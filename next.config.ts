@@ -39,7 +39,7 @@ const nextConfig: NextConfig = {
       { source: "/pro/:file(.+\\.webp)", headers: week },
       // 2026-12-01: the pet sprite sheets (each visitor of a Pro room / post asked them again).
       { source: "/pets/:file(.+\\.png)", headers: week },
-      { source: "/temas/:file(.+\\.webp)", headers: week },
+      { source: "/temas/:file(.+\\.(?:webp|svg))", headers: week },
       // 2026-12-19: the mascot of the paywalls and /pro (if a picture changes, rename it).
       { source: "/mascot/:path*", headers: week },
     ];

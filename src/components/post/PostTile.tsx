@@ -18,7 +18,7 @@ import { ensureFont, isGothic } from "@/lib/gothicFonts";
 import { formatViewCount } from "@/lib/profileCardLayout";
 import { hexAlpha, timeAgo } from "@/lib/comments";
 import { peekClick } from "@/lib/profilePeek";
-import { artBox, artSide } from "@/lib/artBoxes";
+import { artBox, artTakes } from "@/lib/artBoxes";
 import { pieceSkin } from "./pieceSkin";
 import { fullText } from "@/lib/postText";
 import { DEFAULT_POST_STYLE, bubbleNeedsEdge, postFontFamily, resolvePostStyle, type PostAttach, type WallPost } from "@/lib/wall";
@@ -50,7 +50,7 @@ export function tileItem(key: string, post: WallPost, extra = 0): GridItem {
     key, text: post.title ?? post.body, size: post.style?.size, k: postFontFace(post.style?.font ?? DEFAULT_POST_STYLE.font).k, score: hotScore(post),
     framed: !!(look.frame || look.theme || look.card),
     ...(a ? { media: a.kind, ratio: a.gone ? 0.6 : ratioOf(a.src) } : {}),
-    extra: extra + (blk ? (blk === 1 ? 30 : Math.ceil(blk / 2) * 24) : 0) + (look.frame && look.frame.bar !== "none" ? 24 : 0) + (art ? art.pad[0] + art.pad[2] - 24 : 0) + (post.title !== undefined && post.body ? 28 : 0),
+    extra: extra + (blk ? (blk === 1 ? 30 : Math.ceil(blk / 2) * 24) : 0) + (look.frame && look.frame.bar !== "none" ? 24 : 0) + (art ? artTakes(art, 300).y - 24 : 0) + (post.title !== undefined && post.body ? 28 : 0),
   };
 }
 
@@ -85,7 +85,7 @@ export function PostTile(p: PostViewProps & {
   const a = post.attach;
   const onlyPic = !text && !!a && !(cover && post.body);
   const art = artBox(look.frame?.art);
-  const inner = width - (framed ? art ? artSide(art.pad[1], width) * 2 + (art.glass || art.panel ? 26 : 4) : (look.frame?.corner || look.theme ? 50 : 34) : 0);
+  const inner = width - (framed ? art ? artTakes(art, width).x : (look.frame?.corner || look.theme ? 50 : 34) : 0);
   const family = postFontFamily(st.font), face = postFontFace(st.font);
   const base = fitFont(text, inner - (bubble ? 4 : 0), { size: post.style?.size, big: p.big || p.whole, k: face.k });
   const most = useWordFit(text, family, face.w, inner - (bubble ? 30 : framed ? 8 : 28));

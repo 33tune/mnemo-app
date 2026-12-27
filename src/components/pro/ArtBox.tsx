@@ -1,13 +1,13 @@
 "use client";
 /** Draws a box of artBoxes.ts around a post: background, ornaments (they may hang out of the edge) and the words on top. */
 import React from "react";
-import { artBox, type ArtId, type ArtLayer, type ArtMove, type ArtPic } from "@/lib/artBoxes";
+import { artBox, inkSize, type ArtId, type ArtInk, type ArtLayer, type ArtMove, type ArtPic } from "@/lib/artBoxes";
 
 const moving = (m: ArtMove | undefined) => (m ? ` abx-m abx-m--${m[0]}` : "");
 const timing = (m: ArtMove | undefined): React.CSSProperties => (m ? { animationDuration: m[1] ? `${m[1]}s` : undefined, animationDelay: m[2] ? `${m[2]}s` : undefined } : {});
 const size = (w: ArtPic["w"]) => (typeof w === "number" ? `${w}px` : `clamp(${w[0]}px, ${w[1]}cqi, ${w[2]}px)`);
-function layerCss(l: ArtPic): React.CSSProperties {
-  const url = `url(/temas/${l.img}.webp)`, x = l.dx ?? 0, y = l.dy ?? 0, o = { opacity: l.opacity, filter: [l.filter, l.flat || l.at === "frame" ? "" : "drop-shadow(2px 3px 0 rgba(0, 0, 0, .34))"].filter(Boolean).join(" ") || undefined, ...timing(l.move) };
+function layerCss(l: ArtPic, tone?: string): React.CSSProperties {
+  const url = `url(/temas/${l.img}.webp)`, x = l.dx ?? 0, y = l.dy ?? 0, o = { opacity: l.opacity, filter: [l.filter, tone, l.flat || l.at === "frame" ? "" : "drop-shadow(2px 3px 0 rgba(0, 0, 0, .34))"].filter(Boolean).join(" ") || undefined, ...timing(l.move) };
   if (l.at === "frame") return { ...o, inset: -(l.out ?? 0), border: "1px solid transparent", borderImage: `${url} ${l.slice} / ${size(l.h ?? l.w)} ${size(l.w)} ${size(l.hb ?? l.h ?? l.w)} ${l.repeat ?? "stretch"}` };
   if (l.at === "xt" || l.at === "xb") {
     const top = l.at === "xt";
@@ -18,33 +18,48 @@ function layerCss(l: ArtPic): React.CSSProperties {
   return { ...o, width: size(l.w), [l.at.startsWith("t") ? "top" : "bottom"]: y, ...side, transform: l.flip };
 }
 
+const cells = (n: number) => `calc(var(--px) * ${n})`;
+/** One ink: the drawing is a mask over its color, at a whole number of pixels per cell. */
+function inkCss(l: ArtInk): React.CSSProperties {
+  const [w, h] = inkSize(l.svg), url = `url(/temas/ink/${l.svg}.svg)`, x = l.rep?.includes("x"), y = l.rep?.includes("y");
+  const at = `${url} 0 ${l.y[0] === "b" ? "100%" : "0"} / ${cells(w)} ${cells(h)} ${x && y ? "repeat" : x ? "repeat-x" : y ? "repeat-y" : "no-repeat"}`;
+  return {
+    ...(l.raw ? { background: at } : { backgroundColor: `var(--c${l.c})`, WebkitMask: at, mask: at }),
+    ...(x ? { left: 0, right: 0 } : l.x[0] === "c" ? { left: "50%", marginLeft: cells(l.x[1] - w / 2), width: cells(w) } : { [l.x[0] === "l" ? "left" : "right"]: cells(l.x[1]), width: cells(w) }),
+    ...(y && !l.rows ? { top: 0, bottom: 0 } : { [l.y[0] === "t" ? "top" : "bottom"]: cells(l.y[1]), height: cells(h * (l.rows ?? 1)) }),
+    opacity: l.soft, transform: l.flip, ...timing(l.move),
+  };
+}
+
 const light = (c: string) => parseInt(c.slice(1, 3), 16) * 0.3 + parseInt(c.slice(3, 5), 16) * 0.59 + parseInt(c.slice(5, 7), 16) * 0.11 > 150;
 
 export function ArtBox({ id, variant = 0, live, compact, pet, children }: { id: ArtId; variant?: number; live?: boolean; compact?: boolean; pet?: React.ReactNode; children: React.ReactNode }) {
   const b = artBox(id)!, v = b.variants[variant] ?? b.variants[0];
   const [t, s, bt] = compact ? b.pad.map(n => Math.round(n * 0.72)) : b.pad;
   const strip = (l: ArtPic) => l.at === "xt" || l.at === "xb", bgRadius = b.shape ? undefined : b.radius ?? 0;
-  const draw = (l: ArtLayer, i: number): React.ReactNode => l.at === "css"
-    ? <span key={i} className={`abx__l ${l.cls.split(" ").map(c => `abx-${c}`).join(" ")}`} style={l.style}><i /><i /><i /></span>
+  // Each layer takes the tone by itself: a filter around all of them would be worked out again on every frame of whatever moves inside.
+  const tone = v.filter;
+  const draw = (l: ArtLayer, i: number): React.ReactNode => l.at === "ink" ? <span key={i} className={`abx__l${moving(l.move)}`} style={inkCss(l)} /> : l.at === "css"
+    ? <span key={i} className={`abx__l ${l.cls.split(" ").map(c => `abx-${c}`).join(" ")}`} style={{ ...l.style, filter: tone }}><i /><i /><i /></span>
     : l.at === "frame" || strip(l)
       ? strip(l) && l.move?.[0] === "wind"
-        ? <span key={i} className="abx__clip" style={{ borderRadius: b.radius ?? 0 }}><span className={`abx__l${moving(l.move)}`} style={layerCss(l)} /></span>
-        : <span key={i} className={`abx__l${moving(l.move)}`} style={{ ...layerCss(l), ...(strip(l) ? { borderRadius: b.radius ?? 0 } : null) }} />
-      : <img key={i} className={`abx__l${moving(l.move)}`} src={`/temas/${l.img}.webp`} alt="" decoding="async" loading="lazy" draggable={false} style={layerCss(l)} />;
+        ? <span key={i} className="abx__clip" style={{ borderRadius: b.radius ?? 0 }}><span className={`abx__l${moving(l.move)}`} style={layerCss(l, tone)} /></span>
+        : <span key={i} className={`abx__l${moving(l.move)}`} style={{ ...layerCss(l, tone), ...(strip(l) ? { borderRadius: b.radius ?? 0 } : null) }} />
+      : <img key={i} className={`abx__l${moving(l.move)}`} src={`/temas/${l.img}.webp`} alt="" decoding="async" loading="lazy" draggable={false} style={layerCss(l, tone)} />;
   const over = (l: ArtLayer) => !!l.over;
   return (
-    <div className={`pth abx${light(v.ink ?? b.ink) ? " abx--lit" : b.halo ? " abx--halo" : ""}`} data-art={id} data-pa={live ? "" : undefined} style={{ padding: `${t}px max(12px, min(${s}px, ${(s / 3).toFixed(1)}%)) ${bt}px`, borderRadius: b.radius ?? 0, color: v.ink ?? b.ink }}>
-      <span className="abx__art" aria-hidden style={{ filter: v.filter }}>
-        <span className={`abx__bg${b.shape ? ` abx__bg--${b.shape}` : ""}`} style={{ inset: b.inset, background: b.bg, borderRadius: bgRadius, border: b.border, boxShadow: [b.shadow, b.glow].filter(Boolean).join(", ") || undefined }} />
+    <div className={`pth abx${b.room ? ` abx--ink${b.center ? " abx--center" : ""}` : light(v.ink ?? b.ink) ? " abx--lit" : b.halo ? " abx--halo" : ""}`} data-art={id} data-pa={live ? "" : undefined} style={{ ...Object.fromEntries((v.pal ?? []).map((c, i) => [`--c${i}`, c])), padding: b.room ? 0 : `${t}px max(12px, min(${s}px, ${(s / 3).toFixed(1)}%)) ${bt}px`, borderRadius: b.radius ?? 0, color: v.ink ?? b.ink }}>
+      <span className="abx__art" aria-hidden>
+        <span className={`abx__bg${b.shape ? ` abx__bg--${b.shape}` : ""}`} style={{ inset: b.inset, background: b.bg, filter: tone, borderRadius: bgRadius, border: b.border, boxShadow: [b.shadow, b.glow].filter(Boolean).join(", ") || undefined }} />
         {b.layers.filter(l => !over(l)).map(draw)}
       </span>
       {pet}
       {/* The panel is painted apart, under the variant's filter: the words keep the exact color they were given. */}
-      <div className={`pth__in${b.glass || b.panel ? " abx__glass" : ""}`} style={b.glass || b.panel ? { padding: b.panel?.padding, borderRadius: b.panel?.borderRadius ?? (typeof b.radius === "number" ? Math.max(0, b.radius - 6) : 0), transform: b.panel?.transform } : undefined}>
+      <div className={`pth__in${b.glass || b.panel ? " abx__glass" : ""}`} style={b.glass || b.panel || b.room ? { margin: b.room?.map(cells).join(" "), padding: b.panel?.padding, borderRadius: b.panel?.borderRadius ?? (typeof b.radius === "number" ? Math.max(0, b.radius - 6) : 0), transform: b.panel?.transform } : undefined}>
         {(b.glass || b.panel) && <span className="abx__pane" aria-hidden style={{ background: b.glass, ...b.panel, padding: undefined, transform: undefined, filter: v.filter }} />}
         {children}
       </div>
-      {b.layers.some(over) && <span className="abx__art abx__art--over" aria-hidden style={{ filter: v.filter }}>{b.layers.filter(over).map(draw)}</span>}
+      {b.layers.some(over) && <span className="abx__art abx__art--over" aria-hidden>{b.layers.filter(over).map(draw)}</span>}
     </div>
   );
 }

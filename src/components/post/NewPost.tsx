@@ -15,7 +15,7 @@ import BlinkieMaker, { fromTemplate } from "@/components/pro/BlinkieMaker";
 import BoxMaker, { BoxSample } from "@/components/pro/BoxMaker";
 import { BOX_TEMPLATES } from "@/components/pro/Look";
 import { PieceSample } from "@/components/pro/PieceSample";
-import { openPaywall } from "@/components/pro/Paywall";
+import { openPaywall, paywallHere } from "@/components/pro/Paywall";
 import { FX_LABEL, FX_LABEL_EN, PostText, useCss as usePostCss } from "@/components/wall/PostText";
 import { AttachPicker, type AttachChoice } from "@/components/feed/Fragments";
 import { useMe, useFreeDesigns, usePostStyle } from "@/hooks/useWall";
@@ -120,9 +120,11 @@ export default function NewPost({ onSend, onClose, onSent, attachFor, wallOf, st
   const touched = useRef(!!start);
   const style = ps.style, setStyle = (s: PostStyle) => { touched.current = true; ps.setStyle(cleanPostStyle(s)); };
 
+  const begun = useRef(false);
   // It opens with the design I publish with (Pro), its letter and colors included.
   useEffect(() => {
-    if (start?.style) ps.setStyle(start.style);
+    if (start?.style && !begun.current) ps.setStyle(start.style);
+    begun.current = true;
     if (touched.current || !pro || pro.prefs.plain) return;
     setLook(strip(pro.prefs.look));
     setPreset(pro.prefs.active);
@@ -148,7 +150,15 @@ export default function NewPost({ onSend, onClose, onSent, attachFor, wallOf, st
     // A theme brings its letter; its own ink reads on it, so the text's color starts from there.
     setStyle({ fx: style.fx, size: style.size, font: font ?? style.font });
   };
-  const pick = (id: ArtId, v = 0) => wear(artLook(id, v).frame, artBox(id)!.font);
+  /** Temas (Pro): everybody looks at them; putting one on without Pro opens the paywall, and it waits for them in case they pay. */
+  const allowed = (l: PostLook, s: PostStyle = style) => {
+    if (isPro) return true;
+    if (pro === undefined) return false;
+    try { localStorage.setItem(DESIGN_DRAFT_KEY, JSON.stringify({ look: l, style: s, at: Date.now() })); } catch { /* sin almacenamiento */ }
+    if (paywallHere()) openPaywall("themes"); else { if (attachFor) keepPostDraft({ title: "", text }); window.location.href = "/pro?from=themes&plan=pro"; }
+    return false;
+  };
+  const pick = (id: ArtId, v = 0) => { const f = artLook(id, v).frame, font = artBox(id)!.font; if (allowed({ ...unboxed(look), box: undefined, frame: f }, { fx: style.fx, size: style.size, font })) wear(f, font); };
   const luck = () => { const l = ART_BOXES.filter(b => b.id !== art), b = l[Math.floor(Math.random() * l.length)]; pick(b.id, Math.floor(Math.random() * b.variants.length)); };
   /** Letter, colors, size and animation, with what each account can use. */
   const dress = (s: PostStyle) => {
@@ -305,13 +315,14 @@ export default function NewPost({ onSend, onClose, onSent, attachFor, wallOf, st
   const sample = (node: ReactNode) => <Near className="npw__pic"><span className="npw__mini">{node}</span></Near>;
   const groups = [{ id: "all", label: "Todo" }, { id: "mine", label: "Tuyos" }, { id: "classic", label: "Clásicos" }, { id: "move", label: "Se mueven" }, ...artGroups];
   const boxPic = (b: BoxDesign) => sample(<BoxSample box={b} handle={me?.handle ?? "tu"} text={word} />);
-  const classic = (b: (typeof CLASSIC)[number]) => card(b.box.id, b.name, look.frame?.id === b.box.id, () => wear(b.box), boxPic(b.box));
+  const classic = (b: (typeof CLASSIC)[number]) => card(b.box.id, b.name, look.frame?.id === b.box.id, () => { if (allowed({ ...unboxed(look), box: undefined, frame: b.box })) wear(b.box); }, boxPic(b.box));
   const boxes = (
     <div className="npw__rows">
       <div className="npw__chips">
-        <button type="button" className="npw__chip npw__chip--dice" onClick={luck}><Ico s={16} d="M5 5h14v14H5zM9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01" />Sorpréndeme</button>
+        {isPro && <button type="button" className="npw__chip npw__chip--dice" onClick={luck}><Ico s={16} d="M5 5h14v14H5zM9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01" />Sorpréndeme</button>}
         {groups.map(g => <button key={g.id} type="button" className="npw__chip" aria-pressed={group === g.id} onClick={() => setGroup(g.id)}>{g.label}</button>)}
       </div>
+      {pro === null && <p className="npw__pro">Míralos todos. Para usarlos en tus posts, hazte Pro.</p>}
       <div className="npw__strip" key={group}>
         {group === "mine" ? card("save", "Guardar este", false, () => void saveThis(), <span aria-hidden className="npw__pic npw__pic--none"><Ico d={PLUS} />Guardar este</span>) : card("none", "Sin caja", !look.frame && !look.theme && !look.card, bare, <span aria-hidden className="npw__pic npw__pic--none"><Ico d={NONE} />Sin caja</span>)}
         {(group === "mine" || group === "all") && <>

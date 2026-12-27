@@ -1,12 +1,11 @@
-/** Temas, segunda tanda (2026-12-26): kawaii, extremas, oficina y «computadora vieja». Same data as artBoxes.ts; here only for size. */
+/** Temas, segunda tanda (2026-12-26): kawaii, extremas y «computadora vieja». Same data as artBoxes.ts; here only for size. */
 import type { ArtBoxDef } from "./artBoxes";
 
 const F = "scaleX(-1)", V = "scaleY(-1)", FV = "scale(-1, -1)";
 const pic = (n: string, pos = "center") => `url(/temas/${n}.webp) ${pos} / cover`;
 const GREY = "grayscale(1)";
 
-export const MORE_IDS = ["bear", "stream", "jirai", "yami", "decora", "plush", "gore", "teeth", "eyes", "ward", "porcelain", "spider", "chains", "error", "door", "file", "exec", "corp", "receipt", "cork", "leopard", "parchment", "cow", "disco",
-  "swarm", "page", "untitled", "wave", "holywar", "blessed", "console", "bones", "heaven", "lace", "desk"] as const;
+export const MORE_IDS = ["bear", "stream", "jirai", "spider", "receipt", "parchment", "untitled", "bones"] as const;
 
 export const MORE_BOXES: ArtBoxDef[] = [
   // ── Kawaii ──
@@ -19,79 +18,17 @@ export const MORE_BOXES: ArtBoxDef[] = [
   { id: "jirai", name: "Candado", group: "kawaii", a: "#e3b3c3", ink: "#2c0f1b", font: "Playfair Display", bg: "repeating-linear-gradient(90deg, rgba(40, 14, 26, .16) 0 2px, transparent 2px 9px, rgba(40, 14, 26, .10) 9px 16px, transparent 16px 30px), repeating-linear-gradient(0deg, rgba(40, 14, 26, .16) 0 2px, transparent 2px 9px, rgba(40, 14, 26, .10) 9px 16px, transparent 16px 30px), #e7b9c8", border: "2px solid #1a0d14", pad: [58, 18, 14],
     layers: [{ img: "lace_black", at: "xt", w: 330 }, { img: "bow_black", at: "t", w: [64, 26, 92], dy: -14 }, { img: "lock_heart", at: "tr", w: [32, 14, 52], dx: -6, dy: 12, flip: "rotate(10deg)", move: ["swing", 2.8] }],
     variants: [{ name: "Rosa viejo", dot: "#e3b3c3" }, { name: "Blanco", dot: "#ececf0", filter: GREY + " brightness(1.12)", ink: "#17151a" }, { name: "Lavanda", dot: "#c3b6dc", filter: "hue-rotate(-75deg)", ink: "#21143c" }] },
-  { id: "yami", name: "Curita", group: "kawaii", a: "#e8def5", ink: "#4b2d74", font: "Quicksand", bg: "linear-gradient(#fff, #fff) 7px 0 / 26px 26px, linear-gradient(#e8def5, #e8def5)", shape: "cross", radius: 18, border: "2px dashed #b49bd2", pad: [54, 18, 14],
-    layers: [{ img: "wing", at: "t", w: [28, 12, 44], dx: -29, dy: -4, flip: "rotate(-34deg)", move: ["sway", 2.4] }, { img: "wing", at: "t", w: [28, 12, 44], dx: 29, dy: -4, flip: "scaleX(-1) rotate(-34deg)", move: ["sway", 2.4, -1.2] }, { img: "eye_pink", at: "t", w: [38, 15, 58], dy: -12, move: ["blink", 4.5] }, { img: "bandage", at: "tr", w: [52, 23, 84], dx: -10, dy: 12, flip: "rotate(28deg)" }],
-    variants: [{ name: "Lila", dot: "#cdb8ea" }, { name: "Menta", dot: "#bfe0d2", filter: "hue-rotate(-115deg)", ink: "#1e574a" }, { name: "Hueso", dot: "#e6dccb", filter: "sepia(.7) saturate(.7)", ink: "#4a3a2a" }] },
-  { id: "decora", name: "Decora", group: "kawaii", a: "#fdf3fa", ink: "#6a2f7c", font: "Comic Sans MS", bg: "repeating-linear-gradient(115deg, #ffd9e6 0 26px, #fff0cf 26px 52px, #d8f0dc 52px 78px, #d3e8fb 78px 104px, #e6dbfb 104px 130px)", radius: 16, border: "3px solid #ffffff", pad: [76, 16, 16], glass: "rgba(255, 255, 255, .78)",
-    layers: [{ img: "charms", at: "xt", w: 430 }],
-    variants: [{ name: "Arcoíris", dot: "#ffd27f" }, { name: "Lavado", dot: "#d9cfd9", filter: "saturate(.45)", ink: "#4d3a55" }] },
-  { id: "plush", name: "Peluche", group: "kawaii", a: "#fff1f5", ink: "#93466a", font: "Quicksand", bg: "#fff3f7", radius: 24, pad: [46, 32, 32],
-    layers: [{ img: "fur", at: "frame", w: 27, slice: 60, repeat: "round", out: 5 }, { img: "paw", at: "tl", w: [36, 16, 58], dx: 12, dy: -9, flip: "rotate(176deg)" }, { img: "paw", at: "tr", w: [36, 16, 58], dx: 12, dy: -9, flip: "rotate(184deg)" }],
-    variants: [{ name: "Rosa", dot: "#f7a5c6" }, { name: "Osito", dot: "#b78a62", filter: "hue-rotate(52deg) saturate(.62) brightness(.84)", ink: "#4a2a12", a: "#eadbc6" }, { name: "Gris", dot: "#b8b8c2", filter: GREY, ink: "#33333b" }, { name: "Lila", dot: "#b9a3e6", filter: "hue-rotate(-80deg)", ink: "#4a3486" }] },
   // ── Extremos ──
-  { id: "gore", name: "Carne", group: "extremos", a: "#4a0a10", ink: "#ffe3dc", font: "UnifrakturCook", bg: pic("bg_carne"), shadow: "inset 0 0 40px rgba(20, 0, 2, .7)", pad: [46, 14, 30], glass: "rgba(22, 2, 5, .7)",
-    layers: [{ img: "stitch", at: "xt", w: 330, dy: 2 }, { img: "eye_blood", at: "tr", w: [44, 19, 72], dx: -8, dy: -10, move: ["sway", 3.4] }, { img: "bone", at: "b", w: [62, 27, 104], dy: -5, flip: "rotate(-4deg)" }],
-    variants: [{ name: "Fresca", dot: "#a3141f" }, { name: "Vieja", dot: "#6b4a3a", filter: "sepia(.6) saturate(.8) brightness(.85)", ink: "#f2e4d2" }, { name: "Marciana", dot: "#5c7a4a", filter: "hue-rotate(108deg) saturate(.55)", ink: "#e6f2d8" }] },
-  { id: "teeth", name: "Colmillos", group: "extremos", a: "#1d0508", ink: "#ffe6dc", font: "Impact", bg: "radial-gradient(75% 60% at 50% 50%, #050102, #2c070c 70%, #5a0f1a)", pad: [74, 16, 64],
-    layers: [{ img: "teeth", at: "xt", w: 400 }, { img: "teeth", at: "xb", w: 340, flip: V }],
-    variants: [{ name: "Boca", dot: "#8f1a2c" }, { name: "Podrida", dot: "#5f6a3c", filter: "hue-rotate(70deg) saturate(.5)", ink: "#eef0d2" }, { name: "Muerta", dot: "#8a8a92", filter: GREY, ink: "#f1f1f4" }] },
-  { id: "ward", name: "Sala 6", group: "extremos", a: "#dbe8e4", ink: "#3a0d12", font: "Courier New", bg: "url(/temas/bg_azulejo.webp) 100% 0 / cover", border: "2px solid #93a8a1", shadow: "inset 0 0 36px rgba(60, 80, 70, .35)", pad: [16, 16, 38], glass: "rgba(233, 243, 239, .74)", panel: { borderRadius: 0, boxShadow: "inset 0 0 0 1px rgba(120, 140, 132, .6)" },
-    layers: [{ img: "stitch", at: "xb", w: 320, dy: -2 }],
-    variants: [{ name: "Azulejo", dot: "#cfe0db" }, { name: "Sepia", dot: "#d8c8a4", filter: "sepia(.75)", ink: "#3a1a0d" }] },
-  { id: "porcelain", name: "Porcelana", group: "extremos", a: "#efebe8", ink: "#1f171c", font: "Playfair Display", bg: pic("bg_grieta", "0 100%"), radius: "46px 46px 6px 6px", border: "1px solid #cfc7c4", pad: [62, 18, 16], glass: "rgba(250, 248, 246, .84)",
-    layers: [{ img: "statue", at: "tr", w: [58, 23, 96], dx: 6, dy: -18, over: true, flip: "rotate(6deg)" }],
-    variants: [{ name: "Muñeca", dot: "#efe3e0" }, { name: "Té", dot: "#c9d6e6", filter: "hue-rotate(190deg) saturate(1.6)", ink: "#1a2744" }, { name: "Obsidiana", dot: "#232126", filter: "invert(1) hue-rotate(180deg)", ink: "#f0ebee", a: "#151217" }] },
-  { id: "swarm", name: "Enjambre", group: "extremos", a: "#1a0407", ink: "#f8dcd4", font: "Space Mono", bg: pic("bg_celulas"), pad: [22, 20, 20], glass: "rgba(8, 2, 4, .8)", panel: { borderRadius: "34px 16px 38px 18px / 20px 34px 18px 36px", boxShadow: "inset 0 0 0 1.5px #f0c4ba, inset 0 0 0 4px #0a0304, inset 0 0 0 5px rgba(240, 196, 186, .45)", padding: "14px 16px 6px" }, layers: [],
-    variants: [{ name: "Rojo", dot: "#8a1420" }, { name: "Tinta", dot: "#3a4a78", filter: "hue-rotate(-128deg) saturate(.7)", ink: "#dbe4f8" }, { name: "Papel", dot: "#d8d2c8", filter: "invert(1) grayscale(1) sepia(.25)", ink: "#1a1512", a: "#f0ebe2" }] },
-  { id: "error", name: "Error", group: "extremos", a: "#120a1c", ink: "#efeaf6", font: "Space Mono", bg: pic("bg_glitch"), shape: "jag", pad: [28, 22, 18], glass: "rgba(8, 4, 14, .72)", panel: { borderRadius: 0, boxShadow: "inset 0 0 0 1px rgba(255, 255, 255, .28)" },
-    layers: [{ img: "warn", at: "tr", w: [42, 19, 70], dx: -4, dy: -8, move: ["glow", 1.2] }],
-    variants: [{ name: "Señal", dot: "#4a2a7a" }, { name: "Estática", dot: "#8b8b90", filter: GREY }, { name: "Alarma", dot: "#8f1a24", filter: "hue-rotate(75deg) saturate(.8)", ink: "#ffe6e2" }] },
   // ── Oscuros ──
-  // ── Oficina ──
-  { id: "file", name: "Expediente", group: "oficina", a: "#f3ecdc", ink: "#28241d", font: "Courier New", bg: "transparent", pad: [34, 30, 24],
-    layers: [{ img: "frame_torn", at: "frame", w: 24, slice: "55 fill", repeat: "round", out: 4 }, { img: "stamp", at: "tr", w: [50, 21, 82], dx: 14, dy: 12, opacity: .42 }, { img: "clip", at: "tl", w: [15, 6, 22], dx: 9, dy: -10, flip: "rotate(6deg)" }],
-    variants: [{ name: "Papel", dot: "#efe6d2" }, { name: "Copia rosa", dot: "#ecc9cc", filter: "hue-rotate(-48deg) saturate(2.1)", ink: "#3a1420" }, { name: "Copia celeste", dot: "#c4d6e2", filter: "hue-rotate(165deg) saturate(1.8)", ink: "#142a3c" }] },
-  { id: "exec", name: "Directorio", group: "oficina", a: "#111116", ink: "#f0e3c4", font: "Playfair Display", bg: pic("bg_marmol"), pad: [52, 50, 42],
-    layers: [{ at: "css", cls: "shine", moves: true }, { img: "fr_baroque", at: "frame", w: [54, 34, 160], h: [21, 13.2, 62], slice: "87 225", repeat: "stretch round", filter: "sepia(1) saturate(2.4) hue-rotate(-8deg)" }, { img: "pen", at: "tr", w: [74, 31, 128], dx: -8, dy: -9 }],
-    variants: [{ name: "Ónix", dot: "#1a1a20" }, { name: "Verde banco", dot: "#1f4a38", filter: "sepia(.25) hue-rotate(90deg) brightness(1.5) saturate(1.2)", ink: "#f1ecd2" }, { name: "Carrara", dot: "#e6e4e0", filter: "invert(1) hue-rotate(180deg)", ink: "#2a2418", a: "#eceae6" }] },
-  { id: "corp", name: "Sucursal", group: "oficina", a: "#e8f1fa", ink: "#173a63", font: "DM Sans", bg: pic("bg_ciudad", "50% 100%"), radius: 4, border: "1px solid #8fb4da", pad: [22, 16, 16], glass: "rgba(255, 255, 255, .86)", panel: { borderTop: "4px solid #2f6cb8", borderRadius: 2 },
-    layers: [{ img: "bars", at: "tr", w: [50, 21, 88], dx: -4, dy: -7 }],
-    variants: [{ name: "Azul", dot: "#5a92cc" }, { name: "Beige", dot: "#c9b99a", filter: "sepia(.85) saturate(.9)", ink: "#4a3820" }, { name: "Gris", dot: "#9aa1aa", filter: "saturate(.15)", ink: "#24282e" }] },
-  { id: "receipt", name: "Recibo", group: "oficina", a: "#f6f5f0", ink: "#1d1d20", font: "Space Mono", bg: "linear-gradient(180deg, rgba(0, 0, 0, .05), transparent 14px calc(100% - 14px), rgba(0, 0, 0, .06)), #f7f6f1", shape: "zigzag", pad: [26, 18, 50],
+  { id: "receipt", name: "Recibo", group: "mundos", a: "#f6f5f0", ink: "#1d1d20", font: "Space Mono", bg: "linear-gradient(180deg, rgba(0, 0, 0, .05), transparent 14px calc(100% - 14px), rgba(0, 0, 0, .06)), #f7f6f1", shape: "zigzag", pad: [26, 18, 50],
     layers: [{ at: "css", cls: "barcode" }],
     variants: [{ name: "Térmico", dot: "#f3f2ec" }, { name: "Amarillo", dot: "#ecd98e", filter: "sepia(1) saturate(1.7) hue-rotate(6deg)", ink: "#3a2c0a" }, { name: "Carbónico", dot: "#a9bfd6", filter: "sepia(1) hue-rotate(175deg) saturate(1.2)", ink: "#13304e" }] },
-  { id: "cork", name: "Corcho", group: "oficina", a: "#efd98a", ink: "#3d3010", font: "Dancing Script", bg: pic("bg_corcho"), border: "7px solid #6b4526", shadow: "inset 0 2px 10px rgba(0, 0, 0, .55)", pad: [28, 24, 24], glass: "linear-gradient(180deg, #f1dc8c, #ead07a)", panel: { borderRadius: "1px 1px 18px 1px", boxShadow: "0 6px 12px rgba(40, 20, 0, .45)", transform: "rotate(-.8deg)", padding: "16px 14px 4px" },
-    layers: [{ img: "pin", at: "t", w: [26, 10, 38], dy: 8, over: true }],
-    variants: [{ name: "Nota", dot: "#efd98a" }, { name: "Salvia", dot: "#b9c9a4", filter: "hue-rotate(45deg) saturate(.6)", ink: "#23321a" }, { name: "Malva", dot: "#d3b2c8", filter: "hue-rotate(-85deg) saturate(.55)", ink: "#3c1a34" }] },
   // ── Mundos ──
-  { id: "leopard", name: "Leopardo", group: "mundos", a: "#1a100a", ink: "#ffe0a6", font: "Bebas Neue", bg: pic("bg_leopardo"), pad: [32, 16, 16], glass: "rgba(18, 9, 5, .86)", panel: { borderRadius: 2, boxShadow: "inset 0 0 0 1px #d9a441" },
-    layers: [{ img: "chain_gold", at: "xt", w: 250, dy: 5 }, { img: "lips", at: "tr", w: [54, 23, 88], dx: -7, dy: -6, flip: "rotate(-10deg)" }],
-    variants: [{ name: "Natural", dot: "#c98a3c" }, { name: "Nieve", dot: "#d9d6d0", filter: "saturate(.12) brightness(1.15)", ink: "#f4f2ee" }, { name: "Rosa viejo", dot: "#c98a94", filter: "hue-rotate(-52deg) saturate(.6)", ink: "#ffdfe2" }] },
   { id: "parchment", name: "Pergamino", group: "mundos", a: "#e3c890", ink: "#38200c", font: "UnifrakturCook", bg: pic("bg_pergamino"), shape: "rough", shadow: "inset 0 0 26px rgba(70, 36, 8, .55)", pad: [42, 22, 34],
     layers: [{ img: "sword", at: "t", w: [150, 72, 330], dy: -2 }, { img: "seal", at: "b", w: [34, 13, 48], dy: -3 }],
     variants: [{ name: "Antiguo", dot: "#d6b478" }, { name: "Ceniza", dot: "#b9b6ac", filter: "saturate(.2)", ink: "#25231f" }, { name: "Bosque", dot: "#a7b184", filter: "hue-rotate(38deg) saturate(.6)", ink: "#1f2a10" }] },
-  { id: "cow", name: "Vaquera", group: "mundos", a: "#f1e6d2", ink: "#4a2110", font: "Playfair Display", bg: pic("bg_vaca"), pad: [34, 18, 32], glass: "rgba(243, 232, 212, .94)", panel: { borderRadius: 3, boxShadow: "inset 0 0 0 2px #8a4a26, inset 0 0 0 4px #f3e8d4, inset 0 0 0 5px #8a4a26", padding: "13px 14px 5px" },
-    layers: [{ img: "rope", at: "xt", w: 210, dy: 2 }, { img: "rope", at: "xb", w: 210, dy: 2 }, { img: "star_chrome", at: "tr", w: [36, 16, 60], dx: -2, dy: -4, filter: "sepia(1) saturate(2.4) hue-rotate(-8deg) brightness(.92)" }],
-    variants: [{ name: "Holando", dot: "#efe9df" }, { name: "Marrón", dot: "#8a5a3a", filter: "sepia(.7) saturate(1.3)", ink: "#3a180a" }, { name: "Rosa polvo", dot: "#dfb9bf", filter: "sepia(.6) hue-rotate(-50deg) saturate(1.2)", ink: "#4a1220" }] },
-  { id: "disco", name: "Bola de espejos", group: "mundos", a: "#5a1458", ink: "#fff0fa", font: "Bebas Neue", bg: pic("bg_disco"), radius: 24, pad: [40, 20, 12],
-    layers: [{ at: "css", cls: "spots", moves: true }, { img: "disco", at: "tr", w: [52, 21, 84], dx: 6, dy: -14, move: ["swing", 4.2] }],
-    variants: [{ name: "Ciruela", dot: "#7a1f6c", filter: "saturate(.7) brightness(.85)" }, { name: "Petróleo", dot: "#1f5a66", filter: "hue-rotate(-125deg) saturate(.6) brightness(.9)", ink: "#e6f8fa" }, { name: "Cobre", dot: "#a85a2c", filter: "hue-rotate(75deg) saturate(.7) brightness(.85)", ink: "#fff0de" }] },
-  { id: "door", name: "La puerta", group: "mundos", a: "#dbe5ea", ink: "#1c2430", font: "Comic Sans MS", bg: pic("bg_liminal", "70% 60%"), border: "8px solid #f1ede2", shadow: "inset 0 0 0 1px rgba(0, 0, 0, .25)", pad: [18, 20, 16], halo: true, layers: [],
-    variants: [{ name: "Tarde", dot: "#9fb56a" }, { name: "Recuerdo", dot: "#c9b48a", filter: "sepia(.8)", ink: "#2c2010" }, { name: "Sueño", dot: "#b79ac9", filter: "hue-rotate(170deg) saturate(.7)", ink: "#24163a" }] },
   // ── Compu ──
   { id: "untitled", name: "Sin título", group: "internet", a: "#c6c6c8", ink: "#101013", font: "Courier New", bg: pic("bg_cd"), pad: [48, 28, 26], glass: "#c9c9cb", panel: { borderRadius: 0, boxShadow: "inset 1px 1px 0 #fff, inset -1px -1px 0 #55565c, 1px 1px 0 #111", padding: "9px 10px 2px" },
     layers: [{ at: "css", cls: "win win--back" }, { at: "css", cls: "win win--chip" }],
     variants: [{ name: "Gris", dot: "#bdbdc0" }, { name: "Blanco y negro", dot: "#6d6d72", filter: GREY }, { name: "Verde azulado", dot: "#5f8f8f", filter: "sepia(.5) hue-rotate(125deg) saturate(1.1)" }] },
-  { id: "console", name: "Consola", group: "internet", a: "#e2e5e1", ink: "#26282b", font: "Space Mono", bg: "linear-gradient(160deg, #ffffff, #e6e5ec 60%, #d9d8e1)", radius: "16px 16px 22px 22px", shadow: "inset 0 1px 0 #fff, inset 0 -3px 6px rgba(80, 78, 100, .28), inset 0 0 0 1px #cfced8", pad: [34, 26, 44], glass: "repeating-linear-gradient(0deg, rgba(60, 70, 70, .07) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(60, 70, 70, .07) 0 1px, transparent 1px 3px), linear-gradient(135deg, #f3f5f1 30%, #dfe3dd 31%, #e8ebe6)", panel: { borderRadius: 3, boxShadow: "0 0 0 5px #d3d2dc, 0 0 0 6px #b9b8c4, inset 0 1px 5px rgba(40, 44, 50, .4)", padding: "8px 10px 2px" },
-    layers: [{ img: "blade_white", at: "tr", w: [82, 36, 150], dx: -9, dy: -9 }, { img: "cross_white", at: "bl", w: [40, 17, 64], dx: -6, dy: -8, over: true }, { img: "btns", at: "br", w: [34, 13, 40], dx: 22, dy: 5 }, { at: "css", cls: "led", moves: true }],
-    variants: [{ name: "Blanca", dot: "#efeef4" }, { name: "Grafito", dot: "#3a3a40", filter: "invert(1) hue-rotate(180deg) brightness(1.1)", ink: "#e8e8ec", a: "#202024" }, { name: "Humo rosa", dot: "#dcc6cc", filter: "sepia(.45) hue-rotate(-55deg) saturate(1.1)", ink: "#3a1c26" }] },
-  { id: "heaven", name: "Mi nube", group: "suaves", a: "#e3daf0", ink: "#443a6c", font: "Playfair Display", bg: "linear-gradient(180deg, #ffffff, #dcdfea)", radius: 14, shadow: "inset 0 0 0 1px #b9bdcc", pad: [26, 40, 34], halo: true,
-    layers: [{ at: "css", cls: "scr", style: { inset: "7px 7px 20px", borderRadius: 8, background: pic("bg_cielo", "50% 100%"), boxShadow: "0 0 0 2px #16161c" } }, { at: "css", cls: "power" }, { img: "column", at: "bl", w: [22, 8.5, 34], dx: 11, dy: 20 }, { img: "column", at: "br", w: [22, 8.5, 34], dx: 11, dy: 20 }, { img: "feather", at: "tr", w: [16, 7, 26], dx: 16, dy: 2, flip: "rotate(24deg)", move: ["swing", 3.4] }, { img: "cloud", at: "tl", w: [56, 26, 110], dx: -13, dy: -9, move: ["drift", 10] }],
-    variants: [{ name: "Amanecer", dot: "#cbbfe8" }, { name: "Celeste", dot: "#b5cfe6", filter: "hue-rotate(-45deg) saturate(.9)", ink: "#26466a" }, { name: "Mármol", dot: "#d3d0cc", filter: "saturate(.12)", ink: "#2c2a30" }] },
-  { id: "lace", name: "Puntilla", group: "suaves", a: "#777c89", ink: "#ffffff", font: "Quicksand", bg: pic("bg_trama"), pad: [40, 18, 38], glass: "linear-gradient(180deg, #a9adb8, #747986 12%, #666b78 70%, #7d828f)", panel: { borderRadius: 12, boxShadow: "0 0 0 4px #eceef3, 0 0 0 5px #9fa4b3, 0 4px 12px rgba(40, 60, 110, .4)", padding: "10px 13px 3px" },
-    layers: [{ img: "lace_white", at: "xt", w: 300 }, { img: "lace_white", at: "xb", w: 300, flip: V }],
-    variants: [{ name: "Celeste", dot: "#9dbbe2" }, { name: "Rosa té", dot: "#dcb4bc", filter: "hue-rotate(130deg) saturate(.6)" }, { name: "Plata", dot: "#c4c6cc", filter: GREY }] },
-  { id: "desk", name: "Escritorio", group: "suaves", a: "#eef5fd", ink: "#1f4478", font: "DM Sans", bg: pic("bg_plaid", "80% 60%"), border: "1px solid #9db3cf", pad: [44, 18, 18], glass: "linear-gradient(180deg, #ffffff, #eaf3fd)", panel: { borderRadius: 9, boxShadow: "inset 0 0 0 1px #8fb2dd, inset 0 7px 0 #a9c9ee, 0 3px 10px rgba(50, 90, 150, .3)", padding: "15px 12px 3px" },
-    layers: [{ at: "css", cls: "tool" }, { img: "star_tone", at: "br", w: [44, 19, 80], dx: -8, dy: -9, flip: "rotate(12deg)", move: ["float", 4] }, { img: "bubble", at: "tl", w: [20, 9, 34], dx: -6, dy: 32, move: ["float", 5, -2] }],
-    variants: [{ name: "Azul", dot: "#8fb7e8" }, { name: "Lavanda", dot: "#b3a7dc", filter: "hue-rotate(38deg) saturate(.8)", ink: "#3a2f70" }, { name: "Durazno", dot: "#e6c0a4", filter: "hue-rotate(170deg) saturate(.8)", ink: "#6a3a1e" }] },
 ];

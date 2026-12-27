@@ -387,6 +387,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
             )}
             {!!items && (
               <PostGrid items={grid} epoch={epoch} more={more && !failed} onLaid={setLaid} render={renderEntry}
+                deps={key => { const x = byKey.get(key); return [x?.post ?? x?.entry, x?.pin, viewer, newTab, expanded.has(key), x?.post && x.entry ? metaKey(x.entry) : 0]; }}
                 seen={key => { const e = byKey.get(key)?.entry; return e ? viewKeys(e).join(" ") : undefined; }}
                 onEnd={() => { if (more && !busy && !failed) load(true); }} />
             )}
@@ -428,6 +429,8 @@ function Meta({ children }: { children: React.ReactNode }) {
 
 type Entry = ReturnType<typeof collapseFeed>[number];
 /** Why it is here: who reposted it, or its conversation went on. */
+/** What the line above a piece says, to know when it changed. */
+const metaKey = (e: Entry): string => (e.type === "group" ? "" : `${e.reposters?.length ? repostersLine(e.reposters) : e.type === "item" ? e.item.kind + (e.item.actor.handle ?? "") : ""}|${e.type === "suggested" ? e.s.back : e.item.back}`);
 function metaOf(e: Entry): React.ReactNode {
   if (e.type === "group") return null;
   const back = e.type === "suggested" ? e.s.back && e.s.post.replies : e.item.back && e.item.post?.replies;

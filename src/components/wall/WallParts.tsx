@@ -450,6 +450,8 @@ export function WallBody({ w, ink, accent, wallBg, ownerHandle, newTab, loginHre
   w: WallState; ink: string; accent: string; wallBg: string; ownerHandle?: string; newTab?: boolean; loginHref: string;
 }) {
   // Un post abierto = solo ese y su charla (2026-12-26); escribir = la pieza, sobre el muro.
+  // A piece keeps the handlers it was drawn with: they ask for the wall as it is now.
+  const wall = useRef(w); wall.current = w;
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [writing, setWriting] = useState(false);
   const [frag, setFrag] = useState<PostAttach | null>(null);
@@ -462,13 +464,13 @@ export function WallBody({ w, ink, accent, wallBg, ownerHandle, newTab, loginHre
   const open = openKey ? byKey.get(openKey) : undefined;
   const acts = (post: WallPost): Omit<PostViewProps, "ink"> => ({
     post, accent, wallBg, viewer: w.viewer, wallOwner: w.isOwner && !post.repost, newTab,
-    onRepost: w.viewer && post.wallOwner !== w.viewer ? () => w.repost(post.id) : undefined,
-    onLike: () => w.like(post.id), onDelete: () => { setOpenKey(null); w.remove(post.id); }, onReport: () => w.report(post.id), onBlock: () => w.block(post.author.id),
-    onPin: post.repost ? undefined : () => w.pin(post.id, !post.pinned), onOpenAttach: setFrag,
+    onRepost: w.viewer && post.wallOwner !== w.viewer ? () => wall.current.repost(post.id) : undefined,
+    onLike: () => wall.current.like(post.id), onDelete: () => { setOpenKey(null); wall.current.remove(post.id); }, onReport: () => wall.current.report(post.id), onBlock: () => wall.current.block(post.author.id),
+    onPin: post.repost ? undefined : () => wall.current.pin(post.id, !post.pinned), onOpenAttach: setFrag,
   });
   const show = (post: WallPost) => {
     setOpenKey(postKey(post));
-    if (!post.repost && !w.replies[post.id]) w.loadReplies(post.id);
+    if (!post.repost && !wall.current.replies[post.id]) wall.current.loadReplies(post.id);
   };
   return (
     <>
@@ -484,7 +486,7 @@ export function WallBody({ w, ink, accent, wallBg, ownerHandle, newTab, loginHre
           </div>
         )}
         {w.posts.length > 0 && (
-          <PostGrid items={items} more={false} render={(key, o) => {
+          <PostGrid items={items} more={false} deps={key => [byKey.get(key), ink, accent, wallBg, w.viewer, w.isOwner, ownerHandle, newTab]} render={(key, o) => {
             const post = byKey.get(key);
             if (!post) return null;
             return <PostTile {...acts(post)} ink={ink} {...o} onOpen={() => show(post)}

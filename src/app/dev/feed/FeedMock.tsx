@@ -82,7 +82,7 @@ const make = (): WallPost[] => [
 ];
 const SAYS = ["hoy salgo temprano", "no me esperen despiertos que llego mañana", "¿alguien vio mi otra media?", "te extraño, siesta"];
 const ARTS = ART_BOXES.map((b, i) => post([P.ro, P.vale, P.noc][i % 3], b.name + ". " + SAYS[i % 4], { look: artLook(b.id), style: { font: b.font }, likes: 3 + (i % 9), replies: i % 4 }));
-const MORE = ([["teeth", 2, "sonrisa de foto carnet"], ["plush", 1, "abrazo de osito"], ["bones", 1, "la cripta está fría"], ["exec", 2, "aprobado con reservas"], ["heaven", 2, "una nube de mármol"], ["console", 1, "modo nocturno"], ["leopard", 2, "tarde de té"], ["swarm", 1, "tinta en el agua"], ["cork", 1, "regar las plantas"], ["jirai", 2, "llave perdida"], ["file", 2, "copia para el archivo"], ["blessed", 1, "noche, no me sueltes"], ["lace", 1, "té con puntillas"], ["porcelain", 2, "obsidiana y moño"], ["wave", 2, "plano de una canción"], ["spider", 2, "tejí toda la noche"], ["cloud", 1, "algodón de azúcar"], ["cloud", 2, "se viene la tormenta"], ["skyfloat", 1, "cielo rosa a las siete"], ["moon", 1, "eclipse sin permiso"], ["rain", 1, "neón mojado"], ["butterfly", 2, "monarca de paso"], ["butterfly", 3, "vuelo nocturno"], ["jelly", 2, "agua verde"], ["candles", 1, "apagón en casa"], ["daisies", 2, "el campo de noche"], ["polaroid", 2, "invierno del mar"], ["discman", 1, "disco rayado"], ["glitter", 1, "plata para todos"]] as const)
+const MORE = ([["bones", 1, "la cripta está fría"], ["jirai", 2, "llave perdida"], ["spider", 2, "tejí toda la noche"], ["cloud", 1, "algodón de azúcar"], ["skyfloat", 1, "cielo rosa a las siete"], ["moon", 1, "eclipse sin permiso"], ["butterfly", 2, "monarca de paso"], ["jelly", 2, "agua verde"], ["gate", 1, "la puerta quedó abierta"], ["garden", 1, "regar las plantas"], ["window", 2, "domingo sin misa"], ["filet", 1, "té con puntillas"], ["rust", 3, "se me oxidó la bici"], ["harlequin", 2, "plano de una canción"], ["blossom", 1, "té frío, ventana abierta"], ["card", 1, "me tocó la reina"]] as const)
   .map(([id, av, t], i) => post([P.vale, P.ro, P.noc][i % 3], t, { look: artLook(id, av), style: { font: artBox(id)!.font }, likes: 2 + i, replies: i % 3 }));
 const BLOG = "Mi abuela tiene un cuaderno donde anota lo que sueña desde 1974. Ayer me dejó leerlo.\n\nEl primero dice: «soñé que volaba sobre el mercado y nadie levantaba la cabeza». El de la semana pasada dice exactamente lo mismo, con otra letra, más temblorosa.\n\nLe pregunté si se había dado cuenta. Me dijo que sí, que por eso lo sigue anotando: quiere saber si algún día alguien mira para arriba.\n\nDesde anoche no paro de pensar en eso. Hoy en la calle miré el cielo como un tonto durante diez minutos. Un señor se paró al lado mío y también miró. No había nada. Nos reímos y cada uno siguió.\n\nSi alguna vez vuelas sobre un mercado, avísame.";
 const NEW = (): WallPost[] => {
@@ -93,11 +93,11 @@ const NEW = (): WallPost[] => {
   return [
     g("bear", 0, P.ro, "hoy me puse moño para ir a comprar pan", { likes: 14, replies: 3 }), o[0],
     { ...g("vampire", 0, P.vale, BLOG, { likes: 88, replies: 41 }), title: "El cuaderno de sueños de mi abuela" }, o[4], g("untitled", 0, P.noc, "guardé el archivo y se guardó él", { likes: 9, replies: 2 }),
-    g("heaven", 0, P.juli, "que tengan un día suave", { likes: 11, replies: 2 }), o[9], g("file", 0, P.pato, "se solicita más siesta", { likes: 21, replies: 4 }), o[7], g("bones", 0, P.noc, "tercer café, ya veo los colores", { likes: 9 }), o[10],
-    g("console", 0, P.vale, "no me despierten antes de las doce", { likes: 7, replies: 1 }), o[12], { ...post(P.pato, "Primero: dejar el celular en otra habitación. Segundo: no hacer caso al primer punto. Llevo cuatro días y te cuento cómo va, porque algo raro pasó el martes a la noche.", { style: { bg: "#f4f1ea", color: "#111114", font: "Playfair Display" }, likes: 12, replies: 6 }), title: "Intenté dormir ocho horas una semana" },
-    g("leopard", 0, P.luna, "llego tarde pero divina", { likes: 16, replies: 4 }), o[14], g("eyes", 0, P.ro, "siento que alguien vio mi historia", { likes: 6 }), o[11], g("lace", 0, P.juli, "extraño internet con pasto", { likes: 13, replies: 5 }), g("receipt", 0, P.pato, "1 café, 2 llantos, 0 vueltas", { likes: 19, replies: 3 }), o[17],
-    g("jirai", 0, P.ro, "volvió el flequillo, no digan nada", { likes: 8, replies: 1 }), o[16], g("wave", 0, P.noc, "este tema me arruinó la semana", { likes: 5 }), o[20], g("cork", 0, P.luna, "comprar pilas. llamar a mamá", { likes: 10, replies: 2 }), o[21],
-    g("gore", 0, P.vale, "no toques mis cosas", { likes: 4 }), o[5], g("fairy", 0, P.ro, "hoy hablé con un hongo", { likes: 9, replies: 7 }), g("exec", 0, P.pato, "reunión que pudo ser un sticker", { likes: 17, replies: 2 }), o[22], g("desk", 0, P.juli, "abrí 14 pestañas y ninguna era", { likes: 15 }), o[1],
+    g("crosses", 0, P.juli, "que tengan un día suave", { likes: 11, replies: 2 }), o[9], g("bluecross", 0, P.pato, "se solicita más siesta", { likes: 21, replies: 4 }), o[7], g("bones", 0, P.noc, "tercer café, ya veo los colores", { likes: 9 }), o[10],
+    g("voices", 0, P.vale, "no me despierten antes de las doce", { likes: 7, replies: 1 }), o[12], { ...post(P.pato, "Primero: dejar el celular en otra habitación. Segundo: no hacer caso al primer punto. Llevo cuatro días y te cuento cómo va, porque algo raro pasó el martes a la noche.", { style: { bg: "#f4f1ea", color: "#111114", font: "Playfair Display" }, likes: 12, replies: 6 }), title: "Intenté dormir ocho horas una semana" },
+    g("ironheart", 0, P.luna, "llego tarde pero divina", { likes: 16, replies: 4 }), o[14], g("watch", 0, P.ro, "siento que alguien vio mi historia", { likes: 6 }), o[11], g("blossom", 0, P.juli, "extraño internet con pasto", { likes: 13, replies: 5 }), g("receipt", 0, P.pato, "1 café, 2 llantos, 0 vueltas", { likes: 19, replies: 3 }), o[17],
+    g("jirai", 0, P.ro, "volvió el flequillo, no digan nada", { likes: 8, replies: 1 }), o[16], g("stars", 0, P.noc, "este tema me arruinó la semana", { likes: 5 }), o[20], g("sketch", 0, P.luna, "comprar pilas. llamar a mamá", { likes: 10, replies: 2 }), o[21],
+    g("stain", 0, P.vale, "no toques mis cosas", { likes: 4 }), o[5], g("garden", 0, P.ro, "hoy hablé con un hongo", { likes: 9, replies: 7 }), g("stitch", 0, P.pato, "reunión que pudo ser un sticker", { likes: 17, replies: 2 }), o[22], g("window", 0, P.juli, "abrí 14 pestañas y ninguna era", { likes: 15 }), o[1],
   ];
 };
 const BOXES = BOX_TEMPLATES.map((t, i) => post([P.ro, P.vale, P.noc][i % 3], ["hoy salgo temprano", "no me esperen despiertos que llego mañana", "¿alguien vio mi otra media?"][i % 3] + " (" + t.name + ")", { look: frame(t.name), likes: 4 + i, replies: i % 4 }));
@@ -165,14 +165,14 @@ export default function FeedMock() {
   if (v === "post") return <div style={{ minHeight: "100vh", background: room }}><ComposeSheet meId="00000000-0000-0000-0000-000000000000" onClose={() => {}} /><PaywallHost /></div>;
   if (v === "box") return (
     <div className="pstf-black" style={{ minHeight: "100vh", padding: 6 }}>
-      <PostGrid items={BOXES.map(p => tileItem(p.id, p))} render={(id, o) => <PostTile post={BOXES.find(p => p.id === id)!} ink="#f5f5f7" accent="#fff" wallBg="#000000" viewer="u-yo" onLike={() => {}} {...o} />} />
+      <PostGrid deps={() => []} items={BOXES.map(p => tileItem(p.id, p))} render={(id, o) => <PostTile post={BOXES.find(p => p.id === id)!} ink="#f5f5f7" accent="#fff" wallBg="#000000" viewer="u-yo" onLike={() => {}} {...o} />} />
     </div>
   );
   if (v === "publicar") {
     const a = q.get("art") as ArtId | null;
     return (
       <div style={{ minHeight: "100vh", background: room }}>
-        <NewPost titles attachFor="u-yo" onClose={() => {}} onSent="Publicado en tu muro" onSend={async (body, style, attach, title) => { setTimeout(() => console.log("post", JSON.stringify({ body, style, attach, title }))); return null; }}
+        <NewPost attachFor="u-yo" onClose={() => {}} onSent="Publicado en tu muro" onSend={async (body, style, attach, title) => { setTimeout(() => console.log("post", JSON.stringify({ body, style, attach, title }))); return null; }}
           start={{ tab: (q.get("tab") ?? "color") as "color", look: a ? artLook(a, Number(q.get("av")) || 0) : undefined, titled: !!q.get("title"), title: q.get("title") ?? "", text: q.get("text") ?? "", group: q.get("g") ?? undefined,
             style: a ? { font: artBox(a)!.font } : q.get("bg") ? { bg: q.get("bg")!, color: q.get("c") ?? "#111114", font: q.get("f") ?? undefined } : {} }} />
         <PaywallHost />
@@ -187,7 +187,7 @@ export default function FeedMock() {
   );
   if (v === "art") return (
     <div className="pstf-black" style={{ minHeight: "100vh", padding: 12 }}>
-      <PostGrid items={[...ARTS, ...MORE].map(p => tileItem(p.id, p))} render={(id, o) => <PostTile post={[...ARTS, ...MORE].find(p => p.id === id)!} ink="#f5f5f7" accent="#fff" wallBg="#000000" viewer="u-yo" onLike={() => {}} {...o} />} />
+      <PostGrid deps={() => []} items={[...ARTS, ...MORE].map(p => tileItem(p.id, p))} render={(id, o) => <PostTile post={[...ARTS, ...MORE].find(p => p.id === id)!} ink="#f5f5f7" accent="#fff" wallBg="#000000" viewer="u-yo" onLike={() => {}} {...o} />} />
     </div>
   );
   if (v === "muro") {

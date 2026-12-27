@@ -83,16 +83,17 @@ export function PostThread({ post, viewer, ink, accent, wallBg, newTab, onReplie
   }, [found]); // eslint-disable-line react-hooks/exhaustive-deps
   const canWrite = !!viewer && (ctl ? ctl.canWrite : true);
   const answer = (r: WallPost) => { setTo(r.author); setFocusKey(k => k + 1); };
+  const now = useRef({ like, remove, report, ctl }); now.current = { like, remove, report, ctl };
   const acts = (r: WallPost) => ({
     post: r, accent, wallBg, viewer, newTab, opId: post.author.id, wallOwner: ctl?.owner,
-    onLike: () => like(r.id), onDelete: () => remove(r.id), onReport: () => report(r.id), onBlock: ctl ? () => ctl.block(r.author.id) : undefined,
+    onLike: () => now.current.like(r.id), onDelete: () => now.current.remove(r.id), onReport: () => now.current.report(r.id), onBlock: ctl ? () => now.current.ctl?.block(r.author.id) : undefined,
   });
   const rows = flat ? null : list?.map(r => <PostView key={r.id} {...acts(r)} compact ink={ink} onReply={canWrite ? () => answer(r) : undefined} />);
   // Open post: the answers are pieces too, in the order they were said; touching one answers that person.
   const byId = flat && list ? new Map(list.map(r => [r.id, r])) : null;
   const pieces = byId && byId.size > 0 && (
     <div className="pstt__list">
-      <PostGrid items={list!.map(r => tileItem(r.id, r))} render={(id, o) => {
+      <PostGrid items={list!.map(r => tileItem(r.id, r))} deps={id => [byId.get(id), id === focus, canWrite, viewer, ink, accent, wallBg, newTab, ctl?.owner]} render={(id, o) => {
         const r = byId.get(id);
         return r ? <PostTile {...acts(r)} ink={ink} {...o} big={false} answer mark={r.id === focus} onOpen={canWrite ? () => answer(r) : undefined} /> : null;
       }} />

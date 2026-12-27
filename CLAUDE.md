@@ -504,32 +504,26 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   **`PostDesigner` se borró** (pedido del usuario): editar una caja propia o crear un blinkie abre `BoxMaker` / `BlinkieMaker` ahí mismo; degradé, vidrio y borde de la
   caja lisa, en `BoxFields.tsx` (Colores). «Texto» = `FontPicker.tsx` (una lista, cada nombre en su letra; sin ejemplos grandes), tamaño y efecto: el efecto
   se ve en vivo mientras se escribe (`PieceWriter`, capa espejo) y «Ver en el Feed» muestra la pieza como la verán los demás.
-- **«Entero» / «Portada»**: entero = el Feed muestra todo; portada = solo el título, la imagen o los dos, y el texto se lee al entrar
-  (`title === ""` = portada de solo imagen).
-- **Se llaman «Temas» y son de Pro** (decisión del usuario): 71, sin nombres a la vista. Cualquiera los prueba; publicar
-  pide Pro («Publicar sin caja» / «Hazte Pro», con el diseño y el texto guardados). No necesitan migración: al publicar se guarda `prefs.look` y la base
-  lo copia en el post (`comments_stamp_pro`) solo a quien es Pro. Una versión vieja de la app los ve como una caja lisa de su color.
-- Datos en `src/lib/artBoxes.ts` + `artBoxesMore.ts` + `artBoxesSky.ts` + `artBoxesDark.ts`, dibujo en `ArtBox.tsx`, imágenes en `public/temas/*.webp` (~0,55 MB en total, iguales
-  para todos, caché de 1 semana: si cambia una, cambiarle el nombre). El post guarda solo `look.frame.art` y `av` (tono: un filtro CSS, no otra imagen).
-  La galería baja solo los temas que se ven (`Near`). Las cajas de antes
-  salen mezcladas en «Todo» y juntas en «Clásicos»; las propias, en «Tuyos».
-- **Todo pixelado y sin nombres** (2026-12-26, pedido del usuario): cada imagen es pixel art de verdad (pocas celdas de ~2,6 px, 14–20 colores, bordes duros,
-  contorno oscuro; cada celda guardada de 3 a 6 px de ancho para que quede pareja a cualquier tamaño; sin `image-rendering`). La galería no muestra ningún nombre (queda en
-  `aria-label`); los tonos son puntos de color. «Crear una» caja se quitó de Temas (las cajas propias que ya existen se siguen usando y editando con el lápiz).
-- **Temas oscuros con marco entero** (2026-12-26, `src/lib/artBoxesDark.ts`): el usuario mandó 20 imágenes de referencia; se recortaron, se armaron en
-  marcos simétricos y se pasaron a pixel art (`fr_*.webp`, ~5 KB cada uno). Sin firmas, marcas ni caras de personajes. **Vienen de imágenes encontradas en
-  internet, de autor desconocido**: si alguien reclama, cambiar esa imagen (el id del tema sigue). 7 nuevos (`DARK_IDS`) y 10 rehechos con el mismo id.
-  Marco: `h` / `hb` = alto de arriba / abajo, `w` = costados, `repeat: "stretch round"`; el `pad` deja el texto afuera del dibujo. Ahora son 71.
-- **Movimiento** (2026-12-26, pedido del usuario: que floten, tengan sombra y sean más tumblr): `move: [nombre, segundos, desfase]` en una capa, o
-  `moves: true` en una dibujada con CSS (`.abx-*` en `post-tiles.css`). Solo corre con `data-pa` (en pantalla, 4 cajas a la vez como máximo, nunca con
-  «reducir movimiento») y solo con translate / rotate / scale / opacity. Quieto, cada tema tiene que verse terminado. Los adornos llevan sombra sola
-  (`flat` la quita) y no pueden tapar el texto: el `pad` les deja lugar.
+- **Portadas apagadas (2026-12-27, pedido del usuario: «más adelante»)**: `TITLES_ON = false` en `wall.ts`; no se ofrecen ni se piden. El código (Entero / Portada,
+  `title`) y la migración quedan para cuando vuelvan. En la base no había ningún post con título.
+- **Se llaman «Temas» y son de Pro**: 43, sin nombres a la vista. Todos los ven; **tocar uno sin Pro abre el paywall `themes` y no se aplica** (pedido del usuario; `allowed` en
+  `NewPost`; el elegido queda en el borrador por si paga). Al publicar se guarda `prefs.look` y la base lo copia en el post (`comments_stamp_pro`) solo a quien es Pro.
+- **Temas de tinta (2026-12-27, `artBoxesInk.ts`, 18)**: la dirección de diseño que pidió el usuario. Las imágenes que manda son para inspirarse y transformar, NO para copiarlas.
+  Dibujos propios (SVG en celdas, `public/temas/ink/`, 50 KB en total; scripts en `docs/temas-tinta/`), 2 o 3 colores planos, un solo gesto y mucho aire. Se usan de máscara:
+  los colores salen de `pal` (`--c0`…), así cada variante no es otra imagen ni un filtro. Una celda mide 1, 2, 3 o 4 px ENTEROS según el ancho (`inkPx` = los mismos cortes que
+  `--px` en el CSS): nada se estira ni sale borroso. `room` = márgenes del texto en celdas (arriba, derecha, abajo, izquierda); los adornos nunca van abajo del texto ni de los números.
+- Los otros 25 son de imagen (`artBoxes.ts`, `artBoxesMore.ts`, `artBoxesSky.ts`, `artBoxesDark.ts`, `public/temas/*.webp`, ~165 KB en total). Se quitaron 46 que el usuario llamó horribles
+  (metal, vaca, bola de espejos…: foto pixelada a la fuerza y estirada). No volver a eso. Nadie los usaba. Si cambia una imagen, cambiarle el nombre (caché de 1 semana).
+  Los marcos `fr_*` vienen de imágenes de internet de autor desconocido: si alguien reclama, cambiar esa imagen.
+- **Movimiento**: `move: [nombre, segundos, desfase]`. Solo corre con `data-pa` (en pantalla, 4 cajas a la vez, nunca con «reducir movimiento») y solo con translate / rotate / scale / opacity.
+- **Rendimiento del Feed (2026-12-27)**: el vidrio borroso de `.ml-dsocial` (`backdrop-filter`) va solo detrás de la barra: sobre toda la ventana se recalculaba en cada cuadro del scroll
+  (20 → 60 cuadros por segundo). Nunca un `backdrop-filter` detrás de algo que se mueve. `PostGrid` recuerda cada pieza (`deps(key)`: todo lo que la pieza muestra tiene que estar ahí, o no se
+  actualiza), `content-visibility` en `.pstg-band`, textos animados con tope (3 en celular, 6 en compu), filtros por capa. Nada de esto pide más a la base ni a Vercel.
 - Que el Feed no se vea todo igual (pedido del usuario): cada tema con su paleta y su forma, nada de sumar flúor. Personajes y adornos originales; lo gore
   va estilizado, sin autolesión ni pastillas (hay menores en la app).
-- **Post con título** (`TITLES_ON = true` en `wall.ts`): migración `20261226140000_post_titles.sql`, aplicada el 2026-12-26.
+- **Post con título** (apagado, ver arriba): migración `20261226140000_post_titles.sql`, aplicada el 2026-12-26.
   Título de hasta 90, texto de hasta 3.000 para todos, solo en el muro propio. Las listas piden título + 240 letras (`POST_COLS` en `wallPosts.ts`); el texto
   entero se lee una vez, al abrir (`postText.ts`). Apagado, no se ofrece ni se pide nada nuevo. Pruebas: `supabase/tests/post_titles/run.sh`.
-- Las tres están en la base real; la app publicada (`main`) sigue andando igual, pero muestra un post con portada sin su título hasta que se mergee.
 - Banco: `/dev/feed?v=publicar` (`&plan=free|new|premium|pro|founder`, `&tab=color|art|font|more&art=vampire`, `&title=…&text=…`), `?v=art` (todos; `&only=moon,cloud:2` = solo esos, tema:tono), `?v=nuevo` (Feed mezclado).
 
 ## Pendientes conocidos (no arrancar sin OK)

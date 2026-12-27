@@ -11,9 +11,17 @@ import { learnRatio, ratioOf } from "./PostTile";
 export interface GridEntry extends GridItem { src?: string }
 const wait = (ms: number) => new Promise<void>(r => { window.setTimeout(r, ms); });
 
-export function PostGrid({ items, render, seen, epoch = 0, more = false, onEnd, onLaid }: {
+type Draw = (key: string, o: { width: number; big: boolean }) => React.ReactNode;
+/** A piece is drawn again only when something it shows changed: a new batch, a like or a window that opens leaves the rest alone. */
+const Cell = React.memo(function Cell({ k, w, big, draw }: { k: string; w: number; big: boolean; draw: React.RefObject<Draw>; deps: unknown[] }) {
+  return <>{draw.current!(k, { width: w, big })}</>;
+}, (a, b) => a.k === b.k && a.big === b.big && Math.abs(a.w - b.w) < 0.5 && a.deps.length === b.deps.length && a.deps.every((x, i) => Object.is(x, b.deps[i])));
+
+export function PostGrid({ items, render, deps, seen, epoch = 0, more = false, onEnd, onLaid }: {
   items: GridEntry[];
-  render: (key: string, o: { width: number; big: boolean }) => React.ReactNode;
+  render: Draw;
+  /** What a piece shows (its post, the colors around it…): it is drawn again when one of these changes. Its handlers must not read anything else that changes. */
+  deps: (key: string) => unknown[];
   /** The entry's data-seen-id (the Feed's views). */
   seen?: (key: string) => string | undefined;
   /** A new list (refresh): sizes are decided again. */
@@ -39,7 +47,7 @@ export function PostGrid({ items, render, seen, epoch = 0, more = false, onEnd, 
   }, []);
 
   // How many of the loaded ones have their place, and what each one was when it got it.
-  const step = columnsFor(width || 360) * 5;
+  const step = columnsFor(width || 360) * 3;
   const [count, setCount] = useState(0);
   const fixed = useRef(new Map<string, GridItem>());
   const last = useRef(epoch);
@@ -82,8 +90,9 @@ export function PostGrid({ items, render, seen, epoch = 0, more = false, onEnd, 
     return () => io.disconnect();
   }, [sig, items.length, more, count]);
 
+  const draw = useRef(render); draw.current = render;
   const cell = (k: string, w: number, big: boolean, share?: number) => (
-    <div key={k} className="pstg-cell" style={share ? { flex: `${share} 1 0` } : undefined} data-seen-id={seen?.(k) || undefined}>{render(k, { width: w, big })}</div>
+    <div key={k} className="pstg-cell" style={share ? { flex: `${share} 1 0` } : undefined} data-seen-id={seen?.(k) || undefined}><Cell k={k} w={w} big={big} draw={draw} deps={deps(k)} /></div>
   );
   return (
     <div ref={ref} className="pstg">
