@@ -40,7 +40,7 @@ const ES = (
       <li><b>Paddle</b> ({CREEM_LIVE ? "pagos hechos antes con Paddle" : "pagos de myLand Pro"}, como Merchant of Record; ver su <a href={paddlePriv} target="_blank" rel="noopener noreferrer">política de privacidad</a>).</li>
       <li><b>Resend</b> y <b>Brevo</b> (envío de mails).</li>
       <li><b>OpenAI</b> (revisión automática de imágenes para detectar contenido prohibido).</li>
-      <li><b>Cloudflare</b> (protección contra bots) y <b>Google</b> (si entras con Google).</li>
+      <li><b>Cloudflare</b> (protección contra bots y las imágenes que subes en tus posts) y <b>Google</b> (si entras con Google).</li>
       <li><b>Sentry</b> (reportes de errores, sin datos personales).</li>
     </ul>
     <p>Lo que publicas en tu perfil, tu muro o el Feed es público para cualquiera que lo visite.</p>
@@ -100,7 +100,7 @@ const EN = (
       <li><b>Paddle</b> ({CREEM_LIVE ? "payments made earlier with Paddle" : "myLand Pro payments"}, as Merchant of Record; see their <a href={paddlePriv} target="_blank" rel="noopener noreferrer">privacy policy</a>).</li>
       <li><b>Resend</b> and <b>Brevo</b> (sending emails).</li>
       <li><b>OpenAI</b> (automatic image review to detect prohibited content).</li>
-      <li><b>Cloudflare</b> (bot protection) and <b>Google</b> (if you sign in with Google).</li>
+      <li><b>Cloudflare</b> (bot protection and the images you upload in your posts) and <b>Google</b> (if you sign in with Google).</li>
       <li><b>Sentry</b> (error reports, without personal data).</li>
     </ul>
     <p>What you publish on your profile, your wall or the Feed is public to anyone who visits it.</p>

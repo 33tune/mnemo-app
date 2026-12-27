@@ -567,6 +567,14 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Se bloquea desde ⋯ de un post o respuesta abierta, o ⋯ de su perfil (`BlockDialog.tsx`: opción de borrar lo que escribió en mi muro; aviso con «Deshacer»). Se quita en Vos › Cuenta › Personas bloqueadas (`BlockedList.tsx`).
 - No hace (pide migración): que la persona bloqueada no vea lo mío; descontar sus avisos del puntito (`my_unread_activity`) y sus respuestas del número del post. La búsqueda la sigue encontrando.
 
+## Imágenes en los posts, para todos (2026-12-27, pedido del usuario; rama `claude/vigilant-hamilton-xjt3zw`, APAGADO hasta tener Cloudflare)
+- Toda cuenta verificada sube 1 imagen por post, sin límite a la vista (freno oculto: 20 por día). Solo posts: card, sala y boards siguen igual. Pro conserva GIF, boards y temas.
+- Va del navegador a **Cloudflare R2** y se ve desde ahí (nada de Supabase Storage ni Vercel). `src/lib/postImages.ts` (dos copias redibujadas: 1280 y 480 px), edge function `post-image`
+  (permiso + revisión de OpenAI ANTES de poder publicar; solo pasa `ok`, lo dudoso no), tabla `post_images`, clave `pi:<id>` en `comments.attach`. `post_wall_v2` acepta solo una propia, aprobada y sin usar.
+- Se prende con `NEXT_PUBLIC_POST_IMAGES_URL`; vacío = como antes (subir es Pro). Migración `20261227180000_post_images.sql` **SIN APLICAR**. Pasos: `docs/imagenes-posts.md`. Pruebas: `supabase/tests/post_images/run.sh`.
+- **«Mis cosas»** (`_things`, `loadThingsCached` en `myBoard.ts`): álbum automático al lado de Reposts con los stickers de la card y las imágenes de la sala, gratis y Pro, sin migración. `isAuto(id)` = los dos automáticos.
+- Después (acordado, sin empezar): que el Pro destaque más en el Feed: insignias propias y nombre personalizable (letra, colores, efectos). Mostrarle opciones antes de programar.
+
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).
 - Fuentes de Google que no cargan (`@import` perdido en `globals.css`): arreglarlo cambia el aspecto de muchas cards.

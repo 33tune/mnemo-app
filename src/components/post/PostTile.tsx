@@ -22,6 +22,7 @@ import { peekClick } from "@/lib/profilePeek";
 import { artBox, artTakes } from "@/lib/artBoxes";
 import { pieceSkin } from "./pieceSkin";
 import { fullText } from "@/lib/postText";
+import { postImageWhole } from "@/lib/postImages";
 import { storyOf, DEFAULT_POST_STYLE, bubbleNeedsEdge, postFontFamily, resolvePostStyle, type PostAttach, type WallPost } from "@/lib/wall";
 import { postFontFace } from "@/lib/postFonts";
 import { BIG, cleanMarks } from "@/lib/postMarks";
@@ -362,7 +363,7 @@ function TileMedia({ a, width, big, ink, framed, children }: { a: PostAttach; wi
     <div className={`pst-media${sticker ? " pst-media--sticker" : ""}${framed ? " pst-media--in" : ""}`} style={{ aspectRatio: `1 / ${mediaRatio(r, a.kind, big)}` }}>
       <img src={fragSrc(a.src, big && width > 420 ? 720 : 400)} alt="" loading="lazy" decoding="async" draggable={false}
         // The light copy failing asks for the original (ThumbFallback); the original failing = there is no picture.
-        onError={e => { if (e.currentTarget.getAttribute("src") === a.src) setBroken(true); }}
+        onError={e => { const i = e.currentTarget, at = i.getAttribute("src") ?? ""; if (at === a.src) setBroken(true); else if (postImageWhole(at) === a.src) i.src = a.src; }}
         onLoad={e => { const i = e.currentTarget; if (i.naturalWidth && !ratios.has(a.src)) ratios.set(a.src, i.naturalHeight / i.naturalWidth); }} />
       {children}
     </div>

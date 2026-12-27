@@ -446,3 +446,4 @@
 @keyframes frag-busy { to { opacity: .35; } }
 .frag-full, .frag-err { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: var(--gf-hair); color: var(--gf-ink2); font: 500 13px/1.4 var(--gf-font); }
 .frag-err { color: #ff6b6b; }
+.frag-err button { padding: 0; border: 0; background: none; color: var(--gf-ink); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }

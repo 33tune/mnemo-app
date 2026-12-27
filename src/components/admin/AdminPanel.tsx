@@ -713,7 +713,7 @@ function WallAttach({ r }: { r: WallRow }) {
         <img src={src} alt="" loading="lazy" style={{ display: "block", maxWidth: 240, maxHeight: 240, objectFit: "contain" }} />
       </a>
       <span style={{ color: C.dim, fontSize: 12 }}>
-        {fromOther ? <>de {r.attach_owner ? <a href={`/${r.attach_owner}`} target="_blank" rel="noreferrer" style={{ color: C.text }}>@{r.attach_owner}</a> : "?"} (reposteado)</> : "de su card"}
+        {fromOther ? <>de {r.attach_owner ? <a href={`/${r.attach_owner}`} target="_blank" rel="noreferrer" style={{ color: C.text }}>@{r.attach_owner}</a> : "?"} (reposteado)</> : a.k.startsWith("pi:") ? "subida en el post" : a.k.startsWith("bd:") ? "de su MyBoard" : "de su card"}
         {r.attach_ok === false && <span style={badge(C.amber)}>YA NO SE VE (BORRADA)</span>}
       </span>
     </div>

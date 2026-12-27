@@ -15,6 +15,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { DIRECT_THUMBS, bucketName, variantUrl } from "@/lib/thumbVariants";
 import { isMissing } from "@/lib/thumbMissing";
+import { resourcesOf } from "@/lib/resources";
 
 export const MAX_BOARDS = 3;
 export const MAX_IMAGES = 15;
@@ -22,7 +23,7 @@ export const MAX_SUBS = 60;
 export const NAME_MAX = 40;
 
 export interface BoardImg { id: string; src: string; w?: number; h?: number; at: number;
-  /** Solo en el álbum Reposts: de quién es y su clave de recurso (st:/im:), para adjuntarla en un post como siempre. */
+  /** Solo en los álbumes automáticos (Reposts, Mis cosas): de quién es y su clave de recurso (st:/im:), para adjuntarla en un post como siempre. */
   ref?: { o: string; k: string } }
 export interface Board {
   id: string; name: string;
@@ -141,6 +142,39 @@ export function loadRepostsCached(userId: string): Promise<Board> {
     return repostsBoard(rows.reverse().map((r, i) => ({ id: `r${i}`, src: r.src, at: 0, ref: { o: r.owner_id, k: r.rkey } })));
   }, () => { repostShared.delete(userId); return repostsBoard([]); });
   repostShared.set(userId, { at: Date.now(), p });
+  return p;
+}
+/** Álbum automático «Mis cosas» (2026-12-27, pedido del usuario): los stickers de la card y las imágenes públicas de la sala, gratis y Pro,
+ * para usarlos en un post. De solo lectura, como Reposts. Lo que ya se publicó: una lectura chica (sala publicada, ~7 KB) y otra que
+ * dice cuáles se pueden usar (attach_ok: las que escondió o le quitaron no salen), guardadas 3 min. */
+export const THINGS_ID = "_things";
+/** Un álbum que se arma solo: no se edita, no se sube ahí, no se puede suscribir. */
+export const isAuto = (id: string) => id === REPOSTS_ID || id === THINGS_ID;
+export const thingsBoard = (imgs: BoardImg[]): Board => ({ id: THINGS_ID, name: "Mis cosas", col: 5, pat: 1, font: 0, lay: "grid", imgs, at: 0 });
+type Rooms = { profiles?: unknown; images?: unknown };
+/** De una sala publicada, sus imágenes con la clave con que un post las nombra. */
+export function thingsOf(userId: string, room: Rooms): BoardImg[] {
+  const cards = Array.isArray(room.profiles) ? room.profiles as { stickers?: unknown }[] : [], list = <T,>(v: unknown) => (Array.isArray(v) ? v as T[] : []);
+  return resourcesOf(cards.flatMap(c => list<import("@/types").CardSticker>(c?.stickers)), list<import("@/types").CanvasImage>(room.images))
+    .filter(r => okSrc(r.src)).map((r, i) => ({ id: `t${i}`, src: r.src, at: 0, ref: { o: userId, k: r.key } }));
+}
+const thingShared = new Map<string, { at: number; p: Promise<Board> }>();
+export function loadThingsCached(userId: string): Promise<Board> {
+  const c = thingShared.get(userId);
+  if (c && Date.now() - c.at < 180_000) return c.p;
+  const read = async (): Promise<Board> => {
+    const sb = createClient();
+    const { data, error } = await sb.from("canvases").select("profiles:data->published->profiles, images:data->published->images").eq("user_id", userId).eq("type", "space").maybeSingle();
+    if (error) throw error;
+    const imgs = thingsOf(userId, (data ?? {}) as Rooms);
+    if (!imgs.length) return thingsBoard([]);
+    const { data: ok, error: e } = await sb.rpc("attach_ok", { p_owners: imgs.map(m => m.ref!.o), p_keys: imgs.map(m => m.ref!.k), p_srcs: imgs.map(m => m.src) });
+    if (e) throw e;
+    const good = new Set((ok as { i: number; ok: boolean }[]).filter(x => x.ok).map(x => x.i - 1));
+    return thingsBoard(imgs.filter((_, i) => good.has(i)));
+  };
+  const p = read().catch(() => { thingShared.delete(userId); return thingsBoard([]); });
+  thingShared.set(userId, { at: Date.now(), p });
   return p;
 }
 /** Several people's boards at once (Suscripciones): one query. */

@@ -12,7 +12,8 @@
  * (key 'bd:<board>-<image>', the image's own URL), never a copy; post_wall_v2 / attach_ok check it
  * (supabase/migrations/20261217120000_board_attach.sql). Loaded only when the tab is opened: my row + one query for
  * the boards I follow.
- * Subir (2026-12-27): when writing a post, a picture can be uploaded right there: it goes to one of my boards and into the post.
+ * Subir (2026-12-27): when writing a post, a picture can be uploaded right there. With Pro it goes to one of my boards and into the post;
+ * everybody else's goes only into the post (postImages.ts: Cloudflare R2, checked before it can be used). «Mis cosas»: my stickers and my room's.
  */
 import { bench } from "@/lib/devBench";
 import React, { useEffect, useRef, useState } from "react";
@@ -20,7 +21,8 @@ import { createPortal } from "react-dom";
 import { createClient } from "@/lib/supabase/client";
 import { animThumbUrl } from "@/lib/thumbImages";
 import type { PostAttach } from "@/lib/wall";
-import { MAX_BOARDS, MAX_IMAGES, POSTS_BOARD, addToBoard, boardForUpload, boardPic, isReposts, loadBoardsOf, loadMyBoardCached, loadRepostsCached, type Board } from "@/lib/myBoard";
+import { MAX_BOARDS, MAX_IMAGES, POSTS_BOARD, addToBoard, boardForUpload, boardPic, isAuto, isReposts, loadBoardsOf, loadMyBoardCached, loadRepostsCached, loadThingsCached, type Board } from "@/lib/myBoard";
+import { POST_IMAGES_ON, PostImageError, isPostImageKey, postImageAt, uploadPostImage } from "@/lib/postImages";
 import { uploadToStorage } from "@/lib/storage";
 import { useMyPro } from "@/lib/pro";
 import { wallAuthors } from "@/lib/wallAuthors";
@@ -35,8 +37,8 @@ export const isBoardKey = (k: string) => k.startsWith("bd:");
 
 async function loadPickBoards(viewer: string, empty: boolean): Promise<PickBoard[]> {
   if (bench.offline) return [{ ownerId: viewer, mine: true, board: { id: "bench", name: "De prueba", col: 0, pat: 0, font: 0, lay: "grid", at: 0, imgs: bench.pics.map((src, i) => ({ id: `p${i}`, src, at: i })) } }];
-  const [mine, reposts] = await Promise.all([loadMyBoardCached(viewer), loadRepostsCached(viewer)]);
-  const out: PickBoard[] = [{ ownerId: viewer, mine: true, board: reposts }];
+  const [mine, reposts, things] = await Promise.all([loadMyBoardCached(viewer), loadRepostsCached(viewer), loadThingsCached(viewer)]);
+  const out: PickBoard[] = [things, reposts].filter(b => b.imgs.length || isReposts(b.id)).map(board => ({ ownerId: viewer, mine: true, board }));
   if (!mine) return out;
   const subs = mine.subs.filter(x => x.u !== viewer);
   const [others, names] = await Promise.all([
@@ -52,7 +54,7 @@ async function loadPickBoards(viewer: string, empty: boolean): Promise<PickBoard
 }
 
 /** A picture of ours at about the size it is shown (keeps GIF / WebP animation). */
-export const fragSrc = (src: string, px: number) => (/\/storage\/v1\/object\/public\//.test(src) ? animThumbUrl(src, px) : src);
+export const fragSrc = (src: string, px: number) => (/\/storage\/v1\/object\/public\//.test(src) ? animThumbUrl(src, px) : postImageAt(src, px) ?? src);
 
 export function AttachPicker({ viewer, onPick, onClose, title = "MyBoard", foot = "La imagen no se vuelve a subir", onLocked }: {
   viewer: string; onPick: (a: AttachChoice) => void; onClose: () => void; title?: string; foot?: string;
@@ -75,32 +77,43 @@ export function AttachPicker({ viewer, onPick, onClose, title = "MyBoard", foot 
   }, [viewer, canUp]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  /** What went wrong is that it needs Pro. */
+  const [needsPro, setNeedsPro] = useState(false);
   const here = useRef(true);
   useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
   // Where it goes: the open board, or the one I used last with room.
-  const inMine = inBoard?.mine && !isReposts(inBoard.board.id) ? inBoard.board : null;
-  const to = inMine ? (inMine.imgs.length < MAX_IMAGES ? inMine : false) : boardForUpload((boards ?? []).filter(b => b.mine && !isReposts(b.board.id)).map(b => b.board));
+  const inMine = inBoard?.mine && !isAuto(inBoard.board.id) ? inBoard.board : null;
+  const to = inMine ? (inMine.imgs.length < MAX_IMAGES ? inMine : false) : boardForUpload((boards ?? []).filter(b => b.mine && !isAuto(b.board.id)).map(b => b.board));
+  /** Straight to the post, kept nowhere else: without Pro, and with Pro when every board is full. */
+  const direct = POST_IMAGES_ON && !inBoard && (!isPro || to === false);
   const upload = async (file: File | undefined) => {
     if (!file || busy) return;
-    setErr(null); setBusy(true);
+    setErr(null); setNeedsPro(false); setBusy(true);
     try {
+      if (direct) {
+        const { key, src } = bench.offline ? { key: "pi:bench", src: URL.createObjectURL(file) } : await uploadPostImage(file);
+        if (here.current) onPick({ ownerId: viewer, key, src, kind: "image" });
+        return;
+      }
       const src = bench.offline ? URL.createObjectURL(file) : (await uploadToStorage(file)).publicUrl;
       const put = bench.offline ? { board: { id: "bench" }, img: { id: "subida" } } : await addToBoard(viewer, to ? to.id : null, src);
       if (!put) throw new Error("No se pudo guardar en tu board. Prueba de nuevo.");
       // Closed while it went up: it stays in the board, for the next time.
       if (here.current) onPick({ ownerId: viewer, key: boardKey(put.board.id, put.img.id), src, kind: "image" });
     } catch (e) {
-      if (here.current) setErr(e instanceof Error && e.constructor === Error ? e.message : "No se pudo subir la imagen.");
+      if (!here.current) return;
+      setErr(e instanceof PostImageError || (e instanceof Error && e.constructor === Error) ? e.message : "No se pudo subir la imagen.");
+      setNeedsPro(!isPro && e instanceof PostImageError && e.code === "animated");
     } finally { if (here.current) setBusy(false); }
   };
   const showUp = canUp && pro !== undefined && !!boards && tab === "mine" && (!inBoard || !!inMine);
   const up = showUp && (
-    isPro && to === false
+    isPro && to === false && !direct
       ? <p className="frag-full">{inMine ? `Este board ya tiene ${MAX_IMAGES} imágenes. Sube a otro o borra alguna desde MyBoard.` : `Tus ${MAX_BOARDS} boards están llenos. Borra alguna imagen desde MyBoard para subir otra.`}</p>
-      : isPro ? (
+      : isPro || direct ? (
         <label className="frag-up" data-busy={busy || undefined}>
           <UpIcon />
-          <span><b>{busy ? "Subiendo…" : "Subir una imagen"}</b><small>{to ? <>Se guarda en <span data-no-i18n="">{to.name}</span></> : `Se guarda en un board nuevo: ${POSTS_BOARD}`}</small></span>
+          <span><b>{busy ? (direct ? "Subiendo y revisando…" : "Subiendo…") : "Subir una imagen"}</b><small>{direct ? "De tu galería, directo al post" : to ? <>Se guarda en <span data-no-i18n="">{to.name}</span></> : `Se guarda en un board nuevo: ${POSTS_BOARD}`}</small></span>
           <input type="file" accept="image/*" disabled={busy} aria-label="Subir una imagen" onChange={e => { const f = e.target.files?.[0]; e.target.value = ""; void upload(f); }} />
         </label>
       ) : (
@@ -139,12 +152,12 @@ export function AttachPicker({ viewer, onPick, onClose, title = "MyBoard", foot 
         )}
         <div style={{ flex: 1, overflowY: "auto", overscrollBehavior: "contain", minHeight: 180 }}>
           {!inBoard && up}
-          {err && !inBoard && <p className="frag-err" role="alert">{err}</p>}
+          {err && !inBoard && <p className="frag-err" role="alert">{err}{needsPro && onLocked && <> <button type="button" onClick={onLocked}>Ver Pro</button></>}</p>}
           {!inBoard && <BoardList boards={boards && boards.filter(b => b.mine === (tab === "mine"))}
             empty={tab === "mine" ? "Todavía no tienes boards con imágenes." : "Todavía no sigues ningún board con imágenes."} onOpen={setInBoard} />}
           {inBoard && (
             <button type="button" className="gf-btn" onClick={() => setInBoard(null)} style={{ marginBottom: 10, height: 30, padding: "0 12px", font: "600 12.5px var(--gf-font)" }}>
-              ‹ <span data-no-i18n="">{inBoard.board.name}</span>{!inBoard.mine && inBoard.ownerHandle ? <span data-no-i18n=""> · @{inBoard.ownerHandle}</span> : null}
+              ‹ <span data-no-i18n={isAuto(inBoard.board.id) ? undefined : ""}>{inBoard.board.name}</span>{!inBoard.mine && inBoard.ownerHandle ? <span data-no-i18n=""> · @{inBoard.ownerHandle}</span> : null}
             </button>
           )}
           {inBoard && up}
@@ -197,7 +210,7 @@ function BoardList({ boards, empty, onOpen }: { boards: PickBoard[] | null; empt
             style={{ position: "relative", aspectRatio: "4 / 3", borderRadius: 12, border: "none", padding: 0, cursor: "pointer", overflow: "hidden", textAlign: "left" }}>
             {last && <img src={boardPic(last.src, 240)} alt="" loading="lazy" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />}
             <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "18px 9px 7px", background: "linear-gradient(180deg,transparent,rgba(0,0,0,.7))", color: "#fff", display: "flex", flexDirection: "column", lineHeight: 1.2 }}>
-              <b style={{ fontSize: 13, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} data-no-i18n="">{b.board.name}</b>
+              <b style={{ fontSize: 13, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} data-no-i18n={isAuto(b.board.id) ? undefined : ""}>{b.board.name}</b>
               <span style={{ fontSize: 11.5, opacity: 0.85 }} data-no-i18n="">{b.mine ? `${b.board.imgs.length}` : `@${b.ownerHandle ?? ""} · ${b.board.imgs.length}`}</span>
             </span>
           </button>
@@ -225,8 +238,9 @@ export function AttachView({ a, authorId, onOpen: openRes, ink }: { a: PostAttac
   const sticker = a.kind === "sticker";
   const [big, setBig] = useState(false);
   if (a.gone) return <Gone ink={ink} />;
-  const board = isBoardKey(a.key);
-  const onOpen = board ? () => setBig(true) : openRes;
+  // Not a resource of a card: it opens big, nothing else.
+  const board = isBoardKey(a.key), plain = board || isPostImageKey(a.key);
+  const onOpen = plain ? () => setBig(true) : openRes;
   const from = a.ownerId !== authorId && a.ownerHandle ? `de @${a.ownerHandle}` : null;
   return (
     <div style={{ marginTop: 8 }}>
@@ -254,7 +268,7 @@ function BoardImageViewer({ a, onClose }: { a: PostAttach; onClose: () => void }
   return createPortal(
     <div data-mnemo-ui="" role="dialog" aria-label="Imagen" onClick={onClose} onMouseDown={e => e.stopPropagation()} onPointerDown={e => e.stopPropagation()}
       style={{ position: "fixed", inset: 0, zIndex: 2147483100, background: "rgba(6,6,10,.86)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, padding: 16 }}>
-      <img src={boardPic(a.src, 960)} alt="" draggable={false} onClick={e => e.stopPropagation()} style={{ maxWidth: "min(960px, 100%)", maxHeight: "78vh", objectFit: "contain", borderRadius: 14 }} />
+      <img src={isPostImageKey(a.key) ? a.src : boardPic(a.src, 960)} alt="" draggable={false} onClick={e => e.stopPropagation()} style={{ maxWidth: "min(960px, 100%)", maxHeight: "78vh", objectFit: "contain", borderRadius: 14 }} />
       <div style={{ display: "flex", gap: 8 }} onClick={e => e.stopPropagation()}>
         {a.ownerHandle && <a href={`/${a.ownerHandle}`} className="gf-btn" data-no-i18n="" style={{ height: 36, padding: "0 14px", display: "inline-flex", alignItems: "center", textDecoration: "none", font: "650 13px var(--gf-font)" }}>@{a.ownerHandle}</a>}
         <button type="button" className="gf-btn" onClick={onClose} style={{ height: 36, padding: "0 14px", font: "650 13px var(--gf-font)" }}>Cerrar</button>
