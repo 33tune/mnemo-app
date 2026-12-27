@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BIG_EVERY, HOT_AT, columnsFor, fitFont, hotScore, planBands, type GridItem, MAX_LINES, fillLines, firstLines, postRank, NEW_HOURS } from "@/lib/postGrid";
+import { BIG_EVERY, HOT_AT, columnsFor, fitFont, hotScore, planBands, type GridItem, MAX_LINES, fillLines, firstLines, postRank, NEW_HOURS, wallRanks } from "@/lib/postGrid";
 
 const LEN = [16, 49, 28, 86, 12, 152, 40, 60, 244, 33, 21, 70];
 const list = (n: number, f: (i: number) => Partial<GridItem> = () => ({})): GridItem[] =>
@@ -90,6 +90,17 @@ test("un post nuevo sale mediano; con interacciones se agranda y sin ellas se ac
   assert.equal(rank(20, 12, 5), "grande");
   assert.equal(rank(1, 0, 0, true), "grande"); // La cuenta oficial, sus primeros 3 días.
   assert.equal(rank(80, 0, 0, true), "chico");
+});
+
+test("en un muro va todo en grilla: ser nuevo o de la cuenta oficial no agranda, y crece solo el que se destaca", () => {
+  const now = Date.parse("2026-12-27T12:00:00Z");
+  const wall = (n: number, replies: (i: number) => number) => Array.from({ length: n }, (_, i) => ({ likes: 8, replies: replies(i), createdAt: new Date(now - i * 1.2e6).toISOString() }));
+  const plan = (posts: ReturnType<typeof wall>, width: number) => planBands(wallRanks(posts, now).map((r, i) => ({ key: `k${i}`, text: "un título de prueba", ...r })), width, true).bands;
+  for (const width of [268, 368, 700]) {
+    const same = plan(wall(12, () => 9), width); // Todos con muchas respuestas: ninguno se destaca.
+    assert.ok(same.every(b => !b.big && b.cols.length > 1), `${width}`);
+    assert.deepEqual(plan(wall(12, i => (i === 1 ? 60 : 1)), width).filter(b => b.big).map(b => b.big), ["k1"]);
+  }
 });
 
 test("los medianos van en los lugares anchos y los de la cuenta oficial no esperan turno", () => {

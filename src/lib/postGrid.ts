@@ -77,7 +77,14 @@ export function postRank(p: Parameters<typeof hotScore>[0], official = false, no
   return { score, mid: fresh || score >= MID_AT };
 }
 
-export const columnsFor = (width: number): number => (width < 270 ? 1 : width < 600 ? 2 : width < 820 ? 3 : width < 1240 ? 4 : 5);
+/** A wall is one person's: being new or official says nothing there (every post would ask for the big place). All of them go in the
+ * grid, and one grows only when it stands out among the wall's own. */
+export function wallRanks(posts: Parameters<typeof hotScore>[0][], now = Date.now()): Required<Pick<GridItem, "score" | "mid" | "star">>[] {
+  const scores = posts.map(p => hotScore(p, now)), usual = [...scores].sort((a, b) => a - b)[Math.floor(scores.length / 2)] ?? 0;
+  return scores.map(s => ({ score: s >= HOT_AT && s >= usual * 2 ? s : 0, mid: false, star: false }));
+}
+
+export const columnsFor = (width: number): number => (width < 230 ? 1 : width < 600 ? 2 : width < 820 ? 3 : width < 1240 ? 4 : 5);
 
 /** The letters' size: bigger the shorter the text, never so big that its longest word breaks. */
 export function fitFont(text: string, width: number, o: { size?: number; big?: boolean; k?: number } = {}): number {

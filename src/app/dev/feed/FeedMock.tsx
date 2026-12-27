@@ -264,8 +264,11 @@ export default function FeedMock() {
     </div>
   );
   if (v === "muro") {
+    // &mine=1: el muro de la cuenta oficial, con todo publicado hoy (antes salían todos gigantes).
+    const mine = q.has("mine") ? ["Hola a todos", "Esto es una prueba del formato", "Entren a este post, adentro lo explico", "Quiero saber qué opinan", "Hoy cambió la grilla", "Una historia con sus comentarios", "Les dije que es experimental", "Buenas noches", "Qué música escuchan", "Último aviso del día", "Dos cosas sobre el Feed"]
+      .map((title, i) => post({ ...P.yo, handle: "nico" }, title, { title, likes: 6 + i, replies: i === 4 ? 40 : i % 4, reposts: 0, createdAt: new Date(Date.now() - i * 2.4e6).toISOString() })) : null;
     const w = {
-      posts, loaded: true, more: false, viewer: "u-yo", isOwner: !q.get("visit"), canWrite: true, replies,
+      posts: mine ?? posts, loaded: true, more: false, viewer: "u-yo", isOwner: !q.get("visit"), canWrite: true, replies,
       loadReplies: (id: string) => setReplies(r => ({ ...r, [id]: talk(posts.find(p => p.id === id)!) })), loadMore: () => {},
       like: (id: string) => setPosts(l => l.map(p => (p.id === id ? { ...p, liked: !p.liked, likes: p.likes + (p.liked ? -1 : 1) } : p))),
       remove: (id: string) => setPosts(l => l.filter(p => p.id !== id)), report: async () => true, block: async () => true, repost: () => {},

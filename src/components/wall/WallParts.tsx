@@ -14,6 +14,7 @@ import { Popover } from "@/components/pro/DesignPicker";
 import QuickPost from "@/components/post/QuickPost";
 import { PostTile, tileItem } from "@/components/post/PostTile";
 import { PostGrid, SkelGrid } from "@/components/post/PostGrid";
+import { wallRanks } from "@/lib/postGrid";
 import { PostOpen } from "@/components/post/PostOpen";
 import { ensureFont, isGothic, GOTHIC_FONTS } from "@/lib/gothicFonts";
 import { useMyPro, limitsOf } from "@/lib/pro";
@@ -471,7 +472,10 @@ export function WallBody({ w, ink, accent, wallBg, ownerHandle, newTab, loginHre
   // What an open post and the writer sit on: the wall's own color, with letters that read on it.
   const face = { bg: solid, ink: readableOn(/^#[0-9a-fA-F]{6}$/.test(ink) ? ink : "#f5f5f7", solid) };
   const byKey = useMemo(() => new Map(w.posts.map(p => [postKey(p), p])), [w.posts]);
-  const items = useMemo(() => w.posts.map(p => ({ ...tileItem(postKey(p), p, p.repost ? 26 : 0), src: p.attach?.gone ? undefined : p.attach?.src })), [w.posts]);
+  const items = useMemo(() => {
+    const ranks = wallRanks(w.posts);
+    return w.posts.map((p, i) => ({ ...tileItem(postKey(p), p, p.repost ? 26 : 0), ...ranks[i], src: p.attach?.gone ? undefined : p.attach?.src }));
+  }, [w.posts]);
   const open = openKey ? byKey.get(openKey) : undefined;
   const acts = (post: WallPost): Omit<PostViewProps, "ink"> => ({
     post, accent, wallBg, viewer: w.viewer, wallOwner: w.isOwner && !post.repost, newTab,
