@@ -98,7 +98,7 @@ export const styleNeedsPremium = (s?: PostStyle | null): boolean => !sameStyle(c
 /** A box color, with letters that read on it: the ones chosen when they do, black or white when not. */
 export const withBoxColor = (s: PostStyle, bg: string): PostStyle => ({ ...s, bg, color: readableOn(s.color ?? DEFAULT_POST_STYLE.color, bg) });
 export const POST_SIZES = [12, 15, 18] as const;
-export const DEFAULT_POST_STYLE: Required<Omit<PostStyle, "fx" | "m">> = { font: "DM Sans", color: "#ffffff", bg: "#16141c", size: 15 };
+export const DEFAULT_POST_STYLE: Required<Omit<PostStyle, "fx" | "m">> = { font: "DM Sans", color: "#ffffff", bg: "#000000", size: 15 };
 export type ResolvedPostStyle = Required<Omit<PostStyle, "fx" | "m">> & { fx?: PostFx };
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -112,11 +112,12 @@ export function cleanPostStyle(s?: PostStyle | null): PostStyle {
   if (s?.fx && (POST_FX as readonly string[]).includes(s.fx)) out.fx = s.fx;
   return out;
 }
-/** A post's look: its own style, else what the author's card suggests, else defaults. */
-export function resolvePostStyle(s: PostStyle | null | undefined, author?: Pick<PostAuthor, "bg" | "nameColor">): ResolvedPostStyle {
+/** A post's look: its own style, else black with white letters (2026-12-27, pedido del usuario: it took the colors of the
+ * author's card, and a Feed where nobody had chosen anything was too colorful). */
+export function resolvePostStyle(s: PostStyle | null | undefined): ResolvedPostStyle {
   const c = cleanPostStyle(s);
-  const bg = c.bg ?? (author?.bg && HEX.test(author.bg) ? author.bg : DEFAULT_POST_STYLE.bg);
-  const color = c.color ?? (author?.nameColor && HEX.test(author.nameColor) ? author.nameColor : DEFAULT_POST_STYLE.color);
+  const bg = c.bg ?? DEFAULT_POST_STYLE.bg;
+  const color = c.color ?? DEFAULT_POST_STYLE.color;
   return {
     font: c.font ?? DEFAULT_POST_STYLE.font,
     // Contraste automático: text that would not read on its bubble turns black or white.

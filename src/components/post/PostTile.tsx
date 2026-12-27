@@ -74,7 +74,7 @@ export function PostTile(p: PostViewProps & {
 }) {
   const { post, width } = p;
   const look = useMemo(() => lookOf(post), [post.style]); // eslint-disable-line react-hooks/exhaustive-deps
-  const st = resolvePostStyle(post.style, post.author);
+  const st = resolvePostStyle(post.style);
   useEffect(() => { if (isGothic(st.font)) ensureFont(st.font); }, [st.font]);
   const root = useRef<HTMLElement>(null);
   const pets = postPetsOf(look);

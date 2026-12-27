@@ -11,8 +11,9 @@ test("cleanPostStyle keeps only what the database accepts", () => {
 
 test("resolvePostStyle: own style, else the author's card, else defaults", () => {
   assert.deepEqual(resolvePostStyle(null), DEFAULT_POST_STYLE);
-  assert.equal(resolvePostStyle(null, { bg: "#112233", nameColor: "#eeeeee" }).bg, "#112233");
-  assert.equal(resolvePostStyle({ bg: "#ffffff" }, { bg: "#112233", nameColor: "#eeeeee" }).bg, "#ffffff");
+  // Sin elegir nada: negro con letra blanca, tenga la card que tenga.
+  assert.deepEqual([resolvePostStyle(null).bg, resolvePostStyle(null).color], ["#000000", "#ffffff"]);
+  assert.equal(resolvePostStyle({ bg: "#ffffff" }).bg, "#ffffff");
 });
 
 test("sameStyle compares cleaned styles", () => {

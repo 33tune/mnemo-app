@@ -38,7 +38,7 @@ export function WallPieces({ posts, w, h }: { posts: WallPost[]; w: number; h: n
 }
 
 function Piece({ p, w, h }: { p: WallPost; w: number; h: number }) {
-  const look = lookOf(p), st = resolvePostStyle(p.style, p.author);
+  const look = lookOf(p), st = resolvePostStyle(p.style);
   const { framed, ink, textColor, bubble } = pieceSkin(look, p.style, st, "#f5f5f7");
   useEffect(() => { if (isGothic(st.font)) ensureFont(st.font); }, [st.font]);
   const face = postFontFace(st.font);

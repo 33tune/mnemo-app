@@ -35,7 +35,7 @@ export function PieceWriter({ look: raw, style, me, ink: wallInk, text, marks = 
   onEnter?: () => void; onDropAttach: () => void;
 }) {
   const look = cleanLook(raw);
-  const st = resolvePostStyle(style, me ?? undefined);
+  const st = resolvePostStyle(style);
   const { framed, bubble, ink, textColor } = pieceSkin(look, style, st, wallInk);
   const root = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(340);

@@ -184,5 +184,5 @@ export function usePostWriter({ onSend, attachFor, start, titles = TITLES_ON }: 
 
   return { me, pro, isPro, styleLocked, titled, title, setTitle, text, setText, marks, attach, setAttach, look, busy, err, setErr, out,
     style, setStyle, art, av, def, locked, before, change, bare, quit, offer, wear, pick, dress, boxColor, quick, saved, savedMax, save, forget, wearAll, left, cannot, send, leave,
-    now: resolvePostStyle(style, me ?? undefined) };
+    now: resolvePostStyle(style) };
 }

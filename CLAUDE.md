@@ -529,6 +529,8 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   **Algoritmo**: cada página lee los posts con título de las últimas 24 h (misma consulta que «lo recién publicado», ~3 ms) y suma hasta 14 que no vi, 2 por persona; lo nuevo con título pesa más y dura más
   (`TITLED`, `TITLED_FOR` en `feedMix.ts`): son ~3 de los primeros 6 lugares y nunca más de 8 de los primeros 12. Sin hacer: frenar los que tienen varios reportes (la base no deja leerlos: pide migración).
   **Acordado**: después de un día vuelve el Feed de antes (la lista de `1697bde^`) y los posts con título pasan a su propia pestaña, «Foro», que se abre sola la primera vez.
+- **Sin color elegido = caja negra y letra blanca (2026-12-27, pedido del usuario: «muy colorido, duele la cabeza»)**: `resolvePostStyle` ya no toma los colores de la card del autor (`DEFAULT_POST_STYLE`). Vale para
+  los posts de antes y las respuestas; lo elegido a mano y los temas quedan igual.
 - **Respuestas en lista (2026-12-27, pedido del usuario)**: adentro de un post van una abajo de la otra (`PostThread` con `PostView`), nunca en grilla. Vale en el Feed, el Muro y Avisos.
 - **Se llaman «Temas» y son de Pro**: 43, sin nombres a la vista. Todos los ven; sin Pro se prueban y «Usar» abre el paywall `themes` (el elegido queda en el borrador
   por si paga). Al publicar se guarda `prefs.look` y la base lo copia en el post (`comments_stamp_pro`) solo a quien es Pro.

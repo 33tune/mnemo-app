@@ -211,7 +211,7 @@ export function PostView(p: PostViewProps) {
   const moving = postPetsOf(look).some(x => (x.mode ?? "roam") === "roam") || !!look.deco?.items.some(b => b.anim !== "none");
   const live = useBoxAnim(cardRef, moving);
   const framed = !!(look.theme || look.card);
-  const st = resolvePostStyle(post.style, post.author);
+  const st = resolvePostStyle(post.style);
   const dim = hexAlpha(ink, 0.62);
   const who = post.author.handle ? `@${post.author.handle}` : "alguien";
   const href = post.author.handle ? `/${post.author.handle}` : undefined;
