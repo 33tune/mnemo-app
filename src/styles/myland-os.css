@@ -211,11 +211,9 @@ html[data-editor-theme="light"], html[data-editor-theme="limeLight"], html[data-
 .ml-chips { display: flex; gap: var(--ml-s3); flex-wrap: wrap; }
 .ml-chips--scroll {
   flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 4px 16px; margin: -4px -16px;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 24px), transparent);
-          mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 24px), transparent);
 }
 .ml-chips--scroll::-webkit-scrollbar { display: none; }
-@media (min-width: 900px) { .ml-chips--scroll { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; padding: 0; margin: 0; } }
+@media (min-width: 900px) { .ml-chips--scroll { flex-wrap: wrap; overflow: visible; padding: 0; margin: 0; } }
 .ml-chip {
   position: relative; flex: none; display: inline-flex; align-items: center; gap: var(--ml-s3); height: 36px; padding: 0 16px;
   border: none; border-radius: 18px; cursor: pointer; font: 550 14px/1 var(--ml-font); white-space: nowrap;
@@ -1171,7 +1169,7 @@ html[data-desk-studio] .mn-panel--docked .mn-inspector__footer { margin: -6px 6p
 .ml-swin__tab { background: transparent; color: rgba(255, 255, 255, .78); }
 .ml-swin__tab[aria-selected="true"] { color: var(--ml-ink); background: var(--ml-panel, #1A191E); box-shadow: none; }
 .ml-swin__body { margin: 0 8px 8px; border-radius: 14px; background: var(--ml-panel, #1A191E); }
-.ml-swin__tabs + .ml-swin__body { border-top-left-radius: 0; }
+.ml-swin__tabswrap + .ml-swin__body { border-top-left-radius: 0; }
 .ml-swin__body > .ml-sfiles { padding-top: 6px; }
 /* Efectos en la ventana (prototipo 3c): grilla de 4 con tiles grandes, «ON» en los que están puestos. */
 .ml-swin .mn-studio__section { padding: 4px 16px 8px; font: 700 11px var(--ml-font); letter-spacing: .08em; text-transform: uppercase; color: var(--ml-ink-3); }
@@ -1215,7 +1213,7 @@ html[data-desk-studio] .mn-panel--docked .mn-inspector__footer { margin: -6px 6p
 .ml-glasswin > .gf-head { padding: 8px 4px 6px 8px; border-bottom: none; background: transparent; }
 .ml-glasswin > .gf-head--phone { padding-top: calc(env(safe-area-inset-top, 0px) + 10px); }
 .ml-glasswin > .gf-head .gf-title { font: 700 15px var(--ml-font); color: var(--ml-win-title, #fff); text-shadow: var(--ml-win-title-glow); }
-.ml-glasswin > :not(.gf-head):not(.ml-protabs):not(.ml-pro__body) { background: var(--ml-panel, #1A191E); border-radius: 8px; }
+.ml-glasswin > :not(.gf-head):not(.ml-protabs-wrap):not(.ml-pro__body) { background: var(--ml-panel, #1A191E); border-radius: 8px; }
 .ml-glasswin > .ml-pro__body { margin: 0; }
 .ml-glasswin > :last-child:not(.gf-head) { flex: 1 1 auto; min-height: 0; }
 /* Perfil ajeno en la compu (prototipo Etapa 7): la barra centrada arriba, el @ al medio y las acciones a la derecha. */
@@ -1464,3 +1462,32 @@ html[data-desk-studio][data-dock-clash-r] .mn-panel.mn-panel--docked[data-mnemo-
 .ml-blk__acts > .ml-btn { flex: 1; }
 .ml-blk__row { cursor: default; }
 .ml-vos__card:has(> .ml-blk__row) + .ml-vos__note { margin-top: 10px; }
+
+/* ── Filas que se deslizan de costado (SideScroll.tsx, 2026-12-27) ─────────────────────────────────────────────
+   Solo si no entra todo: el borde se desvanece, una flecha corre la fila y una barrita muestra dónde estás. */
+.hsc { position: relative; flex: none; min-width: 0; max-width: 100%; }
+.hsc__box { position: relative; min-width: 0; }
+.hsc[data-l] .hsc__row { -webkit-mask-image: linear-gradient(90deg, transparent 14px, #000 48px); mask-image: linear-gradient(90deg, transparent 14px, #000 48px); }
+.hsc[data-r] .hsc__row { -webkit-mask-image: linear-gradient(270deg, transparent 14px, #000 48px); mask-image: linear-gradient(270deg, transparent 14px, #000 48px); }
+.hsc[data-l][data-r] .hsc__row {
+  -webkit-mask-image: linear-gradient(90deg, transparent 14px, #000 48px, #000 calc(100% - 48px), transparent calc(100% - 14px));
+          mask-image: linear-gradient(90deg, transparent 14px, #000 48px, #000 calc(100% - 48px), transparent calc(100% - 14px));
+}
+.hsc .hsc__go {
+  position: absolute; z-index: 2; top: calc(50% + var(--hsc-top, 0px) / 2); width: 24px; height: 24px; margin: -12px 0 0; padding: 0; border: none; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer; color: #141118; background: rgba(246, 243, 248, .96); box-shadow: 0 0 0 1px rgba(0, 0, 0, .12), 0 2px 8px rgba(0, 0, 0, .35);
+  -webkit-tap-highlight-color: transparent;
+}
+.hsc .hsc__go::after { content: ""; position: absolute; inset: -8px -4px; } /* más fácil de tocar con el dedo */
+.hsc .hsc__go:hover { background: #fff; }
+.hsc .hsc__go--l { left: 2px; }
+.hsc .hsc__go--r { right: 2px; }
+.hsc__bar { height: 13px; margin: -2px 12px 0; display: flex; align-items: center; cursor: pointer; touch-action: none; position: relative; z-index: 1; }
+.hsc__bar > span { position: relative; flex: 1; height: 3px; border-radius: 2px; overflow: hidden; }
+.hsc__bar > span::before { content: ""; position: absolute; inset: 0; background: currentColor; opacity: .16; }
+.hsc__bar i { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 2px; background: currentColor; opacity: .6; }
+.hsc__bar:hover i, .hsc__bar:active i { opacity: .9; }
+/* Pestañas de carpeta: la barrita va arriba, así la pestaña elegida sigue pegada a su panel. */
+.ml-dtabs-wrap, .ml-swin__tabswrap, .ml-protabs-wrap { display: flex; flex-direction: column-reverse; }
+:is(.ml-dtabs-wrap, .ml-swin__tabswrap, .ml-protabs-wrap) > .hsc__bar { height: 7px; margin: 0 14px -6px; }
+@media (forced-colors: active) { .hsc__bar i { background: Highlight; opacity: 1; } .hsc .hsc__go { border: 1px solid ButtonText; } }

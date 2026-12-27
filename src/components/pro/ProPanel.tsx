@@ -23,6 +23,7 @@ import { priceLabel } from "@/lib/paddle";
 import { CREEM_ON } from "@/lib/payProvider";
 import { MisSalas, type PresetActions } from "./MisSalas";
 import { OPEN_POST_DESIGNER } from "@/lib/postDesign";
+import SideScroll from "@/components/ui/SideScroll";
 
 export const PRO_PANEL_ID = "mnemo-pro-panel";
 export const PRO_DOCK_W = 460;
@@ -108,13 +109,13 @@ export default function ProPanel(p: ProPanelProps) {
           style={{ width: "100%", height: 46, marginBottom: 12, font: `700 15px ${font}` }}>Diseñar post · pruébalo</button>
         <NotPro />{p.widgetsOn && <div style={{ marginTop: 16 }}><Label>Mis salas</Label><MisSalas locked /></div>}</div> : <>
         {/* Prototipo Etapa 7: pestañas de carpeta sobre el vidrio, cada una con su marca PRO. */}
-        <div role="tablist" aria-label="Herramientas" className="ml-protabs">
+        <SideScroll wrapClass="ml-protabs-wrap" active={tab} role="tablist" aria-label="Herramientas" className="ml-protabs">
           {TABS.map(t => (
             <button key={t.id} role="tab" type="button" aria-selected={tab === t.id} className="ml-protab" onClick={() => setTab(t.id)}>
               {t.label}<span className="ml-protab__pro" aria-hidden>PRO</span>
             </button>
           ))}
-        </div>
+        </SideScroll>
         <div className="ml-pro__body">
         {/* The post, live, always in view */}
         <div style={{ padding: `12px ${dock ? 12 : 10}px 0` }}>

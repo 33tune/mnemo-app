@@ -14,6 +14,7 @@ import {
   type Shelf, type ShelfItem, type ShelfKind,
 } from "@/lib/shelf";
 import { SOURCE_OF, searchShelf, type Hit } from "@/lib/shelfSearch";
+import SideScroll from "@/components/ui/SideScroll";
 
 // ── Íconos propios (sin emojis) ─────────────────────────────────────────────────────────────────────────────────────
 export const SHELF_ICON = "M4 3h16v18H4zM4 10.5h16M4 16.5h16M7 10.5V6h2.5v4.5M11.5 10.5V7.5h3v3M8 16.5v-3h3v3M14 16.5v-4.5h2.5v4.5";
@@ -132,14 +133,14 @@ export function ShelfApp({ shelf, owner, onSave }: { shelf: Shelf | undefined; o
               </section>
             )}
             {kinds.length > 1 && (
-              <div className="itr-chips" role="tablist" aria-label="Categorías">
+              <SideScroll active={tab} className="itr-chips" role="tablist" aria-label="Categorías">
                 <button type="button" role="tab" aria-selected={tab === "all"} className="itr-chip itr-chip--all" onClick={() => setTab("all")}>Todo</button>
                 {kinds.map(k => (
                   <button key={k} type="button" role="tab" aria-selected={tab === k} className="itr-chip" style={{ ["--k" as string]: KIND[k].c }} onClick={() => setTab(k)}>
                     <G d={KIND_PATH[k]} s={14} w={2.2} />{KIND[k].chip}
                   </button>
                 ))}
-              </div>
+              </SideScroll>
             )}
             {(tab === "all" ? kinds : [tab]).map(k => {
               const list = byKind(shelf, k);
@@ -151,7 +152,7 @@ export function ShelfApp({ shelf, owner, onSave }: { shelf: Shelf | undefined; o
                     <span className="itr-label__t">{KIND[k].title}</span><em>{list.length}/{MAX_PER_KIND}</em>
                     {tab === "all" && list.length > 0 && <button type="button" className="itr-more" onClick={() => setTab(k)} aria-label={`Ver todo: ${KIND[k].title}`}>Ver todo<G d={CHEV} s={13} w={2.4} /></button>}
                   </header>
-                  <div className={`itr-shelf${tab !== "all" ? " itr-shelf--grid" : ""}${edit ? " itr-shelf--edit" : ""}`}>
+                  <SideScroll className={`itr-shelf${tab !== "all" ? " itr-shelf--grid" : ""}${edit ? " itr-shelf--edit" : ""}`}>
                     {list.map((it, i) => (
                       <div key={it.s + it.id} className="itr-item">
                         <button type="button" className="itr-item__btn" onClick={() => (edit ? save(makeTop(shelf, it)) : setOpen(it))}
@@ -170,7 +171,7 @@ export function ShelfApp({ shelf, owner, onSave }: { shelf: Shelf | undefined; o
                         </button>
                       </div>
                     )}
-                  </div>
+                  </SideScroll>
                   {tab === "all" && <div className="itr-plank" aria-hidden="true" />}
                 </section>
               );
@@ -278,13 +279,13 @@ export function ShelfAdd({ kind, shelf, onKind, onBack, onToggle, demo, toast }:
     <div className="sh sh--add" ref={root} style={{ ["--k" as string]: KIND[kind].c }}>
       <div className="itr-top">
         <button type="button" className="itr-round" onClick={onBack} aria-label="Volver"><G d={BACK} s={18} w={2.4} /></button>
-        <div className="itr-chips itr-chips--tight" role="tablist" aria-label="Qué buscas">
+        <SideScroll wrapClass="itr-chips-wrap" active={kind} className="itr-chips itr-chips--tight" role="tablist" aria-label="Qué buscas">
           {SHELF_KINDS.map(k => (
             <button key={k} type="button" role="tab" aria-selected={kind === k} className="itr-chip" style={{ ["--k" as string]: KIND[k].c }} onClick={() => onKind(k)} aria-label={KIND[k].chip}>
               <G d={KIND_PATH[k]} s={14} w={2.2} /><span className="itr-chip__txt">{KIND[k].chip}</span>
             </button>
           ))}
-        </div>
+        </SideScroll>
       </div>
       <label className="itr-search">
         <G d={SEARCH} s={18} w={2.4} />

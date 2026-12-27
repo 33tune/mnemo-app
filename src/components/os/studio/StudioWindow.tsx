@@ -4,9 +4,10 @@
  * dos alturas (baja / alta), «Ajustes finos» (todos los controles de la parte), «⤢» (la hoja completa de antes, con
  * el buscador de ajustes) y «Listo». El contenido lo pone quien la monta.
  */
-import React, { useEffect, useRef } from "react";
+import React from "react";
 import { useEscLayer } from "@/ui/os/osLayers";
 import { STUDIO_ICON, type StudioIcon, type StudioTab } from "./studioLogic";
+import SideScroll from "@/components/ui/SideScroll";
 
 export function StudioWindow({ title, icon, tabs, tab, onTab, height, tall, onTall, fine, onFine, onAll, onClose, children }: {
   title: string;
@@ -27,10 +28,6 @@ export function StudioWindow({ title, icon, tabs, tab, onTab, height, tall, onTa
   children: React.ReactNode;
 }) {
   useEscLayer(true, () => { onClose(); return true; });
-  const tabsRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    tabsRef.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ block: "nearest", inline: "center" });
-  }, [tab]);
   return (
     <section data-mnemo-editor="" data-export-skip="" className="ml ml-swin" aria-label={title} data-tall={tall || undefined}
       style={{ height: `calc(${height}px + env(safe-area-inset-bottom, 0px))` }}
@@ -58,11 +55,11 @@ export function StudioWindow({ title, icon, tabs, tab, onTab, height, tall, onTa
         </div>
       </div>
       {tabs.length > 1 && (
-        <div ref={tabsRef} className="ml-swin__tabs" role="tablist" aria-label={title}>
+        <SideScroll wrapClass="ml-swin__tabswrap" active={tab} className="ml-swin__tabs" role="tablist" aria-label={title}>
           {tabs.map(t => (
             <button key={t.id} type="button" role="tab" aria-selected={t.id === tab} className="ml-swin__tab" onClick={() => onTab(t.id)}>{t.label}</button>
           ))}
-        </div>
+        </SideScroll>
       )}
       <div className="ml-swin__body" role={tabs.length > 1 ? "tabpanel" : undefined}>{children}</div>
     </section>

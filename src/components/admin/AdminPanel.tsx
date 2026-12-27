@@ -13,6 +13,7 @@ import { Live, Feed, Relations, Space, UserDetail } from "./AdminInsights";
 import Retention from "./AdminRetention";
 import AdminCommunity from "./AdminCommunity";
 import AdminPayments from "./AdminPayments";
+import SideScroll from "@/components/ui/SideScroll";
 
 type Metrics = {
   totals: { users: number; real_profiles: number; banned: number; new_in_range: number; notes_active: number; favorites: number; views_in_range: number };
@@ -82,11 +83,6 @@ export default function AdminPanel() {
     b.style.background = C.bg;
     return () => { b.style.background = prev; };
   }, []);
-  // Phone: keep the current chip in view (e.g. a reload on #reportes).
-  useEffect(() => {
-    if (wide) return;
-    document.querySelector<HTMLElement>("#ml-admin-chips [aria-current=page]")?.scrollIntoView({ inline: "center", block: "nearest" });
-  }, [tab, wide]);
   const title = TABS.find(([t]) => t === tab)?.[1] ?? "";
   const brand = (
     <a href="/dashboard" title="Volver a myLand" style={{ display: "flex", alignItems: "center", gap: 8, color: C.text, textDecoration: "none" }}>
@@ -121,7 +117,7 @@ export default function AdminPanel() {
                 {brand}
                 <span style={{ marginLeft: "auto", font: `600 10.5px ui-monospace, 'Geist Mono', monospace`, color: C.dim }}>solo tú</span>
               </div>
-              <nav id="ml-admin-chips" aria-label="Secciones del admin" style={{ display: "flex", gap: 6, overflowX: "auto", scrollbarWidth: "none", margin: "0 -14px", padding: "0 14px" }}>
+              <SideScroll as="nav" active={tab} id="ml-admin-chips" aria-label="Secciones del admin" style={{ display: "flex", gap: 6, overflowX: "auto", scrollbarWidth: "none", margin: "0 -14px", padding: "0 14px" }}>
                 {TABS.map(([t, label]) => (
                   <button key={t} type="button" onClick={() => setTab(t)} aria-current={tab === t ? "page" : undefined}
                     style={{ flex: "none", height: 40, padding: "0 14px", borderRadius: 20, border: "none", cursor: "pointer", whiteSpace: "nowrap",
@@ -129,7 +125,7 @@ export default function AdminPanel() {
                     {label}
                   </button>
                 ))}
-              </nav>
+              </SideScroll>
             </>
           )}
           <h1 style={{ margin: 0, font: `750 24px ${FONT}`, letterSpacing: "-.02em" }}>{title}</h1>

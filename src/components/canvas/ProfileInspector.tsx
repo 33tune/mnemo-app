@@ -17,6 +17,7 @@ import { StudioWindow } from "@/components/os/studio/StudioWindow";
 import { StudioFiles } from "@/components/os/studio/StudioFiles";
 import { studioApp, studioTab, studioTabs, type StudioWin } from "@/components/os/studio/studioLogic";
 import { deskTabsOf } from "@/components/os/studio/deskStudio";
+import SideScroll from "@/components/ui/SideScroll";
 
 interface ProfileInspectorProps {
   /** The aside's id ("Editar"'s aria-controls). */
@@ -75,12 +76,12 @@ function DeskFolderTabs({ object, onSelect, panelId }: { object: ObjectId; onSel
     requestAnimationFrame(() => document.getElementById(`ml-dtab-${tabs[n].id}`)?.focus());
   };
   return (
-    <div className="ml ml-dtabs" role="tablist" aria-label={app.title} onKeyDown={onKey}>
+    <SideScroll wrapClass="ml-dtabs-wrap" active={object} className="ml ml-dtabs" role="tablist" aria-label={app.title} onKeyDown={onKey}>
       {tabs.map(t => (
         <button key={t.id} id={`ml-dtab-${t.id}`} type="button" role="tab" aria-selected={t.object === object} aria-controls={panelId}
           tabIndex={t.object === object ? 0 : -1} className="ml-dtabs__tab" onClick={() => onSelect(t.object)}>{t.label}</button>
       ))}
-    </div>
+    </SideScroll>
   );
 }
 

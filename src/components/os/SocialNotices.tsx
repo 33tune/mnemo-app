@@ -19,6 +19,7 @@ import { track } from "@/lib/track";
 import { useBlocks } from "@/lib/blocks";
 import { NoticePost, type NoticeDemo } from "@/components/post/NoticePost";
 import { isVerifyError, requestVerify } from "@/lib/verify";
+import SideScroll from "@/components/ui/SideScroll";
 
 export type NoticeFilter = "todo" | "muro" | "likes" | "favs";
 export const NOTICE_FILTERS: [NoticeFilter, string][] = [["todo", "Todo"], ["muro", "Muro y respuestas"], ["likes", "Likes"], ["favs", "Favoritos"]];
@@ -80,11 +81,11 @@ export function SocialNotices({ unread, newTab, onResources, screen, demo, demoP
         <button type="button" className="ml-btn ml-btn--sm ml-btn--secondary" disabled={cleared || !fresh}
           onClick={() => { setCleared(true); markActivitySeen(); }}>Marcar como vistos</button>
       </div>
-      <div className="ml-avisos__chips" role="tablist" aria-label="Filtrar avisos">
+      <SideScroll active={filter} className="ml-avisos__chips" role="tablist" aria-label="Filtrar avisos">
         {NOTICE_FILTERS.map(([id, l]) => (
           <button key={id} type="button" role="tab" aria-selected={filter === id} onClick={() => setFilter(id)}>{l}</button>
         ))}
-      </div>
+      </SideScroll>
       <div className="ml-avisos__list">
         {!a.loaded && <p className="ml-avisos__empty">Cargando…</p>}
         {a.loaded && items.length === 0 && <div className="ml-avisos__empty"><BellIcon size={30} /></div>}

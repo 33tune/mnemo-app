@@ -46,6 +46,7 @@ import { crumb } from "@/lib/crashProbe";
 import { ASSET } from "@/lib/siteAsset";
 import type { StudioTool } from "@/components/os/studio/studioLogic";
 import { shellToast } from "@/components/os/ShellToast";
+import SideScroll from "@/components/ui/SideScroll";
 
 export const PHONE_STUDIO_H = 252;
 
@@ -229,7 +230,7 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
     }
     body = (
       <Detail title={FX_LABEL[detail]} onCancel={cancelDetail} onOk={() => { snap.current = null; setDetail(null); }}>
-        <div className="mn-studio__chips">{chips}<Chip onClick={quit}>Quitar</Chip><Chip onClick={() => onMore("cardFx")}>Todos los ajustes</Chip></div>
+        <SideScroll className="mn-studio__chips">{chips}<Chip onClick={quit}>Quitar</Chip><Chip onClick={() => onMore("cardFx")}>Todos los ajustes</Chip></SideScroll>
         {sliders.map(s => <SliderRow key={s.label} s={s} />)}
       </Detail>
     );
@@ -313,11 +314,11 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
     slider = { label: "Tamaño", min: rMin, max: rMax, step: 1, value: roleSize, set: v => onChange({ [rk.size]: v } as Partial<ProfileCardData>) };
     body = (
       <>
-        <div className="mn-studio__chips">
+        <SideScroll className="mn-studio__chips">
           <Chip on drop onClick={() => setPop(p => (p === "role" ? null : "role"))}>{ROLES.find(r => r.id === role)!.label}</Chip>
           <Chip drop onClick={() => setPop(p => (p === "font" ? null : "font"))}><span style={{ fontFamily: CANVAS_FONTS.find(f => f.key === roleFont)?.style }}>Aa</span> {CANVAS_FONTS.find(f => f.key === roleFont)?.label ?? roleFont}</Chip>
           <Chip onClick={() => onMore(role)}>Efectos del texto</Chip>
-        </div>
+        </SideScroll>
         <Row>
           {SWATCHES.map(c => <Opt key={c} label="" aria={`Color ${c}`} small on={roleColor?.toLowerCase() === c.toLowerCase()} onClick={() => onChange({ [rk.color]: c } as Partial<ProfileCardData>)}><Swatch bg={c} round /></Opt>)}
         </Row>
@@ -412,7 +413,7 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
       <>
         {/* 2026-11-30: every sticker of the card, so one hidden under others can still be picked. */}
         {list.length > 0 && (
-          <div className="mn-studio__mine" role="list" aria-label="Tus stickers">
+          <SideScroll className="mn-studio__mine" role="list" aria-label="Tus stickers">
             {[...list].reverse().map(s => (
               <button key={s.id} type="button" role="listitem" aria-pressed={edit.selected.has(s.id)} aria-label="Elegir sticker"
                 className="mn-studio__mineitem" data-on={edit.selected.has(s.id) || undefined}
@@ -421,7 +422,7 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
                 <img src={s.src} alt="" draggable={false} style={{ opacity: s.hidden ? 0.4 : 1 }} />
               </button>
             ))}
-          </div>
+          </SideScroll>
         )}
         <Row>
           <Opt label={busy ? "Subiendo…" : "Subir"} accent onClick={() => { if (full && !myProNow()) { openPaywall("stickers"); return; } if (!full && !busy) fileRef.current?.click(); }}><Glyph d={<path d="M12 5v14M5 12h14" />} /></Opt>
@@ -434,7 +435,7 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
             </Opt>
           ))}
         </Row>
-        <div className="mn-studio__chips">
+        <SideScroll className="mn-studio__chips">
           {sel.length ? <>
             <Chip on={sel.every(s => s.front && !s.over)} onClick={() => patchSel({ front: true, over: false })}>Delante</Chip>
             <Chip on={sel.every(s => !s.front)} onClick={() => patchSel({ front: false, over: false })}>Detrás</Chip>
@@ -448,7 +449,7 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
               shellToast(n === 1 ? "Sticker borrado" : `${n} stickers borrados`, onUndo ? { label: "Deshacer", run: onUndo } : undefined);
             }}>Borrar</Chip>
           </> : <span className="mn-studio__hint">{list.length ? "Elige uno arriba o tócalo en la card. Si está tapado, tócalo de nuevo" : "Elige uno o sube el tuyo"}</span>}
-        </div>
+        </SideScroll>
         {boardPicking && <BoardPickSheet title="Sticker desde MyBoard" onClose={() => setBoardPicking(false)} onPick={async src => {
           setBoardPicking(false);
           if (full || busy) return;
@@ -557,7 +558,7 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
         {slider && !(tool === "fx" && detail) && <SliderRow s={slider} />}
         {body}
       </div>
-      {!embedded && <nav className="mn-studio__cats" aria-label="Herramientas">
+      {!embedded && <SideScroll as="nav" active={tool} className="mn-studio__cats" aria-label="Herramientas">
         {TOOLS.map(t => (
           <button key={t.id} type="button" aria-current={tool === t.id ? "true" : undefined} onClick={() => pickTool(t.id)}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{t.icon}</svg>
@@ -568,7 +569,7 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>
           Todo
         </button>
-      </nav>}
+      </SideScroll>}
     </div>
   );
 }
@@ -628,7 +629,7 @@ function FontList({ value, sample, label, onPick, onClose }: { value: string; sa
 }
 
 function Row({ children, grid }: { children: React.ReactNode; grid?: boolean }) {
-  return <div className={grid ? "mn-studio__row mn-studio__row--grid" : "mn-studio__row"}>{children}</div>;
+  return <SideScroll className={grid ? "mn-studio__row mn-studio__row--grid" : "mn-studio__row"}>{children}</SideScroll>;
 }
 function Hint({ children }: { children: React.ReactNode }) {
   return <div className="mn-studio__hintrow">{children}</div>;

@@ -6,6 +6,7 @@
  */
 import React from "react";
 import { Icon } from "@/ui/icons";
+import SideScroll from "@/components/ui/SideScroll";
 
 export type MlChipProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "aria-pressed"> & {
   pressed: boolean;
@@ -31,9 +32,6 @@ export type MlChipsProps = React.HTMLAttributes<HTMLDivElement> & {
 };
 
 export function MlChips({ scroll, className, children, ...rest }: MlChipsProps) {
-  return (
-    <div role="group" className={["ml-chips", scroll && "ml-chips--scroll", className].filter(Boolean).join(" ")} {...rest}>
-      {children}
-    </div>
-  );
+  if (scroll) return <SideScroll role="group" className={["ml-chips ml-chips--scroll", className].filter(Boolean).join(" ")} {...rest}>{children}</SideScroll>;
+  return <div role="group" className={["ml-chips", className].filter(Boolean).join(" ")} {...rest}>{children}</div>;
 }

@@ -567,6 +567,11 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Se bloquea desde ⋯ de un post o respuesta abierta, o ⋯ de su perfil (`BlockDialog.tsx`: opción de borrar lo que escribió en mi muro; aviso con «Deshacer»). Se quita en Vos › Cuenta › Personas bloqueadas (`BlockedList.tsx`).
 - No hace (pide migración): que la persona bloqueada no vea lo mío; descontar sus avisos del puntito (`my_unread_activity`) y sus respuestas del número del post. La búsqueda la sigue encontrando.
 
+## Filas que se deslizan de costado (2026-12-27, pedido del usuario: ni él sabía que «Textos» tenía más pestañas)
+- `src/components/ui/SideScroll.tsx` (CSS `.hsc` al final de `myland-os.css`): si no entra todo, el borde se desvanece, sale una flecha y una barrita que se arrastra; si entra, no
+  se ve nada. **Toda fila nueva con scroll de costado va adentro de esto** (`active` = lo elegido queda a la vista). `HRow` lo usa por dentro.
+- En pestañas de carpeta la barrita va arriba, para no despegar la pestaña de su panel. Banco: `/dev/os` (editor de compu y Estudio del celular).
+
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).
 - Fuentes de Google que no cargan (`@import` perdido en `globals.css`): arreglarlo cambia el aspecto de muchas cards.
