@@ -8,6 +8,8 @@
 import React, { useState } from "react";
 import { useMe, useUnreadActivity, useWall } from "@/hooks/useWall";
 import NewPost from "@/components/post/NewPost";
+import QuickPost from "@/components/post/QuickPost";
+import type { WriterTo } from "@/components/post/usePostWriter";
 import { Avatar, UI_FONT } from "./WallParts";
 
 const ACCENT = "#ff4d6d";
@@ -67,9 +69,9 @@ export default function AvatarDock(p: AvatarDockProps) {
   );
 }
 
-/** «Post» del Dock y «Diseñar post» de Estudio Pro (`design`: opens on the themes): Publicar, on my wall. */
+/** «Post» del Dock: the quick writer, on my wall. «Diseñar post» de Estudio Pro (`design`): every choice, open on the themes. */
 export function ComposeSheet({ meId, onClose, design }: { meId: string; onClose: () => void; design?: boolean }) {
   const w = useWall(meId, false);
-  return <NewPost attachFor={meId} start={design ? { tab: "art" } : undefined} onSent="Publicado en tu muro" onClose={onClose}
-    onSend={(body, style, attach, title) => w.post(body, style, null, attach, title)} />;
+  const to = { attachFor: meId, onSent: "Publicado en tu muro", onClose, onSend: ((body, style, attach, title) => w.post(body, style, null, attach, title)) as WriterTo["onSend"] };
+  return design ? <NewPost {...to} start={{ tab: "art" }} /> : <QuickPost {...to} sheet />;
 }

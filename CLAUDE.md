@@ -499,7 +499,14 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Banco: `/dev/feed` (`?v=muro`, `&w=240`, `?v=post`, `?v=avisos`, `?v=box`, `?v=design&b=Oro`, `&troll=1`, `&t=light`). Pendiente: pensar el algoritmo (pedido del usuario, sin empezar).
 
 ### Temas (Pro) y «Publicar» (2026-12-26, en la rama de prueba con OK del usuario; sin mergear)
-- **`NewPost.tsx` = el único lugar donde se escribe un post** (Feed, Muro y «Post» del Dock; «Diseñar post» de Estudio Pro lo abre en Temas). Escribir y
+- **Publicar rápido (2026-12-27, `QuickPost.tsx`)**: el usuario no quiere que se abra otra ventana para publicar. La barra «¿Qué cuentas?» crece en el lugar (Feed y Muro; el Dock, y
+  el Muro donde no entra, en una cajita `sheet`) y se escribe sobre la pieza ya vestida como la última vez. Una fila: Estilos (últimos 5 + guardados, un toque) · Imagen · Color · Letra ·
+  Efecto · Más diseño (= `NewPost` con el mismo post). Compu: N abre, Ctrl/⌘+Enter publica (Enter = renglón). Celular: la fila flota arriba del teclado (`visualViewport`); abrir siempre con
+  `flushSync` dentro del toque o el teclado no sale. Estado y reglas de cada cuenta en `usePostWriter.ts` (lo comparten las dos pantallas). Lo último usado, con tema, queda en el
+  navegador (`postWorn.ts`): NO en `pro_members.prefs`, que viaja con cada autor del Feed (egress).
+- **Palabras marcadas** (más grande, color, resaltado): seleccionar, o Color › Palabra. `style.m` del post (`postMarks.ts`, `MarkField.tsx` = la caja editable, `PostText` las dibuja). **Apagado**
+  (`MARKS_ON = false`) hasta aplicar `20261227120000_post_marks.sql` (**SIN APLICAR**, necesita OK). Pruebas: `supabase/tests/post_marks/run.sh`. En `/dev/feed` ya se puede probar.
+- **`NewPost.tsx` = «Más diseño»** (y «Diseñar post» de Estudio Pro, que lo abre en Temas). Escribir y
   diseñar en una pantalla: Colores · Temas · Texto · Extras. `Composer` quedó solo para responder. Todos publican por `sendPost` (`useWall.ts`).
   **`PostDesigner` se borró** (pedido del usuario): editar una caja propia o crear un blinkie abre `BoxMaker` / `BlinkieMaker` ahí mismo; degradé, vidrio y borde de la
   caja lisa, en `BoxFields.tsx` (Colores). «Texto» = `FontPicker.tsx` (una lista, cada nombre en su letra; sin ejemplos grandes), tamaño y efecto: el efecto
@@ -524,7 +531,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - **Post con título** (apagado, ver arriba): migración `20261226140000_post_titles.sql`, aplicada el 2026-12-26.
   Título de hasta 90, texto de hasta 3.000 para todos, solo en el muro propio. Las listas piden título + 240 letras (`POST_COLS` en `wallPosts.ts`); el texto
   entero se lee una vez, al abrir (`postText.ts`). Apagado, no se ofrece ni se pide nada nuevo. Pruebas: `supabase/tests/post_titles/run.sh`.
-- Banco: `/dev/feed?v=publicar` (`&plan=free|new|premium|pro|founder`, `&tab=color|art|font|more&art=vampire`, `&title=…&text=…`), `?v=art` (todos; `&only=moon,cloud:2` = solo esos, tema:tono), `?v=nuevo` (Feed mezclado).
+- Banco: `/dev/feed?v=nuevo` (publicar rápido adentro del Feed), `?v=publicar&quick=1` (el del Dock), `/dev/feed?v=publicar` (`&plan=free|new|premium|pro|founder`, `&tab=color|art|font|more&art=vampire`, `&title=…&text=…`), `?v=art` (todos; `&only=moon,cloud:2` = solo esos, tema:tono), `?v=nuevo` (Feed mezclado).
 
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).

@@ -38,8 +38,12 @@ test("título: sin la migración no se pide nada nuevo; con ella, el texto llega
   assert.ok(sql.includes(`char_length(title) <= ${TITLE_MAX}`) && sql.includes(`else ${LONG_MAX} end`), "la base y la app tienen los mismos límites");
 });
 
-test("se escribe un post en un solo lugar: Feed, muro y Dock abren Publicar", () => {
-  for (const f of ["feed/FeedPanel.tsx", "wall/WallParts.tsx", "wall/AvatarDock.tsx"]) assert.match(readFileSync(`src/components/${f}`, "utf8"), /<NewPost /);
+test("se escribe un post en un solo lugar: Feed, muro y Dock abren el publicador rápido; la ventana entera es su «Más diseño»", () => {
+  const read = (f: string) => readFileSync(`src/components/${f}`, "utf8");
+  for (const f of ["feed/FeedPanel.tsx", "wall/WallParts.tsx", "wall/AvatarDock.tsx"]) assert.match(read(f), /<QuickPost /);
+  assert.match(read("post/QuickPost.tsx"), /<NewPost w=\{w\}/);
+  // The keyboard of a phone only opens inside the same tap.
+  for (const f of ["feed/FeedPanel.tsx", "wall/WallParts.tsx"]) assert.match(read(f), /flushSync\(\(\) => setWriting\(/);
 });
 
 test("every picture a theme uses is there, and none is heavy", () => {

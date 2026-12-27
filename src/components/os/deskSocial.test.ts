@@ -39,7 +39,7 @@ test("compu: el Dock y los menús siguen llevando a cada vista", () => {
 });
 
 test("Feed en piezas: escritor, actualizar, tirar para actualizar, fijados, «posts nuevos», abrir un post; sin Descubrir", () => {
-  assert.match(feed, /<NewPost /);
+  assert.match(feed, /<QuickPost /);
   assert.match(feed, /aria-label="Actualizar"/);
   assert.match(feed, /Tira para actualizar/);
   assert.match(feed, /Fijado/);

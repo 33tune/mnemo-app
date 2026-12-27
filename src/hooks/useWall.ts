@@ -5,6 +5,7 @@
  * posts. Reads go through /api/wall, /api/feed, /api/activity, /api/me;
  * writes are RPCs (post_wall, toggle_post_like, report_post, set_post_style).
  */
+import { cleanMarks } from "@/lib/postMarks";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { apiJson } from "@/lib/api/direct";
@@ -44,7 +45,7 @@ export async function blockFromWall(owner: string, who: string): Promise<boolean
 export async function sendPost({ owner, body, style, parent, attach, title }: {
   owner: string; body: string; style: PostStyle; parent?: string | null; attach?: { ownerId: string; key: string; src: string } | null; title?: string;
 }): Promise<string | null> {
-  const st = cleanPostStyle(style);
+  const m = cleanMarks(style.m, body.length), st: PostStyle = { ...cleanPostStyle(style), ...(m.length ? { m } : null) };
   const { error } = await createClient().rpc("post_wall_v2", {
     p_owner: owner, p_body: body, p_parent: parent ?? null, p_style: Object.keys(st).length ? st : null,
     p_attach: attach && !parent ? { o: attach.ownerId, k: attach.key, s: attach.src } : null,

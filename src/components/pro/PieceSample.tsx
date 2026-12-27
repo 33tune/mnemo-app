@@ -9,12 +9,12 @@ import { pieceSkin } from "@/components/post/pieceSkin";
 import { LookFrame } from "./Look";
 import { PostBox } from "./ProBits";
 
-export function PieceSample({ look, text, style, handle, live }: { look: PostLook; text?: string; style?: PostStyle; handle: string; live?: boolean }) {
+export function PieceSample({ look, text, style, handle, live, bare }: { look: PostLook; text?: string; style?: PostStyle; handle: string; live?: boolean; /** Only the word, no @. */ bare?: boolean }) {
   const st = resolvePostStyle(style), face = postFontFace(st.font);
   const { framed, bubble, ink, textColor } = pieceSkin(look, style ?? null, st, "#f5f5f7");
   const said = (text ?? "").trim().slice(0, 28) || "Hola :)";
   const words = <span className="pstx__t" style={{ color: textColor, fontFamily: postFontFamily(st.font), fontWeight: face.w, fontSize: Math.round((said.length < 12 ? 19 : 15) * face.k) }}>{said}</span>;
-  const who = <span className="pstx__by" style={{ color: ink }} data-no-i18n="">@{handle}</span>;
+  const who = !bare && <span className="pstx__by" style={{ color: ink }} data-no-i18n="">@{handle}</span>;
   return (
     <span className="pst pstx" data-no-i18n="">
       {framed

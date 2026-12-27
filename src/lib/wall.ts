@@ -13,7 +13,9 @@ export const WALL_PAGE = 20;
 /** Text animations a post can have (names stored as is; same list as clean_post_style). */
 export type PostFx = "glow" | "shimmer" | "rainbow" | "bounce" | "wave" | "shake";
 export const POST_FX: readonly PostFx[] = ["glow", "shimmer", "rainbow", "bounce", "wave", "shake"];
-export interface PostStyle { font?: string; color?: string; bg?: string; size?: 12 | 15 | 18; fx?: PostFx }
+export interface PostStyle { font?: string; color?: string; bg?: string; size?: 12 | 15 | 18; fx?: PostFx;
+  /** Marked words (postMarks.ts): of this post only, never of a saved style. */
+  m?: import("@/lib/postMarks").PostMark[] }
 export interface PostAuthor {
   id: string; handle: string; name: string; photo: string | null; pfpRadius: string; bg: string; nameColor: string;
   /** myLand Pro (2026-11-30): tier, Founder number and their choices (box, ring, name). */
@@ -92,8 +94,8 @@ export const styleNeedsPremium = (s?: PostStyle | null): boolean => !sameStyle(c
 /** A box color, with letters that read on it: the ones chosen when they do, black or white when not. */
 export const withBoxColor = (s: PostStyle, bg: string): PostStyle => ({ ...s, bg, color: readableOn(s.color ?? DEFAULT_POST_STYLE.color, bg) });
 export const POST_SIZES = [12, 15, 18] as const;
-export const DEFAULT_POST_STYLE: Required<Omit<PostStyle, "fx">> = { font: "DM Sans", color: "#ffffff", bg: "#16141c", size: 15 };
-export type ResolvedPostStyle = Required<Omit<PostStyle, "fx">> & { fx?: PostFx };
+export const DEFAULT_POST_STYLE: Required<Omit<PostStyle, "fx" | "m">> = { font: "DM Sans", color: "#ffffff", bg: "#16141c", size: 15 };
+export type ResolvedPostStyle = Required<Omit<PostStyle, "fx" | "m">> & { fx?: PostFx };
 
 const HEX = /^#[0-9a-f]{6}$/i;
 /** Only what the database accepts (same rules as clean_post_style). */

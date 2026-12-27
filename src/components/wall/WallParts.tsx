@@ -11,7 +11,7 @@ import { ProBadge, PostBox, RingAvatar, ProName, useBoxAnim } from "@/components
 import { PremiumBadge } from "@/components/premium/PremiumBits";
 import { LookFrame, DecoRow, lookInk } from "@/components/pro/Look";
 import { Popover } from "@/components/pro/DesignPicker";
-import NewPost from "@/components/post/NewPost";
+import QuickPost from "@/components/post/QuickPost";
 import { PostTile, tileItem } from "@/components/post/PostTile";
 import { PostGrid, SkelGrid } from "@/components/post/PostGrid";
 import { PostOpen } from "@/components/post/PostOpen";
@@ -22,6 +22,7 @@ import { effectsLockedForMe, postDesignLockedForMe } from "@/lib/pro";
 import { openPaywall } from "@/components/pro/Paywall";
 import { isOfficial } from "@/lib/official";
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { HeartIcon, CommentIcon } from "@/components/canvas/StatsRow";
 import { hexAlpha, timeAgo } from "@/lib/comments";
 import { formatViewCount } from "@/lib/profileCardLayout";
@@ -453,7 +454,17 @@ export function WallBody({ w, ink, accent, wallBg, ownerHandle, newTab, loginHre
   // A piece keeps the handlers it was drawn with: they ask for the wall as it is now.
   const wall = useRef(w); wall.current = w;
   const [openKey, setOpenKey] = useState<string | null>(null);
-  const [writing, setWriting] = useState(false);
+  /** Writing: in place of the bar, or in a box of its own where it would not fit (a phone, a small widget). */
+  const [writing, setWriting] = useState<"here" | "sheet" | null>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const openWriter = () => {
+    const r = bar.current?.parentElement?.getBoundingClientRect();
+    flushSync(() => setWriting(r && r.width >= 320 && r.height >= 440 && !window.matchMedia("(max-width: 760px)").matches ? "here" : "sheet"));
+  };
+  const writer = writing && w.viewer && (
+    <QuickPost sheet={writing === "sheet"} attachFor={w.isOwner ? w.viewer : null} wallOf={w.isOwner ? undefined : ownerHandle ?? ""} onClose={() => setWriting(null)}
+      onSend={(body, style, attach, title) => w.post(body, style, null, attach, title)} />
+  );
   const [frag, setFrag] = useState<PostAttach | null>(null);
   const dim = hexAlpha(ink, 0.58);
   const solid = /^#[0-9a-fA-F]{6}$/.test(wallBg) ? wallBg : "#151517";
@@ -500,7 +511,7 @@ export function WallBody({ w, ink, accent, wallBg, ownerHandle, newTab, loginHre
           </button>
         )}
       </div>
-      <div style={{ padding: "8px 12px calc(12px + env(safe-area-inset-bottom, 0px))" }}>
+      <div ref={bar} style={{ padding: writing === "here" ? "4px 0 0" : "8px 12px calc(12px + env(safe-area-inset-bottom, 0px))" }}>
         {w.viewer === null ? (
           // MyLand OS (Etapa 7): una píldora translúcida, como el campo de escribir.
           <a href={loginHref} style={{ display: "flex", alignItems: "center", gap: 8, height: 42, padding: "0 16px", borderRadius: 999,
@@ -511,7 +522,7 @@ export function WallBody({ w, ink, accent, wallBg, ownerHandle, newTab, loginHre
         ) : w.viewer && !w.canWrite ? (
           <p aria-label="Muro cerrado" style={{ margin: 4, display: "flex", justifyContent: "center", color: dim }}><BlockIcon size={18} /></p>
         ) : w.viewer ? (
-          <button type="button" className="pstwall__write" onClick={() => setWriting(true)}>
+          writing === "here" ? writer : <button type="button" className="pstwall__write" onClick={openWriter}>
             {w.isOwner ? "¿Qué cuentas?" : <>Escribe en el muro de <span data-no-i18n="">@{ownerHandle ?? ""}</span></>}
           </button>
         ) : null}
@@ -526,10 +537,7 @@ export function WallBody({ w, ink, accent, wallBg, ownerHandle, newTab, loginHre
             }} />
         </PostOpen>
       )}
-      {writing && w.viewer && (
-        <NewPost attachFor={w.isOwner ? w.viewer : null} wallOf={w.isOwner ? undefined : ownerHandle ?? ""} onClose={() => setWriting(false)}
-          onSend={(body, style, attach, title) => w.post(body, style, null, attach, title)} />
-      )}
+      {writing === "sheet" && writer}
       {frag && <ResourceViewer target={{ ownerId: frag.ownerId, ownerHandle: frag.ownerHandle ?? "", key: frag.key, src: frag.src }} accent={accent} newTab={newTab} onClose={() => setFrag(null)} />}
     </>
   );

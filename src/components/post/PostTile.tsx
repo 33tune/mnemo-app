@@ -23,6 +23,7 @@ import { pieceSkin } from "./pieceSkin";
 import { fullText } from "@/lib/postText";
 import { DEFAULT_POST_STYLE, bubbleNeedsEdge, postFontFamily, resolvePostStyle, type PostAttach, type WallPost } from "@/lib/wall";
 import { postFontFace } from "@/lib/postFonts";
+import { BIG, cleanMarks } from "@/lib/postMarks";
 import { MAX_LINES, fillFont, fitFont, hotScore, mediaRatio, type GridItem } from "@/lib/postGrid";
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -82,13 +83,16 @@ export function PostTile(p: PostViewProps & {
   // A cover: in a list, its title and its picture; what it says is read inside.
   const cover = title !== undefined;
   const text = cover ? title : (to ? post.body.trim().slice(to[0].length) : post.body.trim());
+  // Marked words count from the text as it was published.
+  const raw = post.style?.m, skip = to?.[0].length ?? 0;
+  const marks = useMemo(() => (cover || !raw ? undefined : cleanMarks(raw, 3000).map(m => ({ ...m, s: m.s - skip, e: Math.min(m.e - skip, text.length) })).filter(m => m.e > m.s && m.s >= 0)), [raw, skip, cover, text]);
   const a = post.attach;
   const onlyPic = !text && !!a && !(cover && post.body);
   const art = artBox(look.frame?.art);
   const inner = width - (framed ? art ? artTakes(art, width).x : (look.frame?.corner || look.theme ? 50 : 34) : 0);
   const family = postFontFamily(st.font), face = postFontFace(st.font);
   const base = fitFont(text, inner - (bubble ? 4 : 0), { size: post.style?.size, big: p.big || p.whole, k: face.k });
-  const most = useWordFit(text, family, face.w, inner - (bubble ? 30 : framed ? 8 : 28));
+  const most = useWordFit(text, family, face.w, inner - (bubble ? 30 : framed ? 8 : 28)) / (marks?.some(m => m.b) ? BIG : 1);
   const start = Math.max(12, Math.min(base, most));
   // The letters fill the place the grid gave the piece (once per place: what is on screen never moves later).
   const [fit, setFit] = useState<number | null>(null);
@@ -133,7 +137,7 @@ export function PostTile(p: PostViewProps & {
         const now = Date.now();
         if (now - lastTap.current < 320) { if (!post.liked) p.onLike(); lastTap.current = 0; } else lastTap.current = now;
       } : undefined}>
-      <PostText text={text} fx={st.fx} color={textColor} />
+      <PostText text={text} fx={st.fx} color={textColor} marks={marks} />
     </div>
     </div>
   ) : null;

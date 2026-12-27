@@ -8,7 +8,8 @@
  * wall full of "ola" posts made iPhones close the page.
  */
 import React, { useEffect, useRef, useState } from "react";
-import type { PostFx } from "@/lib/wall";
+import { contrast, inkOn, type PostFx } from "@/lib/wall";
+import { BIG, bits, type MarkSet, type PostMark } from "@/lib/postMarks";
 import { fxPieces } from "@/lib/postFxPieces";
 
 const CSS = `
@@ -33,13 +34,26 @@ export function useCss() {
 }
 
 /** Links in a post open in a new tab (http / https only; nofollow). */
+/** A marked word: bigger, painted or highlighted (its letters always read on the highlight). */
+export function markCss(m: MarkSet, unseen = false): React.CSSProperties {
+  const big = m.b ? { fontSize: `${BIG}em`, lineHeight: 1.25 } : null;
+  if (unseen) return { ...big };
+  const color = m.h && (!m.c || contrast(m.c, m.h) < 3) ? inkOn(m.h) : m.c;
+  return { ...big, ...(color ? { color, WebkitTextFillColor: color, ["--c" as string]: color } : null), ...(m.h ? { background: m.h, borderRadius: ".14em", padding: "0 .12em", margin: "0 -.12em", boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone", textShadow: "none" } : null) };
+}
+function Marked({ text, from, marks }: { text: string; from: number; marks?: PostMark[] }) {
+  if (!marks?.length) return <>{text}</>;
+  return <>{bits(text, marks, from).map(b => (b.m ? <span key={b.s} style={markCss(b.m)}>{b.t}</span> : <React.Fragment key={b.s}>{b.t}</React.Fragment>))}</>;
+}
 const URL_RE = /(https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]])/g;
-function Linked({ text }: { text: string }) {
+function Linked({ text, marks }: { text: string; marks?: PostMark[] }) {
   const parts = text.split(URL_RE);
+  let from = 0;
+  const at = parts.map(s => { const x = from; from += s.length; return x; });
   return <>{parts.map((s, i) => (i % 2
     ? <a key={i} href={s} target="_blank" rel="noopener noreferrer nofollow ugc" onClick={e => e.stopPropagation()} onPointerUp={e => e.stopPropagation()}
         style={{ color: "inherit", textDecoration: "underline", textUnderlineOffset: 2, overflowWrap: "anywhere" }}>{s.replace(/^https?:\/\/(www\.)?/, "")}</a>
-    : <React.Fragment key={i}>{s}</React.Fragment>))}</>;
+    : <Marked key={i} text={s} from={at[i]} marks={marks} />))}</>;
 }
 
 /** The texts on screen, in the order they came in: only the first few move, so a page full of effects stays light. */
@@ -70,15 +84,17 @@ const clipped = (image: string): React.CSSProperties => ({ backgroundImage: imag
 const coarse = () => typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)").matches;
 
 /** `plain`: exactly what was typed (no short links), for the box where it is being written. */
-export function PostText({ text, fx, color, plain }: { text: string; fx?: PostFx; color: string; plain?: boolean }) {
+export function PostText({ text, fx, color, plain, marks }: { text: string; fx?: PostFx; color: string; plain?: boolean; marks?: PostMark[] }) {
   useCss();
   const ref = useRef<HTMLSpanElement>(null);
   const on = useOnScreen(ref, !!fx);
-  const said = plain ? text : <Linked text={text} />;
+  const said = plain ? <Marked text={text} from={0} marks={marks} /> : <Linked text={text} marks={marks} />;
   if (!fx) return <span data-no-i18n="">{said}</span>;
   const base = { "--c": color } as React.CSSProperties;
   if (fx === "bounce" || fx === "wave" || fx === "shake") {
     const pieces = fxPieces(text, coarse());
+    let from = 0;
+    const dress = marks?.length ? pieces.map(p => { const x = from; from += p.t.length; const m = marks.find(k => k.s <= x && x < k.e); return m && markCss(m); }) : null;
     const moving = pieces.filter(p => p.move).length;
     // Long posts: the letters move in short groups so it stays readable and light.
     const step = fx === "shake" ? 0 : Math.max(0.03, Math.min(0.08, 2 / Math.max(1, moving)));
@@ -93,7 +109,7 @@ export function PostText({ text, fx, color, plain }: { text: string; fx?: PostFx
         {words.map(w => {
           const inner = w.map(({ p, i }) => p.t === "\n" ? <br key={i} />
             : !p.move || !p.t.trim() ? <React.Fragment key={i}>{p.t}</React.Fragment>
-            : <span key={i} aria-hidden className="mnw-l" style={on ? { animation: `${name} ${dur}s ease-in-out ${(i * step).toFixed(2)}s infinite` } : undefined}>{p.t}</span>);
+            : <span key={i} aria-hidden className="mnw-l" style={on || dress?.[i] ? { ...dress?.[i], ...(on ? { animation: `${name} ${dur}s ease-in-out ${(i * step).toFixed(2)}s infinite` } : null) } : undefined}>{p.t}</span>);
           // A word never breaks between two of its letters (one longer than the line still can).
           return w.length > 1 && w.length <= 18 ? <span key={w[0].i} style={{ whiteSpace: "nowrap" }}>{inner}</span> : <React.Fragment key={w[0].i}>{inner}</React.Fragment>;
         })}
@@ -106,7 +122,7 @@ export function PostText({ text, fx, color, plain }: { text: string; fx?: PostFx
   // shimmer: a band sweeps over the text — of light, or see-through when the letters are already white.
   return (
     <span ref={ref} data-mnw-fx="" style={{ ...base, ...clipped(`linear-gradient(100deg, ${color} 40%, ${bright(color) > 0.82 ? `${color}40` : bright(color) < 0.42 ? lighter(color) : "#ffffff"} 50%, ${color} 60%)`),
-      animation: on ? "mnw-shimmer 2.6s linear infinite" : undefined }}>{text}</span>
+      animation: on ? "mnw-shimmer 2.6s linear infinite" : undefined }}>{marks?.length ? <Marked text={text} from={0} marks={marks} /> : text}</span>
   );
 }
 

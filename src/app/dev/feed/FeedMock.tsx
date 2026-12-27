@@ -14,6 +14,7 @@ import { PostTile, tileItem } from "@/components/post/PostTile";
 import { ART_BOXES, artBox, artLook, type ArtId } from "@/lib/artBoxes";
 import { _devSetMyPlan } from "@/lib/pro";
 import NewPost from "@/components/post/NewPost";
+import QuickPost from "@/components/post/QuickPost";
 import { WallBody } from "@/components/wall/WallParts";
 import type { ThreadCtl } from "@/components/wall/PostThread";
 import { ComposeSheet } from "@/components/wall/AvatarDock";
@@ -57,7 +58,7 @@ const make = (): WallPost[] => [
   post(P.nico, "Me acabo de dar cuenta de que nunca vi un pichón de paloma", { style: { bg: "#ffd60a", color: "#111114", font: "Comic Sans MS" }, likes: 21, replies: 8 }),
   post(P.lauti, "", { ...img(F("gato")), likes: 86, replies: 1 }),
   post(P.vale, "La noche es larga pero yo más", { look: { ...frame("Gótico"), pets: [{ kind: "bat" }] }, style: { font: "UnifrakturCook" }, likes: 7, replies: 2 }),
-  post(P.agus, "buen día a todos menos a la alarma", { likes: 6, replies: 1 }),
+  post(P.agus, "buen día a todos menos a la alarma", { likes: 6, replies: 1, style: { m: [{ s: 11, e: 16, b: 1, c: "#f0d791" }, { s: 25, e: 34, h: "#9c2f2a" }] } }),
   post(P.mili, "extraño los SMS", { style: { bg: "#ffe1ee", color: "#a81f63", font: "Dancing Script" }, likes: 15 }),
   post(P.agus, "¿quién más fue anoche?", { ...img(F("recital")), likes: 4, replies: 3 }),
   post(P.mili, "LUNES OTRA VEZ NO", { style: { bg: "#ff3b30", color: "#ffffff", font: "Impact" }, likes: 9 }),
@@ -166,6 +167,13 @@ export default function FeedMock() {
   if (v === "box") return (
     <div className="pstf-black" style={{ minHeight: "100vh", padding: 6 }}>
       <PostGrid deps={() => []} items={BOXES.map(p => tileItem(p.id, p))} render={(id, o) => <PostTile post={BOXES.find(p => p.id === id)!} ink="#f5f5f7" accent="#fff" wallBg="#000000" viewer="u-yo" onLike={() => {}} {...o} />} />
+    </div>
+  );
+  // ?v=publicar&quick=1: the Dock's «Post».
+  if (v === "publicar" && q.get("quick")) return (
+    <div style={{ minHeight: "100vh", background: room }}>
+      <QuickPost sheet words attachFor="u-yo" onClose={() => {}} onSent="Publicado en tu muro" onSend={async (body, style, attach) => { setTimeout(() => console.log("post", JSON.stringify({ body, style, attach }))); return null; }} />
+      <PaywallHost />
     </div>
   );
   if (v === "publicar") {

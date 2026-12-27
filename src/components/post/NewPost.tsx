@@ -1,6 +1,7 @@
 "use client";
 /**
- * Publicar (2026-12-26): writing and dressing the post are ONE screen — the Feed, a wall and the Dock's «Post» all open it.
+ * Publicar, con todo (2026-12-26): writing and dressing the post are ONE screen. Since 2026-12-27 posts are written in place
+ * (QuickPost.tsx) and this one is its «Más diseño»: the same post, with every choice.
  * The piece on top is the post itself; under it one row at a time, picked with four words: Colores · Temas · Texto · Extras.
  * Two ways to post: whole (the Feed shows all of it) or as a cover (the Feed shows its title, its picture or both; the text is read inside).
  * What is Pro (temas, cajas, mascotas, blinkies) can be tried on by anybody; publishing it needs Pro, and the database decides:
@@ -15,27 +16,27 @@ import BlinkieMaker, { fromTemplate } from "@/components/pro/BlinkieMaker";
 import BoxMaker, { BoxSample } from "@/components/pro/BoxMaker";
 import { BOX_TEMPLATES } from "@/components/pro/Look";
 import { PieceSample } from "@/components/pro/PieceSample";
-import { openPaywall, paywallHere } from "@/components/pro/Paywall";
+import { openPaywall } from "@/components/pro/Paywall";
 import { FX_LABEL, FX_LABEL_EN, PostText, useCss as usePostCss } from "@/components/wall/PostText";
 import { AttachPicker, type AttachChoice } from "@/components/feed/Fragments";
-import { useMe, useFreeDesigns, usePostStyle } from "@/hooks/useWall";
-import { ART_BOXES, artMoves, artBox, artGroups, artLook, type ArtId } from "@/lib/artBoxes";
+import { ART_BOXES, artMoves, artGroups, artLook } from "@/lib/artBoxes";
 import { PETS } from "@/lib/pets";
+import { tidyMarked } from "@/lib/postMarks";
 import { ensureFont } from "@/lib/gothicFonts";
 import { postFontFace } from "@/lib/postFonts";
-import { addFreeDesign, designChoices, proPartsOf, DESIGN_DRAFT_KEY, type DesignChoice } from "@/lib/postDesign";
-import { clearPostDraft, keepPostDraft, readPostDraft } from "@/lib/postDraft";
-import { useMyPro, useMyPremium, myPremiumNow, limitsOf, saveMyProPrefs, effectsLockedForMe, postDesignLockedForMe, lookIsEmpty, newId, postPetsOf,
+import { addFreeDesign, DESIGN_DRAFT_KEY, type DesignChoice } from "@/lib/postDesign";
+import { keepPostDraft } from "@/lib/postDraft";
+import { myPremiumNow, saveMyProPrefs, lookIsEmpty, newId, postPetsOf,
   MAX_BLINKIES, MAX_BOXES, MAX_DECO, MAX_POST_PETS, MAX_PRESETS, type Blinkie as BlinkieT, type BoxDesign, type PostDeco, type PostLook } from "@/lib/pro";
-import { FREE_BGS, FREE_COLORS, FREE_COLORS_ON, LONG_MAX, POST_SIZES, TITLES_ON, cleanPostStyle, contrast, freeStyleOf, postFontFamily, postLength, resolvePostStyle, styleNeedsPremium, withBoxColor, type PostFx, type PostStyle, type WallPost } from "@/lib/wall";
+import { FREE_BGS, FREE_COLORS, POST_SIZES, TITLES_ON, contrast, postFontFamily, type PostFx, type PostStyle, type WallPost } from "@/lib/wall";
 import { useLang } from "@/lib/i18n/useLang";
 import { unknownAuthor } from "@/lib/wallAuthors";
-import { useApplyDesignDraft } from "@/hooks/useDesignDraft";
 import { usePhoneLayout } from "@/hooks/usePhoneLayout";
-import { BoxFields, tidyBox } from "./BoxFields";
+import { BoxFields } from "./BoxFields";
 import { FontPicker } from "./FontPicker";
 import { PostTile } from "./PostTile";
 import { PieceWriter } from "./PieceWriter";
+import { tidy, unboxed, usePostWriter, type PostWriter, type WriterStart, type WriterTo } from "./usePostWriter";
 
 type Tab = "color" | "art" | "font" | "more";
 const TABS: { id: Tab; label: string; d: string }[] = [
@@ -51,10 +52,6 @@ const Ico = ({ d, s = 20 }: { d: string; s?: number }) => <svg width={s} height=
 const PLUS = "M12 5v14M5 12h14", CROSS = "M6 6l12 12M18 6 6 18", PEN = "M4 20h4L19 9l-4-4L4 16zM13 7l4 4", EYE = "M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z", NONE = "M5 5l14 14M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z";
 
 const CLASSIC = BOX_TEMPLATES.map(({ name, ...b }, i) => ({ name, box: { ...b, id: `t${i}` } as BoxDesign }));
-const strip = (l: PostLook | undefined): PostLook => { const { style: _s, ...rest } = l ?? {}; return rest; };
-const tidy = (l: PostLook): PostLook => Object.fromEntries(Object.entries(l).filter(([, v]) => v !== undefined)) as PostLook;
-const same = (a: PostLook, b: PostLook) => JSON.stringify(tidy(strip(a))) === JSON.stringify(tidy(strip(b)));
-
 /** The gallery holds every theme: one that never comes into view neither draws nor downloads its pictures. */
 function Near({ className, children }: { className: string; children: ReactNode }) {
   const [on, setOn] = useState(false), ref = useRef<HTMLSpanElement>(null);
@@ -66,43 +63,32 @@ function Near({ className, children }: { className: string; children: ReactNode 
   return <span ref={ref} aria-hidden className={className}>{on && children}</span>;
 }
 
-export interface NewPostStart { tab?: Tab; look?: PostLook; titled?: boolean; title?: string; text?: string; style?: PostStyle; group?: string }
-
-export default function NewPost({ onSend, onClose, onSent, attachFor, wallOf, start, titles = TITLES_ON }: {
-  /** Publishes; what comes back is the error to show (null = published). */
-  onSend: (body: string, style: PostStyle, attach: AttachChoice | null, title?: string) => Promise<string | null>;
+export interface NewPostStart extends WriterStart { tab?: Tab; group?: string }
+interface Screen {
   onClose: () => void;
   /** Said for a moment once it is out, for the places that do not show the new post. */
   onSent?: string;
-  /** Me, when it goes on my own wall: pictures from MyBoard, a title, and what I leave half written is kept. */
   attachFor?: string | null;
   /** Whose wall, when it is somebody else's. */
   wallOf?: string;
   start?: NewPostStart;
   /** /dev/feed: titles before the database has them. */
   titles?: boolean;
-}) {
+}
+
+/** Opened on its own, it starts a post; opened from the quick writer («Más diseño»), it goes on with that one. */
+export default function NewPost({ onSend, w, ...rest }: Screen & ({ onSend: WriterTo["onSend"]; w?: undefined } | { w: PostWriter; onSend?: undefined })) {
+  return w ? <Design {...rest} w={w} from /> : <Own {...rest} onSend={onSend!} />;
+}
+function Own({ onSend, ...rest }: Screen & Pick<WriterTo, "onSend">) {
+  return <Design {...rest} w={usePostWriter({ onSend, attachFor: rest.attachFor, start: rest.start, titles: rest.titles })} />;
+}
+
+function Design({ w, from, onClose, onSent, attachFor, wallOf, start, titles = TITLES_ON }: Screen & { w: PostWriter; /** The quick writer is under it: closing goes back there. */ from?: boolean }) {
   usePostCss();
   const phone = usePhoneLayout(), en = useLang() === "en";
-  const me = useMe() ?? null;
-  const pro = useMyPro();
-  useMyPremium();
-  useApplyDesignDraft();
-  const ps = usePostStyle();
-  const fd = useFreeDesigns();
-  const isPro = !!pro;
-  // Accounts of the Premium era without it: the text style is Premium (some colors are everybody's once the database lets them).
-  const styleLocked = !isPro && postDesignLockedForMe();
-  const fxLocked = !isPro && effectsLockedForMe();
-
-  const kept = useRef(start || !attachFor ? null : readPostDraft());
-  const [titled, setTitled] = useState(titles && !!(start?.titled ?? kept.current?.title));
-  const [title, setTitle] = useState(start?.title ?? kept.current?.title ?? "");
-  const [text, setText] = useState(start?.text ?? kept.current?.text ?? "");
-  const [attach, setAttach] = useState<AttachChoice | null>(null);
-  const [look, setLook] = useState<PostLook>(start?.look ?? {});
-  /** The saved design it came from, while nothing changes. */
-  const [preset, setPreset] = useState<string | undefined>();
+  const { me, pro, isPro, fd, styleLocked, titled, setTitled, title, setTitle, text, setText, marks, attach, setAttach, look, preset, setPreset, busy, setBusy, err, setErr,
+    style, setStyle, art, av, def, locked, before, change, bare, wear, allowed, pick, dress, boxColor, mine, putOn, left, cannot, now } = w;
   const [tab, setTab] = useState<Tab>(start?.tab ?? "color");
   const [group, setGroup] = useState(start?.group ?? "all");
   const [picking, setPicking] = useState(false);
@@ -112,61 +98,12 @@ export default function NewPost({ onSend, onClose, onSent, attachFor, wallOf, st
   const [finer, setFiner] = useState(!!start?.look?.box);
   /** «Ver en el Feed»: the piece as the others will find it. */
   const [peek, setPeek] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const [out, setOut] = useState(false);
-  const input = useRef<HTMLTextAreaElement>(null);
-  /** Something was chosen by hand: what arrives late (my plan, a design kept from before paying) no longer changes it. */
-  const touched = useRef(!!start);
-  const style = ps.style, setStyle = (s: PostStyle) => { touched.current = true; ps.setStyle(cleanPostStyle(s)); };
-
-  const begun = useRef(false);
-  // It opens with the design I publish with (Pro), its letter and colors included.
-  useEffect(() => {
-    if (start?.style && !begun.current) ps.setStyle(start.style);
-    begun.current = true;
-    if (touched.current || !pro || pro.prefs.plain) return;
-    setLook(strip(pro.prefs.look));
-    setPreset(pro.prefs.active);
-    const own = pro.prefs.presets?.find(x => x.id === pro.prefs.active)?.look.style;
-    if (own) ps.setStyle(cleanPostStyle(own as PostStyle));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pro]);
+  const input = useRef<HTMLElement>(null);
   // The gallery draws each theme in its own letter: the gothic one is a separate small sheet.
   useEffect(() => { if (tab === "art") ART_BOXES.forEach(b => ensureFont(b.font)); }, [tab]);
   useEffect(() => { if (!phone && window.matchMedia("(min-width: 761px)").matches) input.current?.focus({ preventScroll: true }); }, [phone]);
 
-  // ── What it wears ──
-  const art = look.frame?.art, av = look.frame?.av ?? 0, def = art ? artBox(art) : null;
-  const locked = pro === null && proPartsOf(look).length > 0;
-  /** The letters it had before trying a theme on: they come back with «Sin caja». */
-  const before = useRef<PostStyle | null>(null);
-  const change = (l: PostLook) => { touched.current = true; setLook(tidy(l)); setPreset(undefined); setErr(null); };
-  const unboxed = (l: PostLook): PostLook => ({ ...l, frame: undefined, theme: undefined, card: undefined });
-  const bare = () => { change(unboxed(look)); if (before.current) { setStyle(before.current); before.current = null; } };
-  const wear = (frame: PostLook["frame"], font?: string) => {
-    if (!look.frame) before.current = style;
-    change({ ...unboxed(look), box: undefined, frame });
-    // A theme brings its letter; its own ink reads on it, so the text's color starts from there.
-    setStyle({ fx: style.fx, size: style.size, font: font ?? style.font });
-  };
-  /** Temas (Pro): everybody looks at them; putting one on without Pro opens the paywall, and it waits for them in case they pay. */
-  const allowed = (l: PostLook, s: PostStyle = style) => {
-    if (isPro) return true;
-    if (pro === undefined) return false;
-    try { localStorage.setItem(DESIGN_DRAFT_KEY, JSON.stringify({ look: l, style: s, at: Date.now() })); } catch { /* sin almacenamiento */ }
-    if (paywallHere()) openPaywall("themes"); else { if (attachFor) keepPostDraft({ title: "", text }); window.location.href = "/pro?from=themes&plan=pro"; }
-    return false;
-  };
-  const pick = (id: ArtId, v = 0) => { const f = artLook(id, v).frame, font = artBox(id)!.font; if (allowed({ ...unboxed(look), box: undefined, frame: f }, { fx: style.fx, size: style.size, font })) wear(f, font); };
   const luck = () => { const l = ART_BOXES.filter(b => b.id !== art), b = l[Math.floor(Math.random() * l.length)]; pick(b.id, Math.floor(Math.random() * b.variants.length)); };
-  /** Letter, colors, size and animation, with what each account can use. */
-  const dress = (s: PostStyle) => {
-    const n = cleanPostStyle(s);
-    if (styleLocked && styleNeedsPremium(n)) { openPaywall("postDesign"); return; }
-    if (n.fx && fxLocked) { openPaywall("effects"); return; }
-    setStyle(n);
-  };
   const pets = postPetsOf(look), deco = look.deco?.items ?? [];
   const togglePet = (kind: string) => {
     const next = pets.some(x => x.kind === kind) ? pets.filter(x => x.kind !== kind) : pets.length < MAX_POST_PETS ? [...pets, { kind, mode: "roam" as const }] : pets;
@@ -190,32 +127,11 @@ export default function NewPost({ onSend, onClose, onSent, attachFor, wallOf, st
   const dropBlinkie = (id: string) => { const items = deco.filter(b => b.id !== id); change({ ...look, deco: items.length ? { ...look.deco!, items } : undefined }); keep({ blinkies: myBlinkies.filter(b => b.id !== id) }); setMaking(null); };
 
   // ── Out it goes ──
-  const max = titled ? LONG_MAX : limitsOf(pro?.tier).postChars;
-  const left = max - postLength(text);
-  const cannot = busy || left < 0 || pro === undefined || (!text.trim() && !attach) || (titled && !title.trim() && !attach);
   const send = async (l = look, s = style) => {
-    if (cannot || out) return;
-    setBusy(true); setErr(null);
-    // The database dresses the post with what my prefs say at that moment.
-    if (pro) {
-      const plain = lookIsEmpty(l);
-      if (plain ? !pro.prefs.plain && !lookIsEmpty(strip(pro.prefs.look)) : !!pro.prefs.plain || !same(l, pro.prefs.look ?? {}) || pro.prefs.active !== preset) {
-        const ok = await saveMyProPrefs(plain ? { ...pro.prefs, plain: true } : { ...pro.prefs, plain: undefined, active: preset, look: l });
-        if (!ok) { setBusy(false); setErr("No se pudo guardar el diseño. Prueba de nuevo."); return; }
-      }
-    }
-    // What this account cannot use stays out (the database would leave it out anyway).
-    const st = styleLocked ? (FREE_COLORS_ON ? freeStyleOf(s) : {}) : s;
-    const e = await onSend(text.trim(), st, attachFor ? attach : null, titled ? title.trim().replace(/\s+/g, " ") : undefined);
-    setBusy(false);
-    if (e) { setErr(e); return; }
-    ps.remember(st);
-    if (attachFor) clearPostDraft();
-    if (!onSent) { onClose(); return; }
-    setOut(true);
-    window.setTimeout(onClose, 1100);
+    if (!await w.send(l, s)) return;
+    if (from || !onSent) onClose(); else window.setTimeout(onClose, 1100);
   };
-  const close = () => { if (before.current) ps.setStyle(before.current); if (attachFor && !out && !start) keepPostDraft({ title: titled ? title : "", text }); onClose(); };
+  const close = () => { if (!from) w.leave(); onClose(); };
   const withoutPro = () => {
     const s = before.current ?? style;
     before.current = null;
@@ -230,12 +146,6 @@ export default function NewPost({ onSend, onClose, onSent, attachFor, wallOf, st
   };
 
   // ── Saved designs ──
-  const { mine } = designChoices({ isPro, prefs: pro?.prefs, free: fd.designs, templates: [] });
-  const putOn = (c: DesignChoice) => {
-    if (Object.keys(c.style).length) { if (styleLocked && styleNeedsPremium(c.style)) { openPaywall("postDesign"); return; } setStyle(c.style); }
-    change(c.look);
-    if (c.kind === "pro") setPreset(c.id.slice(2));
-  };
   const saveThis = async () => {
     setErr(null);
         if (pro) {
@@ -262,10 +172,10 @@ export default function NewPost({ onSend, onClose, onSent, attachFor, wallOf, st
   };
 
   // ── The parts ──
-  const now = resolvePostStyle(style, me ?? undefined), bg = now.bg.toLowerCase(), color = now.color.toLowerCase();
+  const bg = now.bg.toLowerCase(), color = now.color.toLowerCase();
   /** What is on, as a post: the Feed draws it. */
-  const asPost: WallPost = { id: "muestra", wallOwner: "", parentId: null, body: text.trim(), createdAt: "", likes: 0, liked: false, replies: 0, author: me ?? { ...unknownAuthor(""), handle: "tu" }, ...(attach ? { attach } : {}),
-    ...(titled ? { title: title.trim() } : {}), style: { ...style, ...(lookIsEmpty(look) ? null : { pro: look }) } as PostStyle };
+  const asPost: WallPost = { id: "muestra", wallOwner: "", parentId: null, body: marks.length ? tidyMarked(text, marks).text : text.trim(), createdAt: "", likes: 0, liked: false, replies: 0, author: me ?? { ...unknownAuthor(""), handle: "tu" }, ...(attach ? { attach } : {}),
+    ...(titled ? { title: title.trim() } : {}), style: { ...style, ...(marks.length && !titled ? { m: tidyMarked(text, marks).marks } : null), ...(lookIsEmpty(look) ? null : { pro: look }) } as PostStyle };
   const word = ((titled ? title : text).trim().split(/\s+/)[0] ?? "").slice(0, 7) || "Hola";
   const stage = peek ? (
     <div className="npw__stage npw__stage--peek">
@@ -273,16 +183,15 @@ export default function NewPost({ onSend, onClose, onSent, attachFor, wallOf, st
     </div>
   ) : (
     <div className="npw__stage">
-      <PieceWriter look={look} style={style} me={me} ink="#f5f5f7" text={text} attach={attach} left={left}
+      <PieceWriter look={look} style={style} me={me} ink="#f5f5f7" text={text} marks={titled ? undefined : marks} attach={attach} left={left}
         placeholder={titled ? "Aquí va todo lo que quieras contar. Se lee al entrar" : attach ? "Escribe algo, si quieres" : wallOf ? `Escribe en el muro de @${wallOf}…` : "¿Qué cuentas?"}
-        inputRef={input} onText={v => { setText(v.replace(/\n{3,}/g, "\n\n")); setErr(null); }} onEnter={titled || locked ? undefined : () => void send()} onDropAttach={() => setAttach(null)}
+        inputRef={input} onText={setText} onEnter={titled || locked ? undefined : () => void send()} onDropAttach={() => setAttach(null)}
         title={titled ? { value: title, onChange: setTitle } : undefined} />
     </div>
   );
   const any = (label: string, value: string, on: boolean, set: (c: string) => void) => !styleLocked && (
     <label className="npw__sw npw__sw--any" title="Otro color" data-on={on || undefined}><input type="color" value={value} aria-label={label} onChange={e => set(e.target.value)} /></label>
   );
-  const boxColor = (c: string) => { if (styleLocked && !(FREE_COLORS_ON && FREE_BGS.includes(c))) { openPaywall("postDesign"); return; } change({ ...unboxed(look), box: tidyBox({ ...look.box, bg: undefined }) }); before.current = null; setStyle(withBoxColor(style, c)); };
   /** The letters' color as they come out on what is behind them. */
   const inkNow = style.color && !def ? now.color : def ? def.variants[av]?.ink ?? def.ink : look.frame ? look.frame.ink : now.color;
   const inks = FREE_COLORS.filter(c => def || contrast(c, bg) >= 3);
@@ -404,7 +313,7 @@ export default function NewPost({ onSend, onClose, onSent, attachFor, wallOf, st
   return createPortal(
     <div className="npw-root" data-mnemo-ui="" data-export-skip="" onMouseDown={e => e.stopPropagation()} onPointerDown={e => e.stopPropagation()}
       onKeyDown={e => { e.stopPropagation(); if (e.key === "Escape" && !picking) { e.preventDefault(); if (making) setMaking(null); else close(); } }}>
-      {out ? (
+      {w.out && onSent ? (
         <div className="npw-scrim"><p className="npw__out ml" role="status">{onSent}</p></div>
       ) : phone ? (
         <div className="npw npw--phone pstf-black ml" role="dialog" aria-modal="true" aria-label={label}>

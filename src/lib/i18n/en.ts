@@ -640,6 +640,8 @@ export const EN: Record<string, string> = {
   "Siguiente card": "Next card", "Ver Fragmentos": "See Fragments", "Bloquear en mi muro": "Block on my wall",
   "Haz tu myLand gratis": "Make your myLand for free", "Crear el mío": "Make mine",
   "No se pudo bloquear. Prueba de nuevo.": "Could not block. Try again.",
+  // Publicar rápido (2026-12-27)
+  "Estilos": "Styles", "Más diseño": "More design", "Palabra": "Word", "Más grande": "Bigger", "Resaltado": "Highlight", "Qué se pinta": "What gets painted", "Lo que seleccionaste": "What you selected",
   "Descubrir": "Discover", "Así se ve tu post": "This is how your post looks", "¿Qué cuentas? · ⌘N": "What’s up? · ⌘N", "¿Qué cuentas?": "What’s up?", "Todo en Explorar ›": "All in Explore ›", "SALAS AHORA": "ROOMS NOW", "Buscar @usuario o nombre · ⌘K": "Search @user or name · ⌘K", "Ver todo": "See all", "Salas ahora": "Rooms now", "Cerrar Social": "Close Social", "Agrandar la ventana": "Make the window bigger", "Achicar la ventana": "Make the window smaller", "Agrandar": "Bigger", "Achicar": "Smaller", "Leer": "Read", "Cerrar (esc)": "Close (esc)",
   "Filtrar salas": "Filter rooms", "1 post nuevo": "1 new post", "1 post nuevo. Actualizar": "1 new post. Refresh",
   "No se pudieron cargar las cards.": "The cards could not load.",
@@ -1527,6 +1529,9 @@ export const EN_PATTERNS: [RegExp, (m: RegExpMatchArray, t: (s: string) => strin
   [/^(.+) USD\/mes$/, m => `${m[1]} USD/month`],
   [/^Borrar «?(.+?)»?$/, (m, t) => `Delete ${t(m[1])}`],
   [/^Editar «?(.+?)»?$/, (m, t) => `Edit ${t(m[1])}`],
+  [/^Estilo (\d+)$/, m => `Style ${m[1]}`],
+  [/^Usado (\d+)$/, m => `Used ${m[1]}`],
+  [/^Hasta (\d+) partes marcadas por post\.$/, m => `Up to ${m[1]} marked parts per post.`],
   [/^Letra: (.+)$/, m => `Font: ${m[1]}`],
   [/^Degradé (\d+)$/, m => `Gradient ${m[1]}`],
   [/^Segundo color (.+)$/, m => `Second color ${m[1]}`],

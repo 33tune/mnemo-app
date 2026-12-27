@@ -16,6 +16,7 @@ import { useDragWindow } from "@/lib/useDragWindow";
  * the post with its conversation over the grid (PostOpen).
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { createClient } from "@/lib/supabase/client";
 import { loadFeed } from "@/lib/feedLoad";
 import { groupFeed, spreadSuggested, discoveryEvery, viewKeys, collapseFeed, repostersLine, type FeedItem, type FeedResource, type SuggestedPost } from "@/lib/feed";
@@ -24,7 +25,10 @@ import { timeAgo } from "@/lib/comments";
 import { RepostGlyph } from "@/components/wall/WallParts";
 import { PostTile, ratioOf, tileItem } from "@/components/post/PostTile";
 import { PostGrid, SkelGrid, type GridEntry } from "@/components/post/PostGrid";
-import NewPost from "@/components/post/NewPost";
+import QuickPost from "@/components/post/QuickPost";
+import { isTypingTarget } from "@/components/os/shellLogic";
+import { usePhoneLayout } from "@/hooks/usePhoneLayout";
+import { readPostDraft } from "@/lib/postDraft";
 import { PostOpen } from "@/components/post/PostOpen";
 import { mediaRatio } from "@/lib/postGrid";
 import { PostThread, type ThreadCtl } from "@/components/wall/PostThread";
@@ -68,14 +72,21 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   const viewer = demo ? demo.viewer : signed;
   const INK = "#f5f5f7", BG = "#000000";
   const me = useMe();
-  // MyLand OS (prototipo Social): una fila compacta que se abre en el escritor; ⌘N / Ctrl+N la abre.
+  // The bar grows in place to write (QuickPost). In the same tap, so a phone opens its keyboard; on a computer, N opens it too.
   const [writing, setWriting] = useState(false);
+  const phone = usePhoneLayout(), bar = useRef<HTMLDivElement>(null);
+  const openWriter = () => { flushSync(() => setWriting(true)); };
+  const closeWriter = () => { flushSync(() => setWriting(false)); bar.current?.focus({ preventScroll: true }); };
+  /** What was left half written waits in the bar. */
+  const half = useMemo(() => (writing || !viewer || demo ? "" : (readPostDraft()?.text ?? "").trim().replace(/\s+/g, " ").slice(0, 80)), [writing, viewer, demo]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "n") { e.preventDefault(); setWriting(true); }
+      if (e.key.toLowerCase() !== "n" || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.defaultPrevented || isTypingTarget(document.activeElement) || !bar.current?.offsetParent) return;
+      e.preventDefault(); scrollRef.current?.scrollTo({ top: 0 }); openWriter();
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // Before the window, which keeps its keys to itself.
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, []);
   // Feed como Twitter (2026-11-29): one entry per page loaded (each with its own discovery posts).
   const [pages, setPages] = useState<{ items: FeedItem[]; sugg: SuggestedPost[] }[] | null>(null);
@@ -229,6 +240,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   };
   const postMine = async (body: string, style: PostStyle, attach?: { ownerId: string; key: string; src: string } | null, title?: string): Promise<string | null> => {
     if (!viewer) return "Inicia sesión para escribir.";
+    if (demo) return null;
     const e = await sendPost({ owner: viewer, body, style, attach, title });
     if (e) return e;
     track("feed_post", { attach: !!attach, title: !!title });
@@ -366,16 +378,19 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
         ) : (
           <>
             {viewer && (
-              <div className="pstf-top">
-                    <div className="ml-quickpost" role="button" tabIndex={0} onClick={() => setWriting(true)}
-                      onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setWriting(true); } }}>
+              <div className="pstf-top" data-writing={writing || undefined}>
+                {writing ? <QuickPost attachFor={viewer} onSend={postMine} onClose={closeWriter} asleep={!!openKey || !!open} words={demo ? true : undefined} /> : <>
+                    <div ref={bar} className="ml-quickpost" role="button" tabIndex={0} onClick={openWriter}
+                      onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openWriter(); } }}>
                       <span className="ml-quickpost__pfp" style={{ borderRadius: me?.pfpRadius ?? "50%", background: me?.bg ?? "var(--ml-panel-2)" }}>
                         {me?.photo && <img src={me.photo} alt="" />}
                       </span>
-                      <span className="ml-quickpost__ph">¿Qué cuentas? · ⌘N</span>
-                      <span className="ml-btn ml-btn--primary ml-quickpost__go">Escribir</span>
+                      <span className="ml-quickpost__ph" data-half={half ? "" : undefined} data-no-i18n={half ? "" : undefined}>{half || "¿Qué cuentas?"}</span>
+                      {!phone && !half && <kbd className="ml-quickpost__key" aria-hidden>N</kbd>}
+                      <span className="ml-btn ml-btn--primary ml-quickpost__go">{half ? "Seguir" : "Escribir"}</span>
                     </div>
                     {embedded && reload}
+                </>}
               </div>
             )}
             {items === null && <SkelGrid rows={4} />}
@@ -404,7 +419,6 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
             onReplied={() => patchPost(opened.id, x => ({ ...x, replies: x.replies + 1 }))} onRemoved={() => patchPost(opened.id, x => ({ ...x, replies: Math.max(0, x.replies - 1) }))} />
         </PostOpen>
       )}
-      {writing && viewer && <NewPost attachFor={viewer} onSend={postMine} onClose={() => setWriting(false)} />}
       {open && <ResourceViewer target={open} accent={ACC} newTab={newTab} onClose={() => setOpen(null)} />}
     </section>
   );

@@ -16,18 +16,23 @@ import { ensureFont, isGothic } from "@/lib/gothicFonts";
 import { postFontFace } from "@/lib/postFonts";
 import { postFontFamily, resolvePostStyle, type PostAuthor, type PostStyle } from "@/lib/wall";
 import { fitFont } from "@/lib/postGrid";
+import type { PostMark } from "@/lib/postMarks";
+import { MarkField } from "./MarkField";
 import { pieceSkin } from "./pieceSkin";
 
-export function PieceWriter({ look: raw, style, me, ink: wallInk, text, attach, left, placeholder, inputRef, onText, onEnter, onDropAttach, title }: {
+export function PieceWriter({ look: raw, style, me, ink: wallInk, text, marks = [], attach, left, placeholder, inputRef, onText, onEnter, onDropAttach, title }: {
   /** «Con título»: the title is what the piece shows big; the text goes under it, to read. */
   title?: { value: string; onChange: (v: string) => void };
   look: PostLook; style: PostStyle; me: PostAuthor | null; ink: string;
   text: string; attach: AttachChoice | null;
+  marks?: PostMark[];
   /** Characters left. */
   left: number;
   placeholder: string;
-  inputRef: React.RefObject<HTMLTextAreaElement | null>;
-  onText: (v: string) => void; onEnter?: () => void; onDropAttach: () => void;
+  inputRef: React.RefObject<HTMLElement | null>;
+  onText: (v: string, marks?: PostMark[]) => void;
+  /** Ctrl / ⌘ + Enter. */
+  onEnter?: () => void; onDropAttach: () => void;
 }) {
   const look = cleanLook(raw);
   const st = resolvePostStyle(style, me ?? undefined);
@@ -40,7 +45,7 @@ export function PieceWriter({ look: raw, style, me, ink: wallInk, text, attach, 
   // Safari without field-sizing: the box follows the text.
   useEffect(() => {
     const el = inputRef.current;
-    if (!el || (typeof CSS !== "undefined" && CSS.supports("field-sizing", "content"))) return;
+    if (!(el instanceof HTMLTextAreaElement) || (typeof CSS !== "undefined" && CSS.supports("field-sizing", "content"))) return;
     el.style.height = "auto"; el.style.height = `${el.scrollHeight}px`;
   }, [text, size, inputRef]);
   useEffect(() => { if (isGothic(st.font)) ensureFont(st.font); }, [st.font]);
@@ -48,22 +53,28 @@ export function PieceWriter({ look: raw, style, me, ink: wallInk, text, attach, 
   const face = postFontFace(st.font), letter = { fontFamily: postFontFamily(st.font), fontWeight: face.w, lineHeight: face.lh };
   /** The effect on what is written (or on the hint, so it can be seen before writing): same letter, same lines, under the caret. */
   const field = (value: string, hint: string, el: React.ReactElement<{ className: string; style: React.CSSProperties }>) => {
-    if (!st.fx) return el;
+    // One tree with and without an effect: changing it never takes the caret (or the keyboard) away.
     const apart = st.fx === "bounce" || st.fx === "wave" || st.fx === "shake" ? { fontKerning: "none", fontVariantLigatures: "none" } as const : null;
     const { style: css, className } = el.props;
     return (
       <div className={`pstw__live${className.includes("pstw__title") ? " pstw__live--t" : ""}`}>
-        <div aria-hidden className={className.replace("mnw-ta ", "")} style={{ ...css, ...apart, opacity: value ? undefined : 0.6 }}><PostText key={st.fx} plain text={value || hint} fx={st.fx} color={hex} />{"\u200b"}</div>
-        {React.cloneElement(el, { style: { ...css, ...apart, color: "transparent", WebkitTextFillColor: "transparent", caretColor: textColor, ["--ph" as string]: "transparent" } })}
+        {st.fx && <div aria-hidden className={className.replace("mnw-ta ", "")} style={{ ...css, ...apart, opacity: value ? undefined : 0.6 }}><PostText key={st.fx} plain text={value || hint} fx={st.fx} color={hex} marks={value === text ? marks : undefined} />{"\u200b"}</div>}
+        {React.cloneElement(el, { style: !st.fx ? css : { ...css, ["--c" as string]: "transparent", ...apart, color: "transparent", WebkitTextFillColor: "transparent", caretColor: textColor, ["--ph" as string]: "transparent" } })}
       </div>
     );
   };
-  const words = (
-    <textarea ref={inputRef} value={text} rows={3} placeholder={placeholder} aria-label={placeholder} className="mnw-ta pstw__ta"
+  const enter = (e: React.KeyboardEvent) => { if (onEnter && e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); onEnter(); } };
+  const dressed = { color: textColor, ["--c" as string]: textColor, ...(title ? { fontFamily: "var(--ml-font)", fontWeight: 450, lineHeight: 1.5 } : letter), ["--fs" as string]: `${size}px`, ["--ph" as string]: hexAlpha(hex, 0.55),
+    ...(framed && !bubble ? { padding: "2px 0 4px" } : null) };
+  // Once a word was marked it stays in that box: changing it for the other mid-word would close the keyboard.
+  const rich = useRef(false);
+  rich.current ||= marks.length > 0;
+  const words = rich.current ? (
+    <MarkField fieldRef={inputRef} text={text} marks={marks} unseen={!!st.fx && !title} onWords={onText} placeholder={placeholder} className="mnw-ta pstw__ta" style={dressed} onKeyDown={enter} />
+  ) : (
+    <textarea ref={inputRef as React.RefObject<HTMLTextAreaElement | null>} value={text} rows={3} placeholder={placeholder} aria-label={placeholder} className="mnw-ta pstw__ta"
       onChange={e => onText(e.target.value)}
-      onKeyDown={e => { if (onEnter && e.key === "Enter" && !e.shiftKey && !("ontouchstart" in window)) { e.preventDefault(); onEnter(); } }}
-      style={{ color: textColor, ...(title ? { fontFamily: "var(--ml-font)", fontWeight: 450, lineHeight: 1.5 } : letter), ["--fs" as string]: `${size}px`, ["--ph" as string]: hexAlpha(hex, 0.55),
-        ...(framed && !bubble ? { padding: "2px 0 4px" } : null) }} />
+      onKeyDown={enter} style={dressed} />
   );
   // With a title, the title is what the Feed shows: the effect is its.
   const area = title ? words : field(text, placeholder, words);
@@ -98,7 +109,7 @@ export function PieceWriter({ look: raw, style, me, ink: wallInk, text, attach, 
   const pets = postPetsOf(look);
   return (
     <div ref={root} className={`pst pst--whole pstw${framed ? " pst--framed" : ""}`} data-tier={me?.pro?.tier ?? (me?.premium ? "premium" : undefined)} style={{ cursor: "text", ["--pst-ink" as string]: ink }}
-      onClick={e => { if (!(e.target as Element).closest("button,a,textarea")) inputRef.current?.focus({ preventScroll: true }); }}>
+      onClick={e => { if (!(e.target as Element).closest("button,a,textarea,[contenteditable]")) inputRef.current?.focus({ preventScroll: true }); }}>
       {framed
         ? <LookFrame look={look} handle={me?.handle ?? "tu"} live>{inside}</LookFrame>
         : <PostBox box={look.box} defaultShape="square" inner={{ display: "flex" }}

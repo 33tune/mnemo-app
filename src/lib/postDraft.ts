@@ -1,13 +1,15 @@
 /** What somebody left half written in Publicar (closed by accident, or gone to see Pro): it is there when they come back. Only on this device. */
+import { cleanMarks, type PostMark } from "@/lib/postMarks";
+
 const KEY = "ml_post_draft", TTL = 3 * 24 * 3600e3;
-export type PostDraft = { title: string; text: string };
+export type PostDraft = { title: string; text: string; /** Marked words. */ marks?: PostMark[] };
 
 export function parsePostDraft(raw: string | null, now = Date.now()): PostDraft | null {
   try {
-    const d = JSON.parse(raw ?? "") as { title?: unknown; text?: unknown; at?: unknown };
+    const d = JSON.parse(raw ?? "") as { title?: unknown; text?: unknown; marks?: unknown; at?: unknown };
     if (typeof d?.at !== "number" || now - d.at > TTL) return null;
     const s = (v: unknown, n: number) => (typeof v === "string" ? v.slice(0, n) : "");
-    const out = { title: s(d.title, 90), text: s(d.text, 6000) };
+    const text = s(d.text, 6000), marks = cleanMarks(d.marks, text.length), out: PostDraft = { title: s(d.title, 90), text, ...(marks.length ? { marks } : null) };
     return out.title.trim() || out.text.trim() ? out : null;
   } catch { return null; }
 }
