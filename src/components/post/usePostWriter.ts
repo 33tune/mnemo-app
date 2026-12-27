@@ -14,6 +14,8 @@ import { useFreeDesigns, useMe, usePostStyle } from "@/hooks/useWall";
 import { artBox, artLook, type ArtId } from "@/lib/artBoxes";
 import { addFreeDesign, newDesigns, proPartsOf, DESIGN_DRAFT_KEY, FREE_DESIGNS_MAX, NEW_DESIGN } from "@/lib/postDesign";
 import { clearPostDraft, keepPostDraft, readPostDraft } from "@/lib/postDraft";
+import { postRefused } from "@/lib/postImages";
+import { shellToast } from "@/components/os/ShellToast";
 import { cleanMarks, tidyMarked, type PostMark } from "@/lib/postMarks";
 import { keepWorn, lastWasPlain, quickStyles, readWorn, type Worn } from "@/lib/postWorn";
 import { useMyPro, useMyPremium, limitsOf, saveMyProPrefs, effectsLockedForMe, postDesignLockedForMe, lookIsEmpty, newId, MAX_SAVED, type PostLook } from "@/lib/pro";
@@ -51,12 +53,13 @@ export function usePostWriter({ onSend, attachFor, start, titles = TITLES_ON }: 
   const [title, setTitle] = useState(start?.title ?? kept.current?.title ?? "");
   const [text, setWords] = useState(start?.text ?? kept.current?.text ?? "");
   const [attach, setAttach] = useState<AttachChoice | null>(start?.attach ?? null);
-  // A picture still going up when it was chosen: ready while the person writes, or out with its reason.
+  // A picture still going up when it was chosen: ready while the person writes, or out with its reason (also if its check says no before publishing).
   useEffect(() => {
-    if (!attach?.coming) return;
+    if (!attach?.coming && !attach?.checked) return;
     let on = true;
-    const { coming, ...a } = attach;
-    coming.then(got => { if (on) setAttach({ ...a, key: got.key }); }, (e: Error) => { if (on) { setAttach(null); setErr(e.message); } });
+    const { coming, checked, ...a } = attach;
+    const drop = (e: Error) => { if (on) { setAttach(null); setErr(e.message); } };
+    if (coming) coming.then(got => { if (on) setAttach({ ...a, key: got.key, checked: got.checked }); }, drop); else checked!.catch(drop);
     return () => { on = false; };
   }, [attach]);
   const [look, setLook] = useState<PostLook>(start?.look ?? {});
@@ -169,7 +172,7 @@ export function usePostWriter({ onSend, attachFor, start, titles = TITLES_ON }: 
     setBusy(true); setErr(null);
     let pic = attach;
     if (pic?.coming) {
-      try { const { coming, ...a } = pic; pic = { ...a, ...await coming }; } catch { setBusy(false); return false; }
+      try { const { coming, ...a } = pic, got = await coming; pic = { ...a, key: got.key, checked: got.checked }; } catch { setBusy(false); return false; }
     }
     // The database dresses the post with what my prefs say at that moment.
     if (pro) {
@@ -188,6 +191,11 @@ export function usePostWriter({ onSend, attachFor, start, titles = TITLES_ON }: 
     ps.remember(st);
     setWorn(keepWorn({ look: isPro ? tidy(l) : {}, style: st }));
     if (attachFor) clearPostDraft();
+    // It is out, only for them until its picture passes. If it does not, the server deletes it: the words come back to try with another one.
+    if (pic?.checked) {
+      const key = pic.key, draft = { title: titled ? title : "", text, marks };
+      pic.checked.catch(() => { if (!readPostDraft()) keepPostDraft(draft); postRefused(key); shellToast("Tu post no salió: la imagen no pasó la revisión. Guardamos lo que escribiste.", { label: "Entendido", run: () => {} }); });
+    }
     setOut(true);
     return true;
   };

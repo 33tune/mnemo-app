@@ -28,6 +28,7 @@ import { RepostGlyph } from "@/components/wall/WallParts";
 import { PostTile, ratioOf, tileItem } from "@/components/post/PostTile";
 import { PostGrid, SkelGrid, type GridEntry } from "@/components/post/PostGrid";
 import { HOT_AT } from "@/lib/postGrid";
+import { onPostRefused } from "@/lib/postImages";
 import QuickPost from "@/components/post/QuickPost";
 import { loadBlocks, useBlocks } from "@/lib/blocks";
 import { isTypingTarget } from "@/components/os/shellLogic";
@@ -240,6 +241,11 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
       setPinned(list => list.filter(x => x.id !== p.id));
     });
   };
+  // My picture did not pass: that post is gone from the database.
+  useEffect(() => onPostRefused(key => {
+    setPages(list => list?.map(pg => ({ ...pg, items: pg.items.filter(it => it.post?.attach?.key !== key) })) ?? list);
+    setPinned(list => list.filter(x => x.attach?.key !== key));
+  }), []);
   const like = (p: WallPost) => {
     const flip = (x: WallPost) => ({ ...x, liked: !x.liked, likes: Math.max(0, x.likes + (x.liked ? -1 : 1)) });
     patchPost(p.id, flip);

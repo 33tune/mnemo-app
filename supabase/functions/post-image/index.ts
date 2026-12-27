@@ -3,6 +3,8 @@
 //   { action: "start", ext, big, small }  → { id, put: { big, small }, headers }  (big / small = cuánto pesa cada copia)
 //   { action: "check", id }               → { key, src }, o { error }: "rejected", "busy" (se puede volver a intentar), "bad_image"
 //   { action: "clean" } + x-mod-secret    → pg_cron: borra los archivos que ya no usa ningún post
+//   { action: "retry" } + x-mod-secret    → pg_cron: revisa las de los posts que quedaron esperando
+// El post no espera a la revisión: entra escondido y post_image_done lo muestra o lo borra (20261228140000_post_images_wait.sql).
 // Reglas (cuenta verificada, 20 por día…) en 20261227180000_post_images.sql. verify_jwt apagado: la sesión se revisa acá.
 // Secretos: R2_ENDPOINT, R2_BUCKET, R2_KEY_ID, R2_SECRET, POST_IMAGES_URL, y OPENAI_API_KEY (ya cargado). Pasos: docs/imagenes-posts.md.
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -35,13 +37,13 @@ async function start(user: string, b: Record<string, unknown>) {
   const ext = String(b.ext ?? "");
   const size = (c: CopyName) => (Number.isInteger(b[c]) && (b[c] as number) > 0 && (b[c] as number) <= COPIES[c].bytes ? (b[c] as number) : 0);
   if (!TYPES[ext] || !size("big") || !size("small")) return no("bad_image");
-  const { data: id, error } = await sb.rpc("post_image_start", { p_user: user, p_ext: ext });
+  const { data: id, error } = await sb.rpc("post_image_start", { p_user: user, p_ext: ext, p_site: SITE });
   if (error || !id) return no(codeOf(error?.message ?? ""));
   // «If-None-Match: *» = it can be written once: what was checked is what stays.
   const headers = { "content-type": TYPES[ext], "cache-control": CACHE, "if-none-match": "*" };
   const [big, small] = await Promise.all(BOTH.map(c =>
     presign(store, { method: "PUT", key: nameOf(id, ext, c), headers: { ...headers, "content-length": String(size(c)) }, expires: 300 })));
-  return answer({ id, put: { big, small }, headers });
+  return answer({ id, put: { big, small }, headers, src: `${SITE}/${nameOf(id, ext, "big")}` });
 }
 
 const remove = async (id: string, ext: string) => {
@@ -58,8 +60,9 @@ async function sound(id: string, ext: string, copy: CopyName): Promise<boolean |
   return fits(imageHead(new Uint8Array(await r.arrayBuffer())), ext, copy, total);
 }
 
-async function look(url: string): Promise<Scores | null> {
-  for (let i = 0; i < 2; i++) {
+/** OpenAI's scores. When it is busy (429 / 5xx) it is asked again, each time a little later and never all at once, until `until`. */
+async function look(url: string, until: number): Promise<Scores | null> {
+  for (let i = 0; ; i++) {
     try {
       const r = await fetch("https://api.openai.com/v1/moderations", {
         method: "POST", headers: { Authorization: `Bearer ${env("OPENAI_API_KEY")}`, "Content-Type": "application/json" },
@@ -69,12 +72,14 @@ async function look(url: string): Promise<Scores | null> {
       console.warn("openai", r.status);
       if (r.status !== 429 && r.status < 500) return null;
     } catch (e) { console.warn("openai", String(e)); }
-    if (!i) await new Promise(f => setTimeout(f, 1200));
+    const rest = Math.min(1000 * 2 ** i, 6000) * (0.7 + Math.random() * 0.6);
+    if (Date.now() + rest > until) return null;
+    await new Promise(f => setTimeout(f, rest));
   }
-  return null;
 }
 
-async function check(user: string, id: string) {
+/** `patience`: how long OpenAI is insisted on when it is busy. */
+async function check(user: string, id: string, patience = 25_000) {
   if (!UUID.test(id)) return no("bad_image");
   const { data, error } = await sb.rpc("post_image_claim", { p_user: user, p_id: id });
   const row = (data as { status: string; ext: string; src: string | null }[] | null)?.[0];
@@ -83,12 +88,15 @@ async function check(user: string, id: string) {
   if (row.status !== "mine") return no(row.status === "no" ? "rejected" : "busy");
   const done = (p_status: string, p_verdict: string | null = null, p_scores: unknown = null, p_src: string | null = null) =>
     sb.rpc("post_image_done", { p_id: id, p_status, p_verdict, p_scores, p_src });
+  const t0 = Date.now();
   try {
     const real = await Promise.all(BOTH.map(c => sound(id, row.ext, c)));
     if (real.includes(null)) { await done("new"); return no("busy"); }
     if (real.includes(false)) { await done("no", "bad_image"); await remove(id, row.ext); return no("bad_image"); }
+    const t1 = Date.now();
     // Both copies: the light one is what the lists show.
-    const scores = await Promise.all(BOTH.map(async c => look(await presign(store, { method: "GET", key: nameOf(id, row.ext, c), expires: 120 }))));
+    const scores = await Promise.all(BOTH.map(async c => look(await presign(store, { method: "GET", key: nameOf(id, row.ext, c), expires: 120 }), t0 + patience)));
+    console.log("check", `files ${t1 - t0} ms, openai ${Date.now() - t1} ms`);
     if (scores.some(s => !s)) { await done("new"); return no("busy"); }
     const order: Verdict[] = ["ok", "doubt", "nude", "gore", "extreme"];
     const said = scores.map(s => verdictOf(s!)), worst = said.reduce((a, b) => (order.indexOf(b) > order.indexOf(a) ? b : a));
@@ -115,6 +123,14 @@ async function clean(secret: string) {
   return Response.json({ found: list.length, deleted: gone.length });
 }
 
+async function retry(secret: string) {
+  const { data, error } = await sb.rpc("post_images_waiting", { p_secret: secret });
+  if (error) return new Response("forbidden", { status: 403 });
+  const list = (data ?? []) as { id: string; user_id: string }[];
+  for (let i = 0; i < list.length; i += 10) await Promise.all(list.slice(i, i + 10).map(x => check(x.user_id, x.id, 3000)));
+  return Response.json({ found: list.length });
+}
+
 Deno.serve(async req => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return new Response("method", { status: 405, headers: cors });
@@ -122,6 +138,7 @@ Deno.serve(async req => {
     const b = await req.json().catch(() => ({})) as Record<string, unknown>;
     if (!store.endpoint || !store.keyId || !store.secret || !SITE) return no("off");
     if (b.action === "clean") return clean(req.headers.get("x-mod-secret") ?? "");
+    if (b.action === "retry") return retry(req.headers.get("x-mod-secret") ?? "");
     const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer /i, "");
     const { data: { user } } = await sb.auth.getUser(jwt);
     if (!user) return no("not_signed_in");

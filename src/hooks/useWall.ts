@@ -9,7 +9,7 @@ import { bench } from "@/lib/devBench";
 import { cleanMarks } from "@/lib/postMarks";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { loadBlocks, useBlocks } from "@/lib/blocks";
-import { POST_TEST } from "@/lib/postImages";
+import { POST_TEST, onPostRefused } from "@/lib/postImages";
 import { createClient } from "@/lib/supabase/client";
 import { apiJson } from "@/lib/api/direct";
 import { useViewerId } from "@/lib/viewer";
@@ -141,6 +141,9 @@ export function useWall(owner: string | undefined, open: boolean, live = true): 
       .subscribe();
     return () => { sb.removeChannel(ch); };
   }, [open, owner, live, reload, loadReplies]);
+
+  // My picture did not pass: that post is gone from the database.
+  useEffect(() => onPostRefused(key => setPosts(prev => prev.filter(p => p.attach?.key !== key))), []);
 
   const loadMore = useCallback(() => {
     const last = all[all.length - 1];

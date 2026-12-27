@@ -663,6 +663,7 @@ export const EN: Record<string, string> = {
   "La imagen pesa más de 25 MB. Prueba con una más liviana.": "The image is over 25 MB. Try a lighter one.",
   "Tu navegador no puede leer esa imagen. Guárdala como JPG o PNG y prueba de nuevo.": "Your browser can't read that image. Save it as JPG or PNG and try again.",
   "No pudimos usar esa imagen. Prueba con otra.": "We couldn't use that image. Try another one.",
+  "Tu post no salió: la imagen no pasó la revisión. Guardamos lo que escribiste.": "Your post didn't go out: the image didn't pass the review. We kept what you wrote.",
   "Esta imagen no pasó la revisión automática. Prueba con otra.": "This image didn't pass the automatic review. Try another one.",
   "No pudimos revisar la imagen ahora. Prueba de nuevo en un rato.": "We couldn't review the image right now. Try again in a while.",
   "Subiste muchas imágenes hoy. Mañana puedes seguir.": "You've uploaded a lot of images today. You can continue tomorrow.",

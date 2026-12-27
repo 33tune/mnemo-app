@@ -108,25 +108,43 @@ async function ask(body: Record<string, unknown>): Promise<Answer> {
 }
 const wait = (ms: number) => new Promise(done => setTimeout(done, ms));
 
-/** Uploads a picture and waits for its check. What comes back goes in a post as it is. Throws PostImageError. */
-export async function uploadPostImage(file: File): Promise<{ key: string; src: string }> {
+export interface Uploaded { key: string; src: string;
+  /** How its check ends: rejects (PostImageError) only when it cannot be used. The server finishes it with or without this page. */
+  checked: Promise<void> }
+const REFUSED = ["rejected", "bad_image"];
+/** Asks for the check while the server is busy, for a while; after that the database keeps asking for it by itself. */
+async function reviewed(id: string): Promise<void> {
+  for (let i = 0; i < 4; i++) {
+    if (i) await wait(5000 * i);
+    const r = await ask({ action: "check", id }).catch((): Answer => ({ error: "failed" }));
+    if (r.key) return;
+    if (r.error && REFUSED.includes(r.error)) throw new PostImageError(r.error);
+  }
+}
+
+/** Uploads a picture: ready to publish as soon as it is up, while the server checks it (a post with it stays hidden until then). Throws PostImageError. */
+export async function uploadPostImage(file: File): Promise<Uploaded> {
   const why = await refused(file);
   if (why) throw new PostImageError(why);
   const c = await copiesOf(file);
   const go = await ask({ action: "start", ext: c.ext, big: c.big.size, small: c.small.size });
-  if (go.error || !go.id || !go.put) {
+  if (go.error || !go.id || !go.put || !go.src) {
     if (isVerifyError({ message: go.error })) requestVerify();
     throw new PostImageError(go.error ?? "failed");
   }
   const send = (url: string, body: Blob) => fetch(url, { method: "PUT", headers: go.headers, body }).then(r => r.ok, () => false);
   if (!(await Promise.all([send(go.put.big, c.big), send(go.put.small, c.small)])).every(Boolean)) throw new PostImageError("failed");
-  let r: Answer = {};
-  // The check may be busy for a moment: once more before giving up.
-  for (let i = 0; i < 2; i++) {
-    if (i) await wait(2500);
-    r = await ask({ action: "check", id: go.id });
-    if (r.error !== "busy") break;
-  }
-  if (!r.key || !r.src) throw new PostImageError(r.error ?? "failed");
-  return { key: r.key, src: r.src };
+  const checked = reviewed(go.id);
+  checked.catch(() => undefined);
+  return { key: `pi:${go.id}`, src: go.src, checked };
+}
+
+// ── A post that went out and whose picture did not pass: the server deleted it ──
+const GONE = "ml-post-refused";
+export const postRefused = (key: string) => window.dispatchEvent(new CustomEvent<string>(GONE, { detail: key }));
+/** `f` gets the picture's key: whoever shows posts takes that one out. */
+export function onPostRefused(f: (key: string) => void): () => void {
+  const on = (e: Event) => f((e as CustomEvent<string>).detail);
+  window.addEventListener(GONE, on);
+  return () => window.removeEventListener(GONE, on);
 }

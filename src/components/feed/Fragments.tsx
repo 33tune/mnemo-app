@@ -22,17 +22,26 @@ import { createClient } from "@/lib/supabase/client";
 import { animThumbUrl } from "@/lib/thumbImages";
 import type { PostAttach } from "@/lib/wall";
 import { MAX_BOARDS, MAX_IMAGES, POSTS_BOARD, addToBoard, boardForUpload, boardPic, isAuto, isReposts, loadBoardsOf, loadMyBoardCached, loadRepostsCached, loadThingsCached, type Board } from "@/lib/myBoard";
-import { POST_IMAGES_ON, POST_TEST, PostImageError, isPostImageKey, postImageAt, refused, uploadPostImage } from "@/lib/postImages";
+import { POST_IMAGES_ON, POST_TEST, PostImageError, isPostImageKey, postImageAt, refused, uploadPostImage, type Uploaded } from "@/lib/postImages";
 import { uploadToStorage } from "@/lib/storage";
 import { useMyPro } from "@/lib/pro";
 import { wallAuthors } from "@/lib/wallAuthors";
 import { myUserId } from "@/lib/boardPick";
 
 export interface AttachChoice { ownerId: string; key: string; src: string; kind: "sticker" | "image"; ownerHandle?: string;
-  /** Still going up and being checked: what it will be (rejects with a PostImageError). */
-  coming?: Promise<{ key: string; src: string }> }
+  /** Still going up: what it will be (rejects with a PostImageError). */
+  coming?: Promise<Uploaded>;
+  /** Up, and being checked: rejects if it cannot be used. */
+  checked?: Promise<void> }
 /** A board to pick from: its owner and whether it is mine. */
 interface PickBoard { ownerId: string; ownerHandle?: string; mine: boolean; board: Board }
+/** /dev/feed: goes up in `wait` ms and is checked in 4 s. */
+const benchUpload = async (src: string): Promise<Uploaded> => {
+  await new Promise(done => setTimeout(done, bench.wait));
+  const checked = new Promise<void>((ok, no) => setTimeout(() => (bench.fail ? no(new PostImageError("rejected")) : ok()), 4000));
+  checked.catch(() => undefined);
+  return { key: "pi:bench", src, checked };
+};
 /** The key of a board's image in a post. */
 export const boardKey = (boardId: string, imgId: string) => `bd:${boardId}-${imgId}`;
 export const isBoardKey = (k: string) => k.startsWith("bd:");
@@ -96,8 +105,8 @@ export function AttachPicker({ viewer, onPick, onClose, title = "MyBoard", foot 
         const why = await refused(file);
         if (why) throw new PostImageError(why);
         if (!here.current) return;
-        // Into the post right away: it goes up and is checked while the person writes; publishing waits for it only if it is not ready.
-        const seen = URL.createObjectURL(file), coming = bench.offline ? new Promise<{ key: string; src: string }>((ok, no) => setTimeout(() => (bench.fail ? no(new PostImageError("rejected")) : ok({ key: "pi:bench", src: seen })), bench.wait)) : uploadPostImage(file);
+        // Into the post right away: it goes up while the person writes, and publishing never waits for its check.
+        const seen = URL.createObjectURL(file), coming = bench.offline ? benchUpload(seen) : uploadPostImage(file);
         coming.catch(() => undefined);
         onPick({ ownerId: viewer, key: "pi:", src: seen, kind: "image", coming });
         return;
