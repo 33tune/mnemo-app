@@ -2,7 +2,7 @@
 /**
  * /dev/insignias (solo dev y Preview): MAQUETA de las insignias y el link de visita, con la card, las ventanas y el Dock
  * reales. Nada se lee ni se guarda, y nada de esto está conectado a la app todavía.
- * ?v=lugares (la cápsula en varias cards) · editor (compu; &white=1) · estudio (celular; &tab=mine|link, &h=alto, &dock=1) ·
+ * ?v=niveles · lugares (la cápsula en varias cards) · editor (compu; &white=1) · estudio (celular; &tab=mine|link, &h=alto, &dock=1) ·
  * vos (cómo se llega) · link (personalizar; &tab=msg|bg|sticker) · visita (&step=2, sirve en compu y celular) ·
  * ganada · store.
  */
@@ -32,7 +32,7 @@ type Mode = "color" | "white";
 type Badge = { id: string; name: string; desc: string; tint: string; got?: boolean; act?: string; lvl?: [number, number, number, number] };
 /** lvl = [lo que tengo, lo que pide el nivel siguiente, nivel de ahora, niveles]. */
 const BADGES: Badge[] = [
-  { id: "flame", name: "Invitados", desc: "Se unieron con tu link", tint: "#FF8A3D", got: true, lvl: [12, 20, 3, 6] },
+  { id: "flame", name: "Invitados", desc: "Se unieron con tu link", tint: "#FF5A3D", got: true, lvl: [12, 20, 3, 6] },
   { id: "eye", name: "Vistas", desc: "Visitas a tu perfil", tint: "#5CC8FF", got: true, lvl: [340, 500, 2, 4] },
   { id: "heart", name: "Favoritos", desc: "Te tienen en favoritos", tint: "#FF5C7A", got: true, lvl: [62, 100, 2, 4] },
   { id: "gem", name: "Premium", desc: "Tienes myLand Premium", tint: "#B57BFF", got: true },
@@ -48,17 +48,21 @@ const BADGES: Badge[] = [
   { id: "mic", name: "Creador", desc: "Haz contenido sobre myLand", tint: "#FF6B6B" },
   { id: "swords", name: "Staff", desc: "Eres parte del equipo", tint: "#7C9BFF" },
 ];
-const badge = (id: string) => BADGES.find(b => b.id === id)!;
+const badge = (id: string) => BADGES.find(b => b.id === id.split("-")[0])!;
 const FIRST = ["flame", "eye", "heart", "gem", "star"];
+const FAM = ["flame", "eye", "heart"];
+/** Las que evolucionan tienen un dibujo por nivel; "flame" = el nivel de ahora, "flame-5" = ese. */
+const pic = (id: string) => (FAM.includes(id) ? `${id}-${badge(id).lvl![2]}` : id);
+const WIDE: Record<string, number> = { "flame-6": 18, "heart-3": 20 };
 /** Las de los planes tienen animación (resplandor, destello y chispitas); las ganadas, solo resplandor. */
 const PAID = ["gem", "star", "crown"];
 const Img = ({ id, size, mode = "color", glow }: { id: string; size: number; mode?: Mode; glow?: boolean }) => {
-  const src = `/insignias/${id}${mode === "white" ? "-w" : ""}.png`, fx = glow && PAID.includes(id);
+  const name = pic(id), w = (size * (WIDE[name] ?? 16)) / 16, src = `/insignias/${name}${mode === "white" ? "-w" : ""}.png`, fx = glow && PAID.includes(id);
   return (
     <span className="bfx" data-glow={glow || undefined} data-fx={fx || undefined}
-      style={{ width: size, height: size, "--t": mode === "white" ? "rgba(255,255,255,.85)" : badge(id).tint, "--u": `url(${src})`, "--p": `${size / 16}px`, "--d": `${PAID.indexOf(id) * 0.5}s` } as React.CSSProperties}>
+      style={{ width: w, height: size, "--t": mode === "white" ? "rgba(255,255,255,.85)" : name === "flame-3" ? "#FF4A3D" : name === "flame-4" ? "#4DB4FF" : name === "flame-5" ? "#DCE6FF" : name === "flame-6" ? "#FFC93D" : name.startsWith("flame") ? "#FF8A3D" : badge(id)?.tint, "--u": `url(${src})`, "--p": `${size / 16}px`, "--d": `${PAID.indexOf(id) * 0.5}s` } as React.CSSProperties}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt="" width={size} height={size} draggable={false} />
+      <img src={src} alt="" width={w} height={size} draggable={false} />
       {fx && <><i className="bfx__shine" /><i className="bfx__spark" /><i className="bfx__spark bfx__spark--b" /></>}
     </span>
   );
@@ -107,6 +111,7 @@ function Tile({ b, on, set }: { b: Badge } & Pick<Ctl, "on" | "set">) {
       <Img id={b.id} size={32} glow={b.got} />
       <span className="bdg__txt"><b>{b.name}{b.lvl && <em>Nivel {b.lvl[2]}</em>}</b><small>{b.desc}</small>
         {b.lvl && <span className="bdg__bar"><s><i style={{ width: `${(b.lvl[0] / b.lvl[1]) * 100}%`, background: b.tint }} /></s><u>{b.lvl[0]} / {b.lvl[1]}</u></span>}
+        {b.lvl && <span className="bdg__lv" aria-label={`Nivel ${b.lvl[2]} de ${b.lvl[3]}`}>{Array.from({ length: b.lvl[3] }, (_, i) => <span key={i} data-s={i + 1 < b.lvl![2] ? "past" : i + 1 === b.lvl![2] ? "now" : "next"}><Img id={`${b.id}-${i + 1}`} size={16} /></span>)}</span>}
       </span>
       {b.got ? <button type="button" className="bdg__btn" aria-pressed={isOn} onClick={() => set(isOn ? on.filter(x => x !== b.id) : [...on, b.id])}>{isOn ? "Activada" : "Activar"}</button>
         : b.act ? <button type="button" className="bdg__btn bdg__btn--go">{b.act}</button> : null}
@@ -123,7 +128,7 @@ function Menu({ on, set, mode, setMode, glow, setGlow }: Ctl) {
       </div>
       <p className="bdgs__note">En el Feed, al lado de tu @, salen las 3 primeras. Arrástralas para cambiar el orden.</p>
       <div className="bdgs__grid">{[...BADGES].sort((a, b) => Number(!!b.got) - Number(!!a.got)).map(b => <Tile key={b.id} b={b} on={on} set={set} />)}
-      <div className="bdg bdg--own"><span className="bdg__plus"><G d="M12 5v14M5 12h14" s={18} /></span><span className="bdg__txt"><b>Tu propia insignia</b><small>Con tu ícono y tu nombre</small></span><button type="button" className="bdg__btn" disabled>Muy pronto</button></div></div>
+      <div className="bdg bdg--own"><Img id="plus" size={32} /><span className="bdg__txt"><b>Tu propia insignia</b><small>Con tu ícono y tu nombre</small></span><button type="button" className="bdg__btn" disabled>Muy pronto</button></div></div>
     </div>
   );
 }
@@ -341,12 +346,18 @@ function Store() {
     </div>
   );
 }
+/** Los niveles, grandes y a tamaño real. */
+function Levels() {
+  return <div className="ml lvls">{FAM.map(f => { const b = badge(f), at: Record<string, number[]> = { flame: [1, 5, 10, 20, 50, 100], eye: [100, 300, 500, 1000], heart: [10, 50, 100, 1000] };
+    return <section key={f}><h2>{b.name}</h2><div>{at[f].map((n, i) => <span key={n}><Img id={`${f}-${i + 1}`} size={80} glow /><b>{n.toLocaleString("es", { useGrouping: "always" } as never)}</b></span>)}</div>
+      <p>@luna {at[f].map((n, i) => <Img key={n} id={`${f}-${i + 1}`} size={16} />)}</p></section>; })}</div>;
+}
 /** La misma cápsula: en color, blanca, suelta y con más insignias. */
 function Spots() {
   const all = [...FIRST, "flake", "card"], white: Partial<ProfileCardData> = { photo: "/dev-feed/av-gato.png", bgColor: "#101014" }, warm: Partial<ProfileCardData> = { photo: "/dev-feed/av-zorro.png", bgColor: "#5a2a16" }, pale: Partial<ProfileCardData> = { photo: "/dev-feed/av-mochi.png", bgColor: "#3b3f5c" };
   return <div className="spots" style={{ background: ROOM }}>
     <Card><CardBadges /></Card><Card card={white}><CardBadges mode="white" on={all} /></Card>
-    <Card card={warm}><CardBadges mode="white" box={false} on={FIRST.slice(0, 4)} /></Card><Card card={pale}><CardBadges box={false} on={["flake", "heart", "star"]} glow={false} /></Card>
+    <Card card={warm}><CardBadges mode="white" box={false} on={FIRST.slice(0, 4)} /></Card><Card card={pale}><CardBadges on={["flame-6", "eye-4", "heart-3", "crown", "trophy"]} /></Card>
   </div>;
 }
 
@@ -364,5 +375,6 @@ export default function InsigniasMock() {
   if (v === "visita") return <VisitScene w={vp.w} h={vp.h} step={Number(q.get("step")) || 1} />;
   if (v === "ganada") return <Won />;
   if (v === "store") return <Store />;
+  if (v === "niveles") return <Levels />;
   return <Spots />;
 }

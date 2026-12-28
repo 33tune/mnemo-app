@@ -106,3 +106,5 @@
 @keyframes bfx-shine { 0% { background-position: 100% 0; } 18%, 100% { background-position: 0 0; } }
 @keyframes bfx-spark { 0% { opacity: .45; } 2% { opacity: 1; } 6% { opacity: .45; } 8%, 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .bfx__shine, .bfx__spark { display: none; } }
+.bdg__lv { display: flex; gap: 9px; margin-top: 8px; } .bdg__lv [data-s="past"] { opacity: .5; } .bdg__lv [data-s="next"] img { filter: brightness(0) invert(1); opacity: .16; }
+.lvls { min-height: 100vh; padding: 34px 44px; background: var(--ml-bg); display: flex; flex-direction: column; gap: 30px; } .lvls h2 { margin: 0 0 16px; font: 700 20px var(--ml-font); } .lvls section > div { display: flex; gap: 40px; } .lvls section > div > span { min-width: 100px; display: flex; flex-direction: column; align-items: center; gap: 12px; } .lvls b { font: 700 18px var(--ml-font); } .lvls p { display: flex; align-items: center; gap: 7px; margin: 16px 0 0; font: 600 14px var(--ml-font); color: var(--ml-ink-2); }
