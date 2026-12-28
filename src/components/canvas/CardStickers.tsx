@@ -14,6 +14,7 @@
  *   Esc apply. The card under it doesn't respond meanwhile. Every gesture is
  *   one write (one undo step). Geometry: stickerGeometry.ts.
  */
+import { askBeforeDelete } from "@/components/premium/KeepDeco";
 import React, { useEffect, useRef, useState } from "react";
 import type { CardSticker } from "@/types";
 import {
@@ -177,8 +178,7 @@ export function StickerEditor({ stickers, cardW, cardH, onCommit, onPreview }: {
       if (!sel.size) return;
       if (e.key === "Delete" || e.key === "Backspace") {
         e.preventDefault(); e.stopImmediatePropagation();
-        write(list.filter(s => !sel.has(s.id)));
-        stickerEditing.select([]);
+        askBeforeDelete("stickers", () => { write(list.filter(s => !sel.has(s.id))); stickerEditing.select([]); });
         return;
       }
       const step = e.shiftKey ? 10 : 1;

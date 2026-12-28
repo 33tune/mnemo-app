@@ -164,14 +164,14 @@ test("la página midió un post: se reparte con su alto de verdad, y lo que ya e
   assert.deepEqual(b.slice(0, a.length), a);
 });
 
-test("el aire: poco en un muro chico, 16 en el celular, 26 a la vista en la compu; los costados no cambian el ancho dos veces", () => {
-  assert.deepEqual([240, 378, 700, 1030, 1900].map(gapFor), [6, 16, 17, 18, 18]);
-  // Lo que se ve entre dos piezas = la separación + lo que cada una se corre: 26 en promedio, nunca el doble.
+test("el aire: poco en un muro chico, 11 en el celular, unos 17 a la vista en la compu; los costados no cambian el ancho dos veces", () => {
+  assert.deepEqual([240, 378, 700, 1030, 1900].map(gapFor), [6, 11, 12, 12, 12]);
+  // Lo que se ve entre dos piezas = la separación + lo que cada una se corre: 17 en promedio, nunca mucho más.
   const seen = Array.from({ length: 200 }, (_, i) => gapFor(1600) + insetOf(`a${i}`, 280, 1600).r + insetOf(`b${i}`, 280, 1600).l);
   const mean = seen.reduce((a, b) => a + b, 0) / seen.length;
-  assert.ok(mean > 23 && mean < 29, `${mean}`);
-  assert.ok(Math.max(...seen) < 52);
-  assert.deepEqual([240, 378, 1900].map(sideFor), [0, 7, 15]);
+  assert.ok(mean > 14 && mean < 20, `${mean}`);
+  assert.ok(Math.max(...seen) < 36);
+  assert.deepEqual([240, 378, 1900].map(sideFor), [0, 5, 15]);
   assert.equal(insetOf("a", 160, 240).l + insetOf("a", 160, 240).r, 0);
   for (let i = 0; i < 40; i++) { const o = insetOf(`k${i}`, 160, 378); assert.ok(o.l >= 0 && o.r >= 0 && o.l + o.r <= 12); }
 });

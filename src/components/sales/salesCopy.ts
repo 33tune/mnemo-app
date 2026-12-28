@@ -20,6 +20,8 @@ export interface SaleNums {
   premImages: number; premStickers: number; premDesigns: number;
   proImages: number; proStickers: number; proChars: number;
   haveImages: number; haveStickers: number;
+  /** Cuenta de antes de Premium: conserva lo que tiene, lo nuevo se paga. */
+  kept?: boolean;
 }
 
 export type PerkKey = "badge" | "fx" | "deco" | "views" | "posts" | "theme" | "room" | "music" | "pets" | "reach" | "postx" | "notes" | "studio";
@@ -44,9 +46,11 @@ export function saleCopy(reason: SaleReason | string, lang: Lang, n: SaleNums): 
     case "effects": return p("premium", "alert", "posts", "Letras que *brillan* y se mueven", "Letters that *glow* and move",
       "Tus posts con tu letra, tus colores y efectos.", "Your posts with your font, colors and effects.");
     case "stickers": return p("premium", "alert", "deco", "Ponle *stickers* a tu card", "Put *stickers* on your card",
-      "Decora tu card y el espacio que la rodea.", "Decorate your card and the space around it.");
+      n.kept ? "Los que ya tienes se quedan. Para agregar nuevos, Premium." : "Decora tu card y el espacio que la rodea.",
+      n.kept ? "The ones you have stay. New ones come with Premium." : "Decorate your card and the space around it.");
     case "images": return p("premium", "alert", "deco", "*Decora* alrededor de tu card", "*Decorate* around your card",
-      "Pon tus imágenes en tu sala y que todos las vean.", "Put your images in your room for everyone to see.");
+      n.kept ? "Las que ya tienes se quedan. Para agregar nuevas, Premium." : "Pon tus imágenes en tu sala y que todos las vean.",
+      n.kept ? "The ones you have stay. New ones come with Premium." : "Put your images in your room for everyone to see.");
     case "postDesign": return p("premium", "alert", "posts", "Posts con *tu estilo*", "Posts in *your style*",
       "Letra, color, globo y animación. Tu diseño queda guardado.", "Font, color, bubble and animation. Your design stays saved.");
     case "publish": return p("premium", "alert", "fx", "Publica tu card *tal como la armaste*", "Publish your card *just as you made it*",

@@ -121,7 +121,7 @@ test("menus write through their controllers, never by building the patch inline"
 
 test("CanvasBoard: every write is recorded from enqueueOp; undo/redo replay through ops without re-recording", () => {
   assert.ok(BOARD.includes("if (opts.record !== false) recordOp(op);"));
-  assert.ok(BOARD.includes("enqueueOp(op as unknown as CanvasOp, { record: false });"));
+  assert.ok(BOARD.includes("enqueueOp(op as unknown as CanvasOp, { record: false, undo: true });"));
   assert.ok(!BOARD.includes("undoStackRef") && !BOARD.includes("pushUndo"), "the old function stack is gone (migrated)");
   assert.ok(BOARD.includes("doomed.forEach(el => enqueueOpRef.current(elementOps.remove(el.elementType, el.id)));"), "Delete goes through the element controller");
   assert.ok(BOARD.includes("if (PASTEABLE_KINDS.has(el.elementType)) enqueueOpRef.current(elementOps.add(base as CanvasElement));"));

@@ -21,7 +21,7 @@ import { useLang } from "@/lib/i18n/useLang";
 import type { Lang } from "@/lib/i18n/lang";
 import { usePhoneLayout } from "@/hooks/usePhoneLayout";
 import { track } from "@/lib/track";
-import { myLimits, myPremiumNow, myProNow, LIMITS } from "@/lib/pro";
+import { decoKeptForMe, myKeepLimits, myPremiumNow, myProNow, LIMITS } from "@/lib/pro";
 import { PREMIUM_DESIGNS, PREMIUM_PUBLISH } from "@/lib/premiumCore";
 import { buyPremium, premiumOpen, useProTrial } from "@/lib/premiumBuy";
 import { CREEM_ON, premiumUsd, premiumWasUsd } from "@/lib/payProvider";
@@ -41,9 +41,10 @@ export const salePrices = (lang: Lang) => ({
 });
 
 export function saleNums(): SaleNums {
-  const lim = myLimits();
+  const lim = myKeepLimits(), kept = decoKeptForMe();
   return {
-    premImages: PREMIUM_PUBLISH.images, premStickers: PREMIUM_PUBLISH.stickers, premDesigns: PREMIUM_DESIGNS,
+    // An account from before Premium goes back to its own room for things, never to less.
+    kept, premImages: kept ? lim.images : PREMIUM_PUBLISH.images, premStickers: kept ? lim.stickers : PREMIUM_PUBLISH.stickers, premDesigns: PREMIUM_DESIGNS,
     proImages: LIMITS.pro.images, proStickers: LIMITS.pro.stickers, proChars: LIMITS.pro.postChars,
     haveImages: lim.images, haveStickers: lim.stickers,
   };

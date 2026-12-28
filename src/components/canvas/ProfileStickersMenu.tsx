@@ -1,5 +1,6 @@
 "use client";
-import { myLimits, myProNow, premiumLockedForMe } from "@/lib/pro";
+import { askBeforeDelete } from "@/components/premium/KeepDeco";
+import { decoKeptForMe, decoLockedForMe, myLimits, myProNow } from "@/lib/pro";
 import { openPaywall } from "@/components/pro/Paywall";
 import React, { useEffect, useRef, useState } from "react";
 import type { CardSticker, ProfileCardData } from "@/types";
@@ -145,12 +146,12 @@ export default function ProfileStickersMenu({ card, onChange }: Props) {
   // too — a frame. Turning it on brings a sticker from behind to the front.
   const toggleOver = (id: string) => setStickers(stickers.map(s => s.id !== id ? s
     : s.over ? { ...s, over: undefined } : { ...s, front: true, over: true }));
-  const remove = (id: string) => {
+  const remove = (id: string) => askBeforeDelete("stickers", () => {
     setStickers(stickers.filter(s => s.id !== id));
     if (editing) stickerEditing.select([...edit.selected].filter(x => x !== id));
-  };
+  });
 
-  const summary = stickers.length === 0 ? "Sin stickers" : `${stickers.length} de ${myLimits().stickers}${editing ? " · editando" : ""}`;
+  const summary = stickers.length === 0 ? "Sin stickers" : `${decoLockedForMe() ? stickers.length : `${stickers.length} de ${myLimits().stickers}`}${editing ? " · editando" : ""}`;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -158,12 +159,13 @@ export default function ProfileStickersMenu({ card, onChange }: Props) {
         {full && !myProNow() ? (
           // 2026-12-01: at the free limit the field opens the paywall.
           <button type="button" className="gf-btn gf-btn--lima" onClick={() => openPaywall("stickers")} style={{ height: 44, borderRadius: 999, justifyContent: "center" }}>
-            {premiumLockedForMe() ? "Stickers con Premium" : "Más stickers con Pro"}
+            {decoLockedForMe() ? "Stickers con Premium" : "Más stickers con Pro"}
           </button>
         ) : (
           <UploadField kind="logo" value={null} label={full ? `Máximo ${myLimits().stickers} stickers` : busy ? "Subiendo…" : "Agregar sticker"}
             caption="PNG, GIF o WebP" accept="image/*" onFile={add} disabled={full || busy} />
         )}
+        {decoKeptForMe() && stickers.length > 0 && <p className="ml-premhint">Los que ya tienes se quedan. Agregar nuevos es de Premium.</p>}
         {!full && (
           <button type="button" className="gf-btn" disabled={busy} onClick={() => setPicking(true)}
             style={{ height: 40, borderRadius: 999, justifyContent: "center", gap: 8 }}>

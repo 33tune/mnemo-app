@@ -119,7 +119,10 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   dejaba `data` en NULL y 94 cuentas nuevas (22:40–02:00 UTC del 2026-12-09/10) quedaron sin sala (404) hasta volver a entrar.
 - Webhook `paddle-webhook`: `transaction.completed` con el precio Premium → `premium_apply` (`custom_data`: `user_id`,
   `kind` premium|gift, `gift_to`, `message`); `adjustment.*` aprobado (refund/chargeback) → revoca por `transaction_id`.
-- Cuentas viejas: mismos límites que tenían (10/10 o 3/3), pero sin insignia si no pagan.
+- Cuentas viejas (anteriores a Premium), desde el 2026-12-28 (pedido del usuario): **conservan los stickers y las imágenes que tienen, y todo lo nuevo se paga** (`decoLockedForMe` / `decoKeptForMe` en `pro.ts`; `myLimits()` = lo que se
+  puede agregar, `myKeepLimits()` = lo que se conserva: nunca recortar con `myLimits()`). Duplicar o reemplazar también es nuevo; deshacer no. Antes de borrar sale el aviso (`KeepDeco.tsx` › `askBeforeDelete`, una vez por visita): un lugar nuevo
+  que borre stickers o imágenes tiene que pasar por ahí. Con Premium vuelven a su límite de antes (10/10 o 3/3). Los efectos de la card siguen gratis para ellas, y el fondo de la card y de la sala, para todos. Solo lo frena la app: la
+  base (`canvases_premium_guard`) recorta solo a las cuentas del corte. Sin insignia si no pagan.
 - **Cuentas nuevas desde el 2026-12-09 22:40 UTC** (`_premium_from()` = `PREMIUM_FROM`) sin Premium: 0 stickers, 0 imágenes,
   sin efectos Premium ni diseño de post. **Tocar algo Premium abre el paywall y no se aplica** (pedido del usuario: nada de
   "se ve solo en tu editor"; guardia `premiumBlock` en `enqueueOp` de CanvasBoard, `myLimits()` 0/0, `set` de
@@ -602,10 +605,10 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   Seguir = los Favoritos de siempre.
 - **Nada se estira (2026-12-28, pedido del usuario: «ocupa mucho y es un título corto», «los posts están todos juntos»)**: cada pieza mide lo que muestra; lo que le sobra a una columna va al aire entre sus
   piezas (`gapFor`: 6 a 18 px según el ancho) y las filas quedan desparejas. Un título corto sin foto y con menos de 3 respuestas (`isThin`) nunca es grande, por más corazones que tenga.
-- **~26 px a la vista (2026-12-28, el usuario entró con su cuenta y los vio «muy separados»; primero 33 de verdad, después «un poquito más juntas»)**: eran 33 + lo que cada pieza se corría = 58 de verdad, más un hueco al lado de cada post largo (los reales van de 5 a 600 letras). Ahora `gapFor` da 18 en la
-  compu y con el corrimiento quedan ~26; `even` ensancha o angosta cada columna hasta que terminen a la par, y `PostGrid` mide el alto real de cada pieza nueva antes de mostrarla (`off`). Lo ya repartido no se vuelve a calcular (`done`). Banco con
+- **~17 px a la vista (2026-12-28, el usuario entró con su cuenta y los vio «muy separados»; fue bajando: 33, 26 y ahora ~17)**: eran 33 + lo que cada pieza se corría = 58 de verdad, más un hueco al lado de cada post largo (los reales van de 5 a 600 letras). Ahora `gapFor` da 12 en la
+  compu y con el corrimiento quedan ~17; `even` ensancha o angosta cada columna hasta que terminen a la par, y `PostGrid` mide el alto real de cada pieza nueva antes de mostrarla (`off`). Lo ya repartido no se vuelve a calcular (`done`). Banco con
   largos reales: `/dev/feed?v=nuevo&real=1`. Para ajustar la separación, medir lo que se ve, no el número.
-- **Aire entre posts (elegido por el usuario el 2026-12-28; propuestas de modo blog, encuestas y stickers en posts ajenos: descartadas, no hacerlas)**: ~26 px en la compu, ~23 en el medio, 16 en el celular, 6 en
+- **Aire entre posts (elegido por el usuario el 2026-12-28; propuestas de modo blog, encuestas y stickers en posts ajenos: descartadas, no hacerlas)**: ~17 px en la compu, ~15 en el medio, ~13 en el celular, 6 en
   un muro de menos de 300 px (`gapFor`, `sideFor` en `postGrid.ts`). Cada pieza se corre un poco de su columna, siempre igual para el mismo post (`insetOf`), y cada columna arranca a otra altura. La luz de los Pro
   crece con ese aire (`--pstg-gap`) y sus temas con luz flotan apenas (`pst-float`).
 - **Fondo de la sala detrás de los posts** (`roomBack.ts`, `RoomBack.tsx`): borroso y más oscuro. En el Feed, cada uno ve el de SU sala (un botón al lado de Actualizar lo deja negro: `ml_feed_room` en el navegador); en un muro en

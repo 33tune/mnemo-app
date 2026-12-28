@@ -1460,6 +1460,7 @@ html[data-desk-studio][data-dock-clash-r] .mn-panel.mn-panel--docked[data-mnemo-
 .ml-blk__wipe small { font-size: 12.5px; color: var(--ml-ink-2); }
 .ml-blk__acts { display: flex; gap: 8px; }
 .ml-blk__acts > .ml-btn { flex: 1; }
+.ml-blk__more { width: 100%; margin-top: 8px; }
 .ml-blk__row { cursor: default; }
 .ml-vos__card:has(> .ml-blk__row) + .ml-vos__note { margin-top: 10px; }
 

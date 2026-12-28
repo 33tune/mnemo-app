@@ -8,7 +8,7 @@
  *  - <LockedNotice>: cuentas gratis con cosas guardadas 3 días en pro_locked.
  */
 import React from "react";
-import { myPremiumNow, premiumLockedForMe } from "@/lib/pro";
+import { decoLockedForMe, myPremiumNow } from "@/lib/pro";
 import type { LockedRow } from "@/lib/proLocked";
 import { GiftDialog, PremiumPaywall, type PremiumReason } from "@/components/premium/PremiumPaywall";
 import { CREEM_ON } from "@/lib/payProvider";
@@ -41,11 +41,11 @@ export function askPaywall(reason: PaywallReason): Promise<void> {
   });
 }
 
-/** El motivo del router → el texto de venta. Stickers e imágenes: Premium para la era Premium sin Premium; si no, el
+/** El motivo del router → el texto de venta. Stickers e imágenes: Premium para quien no lo tiene; si no, el
  * límite de Pro («Usaste tus N…»). */
 export function saleReasonFor(reason: PaywallReason): SaleReason {
-  if (reason === "stickers") return premiumLockedForMe() ? "stickers" : "proStickers";
-  if (reason === "images") return premiumLockedForMe() ? "images" : "proImages";
+  if (reason === "stickers") return decoLockedForMe() ? "stickers" : "proStickers";
+  if (reason === "images") return decoLockedForMe() ? "images" : "proImages";
   if (reason === "gift") return "premium";
   return reason;
 }

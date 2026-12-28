@@ -69,11 +69,12 @@ import { mobileView, cardViewRect, phoneScreenRect, onPhoneScreen, type MobileFi
 import { desktopViewFit, dropOutsideRoomElements, roomBox } from "@/lib/roomBounds";
 import { imageSlots, withinImageLimit } from "@/lib/canvasLimits";
 import { pocketGate, type PocketApp } from "@/lib/pocket";
-import { myLimits, myCreatedAtNow, myProNow, musicLockedForMe, myNewFreeAccount, loadMyPro, useMyPro, useMyPremium, myPremiumNow, premiumLockedForMe, premiumUse, usesPremium, premiumChips, stripPremiumFx, premiumFxUsed } from "@/lib/pro";
+import { decoLockedForMe, myLimits, myKeepLimits, myCreatedAtNow, myProNow, musicLockedForMe, myNewFreeAccount, loadMyPro, useMyPro, useMyPremium, myPremiumNow, premiumLockedForMe, premiumUse, usesPremium, premiumChips, stripPremiumFx, premiumFxUsed } from "@/lib/pro";
 import { communityRoom, isCommunityAsset } from "@/lib/premiumCore";
 import { PremiumUseBar } from "@/components/premium/PremiumUseBar";
 import { PremiumPaywall, ProEndedNotice } from "@/components/premium/PremiumPaywall";
 import { loadMyLocked, lockExtras, clearMyLocked, type LockedRow } from "@/lib/proLocked";
+import { KeepDecoHost, askBeforeDelete } from "@/components/premium/KeepDeco";
 import { PaywallHost, openPaywall, LockedNotice, type ProSegment, type PaywallReason } from "@/components/pro/Paywall";
 import { RecoveryNudge, NUDGE_TO_PAYWALL, nudgePlan } from "@/components/sales/RecoveryNudge";
 import { nudgeDue } from "@/lib/paywallMemory";
@@ -1714,7 +1715,7 @@ export default function CanvasBoard({
         return;
       }
       if (!myNewFreeAccount()) { if (row) setLockedRow(row); return; }
-      const lim = myLimits();
+      const lim = myKeepLimits();
       const extraImages = images.slice(lim.images).map(({ elementType: _e, ...im }) => im);
       const stickers = prof.stickers ?? [];
       const extraStickers = stickers.slice(lim.stickers);
@@ -1996,6 +1997,9 @@ export default function CanvasBoard({
   function deleteFromInspector(id: string) {
     const el = elementsRef.current.find(e => e.id === id);
     if (!el) return;
+    if (el.elementType === "image") askBeforeDelete("images", () => removeFromInspector(el)); else removeFromInspector(el);
+  }
+  function removeFromInspector(el: CanvasElement) {
     historyRef.current?.close();
     enqueueOpRef.current(elementOps.remove(el.elementType, el.id));
     historyRef.current?.close();
@@ -2015,6 +2019,8 @@ export default function CanvasBoard({
    * new ratio at the same width) — one undo step that brings the old image
    * back. The old file stays in storage (undo needs it). */
   function replaceImage(id: string, file: File) {
+    // Another picture in its place is a new one.
+    if (decoLockedForMe()) { openPaywall("images"); return; }
     if (file.size > MAX_FILE_BYTES) { announceRef.current?.("La imagen supera los 20 MB"); return; }
     const localUrl = URL.createObjectURL(file);
     const probe = new Image();
@@ -2831,7 +2837,7 @@ export default function CanvasBoard({
       if (kind && shared.includes(kind) && isSpaceCanvas(canvasModeRef.current)) {
         enqueueOp({ type: "show_widget", widgetType: kind as SharedWidgetKind, id: opElementId(op)! }, { record: false });
       }
-      enqueueOp(op as unknown as CanvasOp, { record: false });
+      enqueueOp(op as unknown as CanvasOp, { record: false, undo: true });
       const global = GLOBAL_SETTING_OF_OP[op.type];
       if (global) saveGlobalSettingsToSpace({ [global]: (op as { value?: unknown }).value }).catch(() => {});
     }
@@ -2867,6 +2873,8 @@ export default function CanvasBoard({
   // room image: the paywall opens and nothing changes (closing it leaves the card as it was).
   // 2026-12-21: the visit counter is Premium too (only turning it ON: a card that already shows it keeps it), and a
   // sticker or room image from the community gallery fits within communityRoom() (0 until the gallery exists).
+  // 2026-12-28: an account from before Premium keeps the stickers and images it has, and can't add new ones either (decoLockedForMe).
+  // Its effects stay as they were. Undoing a delete is not adding.
   function premiumBlock(op: CanvasOp): PaywallReason | null {
     if (op.type === "add_image") {
       const room = communityRoom(elementsRef.current);
@@ -2874,7 +2882,8 @@ export default function CanvasBoard({
     }
     if (op.type !== "update_profile") return null;
     const cur = elementsRef.current.find(e => e.elementType === "profile" && e.id === op.id) as unknown as ProfileCardData | undefined;
-    if (op.patch.effects !== undefined) {
+    const era = premiumLockedForMe();
+    if (era && op.patch.effects !== undefined) {
       const before = premiumFxUsed(cur?.effects);
       if (premiumFxUsed(op.patch.effects).some(l => !before.includes(l))) return "cardFx";
     }
@@ -2885,7 +2894,7 @@ export default function CanvasBoard({
       const ok = added.every(s => isCommunityAsset(s.src)) && added.length <= room.stickers;
       if (!ok) return "stickers";
     }
-    if (op.patch.showViews === true && !cur?.showViews) return "views";
+    if (era && op.patch.showViews === true && !cur?.showViews) return "views";
     return null;
   }
   // Pocket OS (2026-12-14), every account: a theme or icon change needs Premium, turning the player on needs Pro /
@@ -2895,10 +2904,10 @@ export default function CanvasBoard({
     const cur = elementsRef.current.find(e => e.elementType === "profile" && e.id === op.id) as unknown as ProfileCardData | undefined;
     return pocketGate(cur, op.patch, { premium: myPremiumNow(), tier: myProNow()?.tier });
   }
-  /** `system`: the app's own re-centering, not a choice of the person — no paywall (the plan may not be read yet). */
-  function enqueueOp(op: CanvasOp, opts: { record?: boolean; system?: boolean } = {}) {
+  /** `system`: the app's own re-centering, not a choice of the person — no paywall (the plan may not be read yet). `undo`: ⌘Z / redo. */
+  function enqueueOp(op: CanvasOp, opts: { record?: boolean; system?: boolean; undo?: boolean } = {}) {
     if (!canEdit) return;
-    if (!opts.system && premiumLockedForMe()) { const why = premiumBlock(op); if (why) { openPaywall(why); return; } }
+    if (!opts.system && (premiumLockedForMe() || (decoLockedForMe() && !opts.undo))) { const why = premiumBlock(op); if (why) { openPaywall(why); return; } }
     if (!opts.system) { const why = pocketBlock(op); if (why) { openPaywall(why); return; } }
     userInteractedRef.current = true;
     if (opts.record !== false) recordOp(op);
@@ -3076,12 +3085,15 @@ export default function CanvasBoard({
         // whose undo re-adds them all, selected, and whose redo deletes
         // them again.
         const doomed = elementsRef.current.filter(el => ids.has(el.id));
-        historyRef.current?.close();
-        doomed.forEach(el => enqueueOpRef.current(elementOps.remove(el.elementType, el.id)));
-        historyRef.current?.close();
-        const undoKey = isMacPlatform() ? "⌘Z" : "Ctrl+Z";
-        announceRef.current?.(doomed.length === 1 ? `Elemento eliminado. ${undoKey} para deshacer` : `${doomed.length} elementos eliminados. ${undoKey} para deshacer`);
-        setSelectedIds(new Set());
+        const remove = () => {
+          historyRef.current?.close();
+          doomed.forEach(el => enqueueOpRef.current(elementOps.remove(el.elementType, el.id)));
+          historyRef.current?.close();
+          const undoKey = isMacPlatform() ? "⌘Z" : "Ctrl+Z";
+          announceRef.current?.(doomed.length === 1 ? `Elemento eliminado. ${undoKey} para deshacer` : `${doomed.length} elementos eliminados. ${undoKey} para deshacer`);
+          setSelectedIds(new Set());
+        };
+        if (doomed.some(el => el.elementType === "image")) askBeforeDelete("images", remove); else remove();
         return;
       }
 
@@ -4710,10 +4722,10 @@ export default function CanvasBoard({
           else if (a === "stickerFront") move(1);
           else if (a === "stickerBack") move(-1);
           else if (a === "stickerHide" || a === "stickerShow") setList(list.map(x => (x.id === st.id ? { ...x, hidden: a === "stickerHide" } : x)));
-          else if (a === "stickerDelete") {
+          else if (a === "stickerDelete") askBeforeDelete("stickers", () => {
             setList(list.filter(x => x.id !== st.id));
             shellToast("Sticker borrado", { label: "Deshacer", run: () => runHistoryRef.current("undo") });
-          }
+          });
         } });
         return true;
       }
@@ -5296,6 +5308,7 @@ export default function CanvasBoard({
           onClose={() => { setReadyOpen(false); void askFirstPost().then(asked => { if (!asked && !guideSeen("desk")) window.setTimeout(() => setDeskTipOpen(true), 400); }); }} />
       )}
       <PaywallHost />
+      <KeepDecoHost />
       {/* MyLand OS (Etapa 4b): bridges — in your own room, an avatar / card / @ inside Social opens a preview. */}
       {canEdit && (phoneEdit || deskShell) && <ProfilePeekHost phone={!!phoneEdit} newTab={!phoneEdit} />}
       {canEdit && lockedRow && !myPro && (myPremiumNow() || exPro

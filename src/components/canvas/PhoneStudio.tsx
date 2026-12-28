@@ -13,7 +13,8 @@
  * clampProfileCardSize, the sticker store), so undo, the hover preview and
  * auto-publish behave exactly the same.
  */
-import { myLimits, myProNow, premiumLockedForMe } from "@/lib/pro";
+import { askBeforeDelete } from "@/components/premium/KeepDeco";
+import { decoKeptForMe, myLimits, myProNow, premiumLockedForMe } from "@/lib/pro";
 import { openPaywall } from "@/components/pro/Paywall";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { CardEffects, CardSticker, ProfileCardData, TextFont } from "@/types";
@@ -442,14 +443,18 @@ export default function PhoneStudio({ card, effective, baseColor, object, onSele
             <Chip on={sel.every(s => s.front && s.over)} onClick={() => patchSel({ front: true, over: true })}>Encima de todo</Chip>
             <Chip onClick={() => shift(1)}>Al frente</Chip>
             <Chip onClick={() => shift(-1)}>Atrás</Chip>
-            <Chip onClick={() => {
+            <Chip onClick={() => askBeforeDelete("stickers", () => {
               const n = sel.length;
               setStickers(list.filter(s => !edit.selected.has(s.id))); stickerEditing.select([]);
               // MyLand OS: deleting never asks — a toast offers Deshacer for 5 s.
               shellToast(n === 1 ? "Sticker borrado" : `${n} stickers borrados`, onUndo ? { label: "Deshacer", run: onUndo } : undefined);
-            }}>Borrar</Chip>
+            })}>Borrar</Chip>
           </> : <span className="mn-studio__hint">{list.length ? "Elige uno arriba o tócalo en la card. Si está tapado, tócalo de nuevo" : "Elige uno o sube el tuyo"}</span>}
         </SideScroll>
+        {decoKeptForMe() && list.length > 0 && (
+          <p className="ml-premhint">Los que ya tienes se quedan. Agregar nuevos es de Premium.{" "}
+            <button type="button" onClick={() => openPaywall("stickers")}>Ver Premium</button></p>
+        )}
         {boardPicking && <BoardPickSheet title="Sticker desde MyBoard" onClose={() => setBoardPicking(false)} onPick={async src => {
           setBoardPicking(false);
           if (full || busy) return;

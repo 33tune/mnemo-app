@@ -71,10 +71,18 @@ export function loadMyPro(force = false): Promise<ProInfo | null> {
 export const myProNow = () => mine ?? null;
 /** When my account was created (null until loadMyPro answered). */
 export const myCreatedAtNow = () => myCreatedAt;
-export const myLimits = () => (mine?.tier ? limitsOf(mine.tier)
+/** What this account's room may hold. */
+export const myKeepLimits = () => (mine?.tier ? limitsOf(mine.tier)
   // myLand Premium (2026-12-09): a new account without Premium has no stickers or room images; Premium = 3 / 3.
   : isPremiumEraAccount(myCreatedAt) ? { ...freeLimitsFor(myCreatedAt), images: myPremiumRow ? 3 : 0, stickers: myPremiumRow ? 3 : 0 }
   : freeLimitsFor(myCreatedAt));
+/** Sin Premium no se agregan stickers ni imágenes, tampoco en las cuentas de antes (2026-12-28, pedido del usuario): lo que ya tienen se queda
+ * (myKeepLimits), lo nuevo se paga. Solo cuando ya se leyó el plan. */
+export const decoLockedForMe = () => mine !== undefined && !!myCreatedAt && !myPremiumNow();
+/** An account from before Premium that keeps what it has. */
+export const decoKeptForMe = () => decoLockedForMe() && !isPremiumEraAccount(myCreatedAt);
+/** How much I may ADD up to. */
+export const myLimits = () => (decoLockedForMe() ? { ...myKeepLimits(), images: 0, stickers: 0 } : myKeepLimits());
 /** A free account created after the paywall (2026-12-01): room music is Pro. */
 export const musicLockedForMe = () => !mine?.tier && isNewFreeAccount(myCreatedAt);
 /** Am I Premium? (bought, gifted, or Pro, which includes it). */

@@ -55,13 +55,11 @@ export interface GridColumn { w: number; rows: GridRow[];
   top?: true }
 export interface GridBand { key: string; cols: GridColumn[]; big?: string }
 
-/** The air between columns and rows. What is SEEN is this plus what each piece goes off its column: about 26 on a computer (2026-12-28;
- * it was 33 plus that, and looked like 58), then 33, and the user asked for a bit less. */
-export const gapFor = (width: number): number => (width < 300 ? 6 : width < 600 ? 16 : width < 820 ? 17 : 18);
-/** The same, as seen: at the sides of the grid. */
-const seenGap = (width: number): number => (width < 600 ? gapFor(width) : width < 820 ? 23 : 26);
-/** And at the sides of the whole grid. */
-export const sideFor = (width: number): number => Math.max(0, Math.round(seenGap(width) * 0.8 - 6));
+/** The air between columns and rows. What is SEEN is this plus what each piece goes off its column: about 17 on a computer, 13 on a phone
+ * (2026-12-28: the user went 33 → 26 → this, always asking for less). */
+export const gapFor = (width: number): number => (width < 300 ? 6 : width < 600 ? 11 : 12);
+/** At the sides of the whole grid: in line with the bar to write, whatever the gap is. */
+export const sideFor = (width: number): number => (width < 300 ? 0 : width < 600 ? 5 : width < 820 ? 12 : 15);
 /** How far pieces go off their column, 0–1. */
 export const driftFor = (width: number): number => (width < 300 ? 0 : width < 600 ? 0.35 : 0.45);
 const dice = (key: string, salt: number) => { let h = salt; for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619); h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };
