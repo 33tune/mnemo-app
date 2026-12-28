@@ -1,8 +1,8 @@
 /** Quién le interesa a cada uno, cómo ordena el Feed con eso, y las cards entre los posts (2026-12-28). */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { feel, orderPage, pulseOf } from "./feedMix";
-import { isKnown, packTaste, tasteOf, topOf, unpackTaste } from "./feedTaste";
+import { chanceEvery, feel, firstViews, orderPage, pulseOf } from "./feedMix";
+import { givesOf, isKnown, packTaste, parseOpens, tasteOf, topOf, unpackTaste } from "./feedTaste";
 import { cardPlaces, pickCards, type CardRow } from "./feedCards";
 import type { FeedItem, SuggestedPost } from "./feed";
 import type { PostAuthor, WallPost } from "./wall";
@@ -29,8 +29,9 @@ test("lo nuevo de mis favoritos y de quien me gusta va en uno de cada dos lugare
   for (let s = 1; s < 80; s++) {
     const o = orderPage(favs, [...strangers, ...liked].map(sg), { me: "yo", pulse: none, now: T0, rnd: dice(s * 97), taste });
     const mine = o.slice(0, 12).map(k => !k.startsWith("s:s"));
-    assert.equal(mine.filter(Boolean).length, 6, o.slice(0, 12).join(" "));
-    assert.ok(mine[0] && mine[2] && mine[4] && !mine[1] && !mine[3]);
+    const n = mine.filter(Boolean).length;
+    assert.ok(n >= 5 && n <= 6, o.slice(0, 12).join(" ")); // Un lugar puede ser de un post nuevo sin reacciones.
+    assert.ok(mine[0] && mine[2] && !mine[1] && !mine[3]);
     assert.equal(new Set(o).size, 39); // No se pierde ninguno.
   }
 });
@@ -55,12 +56,27 @@ test("pesa quién lo escribe, lo que ya gustó y la charla; un «hola» sin foto
   assert.ok(base > f(P("a", "x", 40)));
 });
 
-test("un post nuevo que nadie tocó tiene su lugar entre los primeros seis, aunque haya muchos con likes", () => {
-  const hot = Array.from({ length: 24 }, (_, i) => P(`h${i}`, `h${i}`, 9 + i, { likes: 20 })), lone = Array.from({ length: 3 }, (_, i) => P(`n${i}`, `n${i}`, 1 + i, { likes: 0 }));
-  for (let s = 1; s < 60; s++) {
-    const o = orderPage([], [...hot, ...lone].map(sg), { me: "yo", pulse: none, now: T0, rnd: dice(s * 41) });
-    assert.ok(o.slice(0, 6).some(k => k.startsWith("s:n")) && o.slice(0, 18).filter(k => k.startsWith("s:n")).length === 3, o.join(" "));
-  }
+test("un post nuevo que nadie tocó tiene su lugar aunque haya muchos con likes, y más seguido para quien da likes", () => {
+  const hot = Array.from({ length: 40 }, (_, i) => P(`h${i}`, `h${i}`, 13 + i / 2, { likes: 20 })), lone = Array.from({ length: 12 }, (_, i) => P(`n${i}`, `n${i}`, 7 + i / 4, { likes: 0 }));
+  const news = (gives: number | undefined, s: number, me = "yo") => orderPage([], [...hot, ...lone].map(sg), { me, pulse: none, now: T0, rnd: dice(s * 41), gives }).slice(0, 12).filter(k => k.startsWith("s:n"));
+  for (let s = 1; s < 40; s++) assert.deepEqual([0.3, undefined, 0.05, 0.01].map(g => news(g, s).length), [4, 2, 1, 1]);
+  // A cada persona, otros: así salen todos.
+  const by = new Map<string, number>();
+  for (let s = 1; s <= 300; s++) for (const k of news(0.3, s, `persona${s}`)) by.set(k, (by.get(k) ?? 0) + 1);
+  assert.equal(by.size, 12); assert.ok(Math.min(...by.values()) > 40 && Math.max(...by.values()) < 180, [...by.values()].join(" "));
+});
+
+test("cuánto reacciona cada uno: sin datos va en el medio, y quien nunca da like se lleva menos posts nuevos", () => {
+  const t = tasteOf([1, 2, 3, 4, 5, 6].map(h => ({ who: "a", at: ago(h), w: 1, like: true })).concat([{ who: "a", at: ago(9 * 24), w: 1, like: true }]), [], "yo", T0);
+  assert.equal(t.week, 6);
+  assert.equal(givesOf(undefined, 0), 0.08);
+  assert.ok(givesOf(t, 20) > 0.15 && givesOf(tasteOf([], [], "yo", T0), 200) < 0.04);
+  assert.deepEqual([0.3, 0.08, 0.05, 0.01].map(g => [chanceEvery(g), firstViews(g)]), [[3, 12], [5, 12], [7, 8], [12, 5]]);
+});
+
+test("lo que abrí: lo de hace más de un mes y lo roto no cuentan", () => {
+  assert.deepEqual(parseOpens(JSON.stringify([["p", "a", T0 - 1000], ["q", "b", T0 - 40 * 864e5], 3]), T0), [["p", "a", T0 - 1000]]);
+  assert.deepEqual(parseOpens("{x", T0), []);
 });
 
 test("los gustos guardados en el navegador: vuelven igual y vencen en un día", () => {
@@ -70,11 +86,11 @@ test("los gustos guardados en el navegador: vuelven igual y vencen en un día", 
   assert.equal(unpackTaste("{roto", T0), null); assert.equal(unpackTaste(null, T0), null);
 });
 
-test("las cards: por turnos, nadie dos veces, y una cada ocho posts aunque cambie la página", () => {
+test("las cards: por turnos, nadie dos veces, y una cada seis posts aunque cambie la página", () => {
   const c = (id: string): CardRow => ({ user_id: id, name: id, thumb: "u", updated_at: "" });
   assert.deepEqual(pickCards([["a", "b"].map(c), ["a", "f"].map(c), ["n", "m", "yo", "z"].map(c)], id => id === "yo", 5).map(r => r.user_id), ["a", "f", "n", "b", "m"]);
   assert.deepEqual(pickCards([[], [], []], () => false), []);
   const keys = (n: number, k: string) => Array.from({ length: n }, (_, i) => `${k}${i + 1}`);
-  assert.deepEqual(cardPlaces(keys(22, "a"), 0), ["a4", "a12", "a20"]);
-  assert.deepEqual(cardPlaces(keys(20, "b"), 22), ["b6", "b14"]); // 28 y 36: sigue la cuenta.
+  assert.deepEqual(cardPlaces(keys(22, "a"), 0), ["a4", "a10", "a16", "a22"]);
+  assert.deepEqual(cardPlaces(keys(20, "b"), 22), ["b6", "b12", "b18"]); // 28, 34 y 40: sigue la cuenta.
 });

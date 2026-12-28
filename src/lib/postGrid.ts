@@ -57,9 +57,9 @@ export interface GridColumn { w: number; rows: GridRow[];
   top?: true }
 export interface GridBand { key: string; cols: GridColumn[]; big?: string }
 
-/** The air between columns and rows. What is SEEN is this plus what each piece goes off its column: about 17 on a computer, 13 on a phone
- * (2026-12-28: the user went 33 → 26 → this, always asking for less). */
-export const gapFor = (width: number): number => (width < 300 ? 6 : width < 600 ? 11 : 12);
+/** The air between columns and rows. What is SEEN is this plus what each piece goes off its column: about 20 on a computer, 17 on a phone
+ * (2026-12-28: the user went 33 → 26 → 17, and then «un poquito más» than that). */
+export const gapFor = (width: number): number => (width < 300 ? 7 : width < 600 ? 13 : 14);
 /** At the sides of the whole grid: in line with the bar to write, whatever the gap is. */
 export const sideFor = (width: number): number => (width < 300 ? 0 : width < 600 ? 5 : width < 820 ? 12 : 15);
 /** How far pieces go off their column, 0–1. */
@@ -242,9 +242,13 @@ function even(items: GridItem[], f: { cols: GridRow[][]; y: number[] }, widths: 
 /** The few best tries with their widths evened out: the one that leaves the smallest holes. */
 function closest<T extends { cols: GridRow[][]; y: number[]; off: number; widths: number[]; top: boolean[] }>(items: GridItem[], tries: T[], width: number, big?: string): T {
   // A small one looks for a narrow column: in a wide one it would leave a hole at its sides.
-  const small = items.find(x => x.cap), all = (n: number) => width - gapFor(width) * (n - 1);
-  const over = (cols: GridRow[][], ws: number[]) => { const i = cols.findIndex(c => c.some(r => r.keys.includes(small!.key))); return i < 0 ? 0 : Math.max(0, (ws[i] * all(ws.length)) / small!.cap! - 1); };
-  const out = [...tries].sort((a, b) => a.off - b.off).slice(0, 24).map(t => { const e = even(items, t, t.widths, width, big); return { ...t, widths: e.widths, top: e.top, off: e.bad * 1.6 + t.off * 0.25 + (small ? 0.4 * over(t.cols, e.widths) : 0) }; });
+  // Two of them (a wide screen) never go in the same column, nor side by side if there is another place.
+  const small = items.filter(x => x.cap), all = (n: number) => width - gapFor(width) * (n - 1);
+  const over = (cols: GridRow[][], ws: number[]) => {
+    const at = small.map(s => cols.findIndex(c => c.some(r => r.keys.includes(s.key)))).filter(i => i >= 0);
+    return at.reduce((n, i, j) => n + (at.indexOf(i) < j ? 2 : 0) + (at.slice(0, j).some(k => Math.abs(k - i) === 1) ? 1 : 0) + Math.max(0, (ws[i] * all(ws.length)) / small[0].cap! - 1), 0);
+  };
+  const out = [...tries].sort((a, b) => a.off - b.off).slice(0, 24).map(t => { const e = even(items, t, t.widths, width, big); return { ...t, widths: e.widths, top: e.top, off: e.bad * 1.6 + t.off * 0.25 + (small.length ? 0.4 * over(t.cols, e.widths) : 0) }; });
   return out.reduce((b, t) => (t.off < b.off ? t : b));
 }
 /** Two pieces trade places, or one goes to another column, when the columns end up more even: nobody goes far, it is the same band. */
@@ -316,8 +320,9 @@ function planBand(items: GridItem[], width: number, flush: boolean, turn: number
       return { band: solo(it.key), since: since + 1, wide };
     }
     if (!flush && left.length < need) return { since, wide };
-    let capped = false;
-    const near = left.slice(0, need).filter(x => !x.full && (!x.cap || (!capped && (capped = true))));
+    // One little card per band, two from three columns on: more would pile up at the end.
+    let capped = 0;
+    const near = left.slice(0, need).filter(x => !x.full && (!x.cap || capped++ < (n > 2 ? 2 : 1)));
     // The hottest of the next few grows — it keeps its place in the order, near enough.
     const hot = near.slice(0, n + 1).find(x => x.star) ?? (since >= everyFor(n) ? near.slice(0, n + 1).reduce<GridItem | null>((b, x) => (isHot(x) && (x.score ?? 0) > (b?.score ?? 0) ? x : b), null) : null);
     if (hot && n === 2) {

@@ -2,10 +2,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { hydratePosts, POST_COLS, type PostRow } from "@/lib/wallPosts";
 import { wallAuthors, unknownAuthor } from "@/lib/wallAuthors";
 import { OLDER_PAGE, PAGE_MIN, capPerActor, pickOlder, type OlderRow, type FeedItem, type SuggestedPost } from "@/lib/feed";
-import { PULSE_HOURS, heartsOf, liveNow, liveTalks, orderPage, pulseOf, type Answer } from "@/lib/feedMix";
+import { PULSE_HOURS, firstViews, heartsOf, liveNow, liveTalks, orderPage, pulseOf, type Answer } from "@/lib/feedMix";
 import { TITLES_ON, type WallPost } from "@/lib/wall";
 import { mayShow, type SeenPosts } from "@/lib/feedSeen";
-import { loadTaste, topOf } from "@/lib/feedTaste";
+import { givesOf, loadTaste, topOf } from "@/lib/feedTaste";
 import { isOfficial } from "@/lib/official";
 
 const PAGE = 30;
@@ -111,7 +111,11 @@ export async function loadFeed(supabase: SupabaseClient, userId: string, before:
     ownRows.forEach((r, i) => { page.push(r); if ((i + 1) % every === 0 && g.length) page.push(...g.shift()!); });
     for (const rest of g) page.push(...rest);
   }
-  const sgRows = ((sg ?? []) as SgRow[]).filter(r => !again(r.id));
+  const gives = givesOf(taste, [...seen.values()].filter(s => now - s.at < 7 * 864e5).length);
+  // The database offers a new post until twenty people saw it: who nearly never gives a heart takes fewer of those views.
+  const quota = firstViews(gives);
+  let taken = 0;
+  const sgRows = ((sg ?? []) as SgRow[]).filter(r => !again(r.id) && (r.kind !== "fresh" || taken++ < quota));
   const pinIds = ((pins ?? []) as { post_id: string }[]).map(r => r.post_id);
   const boostIds = ((boosted ?? []) as { post_id: string }[]).map(r => r.post_id).filter(id => !pinIds.includes(id) && !again(id));
   const has = new Set([...exclude, ...pinIds, ...boostIds, ...sgRows.map(r => r.id), ...page.flatMap(r => r.post_id ?? [])]);
@@ -164,7 +168,7 @@ export async function loadFeed(supabase: SupabaseClient, userId: string, before:
   const more = (ids: string[], kind: SuggestedPost["kind"]) => { for (const id of ids) { const post = posts.get(id); if (post && !post.parentId && post.author.id === post.wallOwner && post.author.id !== user.id) suggested.push({ post, likedByFavs: 0, kind, ...(seen.has(id) ? { back: true } : {}) }); } };
   more(theirs, "fresh"); more(newest, "fresh"); more(talks, "rising"); more(older.ids, "older");
   const pinned: WallPost[] = pinIds.flatMap(id => { const p = posts.get(id); return p ? [p] : []; });
-  const order = orderPage(items, suggested, { me: user.id, pulse, now, hearts: heartsOf((loved ?? []) as { comment_id: string; created_at: string }[], now), taste, lift: new Set([...theirs, ...newest, ...talks]), givers: new Set(answers.map(a => a.author_user_id)), top: official, third: new Set(proBoost.map(i => i.post!.id)) });
+  const order = orderPage(items, suggested, { me: user.id, pulse, now, gives, hearts: heartsOf((loved ?? []) as { comment_id: string; created_at: string }[], now), taste, lift: new Set([...theirs, ...newest, ...talks]), givers: new Set(answers.map(a => a.author_user_id)), top: official, third: new Set(proBoost.map(i => i.post!.id)) });
   return { items, suggested, favs, pinned, order, live: liveNow(pulse, postIds, now), more: rows.length > PAGE || sgRows.length > 0 || extra.length > 0 || !!older.old,
     // null = my favorites ran out: the next pages are the community only.
     cursor: rows.length > PAGE ? own[own.length - 1]?.at ?? null : null, old: older.old };

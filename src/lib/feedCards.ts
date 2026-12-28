@@ -10,12 +10,12 @@ import { proList } from "@/lib/pro";
 import { topOf, type Taste } from "@/lib/feedTaste";
 
 /** The first one goes after this many posts, and then one every EVERY. */
-export const FIRST_AT = 4, EVERY = 8;
+export const FIRST_AT = 4, EVERY = 6;
 /** As wide as it gets, like a cell of Explorar. */
 export const CARD_W = 260;
 /** Kept aside: one of these takes the place of a card whose picture came out empty. */
 export const SPARE = 4;
-const HOW_MANY = 16, REST = 3 * 864e5, NICE = 9;
+const HOW_MANY = 22, REST = 3 * 864e5, NICE = 9;
 export type CardRow = { user_id: string; name: string | null; thumb: string; updated_at: string };
 
 /** The three lists in turns, nobody twice. */

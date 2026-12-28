@@ -27,7 +27,28 @@ Responden 4 veces más en una charla viva (2,1% contra 0,5%).
 
 Esto reordena lo que la gente YA vio: dice que lo que le interesa queda más arriba. No prueba que vuelva más; eso se mide después de publicar.
 
-**Por qué 1 de cada 6 para posts sin reacciones**: ordenar solo por likes daría un poco más hoy, pero lo nuevo no se vería nunca. Quien recibe 8 reacciones o más vuelve a publicar en los dos días siguientes el 66% de las
+## Posts nuevos: quién los ve primero (28/12, después de la tabla de arriba)
+
+De 800 posts con 14 a 60 horas, las vistas ya estaban parejas (mediana 41, solo 2 con menos de 15). Lo que cambia es quién mira. Likes que recibe un post que todavía nadie tocó, según cuántos da esa persona cada 100 posts que ve:
+
+| Da likes a | menos de 4 | 4 a 8 | 8 a 15 | 15 a 30 | más de 30 |
+|---|---|---|---|---|---|
+| Reacciona a un post sin nada | 0,9% | 3,1% | 5% | 13,4% | 27% |
+
+Un tercio de la gente casi nunca da likes y se llevaba el 40% de las vistas. Por eso los lugares para posts nuevos van de 1 cada 3 (quien da mucho) a 1 cada 12 (quien casi no da).
+
+| Primeros 10 lugares | Interacciones A / B | Likes a posts sin reacciones, por visita, A / B |
+|---|---|---|
+| `main` | 1,21 / 1,06 | 0,230 / 0,184 |
+| Pesos medidos, 1 de 6 para todos | 1,55 / 1,50 | 0,163 / 0,173 |
+| Lugares según cada persona (el que quedó) | 1,47 / 1,45 | 0,222 / 0,228 |
+
+(Los números de `main` cambian un poco respecto de la otra tabla: es otra tanda de sorteos.) Se paga ~4% de interacciones para darle ~34% más de primeros likes a lo nuevo.
+
+Probado y descartado: elegir el post nuevo totalmente al azar (1,42 / 1,40: peor); contar los likes de la gente que me gusta (sin diferencia en la función real); likes ÷ vistas (casi igual y pide tocar la base).
+Sin medir: cuántos «fresh» de la base quedan en la página (`firstViews`) y que abrir un post sume a los gustos.
+
+**Por qué guardar lugares para posts sin reacciones**: ordenar solo por likes daría un poco más hoy, pero lo nuevo no se vería nunca. Quien recibe 8 reacciones o más vuelve a publicar en los dos días siguientes el 66% de las
 veces; con 0 a 2, el 40%. Y el día que alguien recibe likes y respuestas vuelve al día siguiente el 62 a 76%, contra 22% si no pasó nada (van juntos; no prueba causa).
 
 ## Antes de publicarlo (`orden-del-feed.sql`)

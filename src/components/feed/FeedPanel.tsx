@@ -25,7 +25,7 @@ import { createClient } from "@/lib/supabase/client";
 import { keepSeen, readSeen } from "@/lib/feedSeen";
 import { inOrder, liveNow, orderPage, pulseOf, type Answer } from "@/lib/feedMix";
 import { loadFeed } from "@/lib/feedLoad";
-import { bumpTaste, loadTaste } from "@/lib/feedTaste";
+import { bumpTaste, openTaste, loadTaste } from "@/lib/feedTaste";
 import { CARD_W, SPARE, cardPlaces, loadFeedCards } from "@/lib/feedCards";
 import { FeedCard } from "./FeedCard";
 import type { ExploreItem } from "@/components/explore/ExploreThumb";
@@ -392,7 +392,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   });
   const renderEntry = (key: string, o: { width: number; big: boolean }) => {
     const x = byKey.get(key);
-    if (x?.post) return <PostTile {...acts(x.post)} ink={INK} {...o} onOpen={() => setOpenKey(key)} meta={x.pin ? <Meta><PinGlyph /><span>Fijado</span></Meta> : x.entry && metaOf(x.entry)} />;
+    if (x?.post) return <PostTile {...acts(x.post)} ink={INK} {...o} onOpen={() => { setOpenKey(key); if (!demo && viewer) openTaste(viewer, x.post!.id, x.post!.author.id); }} meta={x.pin ? <Meta><PinGlyph /><span>Fijado</span></Meta> : x.entry && metaOf(x.entry)} />;
     if (x?.card) return <FeedCard item={x.card} spare={() => deck.current.shift()} viewer={viewer} demo={!!demo} />;
     if (x?.entry?.type === "group") return <GroupTile e={x.entry} all={expanded.has(key)} ink={INK} onAll={() => setExpanded(s => new Set(s).add(key))} onOpen={openRes} />;
     return null;

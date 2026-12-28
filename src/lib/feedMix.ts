@@ -7,8 +7,8 @@
  *   - what is going on now: a live talk (every answer of the last hours, read once per page) gets four times more answers;
  *   - what is new, a bit. A title counts for nothing by itself, and neither does who likes MY posts;
  *   - one of every two places is for the people I like or keep in favorites, while they have something new;
- *   - one of every six is for a new post that nobody reacted to yet: who gets hearts comes back to post (66% against 40%), and without
- *     this only what is already popular would be seen;
+ *   - a new post that nobody reacted to yet has its own places: one of every three for who gives hearts often, one of twelve for who nearly never
+ *     does (chanceEvery). Every post already got its twenty views; what it lacked was the right ones. Who gets hearts comes back to post (66% against 40%);
  *   - nobody twice in a row, pictures apart, some chance: another reload, another order. What I already saw never opens the page.
  * Pure: the numbers come from outside (tests in feedMix.test.ts).
  */
@@ -24,7 +24,11 @@ const THIN = 15;
 /** What somebody I follow published counts as theirs for three days. */
 const KNOWN_HOURS = 72, KNOWN_EVERY = 2;
 /** A new post that nobody reacted to yet, and how often it gets a place. */
-const CHANCE_HOURS = 8, CHANCE_EVERY = 6;
+const CHANCE_HOURS = 12;
+/** Every how many places, by how often I react to what I see (feedTaste.ts, givesOf): the first views go to who gives hearts. */
+export const chanceEvery = (gives = 0.08): number => (gives >= 0.15 ? 3 : gives >= 0.08 ? 5 : gives >= 0.04 ? 7 : 12);
+/** And how many of the new ones that the database offers stay in the page. */
+export const firstViews = (gives = 0.08): number => (gives >= 0.08 ? 12 : gives >= 0.04 ? 8 : 5);
 
 export type Answer = { parent_id: string; author_user_id: string; created_at: string };
 export interface Talk {
@@ -69,7 +73,8 @@ export function heartsOf(rows: { comment_id: string; created_at: string }[], now
   return out;
 }
 
-export interface MixCtx { me: string; pulse: Pulse; hearts?: Map<string, number>; now?: number; rnd?: () => number; /** People answering others lately. */ givers?: Set<string>; taste?: Taste }
+export interface MixCtx { me: string; pulse: Pulse; hearts?: Map<string, number>; now?: number; rnd?: () => number; /** People answering others lately. */ givers?: Set<string>; taste?: Taste;
+  /** How often I react to what I see, 0–1. */ gives?: number }
 
 /** How likely it is that this person likes or answers it, compared with the others (before chance). */
 export function feel(e: FeedEntry, o: MixCtx): number {
@@ -81,6 +86,9 @@ export function feel(e: FeedEntry, o: MixCtx): number {
     + (p.attach ? W.picture : Math.max(p.title?.trim().length ?? 0, p.body.trim().length) <= THIN ? W.thin : 0)
     + W.new6 * half(age, 6) + W.new24 * half(age, 24) + (o.givers?.has(p.author.id) ? W.giver : 0) + (isBack(e) ? W.back : 0);
 }
+/** Always the same number for the same post and person: a push that is another one for everybody, so the first views don't all go to the same posts. */
+const LUCK = 0.3;
+const luck = (key: string): number => { let h = 2166136261; for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619); h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };
 /** Published a while ago, and nobody reacted yet. */
 const waits = (e: FeedEntry, now: number): boolean => { const p = postOf(e); return !!p && !isBack(e) && hours(p.createdAt, now) < CHANCE_HOURS && p.likes < 3 && !p.replies; };
 
@@ -107,10 +115,10 @@ export function mixPage(entries: FeedEntry[], o: MixCtx & { top?: Set<string>; t
   const id = (e: FeedEntry) => postOf(e)?.id ?? "";
   const head = entries.filter(e => o.top?.has(id(e))), third = entries.filter(e => o.third?.has(id(e)));
   const pool = entries.filter(e => !head.includes(e) && !third.includes(e))
-    .map((e, i) => ({ e, a: actorOf(e), k: kindOf(e, o), known: follows(e, { ...o, now }), mine: e.type !== "suggested", waits: waits(e, now) && e.type === "suggested", back: isBack(e), v: feel(e, { ...o, now }) + FIRST * Math.pow(0.5, (o.lift?.has(id(e)) ? Math.min(i, 3) : i) / 8) - CHANCE * Math.log(-Math.log(Math.min(1 - 1e-9, Math.max(1e-9, rnd())))) }))
+    .map((e, i) => ({ e, a: actorOf(e), k: kindOf(e, o), known: follows(e, { ...o, now }), mine: e.type !== "suggested", waits: waits(e, now) && e.type === "suggested", back: isBack(e), luck: luck(`${o.me}${id(e)}`), v: feel(e, { ...o, now }) + FIRST * Math.pow(0.5, (o.lift?.has(id(e)) ? Math.min(i, 3) : i) / 8) - CHANCE * Math.log(-Math.log(Math.min(1 - 1e-9, Math.max(1e-9, rnd())))) }))
     .sort((a, b) => b.v - a.v);
   const out: typeof pool = [];
-  const turn = Math.floor(rnd() * 2);
+  const turn = Math.floor(rnd() * 2), every = chanceEvery(o.gives);
   const near = (n: number, f: (x: (typeof pool)[number]) => boolean) => out.slice(-n).some(f);
   while (pool.length) {
     const want = RHYTHM[(out.length + turn) % RHYTHM.length];
@@ -122,7 +130,8 @@ export function mixPage(entries: FeedEntry[], o: MixCtx & { top?: Set<string>; t
     const turnOf = (x: (typeof pool)[number]) => !(both && near(1, y => y.mine === x.mine));
     // While there is something new of the people I follow: one of theirs, one of somebody else. And its chance for a new post.
     const follow = pool.some(x => x.known), theirs = out.length % KNOWN_EVERY === 0;
-    let i = out.length % CHANCE_EVERY === CHANCE_EVERY - 1 ? pool.findIndex(x => x.waits && !x.known && fits(x)) : -1;
+    let i = -1;
+    if (out.length % every === every - 1) pool.forEach((x, j) => { if (x.waits && !x.known && fits(x) && (i < 0 || x.v + LUCK * x.luck > pool[i].v + LUCK * pool[i].luck)) i = j; });
     if (i < 0 && follow) i = pool.findIndex(x => x.known === theirs && fits(x));
     if (i < 0 && want) i = pool.findIndex(x => x.k === want && fits(x) && turnOf(x));
     if (i < 0) i = pool.findIndex(x => fits(x) && turnOf(x));

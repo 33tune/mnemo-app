@@ -164,29 +164,36 @@ test("la página midió un post: se reparte con su alto de verdad, y lo que ya e
   assert.deepEqual(b.slice(0, a.length), a);
 });
 
-test("el aire: poco en un muro chico, 11 en el celular, unos 17 a la vista en la compu; los costados no cambian el ancho dos veces", () => {
-  assert.deepEqual([240, 378, 700, 1030, 1900].map(gapFor), [6, 11, 12, 12, 12]);
-  // Lo que se ve entre dos piezas = la separación + lo que cada una se corre: 17 en promedio, nunca mucho más.
+test("el aire: poco en un muro chico, 13 en el celular, unos 20 a la vista en la compu; los costados no cambian el ancho dos veces", () => {
+  assert.deepEqual([240, 378, 700, 1030, 1900].map(gapFor), [7, 13, 14, 14, 14]);
+  // Lo que se ve entre dos piezas = la separación + lo que cada una se corre: 20 en promedio, nunca mucho más.
   const seen = Array.from({ length: 200 }, (_, i) => gapFor(1600) + insetOf(`a${i}`, 280, 1600).r + insetOf(`b${i}`, 280, 1600).l);
   const mean = seen.reduce((a, b) => a + b, 0) / seen.length;
-  assert.ok(mean > 14 && mean < 20, `${mean}`);
-  assert.ok(Math.max(...seen) < 36);
+  assert.ok(mean > 17 && mean < 22, `${mean}`);
+  assert.ok(Math.max(...seen) < 41);
   assert.deepEqual([240, 378, 1900].map(sideFor), [0, 5, 15]);
   assert.equal(insetOf("a", 160, 240).l + insetOf("a", 160, 240).r, 0);
-  for (let i = 0; i < 40; i++) { const o = insetOf(`k${i}`, 160, 378); assert.ok(o.l >= 0 && o.r >= 0 && o.l + o.r <= 12); }
+  for (let i = 0; i < 40; i++) { const o = insetOf(`k${i}`, 160, 378); assert.ok(o.l >= 0 && o.r >= 0 && o.l + o.r <= 14); }
 });
 
-test("una card entre los posts: chiquita, y nunca dos en la misma banda", () => {
+test("cards entre los posts: chiquitas, una por banda (dos en una pantalla ancha, en columnas distintas) y sin amontonarse al final", () => {
   for (const width of [366, 760, 1100, 1386, 1880]) {
-    const items: GridItem[] = Array.from({ length: 80 }, (_, i) => (i % 9 === 4 ? { key: `card:${i}`, media: "image", photo: "full", ratio: 1.25, thin: true, cap: 260 } : { key: `p${i}`, text: "palabra ".repeat(1 + (i * 7) % 26) }));
-    const { bands } = planBands(items, width, true), seen = bands.flatMap(b => b.cols.flatMap(c => c.rows.flatMap(r => r.keys)));
-    assert.equal(new Set(seen).size, 80);
-    const wide: number[] = [];
-    for (const b of bands) {
-      const cards = b.cols.filter(c => c.rows.some(r => r.keys.some(k => k.startsWith("card"))));
-      assert.ok(b.cols.flatMap(c => c.rows.flatMap(r => r.keys)).filter(k => k.startsWith("card")).length <= 1);
-      if (cards[0]) wide.push(cards[0].w * width);
+    const items: GridItem[] = [];
+    for (let i = 0; i < 80; i++) {
+      items.push({ key: `p${i}`, text: "palabra ".repeat(1 + (i * 7) % 23), score: i % 5 });
+      if (i >= 3 && (i - 3) % 6 === 0) items.push({ key: `card:${i}`, media: "image", photo: "full", ratio: 1.25, thin: true, cap: 260 });
     }
+    const { bands } = planBands(items, width, true), isCard = (k: string) => k.startsWith("card"), most = width > 600 ? 2 : 1;
+    assert.equal(new Set(bands.flatMap(b => b.cols.flatMap(c => c.rows.flatMap(r => r.keys)))).size, items.length);
+    const wide: number[] = [];
+    let alone = 0;
+    for (const b of bands) {
+      const by = b.cols.map(c => c.rows.flatMap(r => r.keys).filter(isCard).length);
+      assert.ok(by.reduce((a, n) => a + n, 0) <= most && by.every(n => n <= 1), `${width}: ${by}`);
+      if (b.cols.every(c => c.rows.every(r => r.keys.every(isCard)))) alone++;
+      else b.cols.forEach((c, i) => { if (by[i]) wide.push(c.w * width); });
+    }
+    assert.ok(alone <= 1, `${width}: ${alone} solas`);
     assert.ok(wide.filter(w => w > 340).length <= Math.ceil(wide.length / 4), `${width}: ${wide.map(Math.round)}`);
   }
 });
