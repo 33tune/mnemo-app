@@ -2,13 +2,14 @@
 /**
  * /dev/feed (solo dev y Preview): el Feed y el Muro en piezas con posts inventados. Nada se lee ni se guarda.
  * ?v=feed (la ventana Social en la compu, la pantalla en el celular) · ?v=muro (el Muro, 380 px; &w=240 más angosto) ·
+ * ?v=muros (los muros en grande: &open=me|mili|luna|vale|ro, &kind=fotos|blog|charlas|todo) · ?v=fotos (posts que son solo una foto, con todos los temas) ·
  * ?v=post (la hoja «Post» del Dock) · ?v=avisos (un aviso abre su post) · ?v=box (todas las cajas) · ?v=design (&b=Oro: «Diseñar post») · &t=light (tema claro) · &troll=1 (imágenes con medidas imposibles).
  */
 import { bench } from "@/lib/devBench";
 import { FREE_BGS, withBoxColor } from "@/lib/wall";
 import React, { useEffect, useMemo, useState } from "react";
 import { DeskSocial } from "@/components/os/DeskSocial";
-import { PhoneSocial, type SocialView } from "@/components/os/PhoneSocial";
+import { PhoneSocial, PhoneWall, type SocialView } from "@/components/os/PhoneSocial";
 import type { FeedDemo } from "@/components/feed/FeedPanel";
 import { PostGrid } from "@/components/post/PostGrid";
 import { ShellToasts } from "@/components/os/ShellToast";
@@ -27,6 +28,10 @@ import { unknownAuthor } from "@/lib/wallAuthors";
 import type { ActivityItem, PostAuthor, PostStyle, WallPost } from "@/lib/wall";
 import type { PostLook } from "@/lib/proCore";
 import type { WallState } from "@/hooks/useWall";
+import type { BigWallDemo } from "@/components/social/BigWall";
+import { SavedHost } from "@/components/social/SavedHost";
+import { MINE, openMyWall, openWallTab } from "@/lib/socialTabs";
+import type { ProfileCardData } from "@/types";
 import type { FeedItem } from "@/lib/feed";
 
 /** A drawn picture of any size (no files). */
@@ -224,6 +229,33 @@ export default function FeedMock() {
   const [posts, setPosts] = useState<WallPost[]>([]);
   useEffect(() => { setPosts([...(troll ? TROLL() : []), ...make()]); }, [troll]);
   const [replies, setReplies] = useState<Record<string, WallPost[]>>({});
+  // ?v=muros: some walls in big, each of its own kind.
+  const [kinds, setKinds] = useState<Record<string, string>>({});
+  const [walls, setWalls] = useState<Record<string, WallPost[]>>({});
+  useEffect(() => {
+    if (q?.get("v") !== "muros") return;
+    const pics = ["tarde", "gato", "recital", "mate", "perro", "compu", "heladera"], ph = (a: PostAuthor, i: number, x: object = {}) => post(a, "", { ...img(F(pics[i % 7])), likes: 3 + i * 5, replies: i % 3, ...x });
+    const shots = (a: PostAuthor) => [...Array(16)].map((_, i) => i % 5 === 3 ? { ...ph(P.lauti, i), repost: { id: `r${i}`, at: new Date().toISOString() } } as unknown as WallPost : ph(a, i, i % 6 === 2 ? { look: artLook("vampire", 0) } : {}));
+    const me = { ...P.yo, handle: "tu.usuario", photo: F("av-gato") };
+    const said = "Hay un tipo de silencio que no es enojo. Es más parecido a dejar una luz prendida y salir de la casa sin hacer ruido. Este verano lo practiqué bastante: dejé mensajes sin abrir, dije que no a dos asados y me fui a caminar sin avisarle a nadie, y no se cayó";
+    const q1 = ["¿Cuál es el mejor disco para llorar en el colectivo?", "Los finales abiertos son de cobarde", "¿Se puede ser amigo de un ex?", "Digan un sonido que ya no existe", "¿Leer dos veces el mismo libro es perder el tiempo?", "El mate dulce debería ser legal"];
+    setWalls({ [MINE]: [...shots(me), post(me, "hoy no salgo"), post(me, "nueva sala, pasen")], "u-mili": shots(P.mili),
+      "u-luna.rota": [post(P.luna, said, { title: "El verano que aprendí a no contestar", ...img(F("tarde")), replies: 21, likes: 40 }), post(P.luna, "Un cargador que no sirve para nada, dos entradas de cine borradas y una carta sin firmar.", { title: "Cosas que encontré en una caja del 2009", replies: 8 }), post(P.luna, "mañana subo la segunda parte", { replies: 0 })],
+      "u-vale.exe": q1.map((t, i) => post(P.vale, t, { title: t, replies: [64, 112, 87, 41, 58, 203][i], likes: 9 * i })), "u-ro.exe": make().map(p => ({ ...p, author: P.ro })) });
+    setKinds({ "u-luna.rota": "blog", "u-vale.exe": "charlas", ...(q.get("kind") ? { [MINE]: q.get("kind")! } : {}) });
+    const o = q.get("open") ?? "me", who = { mili: P.mili, luna: P.luna, vale: P.vale, ro: P.ro }[o];
+    openWallTab({ id: P.mili.id, handle: P.mili.handle, photo: P.mili.photo }); openWallTab({ id: P.luna.id, handle: P.luna.handle, photo: P.luna.photo });
+    if (who) openWallTab({ id: who.id, handle: who.handle, photo: who.photo }); else openMyWall();
+  }, [q]);
+  const wallDemo = useMemo(() => {
+    const LOOK: Record<string, [string, string, string, string]> = { [MINE]: ["#0b0912", "#e6dcff", "UnifrakturCook", "cosas que brillan de noche"], "u-mili": ["#d9dbdc", "#111114", "Playfair Display", "todo lo que se ve cuando no hay nadie"], "u-luna.rota": ["#f3ece0", "#2a201a", "Playfair Display", "escribo cuando no puedo dormir"], "u-vale.exe": ["#000000", "#ffffff", "DM Sans", ""], "u-ro.exe": ["#0f1620", "#e8eef7", "Space Mono", "de todo un poco"] };
+    return Object.fromEntries(Object.entries(walls).map(([id, posts]) => {
+      const a = id === MINE ? { ...P.yo, handle: "tu.usuario" } : Object.values(P).find(x => x.id === id)!, [bg, color, font, status] = LOOK[id];
+      const card = { photo: a.photo ? new URL(a.photo, window.location.origin).href : "", name: a.handle, handle: a.handle, status, nameFont: font, effects: {}, commentsBox: { bgMode: "own", bg, color, font, ...(kinds[id] ? { kind: kinds[id] } : {}) }, wallEffects: { bg: { color: bg } } } as unknown as ProfileCardData;
+      const w = { posts, loaded: true, more: false, off: false, viewer: "u-yo", isOwner: id === MINE, canWrite: true, replies: {}, loadMore: () => {}, loadReplies: () => {}, like: () => {}, remove: () => {}, report: async () => true, pin: () => {}, repost: () => {}, post: async () => null } as unknown as WallState;
+      return [id, { author: a, card, w } satisfies BigWallDemo];
+    }));
+  }, [walls, kinds]);
   if (!q) return null;
   const v = q.get("v") ?? "feed";
   const room = "radial-gradient(circle at 50% 30%, #3a2f55, #121015)";
@@ -235,7 +267,7 @@ export default function FeedMock() {
   );
   // ?v=publicar: the Dock's «Post» (&open=styles|color|font|fx|more, &art=, &text=, &box=3 = an old box with a bubble inside, &fx=1).
   if (v === "publicar") {
-    const a = q.get("art") as ArtId | null, dressed = !!(a || q.get("text") || q.get("title") || q.get("bg") || q.get("box"));
+    const a = q.get("art") as ArtId | null, dressed = !!(a || q.get("text") || q.get("title") || q.get("bg") || q.get("box") || q.get("pic"));
     return (
       <div style={{ minHeight: "100vh", background: room }}>
         <QuickPost sheet words titles={q.has("title")} attachFor="u-yo" onClose={() => {}} onSent="Publicado en tu muro" open={q.get("open") as PanelId | null}
@@ -258,6 +290,22 @@ export default function FeedMock() {
     const longs = Array.from({ length: 36 }, (_, i) => post([P.ro, P.vale, P.noc][i % 3], talk.repeat(5).slice(0, [30, 230, 90, 420, 160, 640, 280, 60, 330][i % 9]).trim(), {
       likes: i % 7, replies: i % 3, ...(i % 3 === 0 ? { look: artLook((q.get("frame") as ArtId | null) ?? ART_BOXES[(i * 5) % ART_BOXES.length].id, 0), style: { font: ART_BOXES[(i * 5) % ART_BOXES.length].font, ...(q.get("fx") ? { fx: q.get("fx") as PostStyle["fx"] } : {}) } } : i % 3 === 1 ? { style: { bg: "#2c4478", color: "#ffffff", ...(i % 2 ? { fx: "bounce" } : {}) } } : {}) }));
     return <div className="pstf-black" style={{ minHeight: "100vh", padding: 12 }}><PostGrid deps={() => []} items={longs.map(p => tileItem(p.id, p))} render={(id, o) => <PostTile post={longs.find(p => p.id === id)!} ink="#f5f5f7" accent="#fff" wallBg="#000000" viewer="u-yo" onLike={() => {}} {...o} />} /></div>;
+  }
+  // ?v=fotos: posts that are only a picture. Every theme (&only=… just those), Pro without a frame, and everybody else's inside the box.
+  if (v === "fotos") {
+    const pics = ["gato", "recital", "tarde", "mate", "perro", "compu", "heladera"], ids = q.get("only")?.split(",") ?? ART_BOXES.map(b => b.id);
+    const all = [
+      post(P.pato, "", { ...img(F("gato")), likes: 4, replies: 1 }), post(P.vale, "", { ...img(F("tarde")), likes: 9 }), post(P.juli, "", { ...img(F("recital")), likes: 2 }), post(P.luna, "", { ...img(F("mate")), likes: 5, replies: 2 }),
+      post(P.caro, "", { ...img(F("perro")), style: { bg: "#ffe1ee", color: "#a81f63" }, likes: 7 }), post(P.ro, "", { ...img(F("compu")), look: frame("Kawaii"), likes: 3 }), post(P.noc, "", { ...img(F("tarde")), look: frame("Windows 98"), likes: 1 }),
+      ...ids.map((k, i) => { const [id, av] = k.split(":"); return post([P.ro, P.vale, P.noc][i % 3], "", { ...img(F(pics[i % 7])), look: artLook(id as ArtId, Number(av) || 0), likes: 2 + (i % 8), replies: i % 3 }); }),
+    ].map((p, i) => ({ ...p, liked: false, attach: { ...p.attach!, ownerId: i % 5 ? p.author.id : "u-mili", ownerHandle: i % 5 ? undefined : "mili" } }));
+    return (
+      <div className="pstf-black" style={{ minHeight: "100vh", padding: 12 }}>
+        <PostGrid deps={() => []} items={all.map(p => ({ ...tileItem(p.id, p), src: p.attach!.src }))} render={(id, o) => <PostTile post={all.find(p => p.id === id)!} ink="#f5f5f7" accent="#fff" wallBg="#000000" viewer="u-yo" onLike={() => {}} onRepost={() => {}} {...o} />} />
+        <ShellToasts />
+        <SavedHost viewer="u-yo" />
+      </div>
+    );
   }
   if (v === "art") return (
     <div className="pstf-black" style={{ minHeight: "100vh", padding: 12 }}>
@@ -302,11 +350,14 @@ export default function FeedMock() {
     noticesPost: (id: string) => ({ post: about, focus: said[Number(id.slice(1))].id, ctl: demo!.thread(about) }),
   } : { onNotices: () => {} };
   if (avisos && !about) return null;
+  if (v === "muros" && !wallDemo[MINE]) return null;
+  const walled = v === "muros" ? { wallDemo, me: { id: "u-yo", card: wallDemo[MINE].card, onKind: (k: string) => setKinds(x => ({ ...x, [MINE]: k })) } } : {};
   return (
     <div style={{ minHeight: "100vh", background: room }}>
       {vw >= 700
-        ? <DeskSocial view={view} onView={setView} unread={3} {...nt} top={40} bottom={20} viewportW={vw} onClose={() => {}} feedDemo={demo} />
-        : <PhoneSocial view={view} onView={setView} unread={3} {...nt} bottom={0} feedDemo={demo} />}
+        ? <DeskSocial view={view} onView={setView} unread={3} {...nt} top={40} bottom={20} viewportW={vw} onClose={() => {}} feedDemo={demo} {...walled} />
+        : <><PhoneSocial view={view} onView={setView} unread={3} {...nt} bottom={0} feedDemo={demo} {...walled} />{v === "muros" && <PhoneWall demo={wallDemo} />}</>}
+      <SavedHost viewer="u-yo" />
       <PaywallHost />
       <ShellToasts />
     </div>

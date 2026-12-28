@@ -60,7 +60,8 @@ function useKeyboard(on: boolean, root: React.RefObject<HTMLElement | null>, up:
 
 /** What is being written, as the post it will be. */
 const asPost = (w: ReturnType<typeof usePostWriter>, style: PostStyle, look: unknown): WallPost => ({
-  id: "new", wallOwner: "me", wallHandle: w.me?.handle ?? null, parentId: null, body: w.text, title: w.title.trim() || "Tu título", createdAt: new Date().toISOString(), author: w.me ?? { ...unknownAuthor("me"), handle: "tu" },
+  id: "new", wallOwner: "me", wallHandle: w.me?.handle ?? null, parentId: null, body: w.text, ...(w.named ? { title: w.title.trim() || "Tu título" } : {}), createdAt: new Date().toISOString(), // Trying something Pro on: as it would be with Pro.
+  author: { ...(w.me ?? { ...unknownAuthor("me"), handle: "tu" }), ...((w.locked || w.isPro) && !w.me?.pro ? { pro: { tier: "pro" as const, serial: null, prefs: {} } } : {}) },
   likes: 0, replies: 0, liked: false, reposts: 0, style: { ...style, pro: look } as PostStyle, ...(w.attach ? { attach: { ...w.attach, kind: "kind" in w.attach && w.attach.kind === "sticker" ? "sticker" : "image" } } : {}),
 } as WallPost);
 
@@ -207,10 +208,10 @@ export default function QuickPost({ onSend, attachFor, wallOf, onClose, onSent, 
       </div>
       <div className={w.titled ? "qp__piece qp__piece--t" : "qp__piece"}>{!(phone && seeing) && <div className="qp__in">
         <PieceWriter look={look} style={style} me={w.me} ink="#f5f5f7" text={text} marks={w.titled ? undefined : w.marks} attach={w.attach} left={w.left} inputRef={input} onText={w.setText} onDropAttach={() => w.setAttach(null)}
-          title={w.titled ? { value: w.title, onChange: w.setTitle } : undefined}
-          placeholder={w.titled ? "Cuenta más, si quieres. Se lee al entrar" : w.attach ? "Escribe algo, si quieres" : wallOf ? `Escribe en el muro de @${wallOf}…` : "¿Qué cuentas?"} />
+          title={w.titled ? { value: w.title, onChange: w.setTitle, hint: w.attach ? "Título, si quieres" : undefined } : undefined}
+          placeholder={w.named ? "Cuenta más, si quieres. Se lee al entrar" : w.attach ? "Escribe algo, si quieres" : wallOf ? `Escribe en el muro de @${wallOf}…` : "¿Qué cuentas?"} />
       </div>}
-        {w.titled && (!phone || seeing) && <div className="qp__see" inert><span>Así se ve en el Feed</span><PostTile post={asPost(w, style, look)} width={phone ? 280 : 232} ink="#f5f5f7" accent="#fff" wallBg="#000000" viewer={null} onLike={() => {}} /></div>}
+        {w.titled && (!phone || seeing) && <div className="qp__see" inert><span>Así se ve en el Feed</span><PostTile post={asPost(w, style, look)} width={phone ? 280 : 232} ink="#f5f5f7" accent="#fff" wallBg="#000000" viewer={null} onLike={() => {}} />{w.attach && !w.named && !text.trim() && !w.isPro && !w.locked && <small>Con Pro la foto ocupa toda la caja, con marco o sin marco.</small>}</div>}
       </div>
       {w.err && <p className="npw__err" role="alert">{w.err}</p>}
       <div className="qp__bar" onMouseDown={hold} onClick={letGo}>

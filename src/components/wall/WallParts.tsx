@@ -192,7 +192,7 @@ export function PostActions(p: PostViewProps & { bar?: boolean }) {
           <CommentIcon size={15} />{post.replies > 0 && <span>{formatViewCount(post.replies)}</span>}
         </button>
       )}
-      {p.onRepost && p.viewer && (
+      {p.onRepost && p.viewer && !(bar && post.attach?.kind === "image" && !post.attach.gone && post.author.id !== p.viewer && post.wallOwner !== p.viewer) && (
         <button type="button" onClick={p.onRepost} aria-pressed={!!post.reposted}
           aria-label={`${post.reposted ? "Quitar repost" : "Repostear en mi muro"} (${post.reposts ?? 0})`} title={post.reposted ? "Quitar repost" : "Repostear"}
           style={btn(post.reposted ? on : dim)}>
@@ -451,8 +451,13 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
 }
 
 // ── Wall body (the posts as pieces + writing) ────────────────────────────────
-export function WallBody({ w, ink, accent, wallBg, ownerHandle, newTab, loginHref }: {
+export interface WallViewCtl { open: (p: WallPost) => void; write: () => void; acts: (p: WallPost) => Omit<PostViewProps, "ink"> }
+export function WallBody({ w, ink, accent, wallBg, ownerHandle, newTab, loginHref, onBig, view }: {
   w: WallState; ink: string; accent: string; wallBg: string; ownerHandle?: string; newTab?: boolean; loginHref: string;
+  /** «Ver en grande»: opens this wall in Social. */
+  onBig?: () => void;
+  /** In big (BigWall): it lays the posts out itself; opening one, writing and the actions are the ones here. */
+  view?: (o: WallViewCtl) => React.ReactNode;
 }) {
   // Un post abierto = solo ese y su charla (2026-12-26); escribir = la pieza, sobre el muro.
   // A piece keeps the handlers it was drawn with: they ask for the wall as it is now.
@@ -492,7 +497,11 @@ export function WallBody({ w, ink, accent, wallBg, ownerHandle, newTab, loginHre
   };
   return (
     <>
+      {view ? view({ open: show, write: () => flushSync(() => setWriting("sheet")), acts }) : <>
       <div className="pstwall" style={{ flex: 1, overflowY: "auto", overflowX: "hidden", touchAction: "pan-x pan-y", padding: "4px 6px 8px", overscrollBehavior: "contain" }}>
+        {onBig && <button type="button" className="pstwall__big" onClick={onBig}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" /></svg>Ver en grande
+        </button>}
         {!w.loaded && <SkelGrid tint={ink} />}
         {w.loaded && w.posts.length === 0 && (
           <div aria-label="Todavía no hay posts" style={{ display: "grid", placeItems: "center", gap: 10, padding: "56px 16px", color: dim, font: `600 14px ${UI_FONT}` }}>
@@ -534,6 +543,7 @@ export function WallBody({ w, ink, accent, wallBg, ownerHandle, newTab, loginHre
           </button>
         ) : null}
       </div>
+      </>}
       {open && (
         <PostOpen label="Volver al muro" face={face} blocked={!!frag} onClose={() => setOpenKey(null)}
           piece={width => <PostTile {...acts(open)} ink={face.ink} wallBg={face.bg} width={width} whole />}>

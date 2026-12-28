@@ -16,6 +16,7 @@ import { createClient } from "@/lib/supabase/client";
 import { DIRECT_THUMBS, bucketName, variantUrl } from "@/lib/thumbVariants";
 import { isMissing } from "@/lib/thumbMissing";
 import { resourcesOf } from "@/lib/resources";
+import { loadSaved, type SavedPic } from "@/lib/savedPics";
 
 export const MAX_BOARDS = 3;
 export const MAX_IMAGES = 15;
@@ -24,7 +25,7 @@ export const NAME_MAX = 40;
 
 export interface BoardImg { id: string; src: string; w?: number; h?: number; at: number;
   /** Solo en los álbumes automáticos (Reposts, Mis cosas): de quién es y su clave de recurso (st:/im:), para adjuntarla en un post como siempre. */
-  ref?: { o: string; k: string } }
+  ref?: { o: string; k: string; h?: string } }
 export interface Board {
   id: string; name: string;
   /** Color 0–7, pattern 0–5, font 0–2 (BOARD_COLORS / BOARD_PATTERNS / BOARD_FONTS). */
@@ -127,6 +128,22 @@ export function loadMyBoardCached(userId: string): Promise<MyBoardData | null> {
  * nunca se guarda ni se puede suscribir). Una lectura (reposts_of, 60) guardada 3 min en esta pestaña. */
 export const REPOSTS_ID = "_reposts";
 export const isReposts = (id: string) => id === REPOSTS_ID;
+/** Las fotos de los posts que reposteó (2026-12-28): repostear una foto la deja en este álbum. Las que ya no se pueden ver no salen. */
+async function repostedPics(userId: string): Promise<{ src: string; at: number; ref: { o: string; k: string } }[]> {
+  try {
+    const sb = createClient();
+    const { data } = await sb.rpc("post_reposts_of", { p_user: userId, p_before: null, p_limit: 50 });
+    const reps = ((data ?? []) as { id: string; repost_at: string }[]);
+    if (!reps.length) return [];
+    const { data: rows } = await sb.from("comments").select("id, attach").in("id", reps.map(r => r.id)).not("attach", "is", null);
+    const pics = ((rows ?? []) as { id: string; attach: { o: string; k: string; s: string } }[]).filter(r => !/^st:/.test(r.attach.k) && okSrc(r.attach.s) && r.attach.o !== userId);
+    if (!pics.length) return [];
+    const { data: ok } = await sb.rpc("attach_ok", { p_owners: pics.map(r => r.attach.o), p_keys: pics.map(r => r.attach.k), p_srcs: pics.map(r => r.attach.s) });
+    const good = new Set(((ok ?? []) as { i: number; ok: boolean }[]).filter(x => x.ok).map(x => x.i - 1));
+    const when = new Map(reps.map(r => [r.id, Date.parse(r.repost_at) || 0]));
+    return pics.filter((_, i) => good.has(i)).map(r => ({ src: r.attach.s, at: when.get(r.id) ?? 0, ref: { o: r.attach.o, k: r.attach.k } })).sort((a, b) => b.at - a.at);
+  } catch { return []; }
+}
 const repostShared = new Map<string, { at: number; p: Promise<Board> }>();
 export function repostsBoard(imgs: BoardImg[]): Board {
   return { id: REPOSTS_ID, name: "Reposts", col: 6, pat: 0, font: 0, lay: "grid", imgs, at: 0 };
@@ -134,12 +151,15 @@ export function repostsBoard(imgs: BoardImg[]): Board {
 export function loadRepostsCached(userId: string): Promise<Board> {
   const c = repostShared.get(userId);
   if (c && Date.now() - c.at < 180_000) return c.p;
-  const p = Promise.resolve(createClient().rpc("reposts_of", { p_user: userId, p_before: null, p_limit: 60 })).then(({ data, error }) => {
+  const sb = createClient();
+  const p = Promise.all([sb.rpc("reposts_of", { p_user: userId, p_before: null, p_limit: 60 }), repostedPics(userId)]).then(([{ data, error }, pics]) => {
     if (error) { repostShared.delete(userId); return repostsBoard([]); }
-    const rows = ((data ?? []) as { owner_id: string; rkey: string; src: string }[])
-      .filter(r => r.owner_id !== userId && /^(st|im):/.test(r.rkey) && okSrc(r.src));
-    // reposts_of llega del más nuevo al más viejo; un board guarda del más viejo al más nuevo.
-    return repostsBoard(rows.reverse().map((r, i) => ({ id: `r${i}`, src: r.src, at: 0, ref: { o: r.owner_id, k: r.rkey } })));
+    const rows = ((data ?? []) as { owner_id: string; rkey: string; src: string; created_at?: string; at?: string }[])
+      .filter(r => r.owner_id !== userId && /^(st|im):/.test(r.rkey) && okSrc(r.src))
+      .map(r => ({ src: r.src, at: Date.parse(r.created_at ?? r.at ?? "") || 0, ref: { o: r.owner_id, k: r.rkey } }));
+    // Llegan del más nuevo al más viejo; un board guarda del más viejo al más nuevo.
+    const all = [...rows.reverse(), ...pics.reverse()].sort((a, b) => a.at - b.at);
+    return repostsBoard(all.filter((r, i) => all.findIndex(x => x.src === r.src) === i).map((r, i) => ({ id: `r${i}`, ...r })));
   }, () => { repostShared.delete(userId); return repostsBoard([]); });
   repostShared.set(userId, { at: Date.now(), p });
   return p;
@@ -149,7 +169,11 @@ export function loadRepostsCached(userId: string): Promise<Board> {
  * dice cuáles se pueden usar (attach_ok: las que escondió o le quitaron no salen), guardadas 3 min. */
 export const THINGS_ID = "_things";
 /** Un álbum que se arma solo: no se edita, no se sube ahí, no se puede suscribir. */
-export const isAuto = (id: string) => id === REPOSTS_ID || id === THINGS_ID;
+export const isAuto = (id: string) => id === REPOSTS_ID || id === THINGS_ID || id === SAVED_ID;
+/** Álbum automático «Guardados» (2026-12-28): las fotos de otros que guardé (savedPics.ts). Solo lo ve su dueña. */
+export const SAVED_ID = "_saved";
+export const savedBoard = (l: SavedPic[]): Board => ({ id: SAVED_ID, name: "Guardados", col: 1, pat: 5, font: 0, lay: "grid", at: 0, imgs: l.map(s => ({ id: s.id, src: s.src, at: s.at, ref: { o: s.o, k: s.k, h: s.h } })) });
+export const loadSavedBoard = (me: string): Promise<Board> => loadSaved(me).then(l => savedBoard(l ?? []));
 export const thingsBoard = (imgs: BoardImg[]): Board => ({ id: THINGS_ID, name: "Mis cosas", col: 5, pat: 1, font: 0, lay: "grid", imgs, at: 0 });
 type Rooms = { profiles?: unknown; images?: unknown };
 /** De una sala publicada, sus imágenes con la clave con que un post las nombra. */

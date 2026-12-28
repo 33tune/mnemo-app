@@ -47,7 +47,7 @@ function marco(l: ArtMarco, tone: string | undefined, k: number) {
 
 const light = (c: string) => parseInt(c.slice(1, 3), 16) * 0.3 + parseInt(c.slice(3, 5), 16) * 0.59 + parseInt(c.slice(5, 7), 16) * 0.11 > 150;
 
-export function ArtBox({ id, variant = 0, live, compact, pet, children }: { id: ArtId; variant?: number; live?: boolean; compact?: boolean; pet?: React.ReactNode; children: React.ReactNode }) {
+export function ArtBox({ id, variant = 0, live, compact, pet, photo, children }: { id: ArtId; variant?: number; live?: boolean; compact?: boolean; pet?: React.ReactNode; /** A picture that is all the post: it goes where the background was, under the frame. */ photo?: React.ReactNode; children: React.ReactNode }) {
   const b = artBox(id)!, v = b.variants[variant] ?? b.variants[0];
   const [t, s, bt] = compact ? b.pad.map(n => Math.round(n * 0.72)) : b.pad;
   const m = b.marco, tallest = m && b.layers.find((l): l is ArtMarco => l.at === "marco")!.cut;
@@ -63,18 +63,22 @@ export function ArtBox({ id, variant = 0, live, compact, pet, children }: { id: 
         : <span key={i} className={`abx__l${moving(l.move)}`} style={{ ...layerCss(l, tone), ...(strip(l) ? { borderRadius: b.radius ?? 0 } : null) }} />
       : <img key={i} className={`abx__l${moving(l.move)}`} src={`/temas/${l.img}.webp`} alt="" decoding="async" loading="lazy" draggable={false} style={layerCss(l, tone)} />;
   const over = (l: ArtLayer) => !!l.over;
+  const pane = !photo && !!(b.glass || b.panel);
   return (
-    <div className={`pth abx${b.room ? ` abx--ink${b.center ? " abx--center" : ""}` : light(v.ink ?? b.ink) ? " abx--lit" : b.halo ? " abx--halo" : ""}`} data-art={id} data-marco={m?.grow} data-pa={live ? "" : undefined} style={{ ...Object.fromEntries((v.pal ?? []).map((c, i) => [`--c${i}`, c])), padding: b.room || m ? 0 : `${t}px max(12px, min(${s}px, ${(s / 3).toFixed(1)}%)) ${bt}px`, borderRadius: b.radius ?? 0, color: v.ink ?? b.ink }}>
+    <div className={`pth abx${b.room ? ` abx--ink${b.center ? " abx--center" : ""}` : light(v.ink ?? b.ink) ? " abx--lit" : b.halo ? " abx--halo" : ""}`} data-art={id} data-marco={m?.grow} data-pa={live ? "" : undefined} style={{ ...Object.fromEntries((v.pal ?? []).map((c, i) => [`--c${i}`, c])), padding: photo || b.room || m ? 0 : `${t}px max(12px, min(${s}px, ${(s / 3).toFixed(1)}%)) ${bt}px`, borderRadius: b.radius ?? 0, color: v.ink ?? b.ink }}>
+      {b.aura && <span className={`abx__art abx-aura abx-aura--${b.aura[0]}`} aria-hidden style={{ inset: m ? fcells(m.bg) : b.inset, borderRadius: bgRadius, filter: tone, ["--au" as string]: b.aura[1] }} />}
       <span className="abx__art" aria-hidden>
         <span className={`abx__bg${b.shape ? ` abx__bg--${b.shape}` : ""}`} style={{ inset: m ? fcells(m.bg) : b.inset, background: b.bg, filter: tone, borderRadius: bgRadius, border: b.border, boxShadow: [b.shadow, b.glow].filter(Boolean).join(", ") || undefined }}>
           {m && b.bg.startsWith("url") && <><i /><i /><i /></>}
         </span>
+        {photo && !b.photo && <span className={`abx__bg abx__photo${b.shape ? ` abx__bg--${b.shape}` : ""}`} style={{ inset: m ? fcells(m.bg) : b.inset, borderRadius: bgRadius, border: b.border }}>{photo}</span>}
         {b.layers.filter(l => !over(l)).map(draw)}
+        {photo && b.photo && <span className="abx__bg abx__photo" style={{ inset: b.photo[0], borderRadius: b.photo[1] }}>{photo}</span>}
       </span>
       {pet}
       {/* The panel is painted apart, under the variant's filter: the words keep the exact color they were given. */}
-      <div className={`pth__in${b.glass || b.panel ? " abx__glass" : ""}`} style={m ? { margin: `${three(m.room, fcells)}`, minHeight: fcells(tallest![0] + tallest![2] - m.room[0] - m.room[2]) } : b.glass || b.panel || b.room ? { margin: b.room?.map(cells).join(" "), padding: b.panel?.padding, borderRadius: b.panel?.borderRadius ?? (typeof b.radius === "number" ? Math.max(0, b.radius - 6) : 0), transform: b.panel?.transform } : undefined}>
-        {(b.glass || b.panel) && <span className="abx__pane" aria-hidden style={{ background: b.glass, ...b.panel, padding: undefined, transform: undefined, filter: v.filter }} />}
+      <div className={`pth__in${pane ? " abx__glass" : ""}`} style={photo ? undefined : m ? { margin: `${three(m.room, fcells)}`, minHeight: fcells(tallest![0] + tallest![2] - m.room[0] - m.room[2]) } : pane || b.room ? { margin: b.room?.map(cells).join(" "), padding: b.panel?.padding, borderRadius: b.panel?.borderRadius ?? (typeof b.radius === "number" ? Math.max(0, b.radius - 6) : 0), transform: b.panel?.transform } : undefined}>
+        {pane && <span className="abx__pane" aria-hidden style={{ background: b.glass, ...b.panel, padding: undefined, transform: undefined, filter: v.filter }} />}
         {children}
       </div>
       {b.layers.some(over) && <span className="abx__art abx__art--over" aria-hidden>{b.layers.filter(over).map(draw)}</span>}

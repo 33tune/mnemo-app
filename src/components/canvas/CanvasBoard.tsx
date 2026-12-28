@@ -132,13 +132,16 @@ import { PhoneDock, PHONE_DOCK_H } from "@/components/os/PhoneDock";
 import { DeskDock, DESK_DOCK_H } from "@/components/os/DeskDock";
 import { MenuBar, MENU_BAR_H, type MenuDef } from "@/components/os/MenuBar";
 import { VosPanel, useLang, type VosPage } from "@/components/os/VosPanel";
-import { PhoneSocial, type SocialView } from "@/components/os/PhoneSocial";
+import { PhoneSocial, PhoneWall, type SocialView } from "@/components/os/PhoneSocial";
 import { DeskSocial } from "@/components/os/DeskSocial";
 import { ProfilePeekHost } from "@/components/os/ProfilePeek";
 import { socialFromQuery, stripSocialQuery } from "@/lib/socialRoute";
 import type { ExploreTab } from "@/lib/explore";
 import { HomeActions, copyMyLink } from "@/components/os/HomeActions";
 import { ShellToasts, shellToast } from "@/components/os/ShellToast";
+import { SavedHost } from "@/components/social/SavedHost";
+import { onOpenWall, showWall } from "@/lib/socialTabs";
+import type { WallKind } from "@/lib/wallKinds";
 import { useShellShortcuts } from "@/components/os/useShellShortcuts";
 import type { DeskDockId, PhoneDockId } from "@/components/os/shellLogic";
 import { gfFromEditor } from "@/lib/gfTheme";
@@ -2162,6 +2165,20 @@ export default function CanvasBoard({
     setNoticesOn(true); // after toggleDeskPanel (it closes the panels, Avisos included)
   };
   noticesRef.current = openNotices;
+  // Muros en grande (2026-12-28): whoever asks for one («Ver en grande», «Ver su muro») gets Social open on it.
+  const [visitView, setVisitView] = useState<SocialView | null>(null);
+  const openWallRef = useRef(() => {});
+  openWallRef.current = () => {
+    if (!canEdit) { if (wallOpen) setWallClosing(true); setFeedOpen(false); setExploreOpen(false); setVisitView(v => v ?? "feed"); return; }
+    setNoticesOn(false);
+    if (phoneEdit) { if (wallOpen) setWallOpen(false); goPhoneTab("social"); return; }
+    if (wallOpen) setWallClosing(true);
+    if (!deskHome && !railShown) goDeskHome();
+    if (!feedOpen && !exploreOpen) toggleDeskPanel(socialView === "explorar" ? "explorar" : "feed", true);
+  };
+  useEffect(() => onOpenWall(() => openWallRef.current()), []);
+  const socialMe = useMemo(() => (currentUserId ? { id: currentUserId, ...(canEdit && visProfiles[0] ? { card: visProfiles[0], onKind: (kind: WallKind) => updateProfile(visProfiles[0].id, { commentsBox: { ...visProfiles[0].commentsBox, kind } }) } : null) } : null),
+    [currentUserId, canEdit, visProfiles[0]]); // eslint-disable-line react-hooks/exhaustive-deps
   /** An aviso about a fragment: your wall's Fragmentos (phone: from Inicio, where the wall opens). */
   const noticeResources = () => {
     setNoticesOn(false);
@@ -5243,8 +5260,9 @@ export default function CanvasBoard({
       )}
       {phoneEdit && phoneTab === "social" && (
         <PhoneSocial view={socialView} onView={v => { setNoticesOn(false); setSocialView(v); }} exploreTab={socialTab} unread={unreadActivity} onNotices={openNotices} bottom={PHONE_DOCK_H}
-          notices={noticesOn} onNoticeResources={noticeResources} landing={feedLanding} />
+          notices={noticesOn} onNoticeResources={noticeResources} landing={feedLanding} me={socialMe} />
       )}
+      {(phoneEdit || (!canEdit && mobileFit)) && <PhoneWall visiting={canEdit ? undefined : wallOwnerId || undefined} />}
       {phoneEdit && phoneTab === "vos" && (
         <VosPanel mode="screen" bottom={PHONE_DOCK_H} {...vosProps} />
       )}
@@ -6123,7 +6141,7 @@ export default function CanvasBoard({
       {deskShell && (railShown || deskHome) && !tourOn && (feedOpen || exploreOpen) && (
         <DeskSocial view={exploreOpen ? "explorar" : "feed"}
           onView={v => { setNoticesOn(false); setSocialView(v); toggleDeskPanel(v, true); }} unread={unreadActivity} onNotices={openNotices}
-          notices={noticesOn} onNoticeResources={noticeResources} landing={feedLanding}
+          notices={noticesOn} onNoticeResources={noticeResources} landing={feedLanding} me={socialMe}
           top={deskPanelTop} bottom={deskPanelBottom} viewportW={viewportW} exploreTab={socialTab}
           onClose={() => { setFeedOpen(false); setExploreOpen(false); setNoticesOn(false); }} />
       )}
@@ -6155,6 +6173,10 @@ export default function CanvasBoard({
       {!canEdit && feedOpen && (mobileFit
         ? <FeedPanel mode="screen" bottom={PHONE_DOCK_H} onClose={() => setFeedOpen(false)} />
         : <FeedPanel mode="dock" bottom={DESK_DOCK_H + 18} onClose={() => setFeedOpen(false)} />)}
+      {!canEdit && !mobileFit && visitView && (
+        <DeskSocial view={visitView} onView={setVisitView} unread={0} onNotices={() => {}} top={14} bottom={DESK_DOCK_H + 18} viewportW={viewportW} me={socialMe} solo={!currentUserId} visiting={wallOwnerId || undefined}
+          onClose={() => { setVisitView(null); showWall(null); }} />
+      )}
       {wallOpen && visProfiles[0] && !shareOpen && !!wallOwnerId && (
         <WallPanel
           card={visProfiles[0]}
@@ -6443,6 +6465,7 @@ export default function CanvasBoard({
         <ComposeSheet meId={currentUserId} design={composeDesign} onClose={() => { setComposeOpen(false); setComposeDesign(false); }} />
       )}
       {!canEdit && <ShellToasts bottom={mobileFit ? (currentUserId ? PHONE_DOCK_H + 8 : 84) : currentUserId ? DESK_DOCK_H + 18 : 84} />}
+      <SavedHost />
       {canEdit && (phoneEdit || deskShell) && <ShellToasts bottom={phoneEdit ? undefined : deskHome ? DESK_DOCK_H + 18 : 24} />}
 
       {/* ── First-visit tour (only where the editor's rail is: computers) ── */}

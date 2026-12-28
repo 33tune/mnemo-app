@@ -150,16 +150,17 @@ const BAR: Record<Exclude<BoxDesign["bar"], "none">, { bar: React.CSSProperties;
 };
 
 /** A box from the box maker around the post. */
-export function BoxFrame({ box, handle, live, compact, pet, children }: { box: BoxDesign; handle: string; live: boolean; compact?: boolean; pet?: React.ReactNode; children: React.ReactNode }) {
+export function BoxFrame({ box, handle, live, compact, pet, photo, children }: { box: BoxDesign; handle: string; live: boolean; compact?: boolean; pet?: React.ReactNode; photo?: React.ReactNode; children: React.ReactNode }) {
   const pad = compact ? 9 : 12, side = box.corner ? (compact ? 20 : 22) : compact ? 11 : 14;
   const fx = box.fx ?? [];
   const bw = box.border.style === "none" || box.border.style === "pixel" || box.border.style === "ants" ? 0 : box.border.style === "double" ? Math.max(3, box.border.w) : box.border.w;
   return (
     <div className="pbox pth" data-pa={live ? "" : undefined}
-      style={{ padding: `${pad}px ${side}px`, margin: "4px 0", background: boxBgCss(box.bg), borderRadius: box.radius, color: box.ink,
+      style={{ padding: photo ? 0 : `${pad}px ${side}px`, margin: "4px 0", background: boxBgCss(box.bg), borderRadius: box.radius, color: box.ink,
         ...boxBorderCss(box.border, fx.includes("shadow")), ["--pf1" as string]: box.border.color }}>
+      {photo && <span className="abx__photo pbox__photo" aria-hidden style={{ borderRadius: Math.max(0, box.radius - bw) }}>{photo}</span>}
       {box.bar !== "none" && (
-        <div className="pth__bar" style={{ ...BAR[box.bar].bar, margin: `-${pad}px -${side}px 10px`, borderRadius: `${Math.max(0, box.radius - bw)}px ${Math.max(0, box.radius - bw)}px 0 0` }}>
+        <div className="pth__bar" style={{ ...BAR[box.bar].bar, margin: photo ? 0 : `-${pad}px -${side}px 10px`, borderRadius: `${Math.max(0, box.radius - bw)}px ${Math.max(0, box.radius - bw)}px 0 0` }}>
           <b>{handle}{box.bar === "y2k" ? " ✦" : ".exe"}</b>
           {["_", "□", "×"].map(g => <span key={g} className="pth__btn" style={BAR[box.bar as "win98"].btn}>{g}</span>)}
         </div>
@@ -180,11 +181,11 @@ export function BoxFrame({ box, handle, live, compact, pet, children }: { box: B
 }
 
 /** The whole post's frame: a theme, a custom box, or nothing. `handle` names the window of Win98 / Aero. */
-export function LookFrame({ look, handle, live, children, compact }: { look: PostLook; handle: string; live: boolean; children: React.ReactNode; compact?: boolean }) {
+export function LookFrame({ look, handle, live, children, compact, photo }: { look: PostLook; handle: string; live: boolean; children: React.ReactNode; compact?: boolean; /** The post is only this picture: it fills the box, under its frame. */ photo?: React.ReactNode }) {
   const list = postPetsOf(look);
   const pet = list.length ? <>{list.map((p, i) => <PetRoam key={p.kind + i} pet={p} live={live} size={compact ? 22 : 26} i={i} />)}</> : null;
-  if (look.frame?.art) return <ArtBox id={look.frame.art} variant={look.frame.av} live={live} compact={compact} pet={pet}>{children}</ArtBox>;
-  if (look.frame) return <BoxFrame box={look.frame} handle={handle} live={live} compact={compact} pet={pet}>{children}</BoxFrame>;
+  if (look.frame?.art) return <ArtBox id={look.frame.art} variant={look.frame.av} live={live} compact={compact} pet={pet} photo={photo}>{children}</ArtBox>;
+  if (look.frame) return <BoxFrame box={look.frame} handle={handle} live={live} compact={compact} pet={pet} photo={photo}>{children}</BoxFrame>;
   if (look.theme) {
     const t = THEME_INFO[look.theme];
     return (

@@ -6,7 +6,8 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BOARD_COLORS, BOARD_FONTS, BOARD_PATTERNS, EMPTY, MAX_BOARDS, MAX_IMAGES, MAX_SUBS, NAME_MAX, REPOSTS_ID, THINGS_ID, boardGrid, boardPic, cleanMyBoard, coverOf,
-  isAuto, isReposts, loadBoardsOf, loadMyBoardCached, loadRepostsCached, loadThingsCached, newId, onBoardAdd, saveMyBoard, type Board, type MyBoardData } from "@/lib/myBoard";
+  isAuto, isReposts, SAVED_ID, savedBoard, loadBoardsOf, loadMyBoardCached, loadRepostsCached, loadThingsCached, newId, onBoardAdd, saveMyBoard, type Board, type MyBoardData } from "@/lib/myBoard";
+import { toggleSaved, useSaved } from "@/lib/savedPics";
 import { uploadToStorage } from "@/lib/storage";
 import { useMyPro } from "@/lib/pro";
 import { openPaywall } from "@/components/pro/Paywall";
@@ -57,7 +58,7 @@ export default function MyBoardApp({ ownerUserId, ownerHandle, own, startBoard, 
   /** Widget de la sala: el marco ya pone el título; los álbumes van sin cabecera propia. */
   solo?: boolean;
 }) {
-  const viewer = useViewerId();
+  const who = useViewerId(), viewer = own ? ownerUserId : who;
   const ver = useVerified();
   const pro = useMyPro();
   const canCreate = own && !!pro?.tier;
@@ -81,6 +82,10 @@ export default function MyBoardApp({ ownerUserId, ownerHandle, own, startBoard, 
     loadThingsCached(ownerUserId).then(b => { if (live) setThings(b); });
     return () => { live = false; };
   }, [ownerUserId]);
+  // «Guardados» (2026-12-28): the photos of others I kept. Only its owner sees it.
+  const kept = useSaved(own ? viewer : null, own);
+  const saved = useMemo(() => (own && kept ? savedBoard(kept) : null), [own, kept]);
+  const autoOf = (id: string): Board | null => (isReposts(id) ? reposts : id === SAVED_ID ? saved : things);
   const [tab, setTab] = useState<"mine" | "subs">("mine");
   const [view, setView] = useState<View>(() => (startBoard ? { k: "board", ref: { u: ownerUserId, b: startBoard } } : { k: "list" }));
   useEffect(() => { setView(startBoard ? { k: "board", ref: { u: ownerUserId, b: startBoard } } : { k: "list" }); }, [startBoard, ownerUserId]);
@@ -112,7 +117,7 @@ export default function MyBoardApp({ ownerUserId, ownerHandle, own, startBoard, 
   };
 
   const boardOf = (r: Ref): Board | undefined =>
-    isAuto(r.b) && r.u === ownerUserId ? (isReposts(r.b) ? reposts : things) ?? undefined
+    isAuto(r.b) && r.u === ownerUserId ? autoOf(r.b) ?? undefined
       : (r.u === ownerUserId ? owner : r.u === viewer ? mine.data : others?.map.get(r.u))?.boards.find(b => b.id === r.b);
   const whoOf = (u: string) => (u === ownerUserId ? ownerHandle : others?.who.get(u) ?? "");
 
@@ -128,13 +133,16 @@ export default function MyBoardApp({ ownerUserId, ownerHandle, own, startBoard, 
   }
   if (view.k === "board") {
     const b = boardOf(view.ref);
-    const waiting = !b && (!owner || (isAuto(view.ref.b) && !(isReposts(view.ref.b) ? reposts : things)) || (view.ref.u !== ownerUserId && view.ref.u !== viewer && !others));
+    const waiting = !b && (!owner || (isAuto(view.ref.b) && !autoOf(view.ref.b)) || (view.ref.u !== ownerUserId && view.ref.u !== viewer && !others));
     if (waiting) return <Shell head="MyBoard"><div className="mb-scroll" aria-busy="true" /></Shell>;
     if (!b) return <Shell head="MyBoard" onBack={() => setView({ k: "list" })}><p className="mb-empty">Este board ya no está.</p></Shell>;
     const mineBoard = own && view.ref.u === ownerUserId && !isAuto(b.id);
     return <BoardView board={b} who={isAuto(b.id) ? "" : whoOf(view.ref.u)} owner={mineBoard} canUpload={mineBoard && canCreate}
       note={isReposts(b.id) ? (own ? "Lo que reposteas aparece acá solo." : `Lo que @${ownerHandle} reposteó.`)
+        : b.id === SAVED_ID ? "Las fotos que guardas de otros. Solo las ves tú."
         : isAuto(b.id) ? (own ? "Tus stickers y las imágenes de tu sala, listos para tus posts." : `Los stickers y las imágenes de la sala de @${ownerHandle}.`) : undefined}
+      empty={b.id === SAVED_ID ? "Toca «Guardar» en una foto del Feed y queda aquí." : undefined}
+      onDrop={b.id === SAVED_ID && viewer ? m => { if (m.ref) void toggleSaved(viewer, { ownerId: m.ref.o, key: m.ref.k, src: m.src }); } : undefined}
       sub={canSub(view.ref) && !mineBoard ? { on: subscribed(view.ref), toggle: () => toggleSub(view.ref) } : undefined}
       onBack={() => setView({ k: "list" })} onEdit={() => setView({ k: "edit", id: b.id })}
       others={mineBoard ? (mine.data?.boards ?? []).filter(x => x.id !== b.id) : []}
@@ -151,6 +159,7 @@ export default function MyBoardApp({ ownerUserId, ownerHandle, own, startBoard, 
   const loading = !owner;
   const ownList = owner?.boards ?? [];
   const mineCovers: { ref: Ref; b: Board }[] = [
+    ...(saved ? [{ ref: { u: ownerUserId, b: SAVED_ID }, b: saved }] : []),
     ...(things?.imgs.length ? [{ ref: { u: ownerUserId, b: THINGS_ID }, b: things }] : []),
     ...(reposts ? [{ ref: { u: ownerUserId, b: REPOSTS_ID }, b: reposts }] : []),
     ...ownList.map(b => ({ ref: { u: ownerUserId, b: b.id }, b })),
@@ -170,7 +179,7 @@ export default function MyBoardApp({ ownerUserId, ownerHandle, own, startBoard, 
         <div className="mb-covers">
           {covers.map(({ ref, b }) => (
             <div key={`${ref.u}-${b.id}`} className="mb-cover-wrap">
-              <Cover b={b} who={ref.u !== ownerUserId ? whoOf(ref.u) : undefined} auto={isAuto(b.id) ? (isReposts(b.id) ? "repost" : "board") : undefined} onOpen={() => setView({ k: "board", ref })} />
+              <Cover b={b} who={ref.u !== ownerUserId ? whoOf(ref.u) : undefined} auto={isAuto(b.id) ? (isReposts(b.id) ? "repost" : "board") : undefined} only={b.id === SAVED_ID} onOpen={() => setView({ k: "board", ref })} />
               {canSub(ref) && !(own && ref.u === ownerUserId) && <SubButton on={subscribed(ref)} onClick={() => toggleSub(ref)} />}
             </div>
           ))}
@@ -213,16 +222,16 @@ function Shell({ head, onBack, right, children }: { head: string; onBack?: () =>
 }
 
 const patOf = (b: Board) => `${BOARD_PATTERNS[b.pat].css},${BOARD_COLORS[b.col]}`;
-function Cover({ b, who, auto, onOpen }: { b: Board; who?: string; auto?: "repost" | "board"; onOpen: () => void }) {
+function Cover({ b, who, auto, only, onOpen }: { b: Board; who?: string; auto?: "repost" | "board"; /** Nobody else sees it. */ only?: boolean; onOpen: () => void }) {
   const c = coverOf(b);
   return (
     <button type="button" className={`mb-cover${auto ? " mb-cover--auto" : ""}`} onClick={onOpen} aria-label={`Abrir el board ${b.name}`} style={{ background: BOARD_COLORS[b.col] }}>
       <span className="mb-cover__pics">
-        {[0, 1, 2].map(k => c[k] ? <img key={k} src={boardPic(c[k].src, k ? 240 : 400)} alt="" loading="lazy" /> : <i key={k} />)}
+        {[0, 1, 2].map(k => c[k] ? <img key={k} src={boardPic(c[k].src, k ? 240 : 400)} alt="" loading="lazy" onError={c[k].ref ? e => { e.currentTarget.style.visibility = "hidden"; } : undefined} /> : <i key={k} />)}
       </span>
       <span className="mb-cover__band" style={{ background: patOf(b) }}>
         <span style={{ font: BOARD_FONTS[b.font].small }} data-no-i18n={isAuto(b.id) ? undefined : ""}>{b.name}</span>
-        <span className="mb-cover__meta">{auto ? <><Icon n={auto} s={11} w={2.4} /> Automático · </> : who ? `@${who} · ` : ""}{plural(b.imgs.length, "imagen", "imágenes")}</span>
+        <span className="mb-cover__meta">{auto ? <><Icon n={auto} s={11} w={2.4} /> {only ? "Solo tú" : "Automático"} · </> : who ? `@${who} · ` : ""}{plural(b.imgs.length, "imagen", "imágenes")}</span>
       </span>
     </button>
   );
@@ -231,8 +240,8 @@ export function SubButton({ on, onClick, big }: { on: boolean; onClick: () => vo
   return <button type="button" className={`mb-sub${on ? " mb-sub--on" : ""}${big ? " mb-sub--big" : ""}`} aria-pressed={on} onClick={onClick}>{on ? "Suscripto" : "Suscribirme"}</button>;
 }
 
-function BoardView({ board: b, who, owner, canUpload, sub, note, onBack, onEdit, onChange, others, onMove }: {
-  board: Board; who: string; owner: boolean; canUpload: boolean; sub?: { on: boolean; toggle: () => void }; note?: string;
+function BoardView({ board: b, who, owner, canUpload, sub, note, empty, onDrop, onBack, onEdit, onChange, others, onMove }: {
+  board: Board; who: string; owner: boolean; canUpload: boolean; sub?: { on: boolean; toggle: () => void }; note?: string; empty?: string; onDrop?: (m: Board["imgs"][number]) => void;
   onBack: () => void; onEdit: () => void; onChange: (fn: (b: Board) => Board) => void; others: Board[]; onMove: (imgId: string, to: string) => void;
 }) {
   const [shown, setShown] = useState(PAGE);
@@ -290,14 +299,14 @@ function BoardView({ board: b, who, owner, canUpload, sub, note, onBack, onEdit,
           </div>
         </div>
         {err && <p className="mb-empty" role="alert">{err}</p>}
-        {!imgs.length && <p className="mb-empty">{note ? "Todavía no hay reposts." : owner ? (canUpload ? "Sube tus primeras imágenes con «Subir»." : "Con Pro subes imágenes a tus boards.") : "Este board todavía no tiene imágenes."}</p>}
+        {!imgs.length && <p className="mb-empty">{empty ?? (note ? "Todavía no hay reposts." : owner ? (canUpload ? "Sube tus primeras imágenes con «Subir»." : "Con Pro subes imágenes a tus boards.") : "Este board todavía no tiene imágenes.")}</p>}
         <div className="mb-grid" style={{ gridTemplateColumns: `repeat(${grid.cols}, minmax(0, 1fr))` }}>
           {imgs.slice(0, shown).map((m, i) => {
             const big = grid.big(i);
             return (
               <button key={m.id} type="button" className="mb-pic" style={big ? { gridColumn: "span 2", gridRow: "span 2" } : undefined}
                 onClick={() => setImg(i)} aria-label={`Imagen ${i + 1}`}>
-                <img src={boardPic(m.src, big ? 400 : 240)} alt="" loading="lazy" />
+                <img src={boardPic(m.src, big ? 400 : 240)} alt="" loading="lazy" onError={m.ref ? e => { e.currentTarget.style.visibility = "hidden"; } : undefined} />
               </button>
             );
           })}
@@ -305,7 +314,7 @@ function BoardView({ board: b, who, owner, canUpload, sub, note, onBack, onEdit,
         {imgs.length > shown && <button type="button" className="mb-more" onClick={() => setShown(n => n + PAGE)}>Ver más</button>}
       </div>
       {img !== null && imgs[img] && (
-        <Viewer list={imgs} i={img} name={b.name} owner={owner} others={others} onGo={setImg} onClose={() => setImg(null)}
+        <Viewer list={imgs} i={img} name={b.name} owner={owner} others={others} onDrop={onDrop && (m => { setImg(null); onDrop(m); })} onGo={setImg} onClose={() => setImg(null)}
           onDelete={remove} onMove={(id, to) => { onMove(id, to); setImg(null); }} />
       )}
       {undo && (
@@ -317,8 +326,10 @@ function BoardView({ board: b, who, owner, canUpload, sub, note, onBack, onEdit,
   );
 }
 
-export function Viewer({ list, i, name, owner, others, onGo, onClose, onDelete, onMove }: {
+export function Viewer({ list, i, name, owner, others, onDrop, onGo, onClose, onDelete, onMove }: {
   list: Board["imgs"]; i: number; name: string; owner: boolean; others: Board[];
+  /** A photo I keep: it can go. */
+  onDrop?: (m: Board["imgs"][number]) => void;
   onGo: (i: number) => void; onClose: () => void; onDelete: (id: string) => void; onMove: (id: string, to: string) => void;
 }) {
   const m = list[i];
@@ -361,6 +372,8 @@ export function Viewer({ list, i, name, owner, others, onGo, onClose, onDelete, 
       </div>
       <div className="mb-viewer__bar">
         <button type="button" className="mb-white mb-white--wide" onClick={share}><Icon n="share" s={18} w={2} />Compartir</button>
+        {m.ref?.h && <a className="mb-dark mb-from" href={`/${m.ref.h}`} target="_blank" rel="noreferrer">Foto de <span data-no-i18n="">@{m.ref.h}</span></a>}
+        {onDrop && <button type="button" className="mb-dark mb-from" onClick={() => onDrop(m)}>Quitar de Guardados</button>}
       </div>
       {note && <div className="mb-toast" role="status">{note}</div>}
       {menu && owner && (

@@ -13,6 +13,8 @@
  * What a visit sees is decided by the OWNER's plan read from the database (never from the card's JSON), and the
  * database strips the paid keys from what is published (_canvas_pocket_guard).
  */
+import { canOpenWall, openMyWall, openWallTab } from "@/lib/socialTabs";
+import { avatarSrc } from "@/lib/thumbImages";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import "@/styles/pocket.css";
@@ -345,6 +347,7 @@ export default function PocketOS(p: PocketOSProps) {
   const wallApp = (
     <div className="pk-wallbody">
       <WallBody w={p.w} ink={appInk} accent={look.accent} wallBg={p.wallBg} ownerHandle={p.ownerHandle} newTab={p.newTab}
+        onBig={canOpenWall() ? () => (p.own ? openMyWall() : openWallTab({ id: p.ownerUserId, handle: p.ownerHandle, photo: /^https?:/.test(shown.photo ?? "") ? avatarSrc(shown.photo) : null })) : undefined}
         loginHref={`/login?next=${typeof location !== "undefined" ? encodeURIComponent(location.pathname + "?muro=1") : "/"}`} />
     </div>
   );

@@ -18,6 +18,7 @@ import { HeartIcon } from "@/components/canvas/StatsRow";
 import { CloseGlyph } from "@/components/gf/GfThemeButton";
 import { OPEN_PEEK, announceFavorite, peekRoomHref, peekWallHref, registerPeekHost, type PeekTarget } from "@/lib/profilePeek";
 import { avatarSrc } from "@/lib/thumbImages";
+import { canOpenWall, openMyWall, openWallTab } from "@/lib/socialTabs";
 
 interface PeekData {
   userId: string | null;
@@ -127,8 +128,9 @@ function ProfilePeek({ target, phone, newTab, onClose }: { target: PeekTarget; p
                 <HeartIcon size={15} filled={!!d?.favorite} />{d?.favorite ? "En favoritos" : "Favorito"}
               </button>
             )}
+            {canOpenWall() && d?.userId && <button type="button" className="gf-btn gf-btn--pri" onClick={() => { const u = d.userId!; onClose(); if (mine) openMyWall(); else openWallTab({ id: u, handle: d.handle, photo: d.photo ? avatarSrc(d.photo) : null }); }}>{mine ? "Ver mi muro" : "Ver su muro"}</button>}
             <a className="gf-btn" href={peekRoomHref(target.handle)} {...tab}>Ver su sala</a>
-            <a className="gf-btn" href={peekWallHref(target.handle)} {...tab}>{mine ? "Ver mi muro" : "Escribir en su muro"}</a>
+            {!canOpenWall() && <a className="gf-btn" href={peekWallHref(target.handle)} {...tab}>{mine ? "Ver mi muro" : "Escribir en su muro"}</a>}
           </div>
         </>
       )}

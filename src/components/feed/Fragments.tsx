@@ -21,7 +21,8 @@ import { createPortal } from "react-dom";
 import { createClient } from "@/lib/supabase/client";
 import { animThumbUrl } from "@/lib/thumbImages";
 import type { PostAttach } from "@/lib/wall";
-import { MAX_BOARDS, MAX_IMAGES, POSTS_BOARD, addToBoard, boardForUpload, boardPic, isAuto, isReposts, loadBoardsOf, loadMyBoardCached, loadRepostsCached, loadThingsCached, type Board } from "@/lib/myBoard";
+import { MAX_BOARDS, MAX_IMAGES, POSTS_BOARD, addToBoard, boardForUpload, boardPic, isAuto, isReposts, loadBoardsOf, loadMyBoardCached, loadRepostsCached, loadSavedBoard, loadThingsCached, type Board } from "@/lib/myBoard";
+import { REUSE_ON } from "@/lib/savedPics";
 import { POST_IMAGES_ON, POST_TEST, PostImageError, isPostImageKey, postImageAt, refused, uploadPostImage, type Uploaded } from "@/lib/postImages";
 import { uploadToStorage } from "@/lib/storage";
 import { useMyPro } from "@/lib/pro";
@@ -48,8 +49,10 @@ export const isBoardKey = (k: string) => k.startsWith("bd:");
 
 async function loadPickBoards(viewer: string, empty: boolean): Promise<PickBoard[]> {
   if (bench.offline) return [{ ownerId: viewer, mine: true, board: { id: "bench", name: "De prueba", col: 0, pat: 0, font: 0, lay: "grid", at: 0, imgs: bench.pics.map((src, i) => ({ id: `p${i}`, src, at: i })) } }];
-  const [mine, reposts, things] = await Promise.all([loadMyBoardCached(viewer), loadRepostsCached(viewer), loadThingsCached(viewer)]);
-  const out: PickBoard[] = [things, reposts].filter(b => b.imgs.length || isReposts(b.id)).map(board => ({ ownerId: viewer, mine: true, board }));
+  const [mine, allReposts, things, saved] = await Promise.all([loadMyBoardCached(viewer), loadRepostsCached(viewer), loadThingsCached(viewer), REUSE_ON ? loadSavedBoard(viewer) : null]);
+  // A photo out of somebody's post only goes in once the database takes it.
+  const reposts = REUSE_ON ? allReposts : { ...allReposts, imgs: allReposts.imgs.filter(m => /^(st|im):/.test(m.ref?.k ?? "")) };
+  const out: PickBoard[] = [...(saved ? [saved] : []), things, reposts].filter(b => b.imgs.length || isReposts(b.id)).map(board => ({ ownerId: viewer, mine: true, board }));
   if (!mine) return out;
   const subs = mine.subs.filter(x => x.u !== viewer);
   const [others, names] = await Promise.all([
@@ -142,7 +145,7 @@ export function AttachPicker({ viewer, onPick, onClose, title = "MyBoard", foot 
   // Reposts: the resource's own key (st:/im:, of its owner), as reposted fragments always were; a board: bd:<board>-<img>.
   const list: AttachChoice[] | null = inBoard
     ? [...inBoard.board.imgs].reverse().map(m => m.ref
-      ? { ownerId: m.ref.o, key: m.ref.k, src: m.src, kind: m.ref.k.startsWith("st:") ? "sticker" as const : "image" as const }
+      ? { ownerId: m.ref.o, key: m.ref.k, src: m.src, kind: m.ref.k.startsWith("st:") ? "sticker" as const : "image" as const, ...(m.ref.h ? { ownerHandle: m.ref.h } : {}) }
       : { ownerId: inBoard.ownerId, ownerHandle: inBoard.ownerHandle, key: boardKey(inBoard.board.id, m.id), src: m.src, kind: "image" as const })
     : null;
   if (typeof document === "undefined") return null;
@@ -274,7 +277,7 @@ export function AttachView({ a, authorId, onOpen: openRes, ink }: { a: PostAttac
 }
 
 /** A board's image, big (the a960 copy), with a link to its owner. */
-function BoardImageViewer({ a, onClose }: { a: PostAttach; onClose: () => void }) {
+export function BoardImageViewer({ a, onClose }: { a: PostAttach; onClose: () => void }) {
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } };
     window.addEventListener("keydown", esc, true);

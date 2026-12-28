@@ -12,14 +12,15 @@ import { PostBox, RingAvatar, useBoxAnim } from "@/components/pro/ProBits";
 import { Avatar, PostActions, PostName, PinIcon, type PostViewProps } from "@/components/wall/WallParts";
 import { PxIcon } from "./PxIcon";
 import { PostText } from "@/components/wall/PostText";
-import { AttachView, Gone, fragSrc } from "@/components/feed/Fragments";
+import { AttachView, BoardImageViewer, Gone, fragSrc } from "@/components/feed/Fragments";
 import { cleanLook, postPetsOf, type PostLook } from "@/lib/proCore";
 import { ensureFont, isGothic } from "@/lib/gothicFonts";
 import { formatViewCount } from "@/lib/profileCardLayout";
 import { hexAlpha } from "@/lib/comments";
+import { PicActs } from "./PicActs";
 import { PostWhen, agoW } from "./PostWhen";
 import { peekClick } from "@/lib/profilePeek";
-import { artBox, artTakes } from "@/lib/artBoxes";
+import { artBox, artTakes, photoRoom } from "@/lib/artBoxes";
 import { pieceSkin } from "./pieceSkin";
 import { fullText } from "@/lib/postText";
 import { postImageWhole } from "@/lib/postImages";
@@ -27,7 +28,7 @@ import { storyOf, DEFAULT_POST_STYLE, bubbleNeedsEdge, postFontFamily, resolvePo
 import { postFontFace } from "@/lib/postFonts";
 import { BIG, cleanMarks } from "@/lib/postMarks";
 import { isOfficial } from "@/lib/official";
-import { MAX_LINES, fillFont, fillLines, firstLines, fitFont, mediaRatio, postRank, type GridItem } from "@/lib/postGrid";
+import { MAX_LINES, PHOTO_EDGE, PRO_ROOM, fillFont, fillLines, firstLines, fitFont, mediaRatio, postRank, type GridItem } from "@/lib/postGrid";
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 export const lookOf = (post: WallPost): PostLook => cleanLook((post.style as { pro?: unknown } | null)?.pro);
@@ -50,16 +51,24 @@ export function learnRatio(src: string): Promise<void> {
 const coverOver = (post: WallPost, look: PostLook): boolean =>
   !!post.title && post.attach?.kind === "image" && !post.attach.gone && !look.frame && !look.theme && !look.card && !look.box?.bg;
 
+/** A post that is only a picture (2026-12-28): with Pro it is the whole piece, with its frame or without one; everybody else's goes inside the
+ * box, with its edge around it. The boxes from before (a theme or a card look) keep it inside too. */
+export function photoOf(post: WallPost, look: PostLook): "full" | "in" | undefined {
+  if (post.attach?.kind !== "image" || post.attach.gone || post.title || post.body.trim()) return undefined;
+  return post.author.pro && !look.theme && !look.card ? "full" : "in";
+}
+
 const TURNS = 5;
 /** What the grid needs to know about a post. */
 export function tileItem(key: string, post: WallPost, extra = 0): GridItem {
   const look = lookOf(post), a = post.attach, art = artBox(look.frame?.art);
-  const blk = look.deco?.items.length ?? 0;
+  const blk = look.deco?.items.length ?? 0, photo = photoOf(post, look), full = photo === "full";
   return {
     key, text: post.title ?? post.body, size: post.style?.size, k: postFontFace(post.style?.font ?? DEFAULT_POST_STYLE.font).k, ...postRank(post, !post.parentId && isOfficial(post.author.handle)),
     framed: !!(look.frame || look.theme || look.card),
     ...(a ? { media: a.kind, ratio: a.gone ? 0.6 : ratioOf(a.src) } : {}),
-    extra: extra + (blk ? (blk === 1 ? 30 : Math.ceil(blk / 2) * 24) : 0) + (look.frame && look.frame.bar !== "none" ? 24 : 0) + (art ? artTakes(art, 300).y - 24 : 0) + (post.title !== undefined ? 22 : 0),
+    extra: full ? extra : extra + (blk ? (blk === 1 ? 30 : Math.ceil(blk / 2) * 24) : 0) + (look.frame && look.frame.bar !== "none" ? 24 : 0) + (art ? artTakes(art, 300).y - 24 : 0) + (post.title !== undefined ? 22 : 0),
+    ...(photo ? { photo } : {}), ...(post.author.pro ? { room: PRO_ROOM } : {}),
     ...(coverOver(post, look) ? { over: true } : {}),
   };
 }
@@ -84,7 +93,8 @@ export function PostTile(p: PostViewProps & {
 
   const over = !p.whole && coverOver(post, look);
   const skin = pieceSkin(look, post.style, st, p.ink), { framed, bubble } = skin;
-  const ink = over ? "#ffffff" : skin.ink, textColor = over ? "#ffffff" : skin.textColor;
+  const photo = photoOf(post, look), alone = photo === "full", edged = photo === "in" && !framed;
+  const ink = over || (alone && !p.whole) ? "#ffffff" : skin.ink, textColor = over ? "#ffffff" : skin.textColor;
   const title = post.title?.trim();
   // A cover: in a list, its title and its picture; what it says is read inside.
   const cover = title !== undefined;
@@ -210,9 +220,11 @@ export function PostTile(p: PostViewProps & {
   );
   const opener = read && (bubble || !words) && <div style={{ display: "flex", flexDirection: "column" }}>{read}</div>;
   const foot = <Foot {...p} ink={HEX.test(ink) ? ink : "#ffffff"} room={inner - (framed ? 0 : 18)} />;
+  // Somebody else's picture, used again: whose it is.
+  const from = a?.kind === "image" && !a.gone && a.ownerHandle && a.ownerId !== post.author.id && <span className="pst-from">Foto de <span data-no-i18n="">@{a.ownerHandle}</span></span>;
   const inside = over ? (
     <div className="pst-over" style={{ minHeight: Math.round(inner * mediaRatio(ratioOf(a!.src), "image", p.big)) }}>
-      <TileMedia a={a!} width={inner} big={p.big} ink={ink} framed={false}>{chip}</TileMedia>
+      <TileMedia a={a!} width={inner} big={p.big} ink={ink} framed={false}><PicActs {...p} />{chip}</TileMedia>
       <div className="pst-over__in">
         {words}
         {look.deco && <div className="pst-pad"><DecoRow deco={look.deco} live={live} /></div>}
@@ -223,8 +235,8 @@ export function PostTile(p: PostViewProps & {
     <>
       {p.whole && cover && words && !bubble && <><div className="pst-words pst-words--t">{words}</div>{foot}</>}
       {a && (p.whole
-        ? <div className="pst-whole"><AttachView a={a} authorId={post.author.id} ink={ink} onOpen={p.onOpenAttach ? () => p.onOpenAttach!(a) : undefined} /></div>
-        : <TileMedia a={a} width={inner} big={p.big} ink={ink} framed={framed}>{chip}</TileMedia>)}
+        ? <div className={edged ? "pst-whole pst-whole--edge" : "pst-whole"}><AttachView a={a} authorId={post.author.id} ink={ink} onOpen={p.onOpenAttach ? () => p.onOpenAttach!(a) : undefined} /></div>
+        : <TileMedia a={a} width={edged ? inner - PHOTO_EDGE * 2 : inner} big={p.big && !photo} ink={ink} framed={framed} edged={edged}><PicActs {...p} />{from}{chip}</TileMedia>)}
       {look.deco?.place === "above" && <div className="pst-pad"><DecoRow deco={look.deco} live={live} /></div>}
       {words && (bubble
         ? <PostBox box={look.box} base={{ display: "flex", flexDirection: "column", flex: "1 0 auto", borderRadius: 8, background: st.bg, color: st.color }} inner={{ display: "block" }}>{words}{more}</PostBox>
@@ -236,6 +248,39 @@ export function PostTile(p: PostViewProps & {
     </>
   );
 
+  // ── Only a picture, with Pro: it is the whole piece, under its frame (or edge to edge without one) ──
+  const [shape, setShape] = useState<number | undefined>(() => ratioOf(a?.src));
+  const [zoom, setZoom] = useState(false);
+  if (alone) {
+    const img = <PhotoImg a={a!} big={p.whole || width > 420} onShape={setShape} />, tall = Math.max(0.2, Math.min(3, shape ?? 1));
+    const who = `${post.author.handle ? `@${post.author.handle}` : "alguien"}: imagen`, cls = `pst pst--photo${framed ? " pst--framed" : ""}`, tier = framed ? undefined : post.author.pro!.tier;
+    const box = (inner: React.ReactNode, min?: number) => framed
+      ? <LookFrame look={look} handle={post.author.handle ?? "post"} live={live} photo={img}><div className="pst-photo" style={{ minHeight: min }}>{inner}</div></LookFrame>
+      : <div className="pst-photo" style={{ minHeight: min }}>{img}{pets.map((x, i) => <PetRoam key={x.kind + i} pet={x} live={live} i={i} />)}{inner}</div>;
+    const at = art ? photoRoom(art, width) : { x: framed ? 6 : 0, b: 0 };
+    const deco = look.deco && <DecoRow deco={look.deco} live={live} />;
+    // Opened: as wide as it can be without being taller than the screen, and who under it.
+    if (p.whole) return (
+      <>
+        <article ref={root} className={`${cls} pst--whole`} data-tier={tier} aria-label={who} style={{ ["--pst-ink" as string]: "#f5f5f7", width: `min(100%, 70vh / ${tall})`, aspectRatio: `1 / ${tall}`, alignSelf: "center", cursor: "zoom-in" }}
+          onClick={e => { if (!(e.target as Element).closest("a,button")) setZoom(true); }}>{box(null)}</article>
+        {deco && <div className="pst-pad">{deco}</div>}
+        <div className="pst pst--whole" style={{ flex: "none" }}><Foot {...p} ink="#f5f5f7" room={width - 18} /></div>
+        <PicActs {...p} open />
+        <PostActions {...p} ink="#f5f5f7" onThread={undefined} onReply={undefined} bar />
+        {zoom && <BoardImageViewer a={a!} onClose={() => setZoom(false)} />}
+      </>
+    );
+    return (
+      <article ref={root} className={cls} data-tier={tier} aria-label={who} style={{ ["--pst-ink" as string]: "#ffffff" }} onClick={e => { if (!(e.target as Element).closest("a,button,[role=menu]")) p.onOpen?.(); }}>
+        {p.meta}
+        {box(<>
+          <PicActs {...p} />{chip}
+          <div className="pst-photo__foot" style={{ padding: `0 ${at.x}px ${at.b}px` }}>{from}{deco}<Foot {...p} ink="#ffffff" room={width - at.x * 2 - 14} /></div>
+        </>, Math.max(90, Math.round(width * mediaRatio(ratioOf(a!.src), "image"))))}
+      </article>
+    );
+  }
   const open = p.whole ? undefined : (e: React.MouseEvent) => {
     if ((e.target as Element).closest("a,button,[role=menu]") || window.getSelection()?.toString()) return;
     p.onOpen?.();
@@ -251,10 +296,11 @@ export function PostTile(p: PostViewProps & {
         ? <LookFrame look={look} handle={post.author.handle ?? "post"} live={live}>{inside}</LookFrame>
         : <PostBox box={look.box} defaultShape="square" inner={{ display: "flex" }}
             under={pets.length ? <>{pets.map((x, i) => <PetRoam key={x.kind + i} pet={x} live={live} i={i} />)}</> : undefined}
-            base={{ display: "flex", background: st.bg, color: ink, boxShadow: !tier && bubbleNeedsEdge(st.bg, p.wallBg) ? `inset 0 0 0 1px ${hexAlpha(ink, 0.14)}` : undefined }}>
+            base={{ display: "flex", background: st.bg, color: ink, boxShadow: !tier && (edged || bubbleNeedsEdge(st.bg, p.wallBg)) ? `inset 0 0 0 1px ${hexAlpha(ink, edged ? 0.34 : 0.14)}` : undefined }}>
             {inside}
           </PostBox>}
     </article>
+    {p.whole && <PicActs {...p} open />}
     {p.whole && <PostActions {...p} ink="#f5f5f7" onThread={undefined} onReply={undefined} bar />}
     </>
   );
@@ -354,13 +400,26 @@ function useWordFit(text: string, family: string, weight: number, room: number):
   return w ? Math.floor(room / w) : 200;
 }
 
+/** A picture that fills its box. */
+function PhotoImg({ a, big, onShape }: { a: PostAttach; big?: boolean; onShape?: (r: number) => void }) {
+  const shaped = (i: HTMLImageElement | null) => {
+    if (!i?.naturalWidth) return;
+    const r = i.naturalHeight / i.naturalWidth;
+    if (!ratios.has(a.src)) ratios.set(a.src, r);
+    onShape?.(r);
+  };
+  return <img className="pst-photo__img" src={fragSrc(a.src, big ? 720 : 400)} alt="" loading="lazy" decoding="async" draggable={false}
+    onError={e => { const i = e.currentTarget, at = i.getAttribute("src") ?? ""; if (at !== a.src && postImageWhole(at) === a.src) i.src = a.src; }}
+    onLoad={e => shaped(e.currentTarget)} />;
+}
+
 /** The picture of a post in the grid, whole and in its own shape. */
-function TileMedia({ a, width, big, ink, framed, children }: { a: PostAttach; width: number; big?: boolean; ink: string; framed: boolean; children?: React.ReactNode }) {
+function TileMedia({ a, width, big, ink, framed, edged, children }: { a: PostAttach; width: number; big?: boolean; ink: string; framed: boolean; /** Inside its box, with air around it. */ edged?: boolean; children?: React.ReactNode }) {
   const [broken, setBroken] = useState(false);
   if (a.gone || broken) return <div className="pst-pad"><Gone ink={ink} height={90} /></div>;
   const r = ratioOf(a.src), sticker = a.kind === "sticker";
   return (
-    <div className={`pst-media${sticker ? " pst-media--sticker" : ""}${framed ? " pst-media--in" : ""}`} style={{ aspectRatio: `1 / ${mediaRatio(r, a.kind, big)}` }}>
+    <div className={`pst-media${sticker ? " pst-media--sticker" : ""}${framed ? " pst-media--in" : edged ? " pst-media--edge" : ""}`} style={{ aspectRatio: `1 / ${mediaRatio(r, a.kind, big)}` }}>
       <img src={fragSrc(a.src, big && width > 420 ? 720 : 400)} alt="" loading="lazy" decoding="async" draggable={false}
         // The light copy failing asks for the original (ThumbFallback); the original failing = there is no picture.
         onError={e => { const i = e.currentTarget, at = i.getAttribute("src") ?? ""; if (at === a.src) setBroken(true); else if (postImageWhole(at) === a.src) i.src = a.src; }}

@@ -222,6 +222,7 @@ export const PROFILE_CARD_CAPS: Record<ProfileFieldPath, Capability> = {
   "commentsBox.font": pkSet(`${PERSONALIZAR} › Letra y detalles › Letra (todas las fuentes)`, "commentsBox: setBox({ font: v })"),
   "commentsBox.color": pkSet(`${PERSONALIZAR} › Colores › Letra`, "setBox({ color })"),
   "commentsBox.accent": pkSet(`${PERSONALIZAR} › Colores › Tu color`, "setBox({ accent })"),
+  "commentsBox.kind": system("Social › Mi muro › «Mi muro es» (src/components/social/BigWall.tsx): how my wall looks in big, not part of the card"),
   "commentsBox.button.icon": comM(`${obj("Botón del muro")} › Ícono`, "setButton({ icon: id ==="),
   "commentsBox.button.image": comM(`${obj("Botón del muro")} › Tu imagen`, "setButton({ image: publicUrl })"),
   "commentsBox.button.shape": comM(`${obj("Botón del muro")} › Forma`, "setButton({ shape: id ==="),

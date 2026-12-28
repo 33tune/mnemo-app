@@ -91,9 +91,10 @@ export function PostGrid({ items, render, deps, seen, epoch = 0, more = false, o
   }, [sig, items.length, more, count]);
 
   const draw = useRef(render); draw.current = render;
-  const cell = (k: string, w: number, big: boolean, share?: number) => (
-    <div key={k} className="pstg-cell" style={share ? { flex: `${share} 1 0` } : undefined} data-seen-id={seen?.(k) || undefined}><Cell k={k} w={w} big={big} draw={draw} deps={deps(k)} /></div>
-  );
+  const cell = (k: string, w: number, big: boolean, share?: number) => {
+    const air = fixed.current.get(k)?.room ?? 0;
+    return <div key={k} className="pstg-cell" style={share || air ? { ...(share ? { flex: `${share} 1 0` } : null), ...(air ? { padding: air } : null) } : undefined} data-seen-id={seen?.(k) || undefined}><Cell k={k} w={w - air * 2} big={big} draw={draw} deps={deps(k)} /></div>;
+  };
   return (
     <div ref={ref} className="pstg">
       {bands.map(b => (

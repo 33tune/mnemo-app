@@ -83,6 +83,11 @@ export interface ArtBoxDef {
   inset?: number;
   /** What the words sit on, and how that panel looks. */
   glass?: string; panel?: CSSProperties;
+  /** Light around it: `neon` (its color, breathing while the box is live), `halo` (a wide soft one) or `hard` (a flat shadow, like a sticker). */
+  aura?: ["neon" | "halo" | "hard", string];
+  /** Where a post that is only a picture shows it: inside its window, its glitter… (CSS inset, its corners, and the room of who posted it: sides, bottom).
+   * Without it, the picture is the whole background and the frame goes over it. */
+  photo?: [inset: string, radius: number, foot: [number, number]];
   /** Dark words over a picture: a light halo behind them. */
   halo?: boolean;
   layers: ArtLayer[];
@@ -99,10 +104,10 @@ const FIRST: ArtBoxDef[] = [
   { id: "coquette", name: "Moñito", group: "kawaii", a: "#f9aac8", ink: "#6d1238", font: "Dancing Script", bg: pic("bg_satin"), radius: 6, pad: [54, 24, 22],
     layers: [{ img: "pearls", at: "frame", w: 11, slice: 24, repeat: "round" }, { img: "bow_pink", at: "t", w: [82, 36, 104], dy: -12, move: ["swing", 3.6] }],
     variants: [{ name: "Rosa", dot: "#ff9cc6" }, { name: "Lila", dot: "#c3a2ff", filter: "hue-rotate(-70deg)", ink: "#3d1d7a" }, { name: "Cereza", dot: "#c4163c", filter: "saturate(2.3) brightness(.68) hue-rotate(14deg)", ink: "#fff0f3", a: "#a3203f" }] },
-  { id: "ocean", name: "Sirena", group: "mundos", a: "#0a6f9e", ink: "#f2ffff", font: "Quicksand", bg: pic("bg_agua"), radius: 18, border: "2px solid #a8f3ff", shadow: "inset 0 0 40px rgba(0, 40, 90, .45)", pad: [30, 18, 14],
+  { id: "ocean", aura: ["neon", "#6ff0ff"], name: "Sirena", group: "mundos", a: "#0a6f9e", ink: "#f2ffff", font: "Quicksand", bg: pic("bg_agua"), radius: 18, border: "2px solid #a8f3ff", shadow: "inset 0 0 40px rgba(0, 40, 90, .45)", pad: [30, 18, 14],
     layers: [{ img: "shell", at: "tr", w: [46, 19, 84], dx: -9, dy: -11, flip: "rotate(10deg)" }, { img: "bubble", at: "bl", w: [16, 8, 26], dx: 6, dy: 46, move: ["rise", 6] }, { img: "bubble", at: "br", w: [24, 10, 36], dx: 16, dy: 40, move: ["rise", 7.5, -3] }, { img: "bubble", at: "br", w: [9, 4, 14], dx: 52, dy: 58, move: ["rise", 5, -1] }],
     variants: [{ name: "Laguna", dot: "#1fb6cf" }, { name: "Perla", dot: "#ff9fc0", filter: "hue-rotate(140deg) saturate(.7) brightness(1.1)" }, { name: "Abismo", dot: "#0a2a6b", filter: "hue-rotate(28deg) brightness(.72)" }] },
-  { id: "flames", name: "Llamas", group: "oscuras", a: "#120503", ink: "#fff0b8", font: "Impact", bg: "linear-gradient(180deg, #0b0403 20%, #4a0d02 100%)", pad: [14, 16, 66],
+  { id: "flames", aura: ["halo", "#ff6a1a"], name: "Llamas", group: "oscuras", a: "#120503", ink: "#fff0b8", font: "Impact", bg: "linear-gradient(180deg, #0b0403 20%, #4a0d02 100%)", pad: [14, 16, 66],
     layers: [{ at: "css", cls: "ember", moves: true }, { img: "flames", at: "xb", w: 300, flat: true, move: ["burn", 1.1] }],
     variants: [{ name: "Fuego", dot: "#ff7a1a" }, { name: "Azul", dot: "#2f9bff", filter: "hue-rotate(178deg)", ink: "#d6f0ff" }, { name: "Verde", dot: "#4be04b", filter: "hue-rotate(75deg)", ink: "#e6ffd0" }, { name: "Rosa", dot: "#ff4fb4", filter: "hue-rotate(-75deg)", ink: "#ffe0f3" }] },
 ];
@@ -129,8 +134,16 @@ export function artTakes(b: ArtBoxDef, width: number): { x: number; y: number } 
   if (b.marco) { const px = marcoPx(b.marco.grow, width), [t, r, bt] = b.marco.room; return { x: r * 2 * px + 4, y: (t + bt) * px }; }
   return { x: artSide(b.pad[1], width) * 2 + (b.glass || b.panel ? 26 : 4), y: b.pad[0] + b.pad[2] };
 }
+/** With only a picture in it: where who posted it goes (px: sides, bottom), and how much of the height is not the picture's place. */
+export function photoRoom(b: ArtBoxDef, width: number): { x: number; b: number } {
+  if (b.photo) return { x: b.photo[2][0], b: b.photo[2][1] };
+  // What hangs from the bottom or a side keeps its place; the rest is one line at the edge.
+  if (b.room) { const px = inkPx(width), [, r, bt, l] = b.room; return { x: Math.max(l > 20 ? 0 : 3, r > 20 ? 0 : 3) * px + 4, b: (bt > 20 ? 4 : 2) * px }; }
+  if (b.marco) { const px = marcoPx(b.marco.grow, width), [, r, bt] = b.marco.room; return { x: r * px, b: Math.round(bt * px * 0.72) }; }
+  return { x: 10, b: b.pad[2] > 80 ? b.pad[2] : b.pad[2] > 50 ? Math.round(b.pad[2] * 0.7) : 4 };
+}
 /** Something in it moves (only then it asks for one of the few turns to be animated). */
-export const artMoves = (id: string | undefined): boolean => !!artBox(id)?.layers.some(l => l.move || (l.at === "css" && l.moves));
+export const artMoves = (id: string | undefined): boolean => !!artBox(id)?.layers.some(l => l.move || (l.at === "css" && l.moves)) || ["neon", "halo"].includes(artBox(id)?.aura?.[0] ?? "");
 const BY = new Map(ART_BOXES.map(b => [b.id, b]));
 export const artBox = (id: string | undefined): ArtBoxDef | undefined => (id ? BY.get(id as ArtId) : undefined);
 export const artGroups = [{ id: "kawaii", label: "Kawaii" }, { id: "oscuras", label: "Oscuros" }, { id: "extremos", label: "Extremos" }, { id: "suaves", label: "Suaves" }, { id: "internet", label: "Compu" }, { id: "mundos", label: "Mundos" }] as const;

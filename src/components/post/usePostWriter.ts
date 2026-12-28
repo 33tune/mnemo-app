@@ -48,7 +48,7 @@ export function usePostWriter({ onSend, attachFor, start, titles = TITLES_ON }: 
   const fxLocked = !isPro && effectsLockedForMe();
 
   const kept = useRef(start || !attachFor ? null : readPostDraft());
-  // A post on my own wall always has its title.
+  // A post on my own wall has its title, unless it is a picture.
   const titled = titles && !!attachFor;
   const [title, setTitle] = useState(start?.title ?? kept.current?.title ?? "");
   const [text, setWords] = useState(start?.text ?? kept.current?.text ?? "");
@@ -161,9 +161,11 @@ export function usePostWriter({ onSend, attachFor, start, titles = TITLES_ON }: 
   const wearAll = (w: Worn, from?: string) => { before.current = w.look.frame ? before.current ?? style : null; setStyle(w.style); change(w.look); if (from) setPreset(from); };
 
   // ── Out it goes ──
-  const max = titled ? LONG_MAX : limitsOf(pro?.tier).postChars;
+  /** With a picture the title is up to them: without one it goes as a picture (and its words, if any). */
+  const named = titled && !(attach && !title.trim());
+  const max = named ? LONG_MAX : limitsOf(pro?.tier).postChars;
   const left = max - postLength(text);
-  const cannot = busy || left < 0 || pro === undefined || (titled ? !title.trim() : !text.trim() && !attach);
+  const cannot = busy || left < 0 || pro === undefined || (named ? !title.trim() : !text.trim() && !attach);
   /** True = published. */
   const send = async (): Promise<boolean> => {
     if (cannot || out) return false;
@@ -184,8 +186,8 @@ export function usePostWriter({ onSend, attachFor, start, titles = TITLES_ON }: 
     }
     // What this account cannot use stays out (the database would leave it out anyway).
     const st = styleLocked ? (FREE_COLORS_ON ? freeStyleOf(s) : {}) : s;
-    const said = tidyMarked(text, titled ? [] : marks);
-    const e = await onSend(said.text, said.marks.length ? { ...st, m: said.marks } : st, attachFor ? pic : null, titled ? title.trim().replace(/\s+/g, " ") : undefined);
+    const said = tidyMarked(text, named ? [] : marks);
+    const e = await onSend(said.text, said.marks.length ? { ...st, m: said.marks } : st, attachFor ? pic : null, named ? title.trim().replace(/\s+/g, " ") : undefined);
     setBusy(false);
     if (e) { setErr(e); return false; }
     ps.remember(st);
@@ -202,7 +204,7 @@ export function usePostWriter({ onSend, attachFor, start, titles = TITLES_ON }: 
   /** Closing: a letter that was only being tried goes back, and the words wait. */
   const leave = () => { if (before.current) ps.setStyle(before.current); if (attachFor && !out && !start) keepPostDraft({ title: titled ? title : "", text, marks }); };
 
-  return { me, pro, isPro, styleLocked, titled, title, setTitle, text, setText, marks, attach, setAttach, look, busy, err, setErr, out,
+  return { me, pro, isPro, styleLocked, titled, named, title, setTitle, text, setText, marks, attach, setAttach, look, busy, err, setErr, out,
     style, setStyle, art, av, def, locked, before, change, bare, quit, offer, wear, pick, dress, boxColor, quick, saved, savedMax, save, forget, wearAll, left, cannot, send, leave,
     now: resolvePostStyle(style) };
 }

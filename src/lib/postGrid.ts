@@ -31,6 +31,10 @@ export interface GridItem {
   mid?: boolean;
   /** Big whenever its turn comes (the official account's new posts). */
   star?: boolean;
+  /** Only a picture: `full` = all the piece is it, `in` = inside the box, with its edge around it. */
+  photo?: "full" | "in";
+  /** Air around it, besides the gap (Pro). */
+  room?: number;
   /** Takes the whole width whatever its size (Fijado). */
   full?: boolean;
 }
@@ -41,6 +45,10 @@ export interface GridColumn { w: number; rows: GridRow[] }
 export interface GridBand { key: string; cols: GridColumn[]; big?: string }
 
 export const GAP = 6;
+/** What a Pro piece keeps between itself and the ones around it, besides the gap. */
+export const PRO_ROOM = 4;
+/** The box around a picture that goes inside it. */
+export const PHOTO_EDGE = 10;
 /** A column this wide can hold two short posts side by side. */
 export const PAIR_FROM = 300;
 /** Interactions from which a post grows (about 1 in 20 of the real posts gets there). */
@@ -103,14 +111,17 @@ const linesOf = (text: string, width: number, font: number): number => {
   return firstLines(text.trim().split("\n").reduce((s, l) => s + Math.max(1, Math.ceil(Array.from(l).length / per)), 0));
 };
 /** About how tall a post is at a width (only to balance the columns: the page measures for real). */
-export function guessHeight(it: GridItem, width: number, big = false): number {
+export function guessHeight(it: GridItem, w: number, big = false): number {
+  const air = (it.room ?? 0) * 2, width = w - air;
+  // A picture alone shows whole, big or not.
+  if (it.photo) return Math.round((it.photo === "full" ? Math.max(90, width * mediaRatio(it.ratio, "image")) : (width - PHOTO_EDGE * 2) * mediaRatio(it.ratio, "image") + PHOTO_EDGE + 46) + (it.extra ?? 0) + air);
   const inner = width - (it.framed ? 46 : 24);
   const text = it.text?.trim() ?? "";
   const font = fitFont(text, inner + 24, { size: it.size, big, k: it.k });
   const t = text ? linesOf(text, inner, font / (it.k ?? 1)) * font * 1.28 + 20 : 0;
   const m = it.media === "group" ? width * 0.9 : it.media ? width * mediaRatio(it.ratio, it.media, big) : 0;
-  if (it.over && m) return Math.round(Math.max(m, t + 100) + (it.extra ?? 0));
-  return Math.round(t + m + 46 + (it.framed ? 26 : 0) + (it.extra ?? 0));
+  if (it.over && m) return Math.round(Math.max(m, t + 100) + (it.extra ?? 0) + air);
+  return Math.round(t + m + 46 + (it.framed ? 26 : 0) + (it.extra ?? 0) + air);
 }
 /** A picture's box in the grid (height / width): its own shape, short of a very long strip (the rest is cut). A big post's is shorter, so its text stays on screen. */
 export const mediaRatio = (ratio: number | undefined, kind: "image" | "sticker", big = false): number =>

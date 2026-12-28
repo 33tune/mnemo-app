@@ -22,7 +22,7 @@ import { pieceSkin } from "./pieceSkin";
 
 export function PieceWriter({ look: raw, style, me, ink: wallInk, text, marks = [], attach, left, placeholder, inputRef, onText, onEnter, onDropAttach, title }: {
   /** «Con título»: the title is what the piece shows big; the text goes under it, to read. */
-  title?: { value: string; onChange: (v: string) => void };
+  title?: { value: string; onChange: (v: string) => void; hint?: string };
   look: PostLook; style: PostStyle; me: PostAuthor | null; ink: string;
   text: string; attach: AttachChoice | null;
   marks?: PostMark[];
@@ -83,8 +83,8 @@ export function PieceWriter({ look: raw, style, me, ink: wallInk, text, marks = 
   );
   // With a title, the title is what the Feed shows: the effect is its.
   const area = title ? words : field(text, placeholder, words);
-  const head = title && field(title.value, "Título", (
-    <textarea value={title.value} rows={1} maxLength={TITLE_MAX} placeholder="Ponle un título" aria-label="Título" className="mnw-ta pstw__ta pstw__title" onChange={e => title.onChange(e.target.value.replace(/\n/g, ""))}
+  const head = title && field(title.value, title.hint ?? "Título", (
+    <textarea value={title.value} rows={1} maxLength={TITLE_MAX} placeholder={title.hint ?? "Ponle un título"} aria-label="Título" className="mnw-ta pstw__ta pstw__title" onChange={e => title.onChange(e.target.value.replace(/\n/g, ""))}
       style={{ color: textColor, ...letter, ["--fs" as string]: `${Math.round(Math.min(34, fitFont(title.value || "Título", Math.min(width, 420), {}) * 1.15) * Math.min(1.25, face.k))}px`, ["--ph" as string]: hexAlpha(hex, 0.5), ...(framed && !bubble ? { padding: "2px 0 0" } : null) }} />
   ));
   const deco = look.deco && <div className="pst-pad"><DecoRow deco={look.deco} live /></div>;
