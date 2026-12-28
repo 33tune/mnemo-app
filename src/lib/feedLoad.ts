@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { hydratePosts, POST_COLS, type PostRow } from "@/lib/wallPosts";
 import { wallAuthors, unknownAuthor } from "@/lib/wallAuthors";
 import { OLDER_PAGE, PAGE_MIN, capPerActor, pickOlder, type OlderRow, type FeedItem, type SuggestedPost } from "@/lib/feed";
-import { NEWCOMER_DAYS, PULSE_HOURS, firstViews, heartsOf, liveNow, liveTalks, orderPage, pulseOf, type Answer } from "@/lib/feedMix";
+import { NEWCOMER_DAYS, PULSE_HOURS, firstViews, heartsOf, liveNow, liveTalks, orderPage, pulseOf, wordTail, type Answer } from "@/lib/feedMix";
 import { TITLES_ON, type WallPost } from "@/lib/wall";
 import { mayShow, type SeenPosts } from "@/lib/feedSeen";
 import { givesOf, loadTaste, topOf } from "@/lib/feedTaste";
@@ -174,8 +174,10 @@ export async function loadFeed(supabase: SupabaseClient, userId: string, before:
   const more = (ids: string[], kind: SuggestedPost["kind"]) => { for (const id of ids) { const post = posts.get(id); if (post && !post.parentId && post.author.id === post.wallOwner && post.author.id !== user.id) suggested.push({ post, likedByFavs: 0, kind, ...(seen.has(id) ? { back: true } : {}) }); } };
   more(theirs, "fresh"); more(newest, "fresh"); more(talks, "rising"); more(older.ids, "older");
   const pinned: WallPost[] = pinIds.flatMap(id => { const p = posts.get(id); return p ? [p] : []; });
-  const order = orderPage(items, suggested, { me: user.id, pulse, now, gives, newcomers: new Set(((joined ?? []) as { user_id: string }[]).map(r => r.user_id)), hearts: heartsOf((loved ?? []) as { comment_id: string; created_at: string }[], now), taste, lift: new Set([...theirs, ...newest, ...talks]), givers: new Set(answers.map(a => a.author_user_id)), top: official, third: new Set(proBoost.map(i => i.post!.id)) });
-  return { items, suggested, favs, pinned, order, live: liveNow(pulse, postIds, now), more: rows.length > PAGE || sgRows.length > 0 || extra.length > 0 || !!older.old,
+  const whole = orderPage(items, suggested, { me: user.id, pulse, now, gives, newcomers: new Set(((joined ?? []) as { user_id: string }[]).map(r => r.user_id)), hearts: heartsOf((loved ?? []) as { comment_id: string; created_at: string }[], now), taste, lift: new Set([...theirs, ...newest, ...talks]), givers: new Set(answers.map(a => a.author_user_id)), top: official, third: new Set(proBoost.map(i => i.post!.id)) });
+  // They are not counted as loaded, so the next pages can bring them.
+  const later = wordTail(whole, items, suggested), order = whole.filter(k => !later.has(k));
+  return { items, suggested: suggested.filter(s => !later.has(`s:${s.post.id}`)), favs, pinned, order, live: liveNow(pulse, postIds, now), more: later.size > 0 || rows.length > PAGE || sgRows.length > 0 || extra.length > 0 || !!older.old,
     // null = my favorites ran out: the next pages are the community only.
     cursor: rows.length > PAGE ? own[own.length - 1]?.at ?? null : null, old: older.old };
 }

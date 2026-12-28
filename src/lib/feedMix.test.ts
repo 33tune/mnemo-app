@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { heartsOf, inOrder, liveNow, liveTalks, orderPage, pulseOf, type Answer } from "./feedMix";
+import { heartsOf, inOrder, liveNow, liveTalks, orderPage, pulseOf, wordTail, type Answer } from "./feedMix";
 import { addSeen, mayShow, parseSeen } from "./feedSeen";
 import type { FeedItem, SuggestedPost } from "./feed";
 import type { PostAuthor, WallPost } from "./wall";
@@ -116,15 +116,16 @@ test("un título solo no sube a nadie: con y sin título compiten igual, y los d
   assert.ok(all.every(o => { const n = o.slice(0, 12).filter(k => +k.slice(3) % 3 === 1).length; return n >= 1 && n <= 9; }));
 });
 
-test("de cinco seguidos, tres con foto como mucho mientras queden textos, y no se pierde ninguno", () => {
+test("fotos y textos mezclados: nunca cinco fotos seguidas ni dos textos en tres lugares, y no se pierde ninguno", () => {
   // 60% con foto y con más corazones: antes salían todas adelante.
   const mixed = many.map((p, i) => ({ ...p, body: "un texto de verdad para leer", ...(i % 5 < 3 ? { attach: {} as never, likes: 6 } : { likes: 1 }) }));
   const pic = (k: string) => +k.slice(3) % 5 < 3;
   for (let s = 1; s < 200; s++) {
     const o = page(s * 61, mixed.map(p => sg(p)));
     assert.equal(new Set(o).size, 36);
-    assert.ok(o.slice(0, 10).filter(k => !pic(k)).length >= 4, `${s}`);
-    for (let i = 0; i + 5 <= 20; i++) assert.ok(o.slice(i, i + 5).filter(pic).length <= 3, `${s}: ${i}`);
+    const words = o.slice(0, 10).filter(k => !pic(k)).length;
+    assert.ok(words >= 2 && words <= 4, `${s}: ${words}`);
+    for (let i = 0; i + 5 <= 20; i++) { assert.ok(o.slice(i, i + 5).some(k => !pic(k)), `${s}: ${i}`); assert.ok(o.slice(i, i + 3).filter(k => !pic(k)).length <= 1, `${s}: ${i}`); }
   }
   // Solo fotos (o fotos y un «hola»): salen igual, y nadie dos veces seguidas.
   const all = mixed.map((p, i) => (i === 7 ? { ...p, body: "hola", attach: undefined } : { ...p, attach: {} as never }));
@@ -146,4 +147,18 @@ test("alguien que recién llega tiene un lugar entre los primeros diez: uno solo
   // Un «hola» no gana el lugar, y sin nadie nuevo la página es la de siempre.
   assert.ok(Array.from({ length: 100 }, (_, s) => at(new Set(["u11"]), s * 43 + 1)).every(o => o.indexOf("s:p35") > 9 || o.indexOf("s:p11") < 10));
   assert.deepEqual(at(new Set(), 5), at(undefined, 5));
+});
+
+test("los textos que quedarían todos juntos al final esperan a la página siguiente, y nunca se traba", () => {
+  const posts = many.map((p, i) => ({ ...p, body: "un texto de verdad para leer", ...(i % 3 === 0 ? { attach: {} as never } : {}) })), l = posts.map(p => sg(p));
+  const pic = (k: string) => +k.slice(3) % 3 === 0;
+  for (let s = 1; s < 100; s++) {
+    const o = page(s * 61, l), later = wordTail(o, [], l), kept = o.filter(k => !later.has(k));
+    assert.ok(later.size > 0 && kept.length >= 18 && [...later].every(k => !pic(k)), `${s}`);
+  }
+  // Una página solo de textos sale entera, y lo de mis favoritos no se guarda para después.
+  const plain = l.filter(x => !x.post.attach), o = page(5, plain);
+  assert.equal(wordTail(o, [], plain).size, 0);
+  const mine = posts.filter(p => !p.attach).map(p => it(p)), pics = l.filter(x => x.post.attach);
+  assert.equal(wordTail(page(5, pics, mine), mine, pics).size, 0);
 });

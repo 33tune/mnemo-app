@@ -89,7 +89,9 @@ La función real sobre visitas de hoy (77 y 57); interacciones en los primeros 1
 | | Textos entre los 10 | Cuentas nuevas | Interacciones |
 |---|---|---|---|
 | Lo que estaba en `main` | 1 | 2% | 1,73 / 1,42 |
-| 3 fotos cada 5 lugares + un lugar para alguien nuevo (el que quedó) | 3,7 | 9% | 1,46 / 1,39 |
+| 3 fotos cada 5 lugares + un lugar para alguien nuevo (en vivo unas horas) | 3,7 | 9% | 1,46 / 1,39 |
 | 4 fotos cada 6 + un lugar | 2,6 | 8% | 1,58 / 1,43 |
+| Nunca 5 fotos seguidas ni 2 textos en 3 lugares + un lugar (el que quedó) | 2 | 9% | 1,59 / 1,41 |
 
-Se paga ~10% de interacciones para que los textos (43% sin ninguna reacción) y la gente nueva se vean. Con 4 cada 6 se paga ~4%. La prueba reordena lo que la gente ya vio: no dice si eso los hace volver. Mirar en unos días «vuelve» y los textos sin nada.
+Con 3 cada 5, en vivo (19 personas, minutos): 33% de textos en los primeros 10, 53% del 21 al 40 y 57% del 41 al 80 (antes 18, 24 y 32%): las fotos de la página se acababan y los textos quedaban juntos al final. El usuario lo sintió enseguida. Por eso el tope va para los
+dos lados y lo que sobra de texto pasa a la página siguiente (`wordTail`). La prueba reordena lo que la gente ya vio: no dice si eso los hace volver. Mirar en unos días «vuelve» y los textos sin nada (43%).
