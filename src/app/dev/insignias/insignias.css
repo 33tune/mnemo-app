@@ -1,10 +1,26 @@
 /* Maqueta /dev/insignias. Usa los colores y letras de MyLand OS (--ml-*). */
 [data-studio="badge"] { --ml-tile: linear-gradient(180deg, #FFE7A0, #E8963A); }
-.ins-block { display: flex; align-items: center; gap: 7px; position: relative; }
-.ins-block[data-box="glass"] { padding: 7px 11px; border-radius: 14px; background: rgba(10, 6, 18, .5); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
-.ins-block[data-box="glass"][style*="column"] { padding: 11px 7px; }
-.ins-block[data-sel]::after { content: ""; position: absolute; inset: -5px; border-radius: 17px; box-shadow: 0 0 0 1.5px #fff, 0 0 0 3px rgba(0, 0, 0, .35); pointer-events: none; }
-.ins-block__tag { position: absolute; left: -5px; bottom: calc(100% + 9px); padding: 3px 8px; border-radius: 6px; font: 700 11px var(--ml-font); color: #121015; background: #fff; white-space: nowrap; }
+.ins-block { display: flex; align-items: center; gap: 8px; position: relative; }
+.ins-block[data-box] { padding: 6px 11px; border-radius: 99px; background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
+.ins-block[data-sel]::after { content: ""; position: absolute; inset: -5px; border-radius: 99px; box-shadow: 0 0 0 1.5px #fff, 0 0 0 3px rgba(0, 0, 0, .35); pointer-events: none; }
+
+/* El menú: una grilla de insignias */
+.bdgs { container-type: inline-size; display: flex; flex-direction: column; gap: 10px; padding: 4px 2px 20px; color: var(--ml-ink); }
+.ml-swin .bdgs, .ml-swin__body .bdgs { padding: 12px 12px 24px; }
+.bdgs * { box-sizing: border-box; }
+.bdgs__top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.bdgs__strip { flex: 1 1 200px; min-width: 0; height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 16px; border-radius: 22px; background: var(--ml-well); box-shadow: inset 0 0 0 1px var(--ml-line); overflow: hidden; }
+.bdgs__top .ml-seg { flex: 1 1 170px; } .bdgs__glow { display: flex; align-items: center; gap: 10px; font: 600 14px var(--ml-font); }
+.bdgs__note { margin: 0 2px; font: 500 12.5px/1.4 var(--ml-font); color: var(--ml-ink-2); }
+.bdgs__grid { display: grid; grid-template-columns: 1fr; gap: 8px; } @container (min-width: 600px) { .bdgs__grid { grid-template-columns: 1fr 1fr; } }
+.bdg { min-height: 68px; display: flex; align-items: center; gap: 14px; padding: 10px 10px 10px 14px; border-radius: 14px; background: var(--ml-panel-2); box-shadow: inset 0 0 0 1px transparent; }
+.bdg[data-on] { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); } .bdg:not([data-got]) > img { opacity: .5; }
+.bdg__txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .bdg__txt b { display: flex; align-items: center; gap: 7px; font: 650 14.5px var(--ml-font); } .bdg__txt em { padding: 1px 6px; border-radius: 5px; font: 650 11px var(--ml-font); color: var(--ml-ink-2); background: rgba(255, 255, 255, .09); }
+.bdg__txt small { font: 500 12.5px/1.3 var(--ml-font); color: var(--ml-ink-2); }
+.bdg__bar { display: flex; align-items: center; gap: 10px; margin-top: 5px; } .bdg__bar s { flex: 1; height: 4px; border-radius: 2px; overflow: hidden; background: rgba(255, 255, 255, .12); } .bdg__bar i { display: block; height: 100%; } .bdg__bar u { text-decoration: none; font: 500 11.5px var(--ml-font); color: var(--ml-ink-2); }
+.bdg__btn { flex: none; min-width: 84px; height: 36px; padding: 0 13px; border: none; border-radius: 10px; font: 600 13px var(--ml-font); color: #121015; background: #f2f2f5; cursor: pointer; }
+.bdg__btn[aria-pressed="true"], .bdg__btn:disabled { color: var(--ml-ink-2); background: rgba(255, 255, 255, .08); } .bdg__btn--go { color: var(--ml-ink); background: none; box-shadow: inset 0 0 0 1.5px var(--ml-line-2, rgba(255, 255, 255, .22)); }
+.bdg--own { background: none; box-shadow: inset 0 0 0 1.5px var(--ml-line); } .bdg__plus { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: var(--ml-panel-2); color: var(--ml-ink-2); }
 
 .ins-menu { display: flex; flex-direction: column; gap: 10px; padding: 14px 12px 20px; color: var(--ml-ink); font: 500 14px/1.35 var(--ml-font); }
 .ins-menu * { box-sizing: border-box; }

@@ -2,7 +2,7 @@
 /**
  * /dev/insignias (solo dev y Preview): MAQUETA de las insignias y el link de visita, con la card, las ventanas y el Dock
  * reales. Nada se lee ni se guarda, y nada de esto está conectado a la app todavía.
- * ?v=todas (los niveles) · editor (compu; &tab=mine|style) · estudio (celular; &tab=mine|style|link, &h=alto) ·
+ * ?v=lugares (la cápsula en varias cards) · editor (compu; &white=1) · estudio (celular; &tab=mine|link, &h=alto, &dock=1) ·
  * vos (cómo se llega) · link (personalizar; &tab=msg|bg|sticker) · visita (&step=2, sirve en compu y celular) ·
  * ganada · store.
  */
@@ -27,29 +27,41 @@ const Switch = ({ checked, onChange, disabled, ...a }: { checked: boolean; onCha
   <button type="button" role="switch" aria-checked={checked} disabled={disabled} className="ml-switch ins-sw" onClick={onChange} {...a}><span className="ml-switch__track" aria-hidden><span className="ml-switch__knob" /></span></button>
 );
 
-// ── Las insignias ──────────────────────────────────────────────────────────
-type Fam = "inv" | "vis" | "fav";
-const FAMS: { id: Fam; title: string; unit: string; have: number; did: (n: number) => string; levels: [number, string][] }[] = [
-  { id: "inv", title: "Invitados", unit: "personas que se unieron con tu link", have: 12, did: n => `Trajiste a ${n} personas`, levels: [[1, "Hilo rojo"], [5, "Omamori"], [10, "Cinta maldita"], [20, "Farol"], [50, "Portal"], [100, "La máscara"]] },
-  { id: "vis", title: "Vistas", unit: "vistas en tu perfil", have: 340, did: n => `${n} vistas en tu perfil`, levels: [[100, "El ojo"], [300, "Ojo rojo"], [500, "Espejo roto"], [1000, "La señal"]] },
-  { id: "fav", title: "Favoritos", unit: "personas que te tienen en favoritos", have: 62, did: n => `${n} personas te tienen en favoritos`, levels: [[10, "Corazón"], [50, "Corazón cableado"], [100, "Estrella"], [1000, "Corona"]] },
+// ── Las insignias (íconos provisorios de 16×16, dibujados para la maqueta) ──────────
+type Mode = "color" | "white";
+type Badge = { id: string; name: string; desc: string; tint: string; got?: boolean; act?: string; lvl?: [number, number, number, number] };
+/** lvl = [lo que tengo, lo que pide el nivel siguiente, nivel de ahora, niveles]. */
+const BADGES: Badge[] = [
+  { id: "flame", name: "Invitados", desc: "Se unieron con tu link", tint: "#FF8A3D", got: true, lvl: [12, 20, 3, 6] },
+  { id: "eye", name: "Vistas", desc: "Visitas a tu perfil", tint: "#5CC8FF", got: true, lvl: [340, 500, 2, 4] },
+  { id: "heart", name: "Favoritos", desc: "Te tienen en favoritos", tint: "#FF5C7A", got: true, lvl: [62, 100, 2, 4] },
+  { id: "gem", name: "Premium", desc: "Tienes myLand Premium", tint: "#B57BFF", got: true },
+  { id: "star", name: "Pro", desc: "Tienes myLand Pro", tint: "#B8F230", got: true },
+  { id: "crown", name: "Fundador", desc: "Plan Fundador, con tu número", tint: "#FFC93D", act: "Ver plan" },
+  { id: "flake", name: "Navidad 2026", desc: "Estuviste en Navidad", tint: "#9FE8FF", got: true },
+  { id: "card", name: "OG", desc: "Llegaste antes que casi todos", tint: "#9AA7C7", got: true },
+  { id: "gift", name: "Regalador", desc: "Regala Premium a alguien", tint: "#FFB02E", act: "Regalar" },
+  { id: "pad", name: "Discord", desc: "Únete al Discord de myLand", tint: "#8C8CFF", act: "Unirme" },
+  { id: "bug", name: "Cazador de bugs", desc: "Reporta un error nuevo", tint: "#3FD9A4", act: "Reportar" },
+  { id: "trophy", name: "Ganador", desc: "Gana un evento de myLand", tint: "#FFD84D" },
+  { id: "potion", name: "Ayudante", desc: "Ayuda a otros en la comunidad", tint: "#FF7AD1" },
+  { id: "mic", name: "Creador", desc: "Haz contenido sobre myLand", tint: "#FF6B6B" },
+  { id: "swords", name: "Staff", desc: "Eres parte del equipo", tint: "#7C9BFF" },
 ];
-const now = (f: (typeof FAMS)[number]) => {
-  const i = f.levels.reduce((a, [n], k) => (f.have >= n ? k : a), -1);
-  return { i, cur: f.levels[i], next: f.levels[i + 1] };
-};
-const src = (f: Fam, n: number, small?: boolean) => `/insignias/${f}-${n}${small ? "-s" : ""}.webp`;
-const Img = ({ f, n, size, small }: { f: Fam; n: number; size: number; small?: boolean }) => (
+const badge = (id: string) => BADGES.find(b => b.id === id)!;
+const FIRST = ["flame", "eye", "heart", "gem", "star"];
+const Img = ({ id, size, mode = "color", glow }: { id: string; size: number; mode?: Mode; glow?: boolean }) => (
   // eslint-disable-next-line @next/next/no-img-element
-  <img src={src(f, n, small)} alt="" width={size} height={size} draggable={false} style={{ display: "block", flex: "none", objectFit: "contain" }} />
+  <img src={`/insignias/${id}${mode === "white" ? "-w" : ""}.png`} alt="" width={size} height={size} draggable={false}
+    style={{ display: "block", flex: "none", imageRendering: "pixelated", filter: glow ? `drop-shadow(0 0 ${size / 4}px ${mode === "white" ? "rgba(255,255,255,.85)" : badge(id).tint})` : undefined }} />
 );
 
-/** El bloque de insignias de la card. En la app sería un bloque más del motor (cardSolver). */
-function CardBadges({ on, size = 30, dir = "row", box = "glass", selected }: { on: Fam[]; size?: number; dir?: "row" | "column"; box?: "none" | "glass"; selected?: boolean }) {
+/** El bloque de insignias de la card: una cápsula chica. En la app sería un bloque más del motor (cardSolver). */
+function CardBadges({ on = FIRST, size = 16, dir = "row", box = true, mode = "color", glow = true, selected }: { on?: string[]; size?: number; dir?: "row" | "column"; box?: boolean; mode?: Mode; glow?: boolean; selected?: boolean }) {
+  if (!on.length) return null;
   return (
-    <div className="ins-block" data-box={box} data-sel={selected || undefined} style={{ flexDirection: dir }}>
-      {on.map(id => { const f = FAMS.find(x => x.id === id)!; return <Img key={id} f={id} n={now(f).cur[0]} size={size} small={size < 40} />; })}
-      {selected && <span className="ins-block__tag">Insignias</span>}
+    <div className="ins-block" data-box={box || undefined} data-sel={selected || undefined} style={{ flexDirection: dir }}>
+      {on.map(id => <Img key={id} id={id} size={size} mode={mode} glow={glow} />)}
     </div>
   );
 }
@@ -57,7 +69,7 @@ function CardBadges({ on, size = 30, dir = "row", box = "glass", selected }: { o
 const CW = 300, CH = 420;
 const CARD = (x: Partial<ProfileCardData> = {}) => ({
   id: "ins-card", x: 0, y: 0, w: CW, h: CH, zIndex: 1, layer: 2, depth: 0.5, rotation: 0, format: "vertical",
-  pfpAnchorX: 0.5, pfpAnchorY: 0.17, photo: "/dev-feed/av-cuervo.png", name: "luna", handle: "luna", status: "dibujo y escucho vinilos",
+  pfpAnchorX: 0.5, pfpAnchorY: 0.17, photo: "/dev-feed/av-cuervo.png", name: "luna", handle: "luna", status: "", textAlign: "center",
   photoX: 50, photoY: 34, textX: 50, textY: 72, pfpSizePx: 112, photoSize: "md", bgColor: "#241433", bgImage: "", borderRadius: 24, opacity: 1, isPublic: true,
   effects: { holo: { enabled: true, style: "rainbow", intensity: 0.35, idle: true } },
   contactLinks: [["instagram", "https://instagram.com/x"], ["spotify", "https://open.spotify.com/x"], ["discord", "https://discord.gg/x"]].map(([platform, url], i) => ({ id: `l${i}`, platform, url })),
@@ -70,84 +82,51 @@ function Card({ scale = 1, children, at, card }: { scale?: number; children?: Re
     <div style={{ width: CW * scale, height: CH * scale, position: "relative", flex: "none" }}>
       <div style={{ position: "absolute", left: 0, top: 0, width: CW, height: CH, transform: `scale(${scale})`, transformOrigin: "0 0" }}>
         <ProfileCard card={data} isSel={false} draggingId={null} parallaxTransform="none" onMouseDown={noop} onClick={noop} onResizeMD={noop} updateProfile={noop} canInteract={false} />
-        <div style={{ position: "absolute", zIndex: 999, left: "50%", bottom: 40, transform: "translateX(-50%)", ...at }}>{children}</div>
+        <div style={{ position: "absolute", zIndex: 999, left: "50%", bottom: 96, transform: "translateX(-50%)", ...at }}>{children}</div>
       </div>
     </div>
   );
 }
 
-// ── Menú de insignias (el mismo adentro en la compu y en el celular) ─────────
-const Lock = () => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3" /></svg>;
+// ── Menú de insignias (el mismo en la compu y en el celular) ─────────
 const G = ({ d, s = 16 }: { d: string; s?: number }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
+type Ctl = { on: string[]; set: (f: string[]) => void; mode: Mode; setMode: (m: Mode) => void; glow: boolean; setGlow: (g: boolean) => void };
 
-function Mine({ on, set, open }: { on: Fam[]; set: (f: Fam[]) => void; open: Fam | null }) {
-  const [exp, setExp] = useState<Fam | null>(open);
+function Tile({ b, on, set }: { b: Badge } & Pick<Ctl, "on" | "set">) {
+  const isOn = on.includes(b.id);
   return (
-    <div className="ins-menu">
-      <div className="ins-slots" aria-label="Las que se ven">
-        {[0, 1, 2].map(i => {
-          const id = on[i], f = FAMS.find(x => x.id === id);
-          return <span key={i} className="ins-slot" data-empty={!f || undefined}>{f ? <Img f={f.id} n={now(f).cur[0]} size={44} /> : <G d="M12 6v12M6 12h12" s={18} />}</span>;
-        })}
-        <span className="ins-slots__txt"><b>{on.length} de 3 a la vista</b><small>Se ven en tu card y al lado de tu @</small></span>
-      </div>
-      {FAMS.map(f => {
-        const { i, cur, next } = now(f), isOn = on.includes(f.id), full = on.length >= 3 && !isOn, wide = exp === f.id;
-        return (
-          <div key={f.id} className="ins-row" data-open={wide || undefined}>
-            <div className="ins-row__top">
-              <button type="button" className="ins-row__main" aria-expanded={wide} onClick={() => setExp(wide ? null : f.id)}>
-                <Img f={f.id} n={cur[0]} size={48} />
-                <span className="ins-row__txt">
-                  <b>{cur[1]}</b>
-                  <small>{f.did(f.have)}</small>
-                </span>
-              </button>
-              <Switch checked={isOn} disabled={full} onChange={() => set(isOn ? on.filter(x => x !== f.id) : [...on, f.id])} aria-label={`Mostrar ${cur[1]}`} />
-            </div>
-            <div className="ins-prog"><i style={{ width: `${Math.round((f.have / next[0]) * 100)}%` }} /></div>
-            <span className="ins-prog__txt"><span>Faltan {next[0] - f.have} para {next[1]}</span><span>{f.have} / {next[0]}</span></span>
-            {wide && (
-              <div className="ins-steps" data-n={f.levels.length}>
-                {f.levels.map(([n, name], k) => (
-                  <span key={n} className="ins-step" data-state={k < i ? "past" : k === i ? "now" : "locked"}>
-                    <Img f={f.id} n={n} size={40} /><b>{n.toLocaleString("es", { useGrouping: "always" } as never)}</b><small>{name}</small>
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-        );
-      })}
-      <div className="ins-row ins-row--soon">
-        <span className="ins-row__lock"><Lock /></span>
-        <span className="ins-row__txt"><b>Tu propia insignia</b><small>Sube tu imagen. Muy pronto en la Store</small></span>
-      </div>
+    <div className="bdg" data-on={isOn || undefined} data-got={b.got || undefined}>
+      <Img id={b.id} size={32} glow={b.got} />
+      <span className="bdg__txt"><b>{b.name}{b.lvl && <em>Nivel {b.lvl[2]}</em>}</b><small>{b.desc}</small>
+        {b.lvl && <span className="bdg__bar"><s><i style={{ width: `${(b.lvl[0] / b.lvl[1]) * 100}%`, background: b.tint }} /></s><u>{b.lvl[0]} / {b.lvl[1]}</u></span>}
+      </span>
+      {b.got ? <button type="button" className="bdg__btn" aria-pressed={isOn} onClick={() => set(isOn ? on.filter(x => x !== b.id) : [...on, b.id])}>{isOn ? "Activada" : "Activar"}</button>
+        : b.act ? <button type="button" className="bdg__btn bdg__btn--go">{b.act}</button> : null}
     </div>
   );
 }
-
-function Style({ box, setBox, dir, setDir, size, setSize }: { box: "none" | "glass"; setBox: (b: "none" | "glass") => void; dir: "row" | "column"; setDir: (d: "row" | "column") => void; size: number; setSize: (n: number) => void }) {
+function Menu({ on, set, mode, setMode, glow, setGlow }: Ctl) {
   return (
-    <div className="ins-menu">
-      <div className="ins-set"><span>Forma</span><MlSegmented aria-label="Forma" value={dir} onChange={setDir} options={[{ value: "row", label: "En fila" }, { value: "column", label: "En columna" }]} /></div>
-      <div className="ins-set"><span>Caja</span><MlSegmented aria-label="Caja" value={box} onChange={setBox} options={[{ value: "glass", label: "Con caja" }, { value: "none", label: "Sueltas" }]} /></div>
-      <label className="ins-set"><span>Tamaño<em>{size} px</em></span><input type="range" min={18} max={64} value={size} onChange={e => setSize(+e.target.value)} /></label>
-      <div className="ins-set ins-set--row"><span>Mostrar en mi card</span><Switch checked onChange={noop} aria-label="Mostrar en mi card" /></div>
-      <div className="ins-set ins-set--row"><span>Mostrar al lado de mi @</span><Switch checked onChange={noop} aria-label="Mostrar al lado de mi @" /></div>
-      <p className="ins-tip"><G d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20" /> Para moverlas, arrástralas en tu card. Lo demás se acomoda solo.</p>
+    <div className="bdgs">
+      <div className="bdgs__top">
+        <span className="bdgs__strip">{on.length ? on.map(id => <Img key={id} id={id} size={16} mode={mode} glow={glow} />) : <small>Ninguna activada</small>}</span>
+        <MlSegmented aria-label="Color" value={mode} onChange={setMode} options={[{ value: "color", label: "En color" }, { value: "white", label: "Blancas" }]} />
+        <span className="bdgs__glow">Brillo<Switch checked={glow} onChange={() => setGlow(!glow)} aria-label="Brillo" /></span>
+      </div>
+      <p className="bdgs__note">En el Feed, al lado de tu @, salen las 3 primeras. Arrástralas para cambiar el orden.</p>
+      <div className="bdgs__grid">{[...BADGES].sort((a, b) => Number(!!b.got) - Number(!!a.got)).map(b => <Tile key={b.id} b={b} on={on} set={set} />)}
+      <div className="bdg bdg--own"><span className="bdg__plus"><G d="M12 5v14M5 12h14" s={18} /></span><span className="bdg__txt"><b>Tu propia insignia</b><small>Con tu ícono y tu nombre</small></span><button type="button" className="bdg__btn" disabled>Muy pronto</button></div></div>
     </div>
   );
 }
 
 function LinkTab() {
-  const f = FAMS[0], { cur, next } = now(f);
-  return (
+    return (
     <div className="ins-menu">
       <LinkBar />
       <a className="ins-go" href="?v=link"><span className="ins-go__pic"><VisitScene w={390} h={844} scale={0.115} /></span><span className="ins-row__txt"><b>Personalizar mi link</b><small>Mensaje, fondo y sticker</small></span><G d="m9 6 6 6-6 6" /></a>
       <div className="ins-row">
-        <div className="ins-row__top"><Img f="inv" n={cur[0]} size={48} /><span className="ins-row__txt"><b>12 personas se unieron</b><small>Faltan {next[0] - f.have} para {next[1]}</small></span></div>
+        <div className="ins-row__top"><Img id="flame" size={32} glow /><span className="ins-row__txt"><b>12 personas se unieron</b><small>Faltan 8 para el nivel 4</small></span></div>
         <div className="ins-prog"><i style={{ width: "60%" }} /></div>
         <div className="ins-people">{["av-mochi", "av-gato", "av-limon", "av-zorro", "av-tarde", "av-mate"].map(a => <i key={a} style={{ backgroundImage: `url(/dev-feed/${a}.png)` }} />)}<span>+6</span></div>
       </div>
@@ -166,49 +145,39 @@ function LinkBar() {
 }
 
 // ── El Dock con la app nueva ──────────────────────────────────────────────
-const BADGE_APP = { id: "badges", label: "Insignias", icon: "badge", title: "Insignias", tabs: [{ id: "mine", label: "Insignias" }, { id: "style", label: "Estilo" }, { id: "link", label: "Link de visita" }] } as unknown as StudioApp;
+const BADGE_APP = { id: "badges", label: "Insignias", icon: "badge", title: "Insignias", tabs: [{ id: "mine", label: "Insignias" }, { id: "link", label: "Link de visita" }] } as unknown as StudioApp;
 (STUDIO_ICON as Record<string, string>).badge = "M8 3l4 6 4-6M12 21a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM12 12.5l.9 1.7 1.9.3-1.4 1.3.3 1.9-1.7-.9-1.7.9.3-1.9-1.4-1.3 1.9-.3z";
 const APPS = (() => { const a = [...studioApps("card", true)]; a.splice(a.findIndex(x => x.id === "stickers") + 1, 0, BADGE_APP); return a; })();
 
 const ROOM = "linear-gradient(180deg, rgba(14,8,26,.25), rgba(14,8,26,.6)), url(/dev-feed/tarde.png) center/cover";
 
-function Editor({ tab: t0 }: { tab: string }) {
-  const [tab, setTab] = useState(t0), [on, setOn] = useState<Fam[]>(["inv", "vis", "fav"]);
-  const [box, setBox] = useState<"none" | "glass">("glass"), [dir, setDir] = useState<"row" | "column">("row"), [size, setSize] = useState(30);
-  const [vw, setVw] = useState(1440);
-  useEffect(() => { setVw(window.innerWidth); document.documentElement.setAttribute("data-desk-studio", ""); return () => document.documentElement.removeAttribute("data-desk-studio"); }, []);
+const useCtl = (): Ctl => {
+  const [on, set] = useState(FIRST), [mode, setMode] = useState<Mode>("color"), [glow, setGlow] = useState(true);
+  return { on, set, mode, setMode, glow, setGlow };
+};
+function Editor({ white }: { white: boolean }) {
+  const c = useCtl(), [vw, setVw] = useState(1440), { setMode } = c;
+  useEffect(() => { if (white) setMode("white"); setVw(window.innerWidth); document.documentElement.setAttribute("data-desk-studio", ""); return () => document.documentElement.removeAttribute("data-desk-studio"); }, [white, setMode]);
   const menus: MenuDef[] = [{ label: "myLand", logo: true, items: [] }, ...["Archivo", "Editar", "Ver", "Agregar", "Ventana", "Ayuda"].map(label => ({ label, items: [] }))];
-  const mid = (vw - 360) / 2;
+  const W = 760, mid = (vw - W - 20) / 2;
   return (
-    <div style={{ position: "fixed", inset: 0, background: ROOM, imageRendering: "auto" }}>
+    <div style={{ position: "fixed", inset: 0, background: ROOM }}>
       <MenuBar menus={menus} label="Barra de menú" right={<DeskEditorTools scope="card" onScope={noop} canUndo canRedo={false} onUndo={noop} onRedo={noop} undoKeys="⌘Z" redoKeys="⇧⌘Z" publishState="pending" onPublish={noop} previewHref="#" onShare={noop} hideScope />} />
       <DeskScopeSwitch scope="card" onScope={noop} left={mid} top={MENU_BAR_H + 12} />
-      <div style={{ position: "absolute", left: mid, top: 120, transform: "translateX(-50%)" }}>
-        <Card scale={1.25}><CardBadges on={on} size={size} dir={dir} box={box} selected /></Card>
-      </div>
-      <InspectorShell title="Insignias" icon="sparkles" onClose={noop} returnFocusTo={() => null} top={MENU_BAR_H + 10} width={344} mode="dock" collapsed={false} onExpand={noop}
-        headerExtra={<div className="ml-dtabs" role="tablist">{BADGE_APP.tabs.map(x => <button key={x.id} type="button" role="tab" aria-selected={tab === x.id} className="ml-dtabs__tab" onClick={() => setTab(x.id)}>{x.label}</button>)}</div>}>
-        <div className="ins-in-desk">{tab === "style" ? <Style {...{ box, setBox, dir, setDir, size, setSize }} /> : tab === "link" ? <LinkTab /> : <Mine on={on} set={setOn} open="inv" />}</div>
-      </InspectorShell>
-      <DeskStudioDock apps={APPS} open={{ badges: true } as never} onApp={noop} keyOf={() => undefined} addOpen={false} onAdd={noop} left={mid} onHome={noop} />
+      <div style={{ position: "absolute", left: mid, top: 130, transform: "translateX(-50%)" }}><Card scale={1.25}><CardBadges {...c} selected /></Card></div>
+      <InspectorShell title="Insignias" icon="sparkles" onClose={noop} returnFocusTo={() => null} top={MENU_BAR_H + 10} width={W} mode="dock" collapsed={false} onExpand={noop}><Menu {...c} /></InspectorShell>
+      <div style={{ position: "absolute", inset: 0, transform: "scale(.8)", transformOrigin: `${mid}px 100%`, pointerEvents: "none" }}><DeskStudioDock apps={APPS} open={{ badges: true } as never} onApp={noop} keyOf={() => undefined} addOpen={false} onAdd={noop} left={mid} onHome={noop} /></div>
     </div>
   );
 }
-
 function Studio({ tab: t0, h, dock }: { tab: string; h: number; dock: boolean }) {
-  const [tab, setTab] = useState(t0), [on, setOn] = useState<Fam[]>(["inv", "vis", "fav"]);
-  const [box, setBox] = useState<"none" | "glass">("glass"), [dir, setDir] = useState<"row" | "column">(t0 === "style" ? "column" : "row"), [size, setSize] = useState(30);
-  const scale = dock ? 1.06 : h > 480 ? 0.455 : 0.78;
+  const [tab, setTab] = useState(t0), c = useCtl();
   return (
     <div style={{ position: "fixed", inset: 0, background: ROOM }}>
       <StudioTopBar scope="card" onScope={noop} canUndo canRedo={false} onUndo={noop} onRedo={noop} publishState="pending" onPublish={noop} onPreview={noop} onBack={noop} />
-      <div style={{ position: "absolute", left: "50%", top: 76, transform: "translateX(-50%)" }}>
-        <Card scale={scale} at={dir === "column" ? { left: 26, top: 34, bottom: "auto", transform: "none" } : undefined}><CardBadges on={on} size={size} dir={dir} box={box} selected={!dock} /></Card>
-      </div>
+      <div style={{ position: "absolute", left: "50%", top: 72, transform: "translateX(-50%)" }}><Card scale={dock ? 1.06 : 0.68}><CardBadges {...c} selected={!dock} /></Card></div>
       {dock ? <StudioDock apps={APPS} open={null} onApp={noop} /> : (
-        <StudioWindow title="Insignias" icon={"badge" as StudioIcon} tabs={BADGE_APP.tabs} tab={tab} onTab={setTab} height={h} tall={h > 480} onTall={noop} fine={null} onFine={noop} onClose={noop}>
-          {tab === "style" ? <Style {...{ box, setBox, dir, setDir, size, setSize }} /> : tab === "link" ? <LinkTab /> : <Mine on={on} set={setOn} open={null} />}
-        </StudioWindow>
+        <StudioWindow title="Insignias" icon={"badge" as StudioIcon} tabs={BADGE_APP.tabs} tab={tab} onTab={setTab} height={h} tall={h > 480} onTall={noop} fine={null} onFine={noop} onClose={noop}>{tab === "link" ? <LinkTab /> : <Menu {...c} />}</StudioWindow>
       )}
     </div>
   );
@@ -244,7 +213,7 @@ function Vos() {
     </section>
   );
 }
-const NameBadges = ({ size = 18 }: { size?: number }) => <span style={{ display: "inline-flex", gap: 3 }}>{FAMS.map(f => <Img key={f.id} f={f.id} n={now(f).cur[0]} size={size} small />)}</span>;
+const NameBadges = ({ size = 16 }: { size?: number }) => <span style={{ display: "inline-flex", gap: 4 }}>{FIRST.slice(0, 3).map(id => <Img key={id} id={id} size={size} />)}</span>;
 
 // ── La página de visita ────────────────────────────────────────────────────
 type Look = { msg: string; bg: string; sticker: string | null };
@@ -266,7 +235,7 @@ function VisitScene({ look = LOOK, w, h, scale = 1, step = 1 }: { look?: Look; w
         <div className="vis__in">
           {(step === 1 || wide) && (
             <div className="vis__card">
-              <Card scale={wide ? 1.2 : 0.8}><CardBadges on={["inv", "vis", "fav"]} size={30} /></Card>
+              <Card scale={wide ? 1.2 : 0.8}><CardBadges /></Card>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {look.sticker && <img className="vis__pet" src={`/mascot/${look.sticker}.webp`} alt="" />}
             </div>
@@ -326,47 +295,29 @@ function LinkEditor({ tab: t0 }: { tab: string }) {
   );
 }
 
-// ── Los niveles, la insignia ganada y la Store ───────────────────────────────
-function All() {
-  return (
-    <div className="ml all">
-      {FAMS.map(f => (
-        <section key={f.id}><h2>{f.title}<small>{f.unit}</small></h2>
-          <div className="all__row">{f.levels.map(([n, name], k) => (
-            <React.Fragment key={n}>{k > 0 && <span className="all__arr"><G d="m9 6 6 6-6 6" s={18} /></span>}
-              <div className="all__b"><Img f={f.id} n={n} size={104} /><b>{n.toLocaleString("es", { useGrouping: "always" } as never)}</b><span>{name}</span></div></React.Fragment>
-          ))}</div>
-        </section>
-      ))}
-    </div>
-  );
-}
+// ── La insignia ganada y la Store ───────────────────────────────
 function Won() {
   return (
     <div className="ml won" style={{ background: ROOM }}>
-      <div className="won__box">
-        <span className="won__from"><Img f="inv" n={5} size={46} /><G d="M5 12h14M13 6l6 6-6 6" s={20} /></span>
-        <Img f="inv" n={10} size={168} />
-        <h1>Tu Omamori se transformó en Cinta maldita</h1>
-        <p>@mili creó su myLand con tu link. Ya son 10 personas.</p>
-        <button type="button" className="ml-btn ml-btn--primary">Ver mis insignias</button>
-        <button type="button" className="ml-btn ml-btn--secondary">Copiar mi link de visita</button>
+      <div className="won__box"><Img id="flame" size={128} glow />
+        <h1>Tu insignia de Invitados subió al nivel 3</h1><p>@mili creó su myLand con tu link. Ya son 10 personas.</p>
+        <button type="button" className="ml-btn ml-btn--primary">Activar en mi card</button><button type="button" className="ml-btn ml-btn--secondary">Copiar mi link de visita</button>
       </div>
     </div>
   );
 }
 function Notices() {
-  const N = ({ av, children, t, b }: { av: string; children: React.ReactNode; t: string; b?: [Fam, number] }) => (
-    <div className="ntc"><i style={{ backgroundImage: `url(/dev-feed/${av}.png)` }} /><span><span>{children}</span><small>{t}</small></span>{b && <Img f={b[0]} n={b[1]} size={40} />}</div>
+  const N = ({ av, children, t, b }: { av: string; children: React.ReactNode; t: string; b?: string }) => (
+    <div className="ntc"><i style={{ backgroundImage: `url(/dev-feed/${av}.png)` }} /><span><span>{children}</span><small>{t}</small></span>{b && <Img id={b} size={32} glow />}</div>
   );
   return (
     <section className="ml ml-vos" data-mode="screen"><header className="ml-vos__head"><span /><h2 className="ml-vos__title">Avisos</h2><span /></header>
       <div className="ml-vos__scroll">
-        <N av="av-mochi" t="Hace 2 min" b={["inv", 10]}><b>@mili</b> creó su myLand con tu link. Ganaste <b>Cinta maldita</b></N>
+        <N av="av-mochi" t="Hace 2 min" b="flame"><b>@mili</b> creó su myLand con tu link. <b>Invitados</b> subió al nivel 3</N>
         <N av="av-gato" t="Hace 1 h"><b>@lauti</b> se registró con tu link. Suma cuando verifique su correo</N>
-        <N av="av-zorro" t="Ayer" b={["vis", 300]}>Tu perfil llegó a 300 vistas. Tu insignia ahora es <b>Ojo rojo</b></N>
+        <N av="av-zorro" t="Ayer" b="eye">Tu perfil llegó a 300 vistas. <b>Vistas</b> subió al nivel 2</N>
         <N av="av-limon" t="Ayer"><b>@pato.ok</b> te agregó a favoritos</N>
-        <N av="av-tarde" t="Hace 2 días" b={["fav", 50]}>50 personas te tienen en favoritos. Tu insignia ahora es <b>Corazón cableado</b></N>
+        <N av="av-tarde" t="Hace 2 días" b="heart">50 personas te tienen en favoritos. <b>Favoritos</b> subió al nivel 2</N>
       </div>
     </section>
   );
@@ -375,20 +326,20 @@ function Store() {
   return (
     <div className="ml sto"><header className="ml-vos__head"><span /><h2 className="ml-vos__title">Store</h2><span /></header>
       <div className="sto__in">
-        <div className="sto__c"><div className="sto__pic"><span className="sto__own">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/mascot/fox-peek.webp" alt="" /></span><NameBadges size={34} /></div><b>Tu propia insignia</b><p>Sube tu imagen y úsala en tu card y al lado de tu @. La revisamos antes de publicarla.</p><button className="ml-btn ml-btn--secondary" disabled>Muy pronto</button></div>
+        <div className="sto__c"><div className="sto__pic"><span className="sto__own">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/mascot/fox-peek.webp" alt="" /></span><NameBadges size={32} /></div><b>Tu propia insignia</b><p>Sube tu imagen y úsala en tu card y al lado de tu @. La revisamos antes de publicarla.</p><button className="ml-btn ml-btn--secondary" disabled>Muy pronto</button></div>
         <div className="sto__c"><div className="sto__pic sto__pic--names"><b className="nm nm--1">@luna</b><b className="nm nm--2">@luna</b><b className="nm nm--3">@luna</b></div><b>Tu nombre en el Feed</b><p>Letra, colores y efectos para que tu @ se note en cada post.</p><button className="ml-btn ml-btn--secondary" disabled>Muy pronto</button></div>
         <div className="sto__c sto__c--plans"><b>Premium y Pro</b><p>Los planes de siempre siguen aquí.</p><button className="ml-btn ml-btn--primary">Ver planes</button></div>
       </div>
     </div>
   );
 }
-/** El mismo bloque en distintos lugares de la card. */
+/** La misma cápsula: en color, blanca, suelta y con más insignias. */
 function Spots() {
-  const at = [
-    [{ bottom: 34 } as React.CSSProperties, "row", 30, "glass"], [{ left: "auto", right: 18, top: 18, bottom: "auto", transform: "none" }, "column", 28, "none"],
-    [{ left: 18, top: 18, bottom: "auto", transform: "none" }, "row", 24, "glass"], [{ bottom: 26 }, "row", 54, "none"],
-  ] as const;
-  return <div className="spots" style={{ background: ROOM }}>{at.map(([p, d, s, b], i) => <Card key={i} at={p}><CardBadges on={["inv", "vis", "fav"]} dir={d} size={s} box={b} /></Card>)}</div>;
+  const all = [...FIRST, "flake", "card"], white: Partial<ProfileCardData> = { photo: "/dev-feed/av-gato.png", bgColor: "#101014" }, warm: Partial<ProfileCardData> = { photo: "/dev-feed/av-zorro.png", bgColor: "#5a2a16" }, pale: Partial<ProfileCardData> = { photo: "/dev-feed/av-mochi.png", bgColor: "#3b3f5c" };
+  return <div className="spots" style={{ background: ROOM }}>
+    <Card><CardBadges /></Card><Card card={white}><CardBadges mode="white" on={all} /></Card>
+    <Card card={warm}><CardBadges mode="white" box={false} on={FIRST.slice(0, 4)} /></Card><Card card={pale}><CardBadges box={false} on={["flake", "heart", "star"]} glow={false} /></Card>
+  </div>;
 }
 
 export default function InsigniasMock() {
@@ -396,8 +347,8 @@ export default function InsigniasMock() {
   const [vp, setVp] = useState({ w: 390, h: 844 });
   useEffect(() => { setQ(new URLSearchParams(window.location.search)); setVp({ w: window.innerWidth, h: window.innerHeight }); }, []);
   if (!q) return null;
-  const v = q.get("v") ?? "todas", tab = q.get("tab");
-  if (v === "editor") return <Editor tab={tab ?? "mine"} />;
+  const v = q.get("v") ?? "lugares", tab = q.get("tab");
+  if (v === "editor") return <Editor white={!!q.get("white")} />;
   if (v === "estudio") return <Studio tab={tab ?? "mine"} h={Number(q.get("h")) || 470} dock={!!q.get("dock")} />;
   if (v === "vos") return <Vos />;
   if (v === "avisos") return <Notices />;
@@ -405,6 +356,5 @@ export default function InsigniasMock() {
   if (v === "visita") return <VisitScene w={vp.w} h={vp.h} step={Number(q.get("step")) || 1} />;
   if (v === "ganada") return <Won />;
   if (v === "store") return <Store />;
-  if (v === "lugares") return <Spots />;
-  return <All />;
+  return <Spots />;
 }
