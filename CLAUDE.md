@@ -531,7 +531,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   (`coverOver`, `pst--over`). Abierto: título, autor, imagen, texto y la charla. Al publicar se ve al lado cómo queda en el Feed (celular: pestaña «En el Feed»). Los posts de antes no cambian.
   La base rechaza un post sin texto ni imagen: un título solo viaja también como texto (`titledBody`) y al abrirlo no se repite (`storyOf`). El primer post (`FirstPostSheet`) también sale con título.
   Palabras marcadas: no se ofrecen en un post con título. Banco: `/dev/feed?v=titulos&plan=founder` (no escribe en la base: `devBench.ts`).
-  **Algoritmo**: cada página lee los posts con título de las últimas 24 h (misma consulta que «lo recién publicado», ~3 ms) y suma hasta 14 que no vi, 2 por persona; desde el 2026-12-28 (rama de prueba) se ordenan
+  **Algoritmo**: cada página lee los posts con título de las últimas 24 h (misma consulta que «lo recién publicado», ~3 ms) y suma hasta 14 que no vi, 2 por persona; desde el 2026-12-28 se ordenan
   igual que los demás. Sin hacer: frenar los que tienen varios reportes (la base no deja leerlos: pide migración).
   **Acordado**: después de un día vuelve el Feed de antes (la lista de `1697bde^`) y los posts con título pasan a su propia pestaña, «Foro», que se abre sola la primera vez.
 - **Sin color elegido = caja negra y letra blanca (2026-12-27, pedido del usuario: «muy colorido, duele la cabeza»)**: `resolvePostStyle` ya no toma los colores de la card del autor (`DEFAULT_POST_STYLE`). Vale para
@@ -622,7 +622,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Banco: `/dev/feed?v=muros` (`&open=me|mili|luna|vale|ro`), `?v=fotos` (`&only=moon,gate`).
 - Falta (acordado): «Más como esta», «Muros parecidos», que aprenda lo que te gusta, avisos agrupados.
 
-## Feed según tus gustos y cards entre los posts (2026-12-28, pedido del usuario; rama `claude/vigilant-hamilton-xjt3zw`)
+## Feed según tus gustos y cards entre los posts (2026-12-28, pedido del usuario; en `main` desde el 2026-12-28)
 - **Gustos** (`src/lib/feedTaste.ts`, sin migración): likes (1), respuestas (1,5) y reposts (2) de los últimos 30 días por persona, a la mitad cada 14 días, más los favoritos. Se lee en el navegador con la sesión propia y se guarda ahí
   (`ml_feed_taste:<id>`, un día; se renueva por detrás a los 20 min): el Feed no lo espera. Un like o favorito nuevo ya cuenta en la recarga siguiente (`bumpTaste`, `favTaste`). «Conocido» (`isKnown`) = favorito o unos 2 likes recientes (`KNOWN_FROM`).
 - **Orden con pesos MEDIDOS** (`W` en `feedMix.ts`; datos, prueba y tabla de antes en `docs/experimentos/orden-del-feed.md`): pesa quién lo escribe, los likes que ya tiene, la charla viva, la foto y, un poco, que sea nuevo; un «hola» sin foto baja. Un título
