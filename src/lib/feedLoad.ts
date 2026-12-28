@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { hydratePosts, POST_COLS, type PostRow } from "@/lib/wallPosts";
 import { wallAuthors, unknownAuthor } from "@/lib/wallAuthors";
 import { OLDER_PAGE, PAGE_MIN, capPerActor, pickOlder, type OlderRow, type FeedItem, type SuggestedPost } from "@/lib/feed";
-import { NEWCOMER_DAYS, PULSE_HOURS, firstViews, heartsOf, liveNow, liveTalks, orderPage, pulseOf, wordTail, type Answer } from "@/lib/feedMix";
+import { PULSE_HOURS, firstViews, heartsOf, liveNow, liveTalks, orderPage, pulseOf, type Answer } from "@/lib/feedMix";
 import { TITLES_ON, type WallPost } from "@/lib/wall";
 import { mayShow, type SeenPosts } from "@/lib/feedSeen";
 import { givesOf, loadTaste, topOf } from "@/lib/feedTaste";
@@ -140,13 +140,7 @@ export async function loadFeed(supabase: SupabaseClient, userId: string, before:
       .gt("created_at", new Date(now - PULSE_HOURS * 3.6e6).toISOString()).order("created_at", { ascending: false }).limit(300) : Promise.resolve({ data: [] }),
     wallAuthors(supabase, page.flatMap(r => [r.actor, r.owner_id ?? ""])),
   ]);
-  // Who joined a few days ago: one place of the first page is for one of them (index profiles_user_id_key; asked with the rest, so nobody waits for it).
-  const authors = [...new Set(((postRows ?? []) as unknown as PostRow[]).map(r => r.author_user_id))];
-  const [full, { data: joined }] = await Promise.all([
-    hydratePosts(supabase, (postRows ?? []) as unknown as PostRow[], true),
-    top && authors.length ? supabase.from("profiles").select("user_id").in("user_id", authors).gt("created_at", new Date(now - NEWCOMER_DAYS * 864e5).toISOString()) : Promise.resolve({ data: [] }),
-  ]);
-  const posts = new Map(full.filter(p => !blocked.has(p.author.id)).map(p => [p.id, p]));
+  const posts = new Map((await hydratePosts(supabase, (postRows ?? []) as unknown as PostRow[], true)).filter(p => !blocked.has(p.author.id)).map(p => [p.id, p]));
   const author = (id: string | null) => (id ? who.get(id) ?? unknownAuthor(id) : undefined);
   const items: FeedItem[] = [];
   // 2026-12-01: @nico's announcements on top; a boosted Pro post goes 3rd, among the rest (not forced on top).
@@ -174,10 +168,8 @@ export async function loadFeed(supabase: SupabaseClient, userId: string, before:
   const more = (ids: string[], kind: SuggestedPost["kind"]) => { for (const id of ids) { const post = posts.get(id); if (post && !post.parentId && post.author.id === post.wallOwner && post.author.id !== user.id) suggested.push({ post, likedByFavs: 0, kind, ...(seen.has(id) ? { back: true } : {}) }); } };
   more(theirs, "fresh"); more(newest, "fresh"); more(talks, "rising"); more(older.ids, "older");
   const pinned: WallPost[] = pinIds.flatMap(id => { const p = posts.get(id); return p ? [p] : []; });
-  const whole = orderPage(items, suggested, { me: user.id, pulse, now, gives, newcomers: new Set(((joined ?? []) as { user_id: string }[]).map(r => r.user_id)), hearts: heartsOf((loved ?? []) as { comment_id: string; created_at: string }[], now), taste, lift: new Set([...theirs, ...newest, ...talks]), givers: new Set(answers.map(a => a.author_user_id)), top: official, third: new Set(proBoost.map(i => i.post!.id)) });
-  // They are not counted as loaded, so the next pages can bring them.
-  const later = wordTail(whole, items, suggested), order = whole.filter(k => !later.has(k));
-  return { items, suggested: suggested.filter(s => !later.has(`s:${s.post.id}`)), favs, pinned, order, live: liveNow(pulse, postIds, now), more: later.size > 0 || rows.length > PAGE || sgRows.length > 0 || extra.length > 0 || !!older.old,
+  const order = orderPage(items, suggested, { me: user.id, pulse, now, gives, hearts: heartsOf((loved ?? []) as { comment_id: string; created_at: string }[], now), taste, lift: new Set([...theirs, ...newest, ...talks]), givers: new Set(answers.map(a => a.author_user_id)), top: official, third: new Set(proBoost.map(i => i.post!.id)) });
+  return { items, suggested, favs, pinned, order, live: liveNow(pulse, postIds, now), more: rows.length > PAGE || sgRows.length > 0 || extra.length > 0 || !!older.old,
     // null = my favorites ran out: the next pages are the community only.
     cursor: rows.length > PAGE ? own[own.length - 1]?.at ?? null : null, old: older.old };
 }
