@@ -586,16 +586,17 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 
 ## El Feed como «nuevo tumblr»: etapa 1 (2026-12-28, misma rama, sin mergear)
 - **Social con pestañas de navegador** (`socialTabs.ts`, `DeskSocial.tsx`): Feed · Explorar · Mi muro + una por muro abierto (máx. 6). En la compu, pantalla completa por defecto (el botón la hace ventana;
-  `ml_social_full`). Celular: «Mi muro» al lado de Explorar; un muro ajeno = pantalla propia que se cierra con «atrás» (`PhoneWall`). CSS: `social-wall.css`.
-- **Muro en grande** (`src/components/social/BigWall.tsx`, reglas puras en `wallKinds.ts`): se abre con `openWallTab()` desde «Ver en grande» (app Muro del dorso) y «Ver su muro» (vista previa del perfil).
-  La dueña elige qué es su muro (`card.commentsBox.kind`: fotos / blog / charlas / todo, sin migración); sin elegir, `guessKind`. Filtros Fotos · Textos · Charlas · Reposts en cualquiera. Seguir = los Favoritos de siempre.
+  `ml_social_full`). **El Dock nunca queda tapado** (pedido del usuario): a pantalla completa va encima, sin `backdrop-filter` y con sombra (`dock`, `data-social-full` en `<html>`), y cada lista deja 104 px abajo. Celular: «Mi muro» al lado de Explorar; un muro ajeno = pantalla propia que se cierra con «atrás» (`PhoneWall`). CSS: `social-wall.css`.
+- **Muro en grande** (`src/components/social/BigWall.tsx`): se abre con `openWallTab()` desde «Ver en grande» (app Muro del dorso) y «Ver su muro» (vista previa del perfil).
+  **Todo junto en una sola grilla** (pedido del usuario): fotos, textos, charlas y reposts mezclados. Se probaron filtros (Fotos · Textos · Charlas · Reposts) y tipos de muro (Blog, Charlas…) y se quitaron: no volver a separarlos.
+  Seguir = los Favoritos de siempre.
 - **Post que es solo una foto** (`photoOf` en `PostTile.tsx`): el título es opcional si hay foto. Pro = la foto ocupa toda la caja, con su marco (`photo` en `artBoxes.ts`) o sin marco; gratis y Premium = encerrada en la caja con su borde.
 - **Pro resalta más**: 4 px más de aire (`PRO_ROOM`), borde con luz, y 20 temas con neón, halo o sombra (`aura` en `artBoxes.ts`). Volvieron 6 imágenes de temas que se habían borrado (velas, mariposas, mar de la polaroid…): un test revisa que existan todas.
 - **Guardar y Repostear de un toque** en las fotos (`PicActs.tsx`; en el celular, adentro del post). «Guardados» = fila privada `mysaved` en `canvases` (`savedPics.ts`, hasta 120, solo referencias), álbum en MyBoard que ve solo su dueña;
   «Ver» lo abre encima (`SavedHost`). Reposts suma las fotos de los posts reposteados.
 - **Reusar una foto ajena en un post** («Foto de @autor», sin subirla de nuevo): migración `20261228160000_reuse_pics.sql` **SIN APLICAR** (pruebas `supabase/tests/reuse_pics/run.sh`); al aplicarla, `REUSE_ON = true` en `savedPics.ts`.
-- Banco: `/dev/feed?v=muros` (`&open=me|mili|luna|vale|ro`, `&kind=blog`), `?v=fotos` (`&only=moon,gate`).
-- Falta (acordado): filtros del Feed (Todo · Fotos · Charlas · Blogs), «Más como esta», «Muros parecidos», que aprenda lo que te gusta, avisos agrupados.
+- Banco: `/dev/feed?v=muros` (`&open=me|mili|luna|vale|ro`), `?v=fotos` (`&only=moon,gate`).
+- Falta (acordado): «Más como esta», «Muros parecidos», que aprenda lo que te gusta, avisos agrupados.
 
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).

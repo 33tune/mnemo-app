@@ -141,7 +141,6 @@ import { HomeActions, copyMyLink } from "@/components/os/HomeActions";
 import { ShellToasts, shellToast } from "@/components/os/ShellToast";
 import { SavedHost } from "@/components/social/SavedHost";
 import { onOpenWall, showWall } from "@/lib/socialTabs";
-import type { WallKind } from "@/lib/wallKinds";
 import { useShellShortcuts } from "@/components/os/useShellShortcuts";
 import type { DeskDockId, PhoneDockId } from "@/components/os/shellLogic";
 import { gfFromEditor } from "@/lib/gfTheme";
@@ -2177,7 +2176,7 @@ export default function CanvasBoard({
     if (!feedOpen && !exploreOpen) toggleDeskPanel(socialView === "explorar" ? "explorar" : "feed", true);
   };
   useEffect(() => onOpenWall(() => openWallRef.current()), []);
-  const socialMe = useMemo(() => (currentUserId ? { id: currentUserId, ...(canEdit && visProfiles[0] ? { card: visProfiles[0], onKind: (kind: WallKind) => updateProfile(visProfiles[0].id, { commentsBox: { ...visProfiles[0].commentsBox, kind } }) } : null) } : null),
+  const socialMe = useMemo(() => (currentUserId ? { id: currentUserId, ...(canEdit && visProfiles[0] ? { card: visProfiles[0] } : null) } : null),
     [currentUserId, canEdit, visProfiles[0]]); // eslint-disable-line react-hooks/exhaustive-deps
   /** An aviso about a fragment: your wall's Fragmentos (phone: from Inicio, where the wall opens). */
   const noticeResources = () => {
@@ -6141,7 +6140,7 @@ export default function CanvasBoard({
       {deskShell && (railShown || deskHome) && !tourOn && (feedOpen || exploreOpen) && (
         <DeskSocial view={exploreOpen ? "explorar" : "feed"}
           onView={v => { setNoticesOn(false); setSocialView(v); toggleDeskPanel(v, true); }} unread={unreadActivity} onNotices={openNotices}
-          notices={noticesOn} onNoticeResources={noticeResources} landing={feedLanding} me={socialMe}
+          notices={noticesOn} onNoticeResources={noticeResources} landing={feedLanding} me={socialMe} dock={deskHome}
           top={deskPanelTop} bottom={deskPanelBottom} viewportW={viewportW} exploreTab={socialTab}
           onClose={() => { setFeedOpen(false); setExploreOpen(false); setNoticesOn(false); }} />
       )}

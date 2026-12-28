@@ -14,7 +14,7 @@ export const SaveIcon = ({ on, size = 15 }: { on?: boolean; size?: number }) => 
   <svg width={size} height={size} viewBox="0 0 24 24" fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2.3" strokeLinejoin="round" aria-hidden><path d="M6 3.500h12V21l-6-4.800L6 21z" /></svg>
 );
 
-export function PicActs({ post, viewer, onRepost, open }: { post: WallPost; viewer?: string | null; onRepost?: () => void; /** Under an open post: always there. */ open?: boolean }) {
+export function PicActs({ post, viewer, onRepost, open, width }: { post: WallPost; viewer?: string | null; onRepost?: () => void; /** Under an open post: always there. */ open?: boolean; width?: number }) {
   const a = post.attach;
   const [near, setNear] = useState(false);
   const list = useSaved(viewer, near || !!open);
@@ -42,11 +42,13 @@ export function PicActs({ post, viewer, onRepost, open }: { post: WallPost; view
   };
   const again = onRepost && post.wallOwner !== viewer;
   if (mine && !again) return null;
+  // A small picture: only the icons, or they cover the middle of it, where one clicks to open it.
+  const bare = !open && !!width && width < 250;
   const n = open && (post.reposts ?? 0) > 0 ? ` · ${post.reposts}` : "";
   return (
-    <div className={open ? "pst-do" : "pst-acts"} ref={root}>
-      {!mine && <button type="button" aria-pressed={saved} disabled={busy} onClick={() => void save()}><SaveIcon on={saved} />{saved ? "Guardada" : "Guardar"}</button>}
-      {again && <button type="button" aria-pressed={!!post.reposted} onClick={() => { onRepost(); if (!post.reposted) shellToast("Reposteado en tu muro"); }}><RepostGlyph size={15} />{post.reposted ? "Reposteado" : "Repostear"}{n && <span data-no-i18n="">{n}</span>}</button>}
+    <div className={open ? "pst-do" : "pst-acts"} data-bare={bare || undefined} ref={root}>
+      {!mine && <button type="button" aria-pressed={saved} aria-label={saved ? "Guardada" : "Guardar"} title={bare ? (saved ? "Guardada" : "Guardar") : undefined} disabled={busy} onClick={() => void save()}><SaveIcon on={saved} />{!bare && (saved ? "Guardada" : "Guardar")}</button>}
+      {again && <button type="button" aria-pressed={!!post.reposted} aria-label={post.reposted ? "Reposteado" : "Repostear"} title={bare ? (post.reposted ? "Reposteado" : "Repostear") : undefined} onClick={() => { onRepost(); if (!post.reposted) shellToast("Reposteado en tu muro"); }}><RepostGlyph size={15} />{!bare && (post.reposted ? "Reposteado" : "Repostear")}{n && <span data-no-i18n="">{n}</span>}</button>}
     </div>
   );
 }

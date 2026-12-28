@@ -1191,6 +1191,4 @@ export interface CommentsBoxStyle {
   color?: string;
   /** The send button and the owner's hearts. */
   accent?: string;
-  /** What the wall is, in big (2026-12-28, src/lib/wallKinds.ts): how its posts are laid out. Without it, it is guessed. */
-  kind?: "fotos" | "blog" | "charlas" | "todo";
 }

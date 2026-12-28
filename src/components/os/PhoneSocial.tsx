@@ -101,7 +101,7 @@ export function PhoneSocial({ view, onView, unread, onNotices, bottom, exploreTa
       )}
       {wallSeen && me && (
         <div id={panelId("muro")} role="tabpanel" aria-label="Mi muro" hidden={now !== "muro"} className="ml bw-mine" style={{ top, bottom, display: now === "muro" ? undefined : "none" }}>
-          <BigWall id={me.id} card={me.card} onKind={me.onKind} phone demo={wallDemo?.[MINE]} />
+          <BigWall id={me.id} card={me.card} phone demo={wallDemo?.[MINE]} />
         </div>
       )}
       {notices && <SocialNotices unread={unread} onResources={() => onNoticeResources?.()} demo={noticesDemo} demoPost={noticesPost} screen={{ top, bottom }} />}

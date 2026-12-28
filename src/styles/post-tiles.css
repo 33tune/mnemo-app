@@ -53,6 +53,7 @@
 .pst-acts { position: absolute; z-index: 3; top: 8px; left: 8px; right: 8px; display: flex; flex-wrap: wrap; gap: 6px; opacity: 0; transition: opacity .14s ease; pointer-events: none; }
 .pst-acts button { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 13px 0 10px; border: 0; border-radius: 17px; background: #fff; color: #111; font: 700 13px var(--ml-font, system-ui); cursor: pointer; box-shadow: 0 1px 6px rgba(0, 0, 0, .35); text-shadow: none; }
 .pst-acts button[aria-pressed="true"], .pst-do button[aria-pressed="true"] { background: #c6f432; color: #17200a; }
+.pst-acts[data-bare] button { width: 34px; padding: 0; justify-content: center; }
 .pst-acts:focus-within { opacity: 1; pointer-events: auto; }
 @media (hover: hover) { .pst:hover .pst-acts { opacity: 1; pointer-events: auto; } }
 @media (hover: none) { .pst-acts { display: none; } }

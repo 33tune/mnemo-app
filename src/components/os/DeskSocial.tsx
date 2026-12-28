@@ -20,11 +20,10 @@ import { BridgeBack, useBridge, type SocialView } from "./PhoneSocial";
 import { SocialNotices } from "./SocialNotices";
 import { BigWall, type BigWallDemo, type WallFace } from "@/components/social/BigWall";
 import { MINE, closeWallTab, showWall, useSocialTabs } from "@/lib/socialTabs";
-import type { WallKind } from "@/lib/wallKinds";
 import type { ProfileCardData } from "@/types";
 
 /** Me, for «Mi muro»: my card as the editor has it, and how to change what my wall is. */
-export interface SocialMe { id: string; card?: ProfileCardData; onKind?: (k: WallKind) => void }
+export interface SocialMe { id: string; card?: ProfileCardData }
 const FULL_KEY = "ml_social_full";
 const readFull = () => { try { return localStorage.getItem(FULL_KEY) !== "0"; } catch { return true; } };
 
@@ -32,7 +31,7 @@ export const DESK_SOCIAL_ID = "mnemo-social";
 /** The window's width (it never covers more than the screen minus the margins). */
 export const DESK_SOCIAL_W = 1060;
 
-export function DeskSocial({ view, onView, unread, onNotices, top, bottom, right = 14, onClose, viewportW, exploreTab, notices = false, onNoticeResources, noticesDemo, noticesPost, landing, feedDemo, me, solo, visiting, wallDemo }: {
+export function DeskSocial({ view, onView, unread, onNotices, top, bottom, right = 14, onClose, viewportW, exploreTab, notices = false, onNoticeResources, noticesDemo, noticesPost, landing, feedDemo, me, solo, visiting, wallDemo, dock }: {
   view: SocialView;
   onView: (v: SocialView) => void;
   unread: number;
@@ -44,6 +43,8 @@ export function DeskSocial({ view, onView, unread, onNotices, top, bottom, right
   viewportW: number;
   /** /social/explorar?tab=… : the order Explorar opens with. */
   exploreTab?: ExploreTab;
+  /** The Dock is on the page: full screen leaves it on top. */
+  dock?: boolean;
   /** Avisos open (the bell). */
   notices?: boolean;
   /** An aviso about a fragment. */
@@ -85,6 +86,14 @@ export function DeskSocial({ view, onView, unread, onNotices, top, bottom, right
   }, [onClose]);
   const [max, setMaxState] = useState(readFull);
   const setMax = (f: (m: boolean) => boolean) => setMaxState(m => { const n = f(m); try { localStorage.setItem(FULL_KEY, n ? "1" : "0"); } catch { /* it still changes */ } return n; });
+  // Full screen, the Dock stays on top of it, clear and with a shadow behind (social-wall.css).
+  const onDock = max && !!dock;
+  useEffect(() => {
+    if (!onDock) return;
+    const el = document.documentElement;
+    el.dataset.socialFull = "";
+    return () => { delete el.dataset.socialFull; };
+  }, [onDock]);
   const { tabs, active } = useSocialTabs();
   const wall = notices || (active === MINE && !me) ? null : active;
   // Walls stay as they were left while their tab is open.
@@ -105,7 +114,7 @@ export function DeskSocial({ view, onView, unread, onNotices, top, bottom, right
   );
   const wallPane = (id: string) => (
     <div key={id} id={`ml-dsocial-w-${id}`} role="tabpanel" hidden={onNow !== id} className="ml-dsocial__pane" style={{ display: onNow === id ? undefined : "none" }}>
-      <BigWall id={id === MINE ? me!.id : id} card={id === MINE ? me!.card : undefined} onKind={id === MINE ? me!.onKind : undefined} newTab={!visiting}
+      <BigWall id={id === MINE ? me!.id : id} card={id === MINE ? me!.card : undefined} newTab={!visiting}
         visiting={visiting && (id === MINE ? me!.id : id) === visiting ? onClose : undefined} demo={wallDemo?.[id]}
         onFace={f => setFaces(x => (x[id]?.bg === f.bg && x[id]?.ink === f.ink ? x : { ...x, [id]: f }))} />
     </div>
@@ -120,7 +129,7 @@ export function DeskSocial({ view, onView, unread, onNotices, top, bottom, right
     );
   };
   return (
-    <section ref={drag.ref as React.RefObject<HTMLElement>} id={DESK_SOCIAL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Social" className={`ml ml-dsocial${max ? " ml-dsocial--full" : ""}`}
+    <section ref={drag.ref as React.RefObject<HTMLElement>} id={DESK_SOCIAL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Social" className={`ml ml-dsocial${max ? " ml-dsocial--full" : ""}${onDock ? " ml-dsocial--dock" : ""}`}
       style={max ? undefined : { top, bottom, right, width, ...drag.style }}>
       <div className="ml-dsocial__head" {...(max ? null : drag.headProps)} onDoubleClick={e => { if (!(e.target as Element).closest("button,input,label")) setMax(m => !m); }}>
         <h2 className="ml-dsocial__title">Social</h2>

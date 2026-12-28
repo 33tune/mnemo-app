@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { MAX_TABS, withTab, withoutTab, type SocialTabs } from "./socialTabs";
-import { chipOf, chipShows, cleanKind, guessKind, layoutFor, masonry } from "./wallKinds";
 import { cleanSaved, isSaved, MAX_SAVED_PICS, toggled } from "./savedPics";
 import { ART_BOXES } from "./artBoxes";
 import { guessHeight, PRO_ROOM } from "./postGrid";
@@ -21,22 +20,6 @@ test("tabs: a wall opens once, the oldest goes past the limit, closing shows the
   for (let i = 0; i < MAX_TABS + 2; i++) s = withTab(s, T(`x${i}`));
   assert.equal(s.tabs.length, MAX_TABS);
   assert.ok(!s.tabs.some(t => t.id === "a") && s.active === `x${MAX_TABS + 1}`);
-});
-
-const P = (x: object = {}) => ({ body: "hola", replies: 0, title: null, attach: null, repost: null, ...x }) as never;
-const photo = { attach: { ownerId: "o", ownerHandle: "o", key: "im:1", src: "s", kind: "image" } };
-test("kinds of wall: what each shows and how", () => {
-  assert.equal(cleanKind("blog"), "blog"); assert.equal(cleanKind("x"), undefined);
-  assert.equal(guessKind(Array(6).fill(P(photo))), "fotos");
-  assert.equal(guessKind(Array(5).fill(P(photo))), "todo", "too few to tell");
-  assert.equal(chipOf("fotos"), "fotos"); assert.equal(chipOf("blog"), null);
-  assert.deepEqual([layoutFor("fotos", "fotos"), layoutFor("blog", null), layoutFor("charlas", null), layoutFor("todo", null), layoutFor("charlas", "textos"), layoutFor("blog", "charlas")], ["photos", "blog", "talk", "grid", "grid", "talk"]);
-  assert.ok(chipShows("fotos", P(photo)) && !chipShows("fotos", P({ attach: { ...photo.attach, gone: true } })) && chipShows("textos", P()) && !chipShows("charlas", P()) && chipShows("charlas", P({ replies: 2 })) && chipShows(null, P()));
-});
-test("photo columns: more photos never move the ones before", () => {
-  const h = [100, 300, 80, 120, 90, 200, 50], all = masonry(h, 3, 6), some = masonry(h.slice(0, 4), 3, 6);
-  assert.deepEqual(all.map((c, i) => c.slice(0, some[i].length)), some);
-  assert.equal(all.flat().length, h.length);
 });
 
 const U = "00000000-0000-4000-8000-000000000001", pic = (k: string, src = "https://img.x/a.webp") => ({ ownerId: U, key: k, src, ownerHandle: "mili" });
