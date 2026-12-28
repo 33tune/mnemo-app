@@ -50,11 +50,19 @@ const BADGES: Badge[] = [
 ];
 const badge = (id: string) => BADGES.find(b => b.id === id)!;
 const FIRST = ["flame", "eye", "heart", "gem", "star"];
-const Img = ({ id, size, mode = "color", glow }: { id: string; size: number; mode?: Mode; glow?: boolean }) => (
-  // eslint-disable-next-line @next/next/no-img-element
-  <img src={`/insignias/${id}${mode === "white" ? "-w" : ""}.png`} alt="" width={size} height={size} draggable={false}
-    style={{ display: "block", flex: "none", imageRendering: "pixelated", filter: glow ? `drop-shadow(0 0 ${size / 4}px ${mode === "white" ? "rgba(255,255,255,.85)" : badge(id).tint})` : undefined }} />
-);
+/** Las de los planes tienen animación (resplandor, destello y chispitas); las ganadas, solo resplandor. */
+const PAID = ["gem", "star", "crown"];
+const Img = ({ id, size, mode = "color", glow }: { id: string; size: number; mode?: Mode; glow?: boolean }) => {
+  const src = `/insignias/${id}${mode === "white" ? "-w" : ""}.png`, fx = glow && PAID.includes(id);
+  return (
+    <span className="bfx" data-glow={glow || undefined} data-fx={fx || undefined}
+      style={{ width: size, height: size, "--t": mode === "white" ? "rgba(255,255,255,.85)" : badge(id).tint, "--u": `url(${src})`, "--p": `${size / 16}px`, "--d": `${PAID.indexOf(id) * 0.5}s` } as React.CSSProperties}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt="" width={size} height={size} draggable={false} />
+      {fx && <><i className="bfx__shine" /><i className="bfx__spark" /><i className="bfx__spark bfx__spark--b" /></>}
+    </span>
+  );
+};
 
 /** El bloque de insignias de la card: una cápsula chica. En la app sería un bloque más del motor (cardSolver). */
 function CardBadges({ on = FIRST, size = 16, dir = "row", box = true, mode = "color", glow = true, selected }: { on?: string[]; size?: number; dir?: "row" | "column"; box?: boolean; mode?: Mode; glow?: boolean; selected?: boolean }) {
