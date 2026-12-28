@@ -7,12 +7,13 @@ import type { CSSProperties } from "react";
 import type { PostLook } from "./proCore";
 import { MORE_BOXES, MORE_IDS } from "./artBoxesMore";
 import { DARK_BOXES, DARK_IDS } from "./artBoxesDark";
+import { MARCO_BOXES, MARCO_IDS } from "./artBoxesMarcos";
 import { INK_BOXES, INK_IDS } from "./artBoxesInk";
 import { INK, type InkName } from "./inkSizes";
 import { SKY_BOXES, SKY_IDS } from "./artBoxesSky";
 
 const FIRST_IDS = ["vampire", "aero", "coquette", "ocean", "flames"] as const;
-export const ART_IDS = [...FIRST_IDS, ...MORE_IDS, ...SKY_IDS, ...DARK_IDS, ...INK_IDS] as const;
+export const ART_IDS = [...FIRST_IDS, ...MORE_IDS, ...SKY_IDS, ...DARK_IDS, ...INK_IDS, ...MARCO_IDS] as const;
 export type ArtId = typeof ART_IDS[number];
 
 /** Something drawn with CSS (`.abx-<cls>` in post-tiles.css): a window, a toolbar, a bar code. */
@@ -56,7 +57,9 @@ export interface ArtInk {
 export interface ArtMarco {
   at: "marco"; img: string;
   /** Its corners: top, sides, bottom. `orn`: the same for the ornaments. */
-  cut: [number, number, number]; orn: [number, number, number];
+  cut: [number, number, number]; orn?: [number, number, number];
+  /** Drawn as it is, not in pixels. `tile`: between corners goes a short piece that repeats whole. `loose`: only ornaments, no edge. */
+  smooth?: true; tile?: true; loose?: true;
   /** One that goes in the middle of the top and never repeats: width, height. */
   one?: [number, number];
   move?: undefined; over?: undefined;
@@ -74,7 +77,9 @@ export interface ArtBoxDef {
   /** An ink theme: the words' margins in cells (top, right, bottom, left) instead of `pad`. */
   room?: [number, number, number, number];
   /** A theme with a cut frame: how its cell grows (`MARCO_STEPS`), the room for the words in cells (top, sides, bottom) and where the background starts. */
-  marco?: { grow: MarcoGrow; room: [number, number, number]; bg: number };
+  marco?: { grow: MarcoGrow; room: [number, number, number]; bg: number;
+    /** With only a picture in it: how much of the background stays around it, so the frame is not lost over the photo. */
+    mat?: [number, number, number] };
   /** Its words go in the middle. */
   center?: boolean;
   /** The outline of the box when it is not a rectangle (`.abx__bg--<shape>`). */
@@ -112,10 +117,10 @@ const FIRST: ArtBoxDef[] = [
     variants: [{ name: "Fuego", dot: "#ff7a1a" }, { name: "Azul", dot: "#2f9bff", filter: "hue-rotate(178deg)", ink: "#d6f0ff" }, { name: "Verde", dot: "#4be04b", filter: "hue-rotate(75deg)", ink: "#e6ffd0" }, { name: "Rosa", dot: "#ff4fb4", filter: "hue-rotate(-75deg)", ink: "#ffe0f3" }] },
 ];
 /** Mixed on purpose: next to each other, never two of the same kind. */
-const ORDER: ArtId[] = ["ironheart", "gate", "moon", "crosses", "voices", "coquette", "vampire", "stars", "stitch", "wings", "cloud", "bluecross", "blossom", "baroque", "bear", "watch",
-  "polaroid", "harlequin", "skyfloat", "garden", "stain", "daisies", "window", "jirai", "card", "jelly", "bones", "filet", "receipt", "rust", "butterfly", "sketch",
-  "crimson", "stream", "candles", "spider", "glitter", "untitled", "ruby", "ocean", "parchment", "aero", "flames"];
-export const ART_BOXES: ArtBoxDef[] = (all => ORDER.map(id => all.find(b => b.id === id)!))([...FIRST, ...MORE_BOXES, ...SKY_BOXES, ...DARK_BOXES, ...INK_BOXES]);
+const ORDER: ArtId[] = ["tribal", "ironheart", "encaje", "gate", "moon", "crosses", "voices", "coquette", "vampire", "stars", "volutas", "stitch", "wings", "cloud", "bluecross", "blossom", "baroque", "bear", "watch",
+  "polaroid", "harlequin", "espinas", "skyfloat", "garden", "stain", "daisies", "window", "jirai", "card", "jelly", "estrellas", "bones", "lineas", "filet", "receipt", "rust", "butterfly", "sketch",
+  "crimson", "stream", "campanas", "candles", "spider", "glitter", "untitled", "ruby", "ocean", "parchment", "aero", "flames"];
+export const ART_BOXES: ArtBoxDef[] = (all => ORDER.map(id => all.find(b => b.id === id)!))([...FIRST, ...MORE_BOXES, ...SKY_BOXES, ...DARK_BOXES, ...INK_BOXES, ...MARCO_BOXES]);
 /** A theme's side margin: its own, or less in a narrow piece (its frame shrinks too), so the words keep their place. */
 export const artSide = (side: number, width: number): number => Math.max(12, Math.min(side, (width * side) / 300));
 /** The size of a cell in a piece this wide: always whole pixels (the same steps as `--px` in post-tiles.css). */
@@ -139,7 +144,7 @@ export function photoRoom(b: ArtBoxDef, width: number): { x: number; b: number }
   if (b.photo) return { x: b.photo[2][0], b: b.photo[2][1] };
   // What hangs from the bottom or a side keeps its place; the rest is one line at the edge.
   if (b.room) { const px = inkPx(width), [, r, bt, l] = b.room; return { x: Math.max(l > 20 ? 0 : 3, r > 20 ? 0 : 3) * px + 4, b: (bt > 20 ? 4 : 2) * px }; }
-  if (b.marco) { const px = marcoPx(b.marco.grow, width), [, r, bt] = b.marco.room; return { x: r * px, b: Math.round(bt * px * 0.72) }; }
+  if (b.marco) { const px = marcoPx(b.marco.grow, width), [, r, bt] = b.marco.room, mat = b.marco.mat; return mat ? { x: Math.max(r, mat[1]) * px, b: Math.round((mat[2] + 2) * px) } : { x: r * px, b: Math.round(bt * px * 0.72) }; }
   return { x: 10, b: b.pad[2] > 80 ? b.pad[2] : b.pad[2] > 50 ? Math.round(b.pad[2] * 0.7) : 4 };
 }
 /** Something in it moves (only then it asks for one of the few turns to be animated). */

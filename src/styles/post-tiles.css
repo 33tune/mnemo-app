@@ -235,6 +235,7 @@
 @container (min-width: 420px) { .abx[data-marco="dense"] > * { --fp: 1.5px; } }
 @container (min-width: 520px) { .abx[data-marco="fine"] > * { --fp: 2px; } }
 .abx-marco { inset: -2px; border: 1px solid transparent; image-rendering: pixelated; }
+.abx-marco--fine { image-rendering: auto; }
 .abx-marco--one { inset: -2px auto auto 50%; border: 0; background: 0 0 / 100% 100% no-repeat; }
 /* A wide one: its background is two mirrored halves (and its shadow again on top), instead of one picture blown up. */
 .abx__bg > i { display: none; position: absolute; inset: 0; border-radius: inherit; }

@@ -35,11 +35,12 @@ const fcells = (n: number) => `calc(var(--fp) * ${n})`;
 const three = (c: number[], of: (n: number) => string | number) => c.map(of).join(" ");
 /** A cut frame: its corners and plain sides, and over them the whole ornaments that fit. The browser does all of it: nothing is measured. */
 function marco(l: ArtMarco, tone: string | undefined, k: number) {
+  const cls = `abx__l abx-marco${l.smooth ? " abx-marco--fine" : ""}`;
   const edge = (img: string, c: number[], repeat: string): React.CSSProperties => ({ filter: tone, borderImage: `url(/temas/${img}.webp) ${three(c, n => n * 3)} / ${three(c, fcells)} ${repeat}` });
   return (
     <React.Fragment key={k}>
-      <span className="abx__l abx-marco" style={edge(`mc_${l.img}`, l.cut, "stretch round")} />
-      <span className="abx__l abx-marco" style={edge(`mc_${l.img}_o`, l.orn, "space")} />
+      {!l.loose && <span className={cls} style={edge(`mc_${l.img}`, l.cut, l.tile ? "round" : "stretch round")} />}
+      {l.orn && <span className={cls} style={edge(`mc_${l.img}_o`, l.orn, "space")} />}
       {l.one && <span className="abx__l abx-marco abx-marco--one" style={{ filter: tone, width: fcells(l.one[0]), height: fcells(l.one[1]), marginLeft: fcells(-l.one[0] / 2), backgroundImage: `url(/temas/mc_${l.img}_1.webp)` }} />}
     </React.Fragment>
   );
@@ -71,7 +72,7 @@ export function ArtBox({ id, variant = 0, live, compact, pet, photo, children }:
         <span className={`abx__bg${b.shape ? ` abx__bg--${b.shape}` : ""}`} style={{ inset: m ? fcells(m.bg) : b.inset, background: b.bg, filter: tone, borderRadius: bgRadius, border: b.border, boxShadow: [b.shadow, b.glow].filter(Boolean).join(", ") || undefined }}>
           {m && b.bg.startsWith("url") && <><i /><i /><i /></>}
         </span>
-        {photo && !b.photo && <span className={`abx__bg abx__photo${b.shape ? ` abx__bg--${b.shape}` : ""}`} style={{ inset: m ? fcells(m.bg) : b.inset, borderRadius: bgRadius, border: b.border }}>{photo}</span>}
+        {photo && !b.photo && <span className={`abx__bg abx__photo${b.shape ? ` abx__bg--${b.shape}` : ""}`} style={{ inset: m?.mat ? three(m.mat, fcells) : m ? fcells(m.bg) : b.inset, borderRadius: bgRadius, border: b.border }}>{photo}</span>}
         {b.layers.filter(l => !over(l)).map(draw)}
         {photo && b.photo && <span className="abx__bg abx__photo" style={{ inset: b.photo[0], borderRadius: b.photo[1] }}>{photo}</span>}
       </span>

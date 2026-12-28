@@ -538,7 +538,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - **Hace cuánto se publicó (2026-12-27, pedido del usuario)**: al lado del @ en todas las piezas (`PostWhen.tsx`): recién, min, h, d, meses, años. Corre sola con un único reloj para toda la página (nada va a la base);
   más clara los primeros 10 minutos. En una pieza muy angosta baja al renglón de los números, en el lugar del repost (que sigue adentro del post).
 - **Respuestas en lista (2026-12-27, pedido del usuario)**: adentro de un post van una abajo de la otra (`PostThread` con `PostView`), nunca en grilla. Vale en el Feed, el Muro y Avisos.
-- **Se llaman «Temas» y son de Pro**: 43, sin nombres a la vista. Todos los ven; sin Pro se prueban y «Usar» abre el paywall `themes` (el elegido queda en el borrador
+- **Se llaman «Temas» y son de Pro**: 50, sin nombres a la vista. Todos los ven; sin Pro se prueban y «Usar» abre el paywall `themes` (el elegido queda en el borrador
   por si paga). Al publicar se guarda `prefs.look` y la base lo copia en el post (`comments_stamp_pro`) solo a quien es Pro.
 - **Temas de tinta (2026-12-27, `artBoxesInk.ts`, 18)**: la dirección de diseño que pidió el usuario. Las imágenes que manda son para inspirarse y transformar, NO para copiarlas.
   Dibujos propios (SVG en celdas, `public/temas/ink/`, 50 KB en total; scripts en `docs/temas-tinta/`), 2 o 3 colores planos, un solo gesto y mucho aire. Se usan de máscara:
@@ -550,6 +550,9 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - **Marcos por piezas (2026-12-27)**: los 6 marcos (Huesos, Telaraña, Vampiro, Carmesí, Rubíes, Espejo) nunca se estiran. `at: "marco"` en `artBoxesDark.ts`: `mc_<n>` = esquinas + tramo liso
   (columnas iguales, crece sin que se note) y `mc_<n>_o` = adornos enteros, los que entren (`border-image-repeat: space`). Todo CSS, sin medir nada. La celda (`--fp` en `post-tiles.css` = `MARCO_STEPS` en
   `artBoxes.ts`, un test los compara) y los márgenes del texto van en celdas. Los cortes se hacen con `docs/temas-marcos/cortar.py` desde los `fr_*` (originales: no borrarlos). Un marco nuevo se corta ahí, a mano.
+- **Marcos finos (2026-12-28, 7 imágenes que mandó el usuario, `artBoxesMarcos.ts`)**: Volutas, Encaje, Líneas, Campanas, Espinas, Estrellitas y Tribal. Mismo motor, con el dibujo tal cual (`smooth`, sin pixel art). Se cortan con
+  `docs/temas-marcos/cortar_finos.py` (originales en `fuentes/`): esquina entera y, en el medio, un tramo liso o una pieza corta en espejo que se repite entera (`tile`). `loose` = solo adornos colgados (Campanas). `mat` = con solo una
+  foto, cuánto fondo queda alrededor para que el marco no se pierda. Autores desconocidos: si alguien reclama, sacar esa imagen.
 - **Movimiento**: `move: [nombre, segundos, desfase]`. Solo corre con `data-pa` (en pantalla, 4 cajas a la vez, nunca con «reducir movimiento») y solo con translate / rotate / scale / opacity.
 - **Rendimiento del Feed (2026-12-27)**: el vidrio borroso de `.ml-dsocial` (`backdrop-filter`) va solo detrás de la barra: sobre toda la ventana se recalculaba en cada cuadro del scroll
   (20 → 60 cuadros por segundo). Nunca un `backdrop-filter` detrás de algo que se mueve. `PostGrid` recuerda cada pieza (`deps(key)`: todo lo que la pieza muestra tiene que estar ahí, o no se
