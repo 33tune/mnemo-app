@@ -622,6 +622,16 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Banco: `/dev/feed?v=muros` (`&open=me|mili|luna|vale|ro`), `?v=fotos` (`&only=moon,gate`).
 - Falta (acordado): «Más como esta», «Muros parecidos», que aprenda lo que te gusta, avisos agrupados.
 
+## Feed según tus gustos y cards entre los posts (2026-12-28, pedido del usuario; rama `claude/vigilant-hamilton-xjt3zw`)
+- **Gustos** (`src/lib/feedTaste.ts`, sin migración): likes (1), respuestas (1,5) y reposts (2) de los últimos 30 días por persona, a la mitad cada 14 días, más los favoritos. Se lee en el navegador con la sesión propia y se recuerda
+  5 minutos; un like o favorito nuevo ya cuenta en la recarga siguiente (`bumpTaste`, `favTaste`). «Conocido» (`isKnown`) = favorito o unos 2 likes recientes (`KNOWN_FROM`).
+- **Orden** (`feedMix.ts`): lo que un conocido publicó en 72 h y todavía no vi va primero, 3 de cada 4 lugares; el 4.º es siempre para otra persona. `loadFeed` suma lo nuevo de quien me gusta y no tengo en favoritos (`liked`, 2 por persona).
+  Un post sin ninguna reacción baja a las 3 h y más a las 10 h (la app no puede leer cuántos lo vieron: ese dato es privado en la base); uno de hasta 15 letras sin imagen vale 0,6. A un conocido no se lo castiga.
+- Medido antes: 79% de lo que se veía era de gente a la que nunca le dieron like; a esa gente se le da like al 8,7% de los posts, contra 19 a 39% si ya hubo likes. La persona típica tiene ~21 posts sin ver de conocidos; 1 de cada 4 no tiene ninguno.
+- **Cards** (`src/lib/feedCards.ts`, `FeedCard.tsx`): la misma celda de Explorar (`ExploreThumb`), nunca la sala entera (pedido del usuario). Una después del 4.º post y después cada 8, por turnos: gente que me gusta y no tengo en favoritos,
+  favoritos que cambiaron su card (3 días), cards lindas recientes. Una card vista descansa 3 días en ese navegador (`ml_feed_cards`). Sale de `explore_cards` directo de Supabase, no pasa por Vercel. En la grilla: `cap` = ancho máximo (260) y una por banda.
+- Banco: `/dev/feed?v=nuevo&real=1` (`&cards=0` sin cards, `&cards=/carpeta` con fotos `c0.jpg`…).
+
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).
 - Fuentes de Google que no cargan (`@import` perdido en `globals.css`): arreglarlo cambia el aspecto de muchas cards.

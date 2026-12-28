@@ -8,17 +8,25 @@
  *   - a post with a title (a conversation to enter, 2026-12-27) is the new format: it stays up longer than one of before while it is new,
  *     and what people answer in it counts more;
  *   - it alternates (a live talk, something new, anything), nobody twice in a row, pictures apart;
+ *   - who interests me (feedTaste.ts, 2026-12-28): what my favorites and the people I like just published goes first, three of every four
+ *     places while there is any; the fourth is always for somebody else, so new people are seen;
+ *   - its trial: a post that some hours later nobody liked nor answered goes down, and so does a word or two with no picture;
  *   - some chance: another reload, another order. What I already saw never opens the page.
  * Pure: the numbers come from outside (tests in feedMix.test.ts).
  */
 import { collapseFeed, groupFeed, type FeedEntry, type FeedItem, type SuggestedPost } from "@/lib/feed";
 import type { WallPost } from "@/lib/wall";
+import { isKnown, type Taste } from "@/lib/feedTaste";
 
 export const PULSE_HOURS = 6;
 /** A heart next to an answer of somebody new (3). */
 const HEART = 1;
 /** A post nobody answered gets a push while it is this new. */
 const ALONE_HOURS = 12;
+/** Its trial: by then a post was seen by about twenty people. */
+const TRIAL = 3, LATE = 10, THIN = 15;
+/** What somebody I follow published counts as theirs for three days. */
+const KNOWN_HOURS = 72, OTHERS_EVERY = 4;
 /** What is new fades by half in this many hours, and how much it weighs: a titled one goes in above the ones of before. */
 const NEW_FOR = 3, NEW = 3, TITLED_FOR = 5, TITLED = 12;
 
@@ -65,7 +73,7 @@ export function heartsOf(rows: { comment_id: string; created_at: string }[], now
   return out;
 }
 
-export interface MixCtx { me: string; pulse: Pulse; hearts?: Map<string, number>; now?: number; rnd?: () => number; /** People answering others lately. */ givers?: Set<string> }
+export interface MixCtx { me: string; pulse: Pulse; hearts?: Map<string, number>; now?: number; rnd?: () => number; /** People answering others lately. */ givers?: Set<string>; taste?: Taste }
 
 /** How much a piece deserves to be seen now (before chance). */
 export function worth(e: FeedEntry, o: MixCtx): number {
@@ -73,12 +81,15 @@ export function worth(e: FeedEntry, o: MixCtx): number {
   if (!p) return 1 + 1.5 * Math.pow(0.5, hours(e.type === "group" ? e.at : e.type === "item" ? e.item.at : "", now) / 6);
   const age = hours(p.createdAt, now), heat = (o.pulse.get(p.id)?.heat ?? 0) + HEART * (o.hearts?.get(p.id) ?? 0);
   const total = Math.log1p(p.likes + 3 * p.replies + 2 * (p.reposts ?? 0));
-  const t = p.title !== undefined;
+  const t = p.title !== undefined, aff = o.taste?.score.get(p.author.id) ?? 0, known = isKnown(o.taste, p.author.id);
+  const dead = !p.likes && !p.replies && !(p.reposts ?? 0) && !heat;
+  const trial = known || !dead ? 1 : age > LATE ? 0.35 : age > TRIAL ? 0.55 : 1;
+  const thin = !known && !p.attach && p.replies < 2 && Math.max(p.title?.trim().length ?? 0, p.body.trim().length) <= THIN ? 0.6 : 1;
   return (1 + (t ? 2.8 : 2.2) * Math.log1p(heat)
     + (t ? TITLED : NEW) * Math.pow(0.5, age / (t ? TITLED_FOR : NEW_FOR))
     + 0.5 * total * Math.pow(0.5, age / 24)
     + (p.replies === 0 && age < ALONE_HOURS ? (t ? 1.2 : 0.8) : 0))
-    * (o.givers?.has(p.author.id) ? 1.25 : 1) * (isBack(e) ? 0.6 : 1);
+    * (o.givers?.has(p.author.id) ? 1.25 : 1) * (isBack(e) ? 0.6 : 1) * (1 + 0.6 * Math.log1p(aff)) * (o.taste?.favs.has(p.author.id) ? 1.3 : 1) * trial * thin;
 }
 
 type Kind = "talk" | "new" | "pic" | "rest";
@@ -93,13 +104,18 @@ const AUTHOR_GAP = 4, PIC_GAP = 4, BACK_FROM = 5, BACK_GAP = 4;
 /** How much the order it came in counts: the first ones start this far ahead (in log), half every eight places. */
 const FIRST = 0.9;
 
+/** Something new of my favorites or of somebody I like. */
+function follows(e: FeedEntry, o: MixCtx): boolean {
+  const p = postOf(e);
+  return !!p && !isBack(e) && p.author.id !== o.me && isKnown(o.taste, p.author.id) && hours(p.createdAt, o.now ?? Date.now()) < KNOWN_HOURS;
+}
 /** One page in order; `entries` come in the order of the database. `lift` = not ranked by it (just published, a live talk): they start among the first. `top` goes first, as it comes; `third` in the third place after it. */
 export function mixPage(entries: FeedEntry[], o: MixCtx & { top?: Set<string>; third?: Set<string>; lift?: Set<string> }): FeedEntry[] {
   const now = o.now ?? Date.now(), rnd = o.rnd ?? Math.random;
   const id = (e: FeedEntry) => postOf(e)?.id ?? "";
   const head = entries.filter(e => o.top?.has(id(e))), third = entries.filter(e => o.third?.has(id(e)));
   const pool = entries.filter(e => !head.includes(e) && !third.includes(e))
-    .map((e, i) => ({ e, a: actorOf(e), k: kindOf(e, o), mine: e.type !== "suggested", back: isBack(e), v: Math.log(worth(e, { ...o, now })) + FIRST * Math.pow(0.5, (o.lift?.has(id(e)) ? Math.min(i, 3) : i) / 8) - 0.4 * Math.log(-Math.log(Math.min(1 - 1e-9, Math.max(1e-9, rnd())))) }))
+    .map((e, i) => ({ e, a: actorOf(e), k: kindOf(e, o), known: follows(e, { ...o, now }), mine: e.type !== "suggested", back: isBack(e), v: Math.log(worth(e, { ...o, now })) + FIRST * Math.pow(0.5, (o.lift?.has(id(e)) ? Math.min(i, 3) : i) / 8) - 0.4 * Math.log(-Math.log(Math.min(1 - 1e-9, Math.max(1e-9, rnd())))) }))
     .sort((a, b) => b.v - a.v);
   const out: typeof pool = [];
   const turn = Math.floor(rnd() * 2);
@@ -112,7 +128,10 @@ export function mixPage(entries: FeedEntry[], o: MixCtx & { top?: Set<string>; t
     const fits = (x: (typeof pool)[number]) => !near(AUTHOR_GAP, y => y.a === x.a) && !(x.k === "pic" && near(PIC_GAP, y => y.k === "pic"))
       && !(x.back && (out.length < BACK_FROM || near(BACK_GAP, y => y.back))) && !(x.k === "talk" && near(1, y => y.k === "talk"));
     const turnOf = (x: (typeof pool)[number]) => !(both && near(1, y => y.mine === x.mine));
-    let i = want ? pool.findIndex(x => x.k === want && fits(x) && turnOf(x)) : -1;
+    // While there is something new of the people I follow: three of theirs, one of somebody else.
+    const follow = pool.some(x => x.known), theirs = out.length % OTHERS_EVERY !== OTHERS_EVERY - 1;
+    let i = follow ? pool.findIndex(x => x.known === theirs && fits(x)) : -1;
+    if (i < 0 && want) i = pool.findIndex(x => x.k === want && fits(x) && turnOf(x));
     if (i < 0) i = pool.findIndex(x => fits(x) && turnOf(x));
     if (i < 0) i = pool.findIndex(fits);
     if (i < 0) i = pool.findIndex(x => !near(1, y => y.a === x.a) && !(x.back && !out.length));

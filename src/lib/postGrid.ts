@@ -38,6 +38,8 @@ export interface GridItem {
   talk?: boolean;
   /** Only a picture: `full` = all the piece is it, `in` = inside the box, with its edge around it. */
   photo?: "full" | "in";
+  /** Never drawn wider than this, and one per band at most (the cards between the posts: small, like in Explorar). */
+  cap?: number;
   /** Air around it, besides the gap (Pro). */
   room?: number;
   /** How far guessHeight was from its real height, once the page measured it. */
@@ -147,7 +149,7 @@ export function guessHeight(it: GridItem, w: number, big = false): number {
 }
 const known = new WeakMap<GridItem, Map<number, number>>();
 function guess(it: GridItem, w: number, big: boolean): number {
-  const air = (it.room ?? 0) * 2, width = w - air;
+  const air = (it.room ?? 0) * 2, width = Math.min(w - air, it.cap ?? Infinity);
   // A picture alone shows whole, big or not.
   if (it.photo) return Math.round((it.photo === "full" ? Math.max(90, width * mediaRatio(it.ratio, "image")) : (width - PHOTO_EDGE * 2) * mediaRatio(it.ratio, "image") + PHOTO_EDGE + 46) + (it.extra ?? 0) + air);
   const inner = width - (it.framed ? 46 : 24);
@@ -239,7 +241,10 @@ function even(items: GridItem[], f: { cols: GridRow[][]; y: number[] }, widths: 
 }
 /** The few best tries with their widths evened out: the one that leaves the smallest holes. */
 function closest<T extends { cols: GridRow[][]; y: number[]; off: number; widths: number[]; top: boolean[] }>(items: GridItem[], tries: T[], width: number, big?: string): T {
-  const out = [...tries].sort((a, b) => a.off - b.off).slice(0, 24).map(t => { const e = even(items, t, t.widths, width, big); return { ...t, widths: e.widths, top: e.top, off: e.bad * 1.6 + t.off * 0.25 }; });
+  // A small one looks for a narrow column: in a wide one it would leave a hole at its sides.
+  const small = items.find(x => x.cap), all = (n: number) => width - gapFor(width) * (n - 1);
+  const over = (cols: GridRow[][], ws: number[]) => { const i = cols.findIndex(c => c.some(r => r.keys.includes(small!.key))); return i < 0 ? 0 : Math.max(0, (ws[i] * all(ws.length)) / small!.cap! - 1); };
+  const out = [...tries].sort((a, b) => a.off - b.off).slice(0, 24).map(t => { const e = even(items, t, t.widths, width, big); return { ...t, widths: e.widths, top: e.top, off: e.bad * 1.6 + t.off * 0.25 + (small ? 0.4 * over(t.cols, e.widths) : 0) }; });
   return out.reduce((b, t) => (t.off < b.off ? t : b));
 }
 /** Two pieces trade places, or one goes to another column, when the columns end up more even: nobody goes far, it is the same band. */
@@ -311,7 +316,8 @@ function planBand(items: GridItem[], width: number, flush: boolean, turn: number
       return { band: solo(it.key), since: since + 1, wide };
     }
     if (!flush && left.length < need) return { since, wide };
-    const near = left.slice(0, need).filter(x => !x.full);
+    let capped = false;
+    const near = left.slice(0, need).filter(x => !x.full && (!x.cap || (!capped && (capped = true))));
     // The hottest of the next few grows — it keeps its place in the order, near enough.
     const hot = near.slice(0, n + 1).find(x => x.star) ?? (since >= everyFor(n) ? near.slice(0, n + 1).reduce<GridItem | null>((b, x) => (isHot(x) && (x.score ?? 0) > (b?.score ?? 0) ? x : b), null) : null);
     if (hot && n === 2) {

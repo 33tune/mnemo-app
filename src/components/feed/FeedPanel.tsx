@@ -24,6 +24,10 @@ import { createClient } from "@/lib/supabase/client";
 import { keepSeen, readSeen } from "@/lib/feedSeen";
 import { inOrder, liveNow, orderPage, pulseOf, type Answer } from "@/lib/feedMix";
 import { loadFeed } from "@/lib/feedLoad";
+import { bumpTaste, loadTaste } from "@/lib/feedTaste";
+import { CARD_W, cardPlaces, loadFeedCards } from "@/lib/feedCards";
+import { FeedCard } from "./FeedCard";
+import type { ExploreItem } from "@/components/explore/ExploreThumb";
 import { viewKeys, collapseFeed, repostersLine, itemShows, type FeedItem, type FeedResource, type SuggestedPost } from "@/lib/feed";
 import type { PostStyle, WallPost } from "@/lib/wall";
 import { timeAgo } from "@/lib/comments";
@@ -55,6 +59,8 @@ export interface FeedDemo {
   /** Answers of the last hours: where people are writing now. */
   answers?: Answer[];
   pinned: WallPost[];
+  /** Cards between the posts. */
+  cards?: ExploreItem[];
   thread: (p: WallPost) => ThreadCtl;
   /** Posts with a title, tried out: what is published goes into the list. */
   titles?: boolean;
@@ -114,7 +120,10 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
     return () => window.removeEventListener("keydown", onKey, true);
   }, []);
   // Feed como Twitter (2026-11-29): one entry per page loaded (each with its own discovery posts).
-  const [pages, setPages] = useState<{ items: FeedItem[]; sugg: SuggestedPost[]; order: string[]; live: Record<string, number> }[] | null>(null);
+  const [pages, setPages] = useState<{ items: FeedItem[]; sugg: SuggestedPost[]; order: string[]; live: Record<string, number>; cards?: Map<string, ExploreItem> }[] | null>(null);
+  // The cards of this load that have no place yet; each page takes its own when it comes, so nothing on screen moves later.
+  const deck = useRef<ExploreItem[]>([]);
+  const deal = (order: string[], prev: { order: string[] }[]) => new Map(cardPlaces(order, prev.reduce((n, p) => n + p.order.length, 0)).flatMap(k => { const c = deck.current.shift(); return c ? [[k, c] as const] : []; }));
   const items = useMemo(() => (pages ? pages.flatMap(p => p.items) : null), [pages]);
   const pagesRef = useRef(pages); pagesRef.current = pages;
   // false once my favorites ran out: the next pages are the community only.
@@ -146,7 +155,9 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
     if (demo) {
       const n = next ? pagesRef.current?.length ?? 0 : 0;
       const d = demo.pages[n], pulse = pulseOf(demo.answers ?? [], demo.viewer), page = { ...d, order: orderPage(d.items, d.sugg, { me: demo.viewer, pulse }), live: liveNow(pulse, [...pulse.keys()]) };
-      setPages(list => (next ? [...(list ?? []), page] : [page]));
+      if (!next) deck.current = [...(demo.cards ?? [])];
+      const cards = deal(page.order, next ? pagesRef.current ?? [] : []);
+      setPages(list => (next ? [...(list ?? []), { ...page, cards }] : [{ ...page, cards }]));
       if (!next) { setPinned(demo.pinned); setFavs(9); setEpoch(k => k + 1); }
       setMore(n + 1 < demo.pages.length); setBusy(false);
       return;
@@ -163,13 +174,17 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
         const sb = createClient();
         const [{ data: { session } }, blocked] = await Promise.all([sb.auth.getSession(), loadBlocks()]);
         if (!session?.user) throw new Error("no session");
+        // The cards hold the posts back 0.9 s at most, and never break them.
+        const cards = next ? null : loadTaste(sb, session.user.id).then(t => loadFeedCards(sb, session.user.id, t, blocked)).catch(() => []);
+        if (!next) deck.current = [];
         j = await loadFeed(sb, session.user.id, args.before, args.seed, args.fav, args.x, args.xa, args.old, readSeen(session.user.id), blocked);
+        if (cards) deck.current = await Promise.race([cards, new Promise<ExploreItem[]>(r => setTimeout(() => r([]), 900))]);
       } catch {
         const r = await fetch("/api/feed", { method: "POST", cache: "no-store", headers: { "content-type": "application/json" }, body: JSON.stringify(args) });
         if (!r.ok) throw new Error(String(r.status));
         j = await r.json();
       }
-      const page = { items: j.items, sugg: j.suggested ?? [], order: j.order ?? [], live: j.live ?? {} };
+      const page = { items: j.items, sugg: j.suggested ?? [], order: j.order ?? [], live: j.live ?? {}, cards: deal(j.order ?? [], prev) };
       setPages(list => (next ? [...(list ?? []), page] : [page]));
       if (!next) { setFavs(j.favs ?? 0); setPinned(j.pinned ?? []); setEpoch(n => n + 1); }
       favMoreRef.current = !!j.cursor; oldRef.current = j.old ?? null;
@@ -262,11 +277,13 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
     setPinned(list => list.filter(x => x.attach?.key !== key));
   }), []);
   const like = (p: WallPost) => {
+    if (!demo) bumpTaste(p.author.id, p.liked ? -1 : 1);
     const flip = (x: WallPost) => ({ ...x, liked: !x.liked, likes: Math.max(0, x.likes + (x.liked ? -1 : 1)) });
     patchPost(p.id, flip);
     if (!demo) togglePostLike(p.id).then(r => { if (!r) patchPost(p.id, flip); else patchPost(p.id, x => ({ ...x, liked: r.liked, likes: r.n })); });
   };
   const repost = (p: WallPost) => {
+    if (!demo) bumpTaste(p.author.id, p.reposted ? -2 : 2);
     const flip = (x: WallPost) => ({ ...x, reposted: !x.reposted, reposts: Math.max(0, (x.reposts ?? 0) + (x.reposted ? -1 : 1)) });
     patchPost(p.id, flip);
     if (!demo) togglePostRepost(p.id).then(r => { if (!r) patchPost(p.id, flip); else patchPost(p.id, x => ({ ...x, reposted: r.reposted, reposts: r.n })); });
@@ -294,7 +311,15 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
 
   // The same entries, as pieces: what each one is for the grid, and the post it opens.
   const { grid, byKey } = useMemo(() => {
-    const grid: GridEntry[] = [], byKey = new Map<string, { post?: WallPost; entry?: (typeof entries)[number]; pin?: boolean }>();
+    const grid: GridEntry[] = [], byKey = new Map<string, { post?: WallPost; entry?: (typeof entries)[number]; pin?: boolean; card?: ExploreItem }>();
+    const cards = new Map((pages ?? []).flatMap(p => [...(p.cards ?? [])]));
+    // A card goes after its post; it stays with it.
+    const after = (key: string) => {
+      const c = cards.get(key);
+      if (!c || blocked.has(c.userId) || byKey.has(`card:${c.userId}`)) return;
+      grid.push({ key: `card:${c.userId}`, media: "image", photo: "full", ratio: 1.25, thin: true, cap: CARD_W });
+      byKey.set(`card:${c.userId}`, { card: c });
+    };
     if (pages) for (const p of pinned) {
       if (blocked.has(p.author.id)) continue;
       grid.push({ ...tileItem(`pin:${p.id}`, p, 26), full: true, src: p.attach?.gone ? undefined : p.attach?.src });
@@ -305,6 +330,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
         const one = e.resources.length === 1 ? e.resources[0] : undefined;
         grid.push(one ? { key: e.key, media: "image", extra: -10, src: one.gone ? undefined : one.src } : { key: e.key, media: "group" });
         byKey.set(e.key, { entry: e });
+        after(e.key);
         continue;
       }
       const p = e.type === "suggested" ? e.s.post : e.item.post;
@@ -313,6 +339,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
       // People writing in it right now: never small, and big from three on.
       grid.push({ ...tile, ...(n ? { mid: true, score: Math.max(tile.score ?? 0, n > 2 ? HOT_AT : 0) } : null), src: p.attach?.gone ? undefined : p.attach?.src });
       byKey.set(e.key, { post: p, entry: e });
+      after(e.key);
     }
     return { grid, byKey };
   }, [entries, pinned, pages, live, blocked]);
@@ -365,6 +392,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   const renderEntry = (key: string, o: { width: number; big: boolean }) => {
     const x = byKey.get(key);
     if (x?.post) return <PostTile {...acts(x.post)} ink={INK} {...o} onOpen={() => setOpenKey(key)} meta={x.pin ? <Meta><PinGlyph /><span>Fijado</span></Meta> : x.entry && metaOf(x.entry)} />;
+    if (x?.card) return <FeedCard item={x.card} viewer={viewer} demo={!!demo} />;
     if (x?.entry?.type === "group") return <GroupTile e={x.entry} all={expanded.has(key)} ink={INK} onAll={() => setExpanded(s => new Set(s).add(key))} onOpen={openRes} />;
     return null;
   };
@@ -452,7 +480,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
             )}
             {!!items && (
               <PostGrid items={grid} epoch={epoch} more={more && !failed} onLaid={setLaid} render={renderEntry}
-                deps={key => { const x = byKey.get(key); return [x?.post ?? x?.entry, x?.pin, viewer, newTab, expanded.has(key), x?.post && x.entry ? metaKey(x.entry) : 0]; }}
+                deps={key => { const x = byKey.get(key); return [x?.post ?? x?.entry ?? x?.card, x?.pin, viewer, newTab, expanded.has(key), x?.post && x.entry ? metaKey(x.entry) : 0]; }}
                 seen={key => { const e = byKey.get(key)?.entry; return e ? viewKeys(e).join(" ") : undefined; }}
                 onEnd={() => { if (more && !busy && !failed) load(true); }} />
             )}

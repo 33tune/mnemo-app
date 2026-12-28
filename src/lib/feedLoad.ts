@@ -5,6 +5,7 @@ import { OLDER_PAGE, PAGE_MIN, capPerActor, pickOlder, type OlderRow, type FeedI
 import { PULSE_HOURS, heartsOf, liveNow, liveTalks, orderPage, pulseOf, type Answer } from "@/lib/feedMix";
 import { TITLES_ON, type WallPost } from "@/lib/wall";
 import { mayShow, type SeenPosts } from "@/lib/feedSeen";
+import { loadTaste, topOf } from "@/lib/feedTaste";
 import { isOfficial } from "@/lib/official";
 
 const PAGE = 30;
@@ -23,7 +24,7 @@ export type FeedPage = { items: FeedItem[]; suggested: SuggestedPost[]; favs: nu
   /** The keys of the page in order, and who is being answered right now by how many people (feedMix.ts). */
   order: string[]; live: Record<string, number> };
 
-const FIRST_READ = 200, NEXT_READ = 120, TALKS = 4, JUST_MIN = 15, JUST = 8, TITLED_HOURS = 24, TITLED = 14;
+const FIRST_READ = 200, NEXT_READ = 120, TALKS = 4, JUST_MIN = 15, JUST = 8, TITLED_HOURS = 24, TITLED = 14, LIKED = 12, LIKED_HOURS = 72;
 /** The posts from before, only asked when there is little new (measured: about 20 ms in the database each read). */
 async function olderPosts(supabase: SupabaseClient, me: string, from: string | null, skip: (id: string) => boolean): Promise<{ ids: string[]; old: string | null }> {
   let at = from;
@@ -60,7 +61,7 @@ export async function loadFeed(supabase: SupabaseClient, userId: string, before:
   type SgRow = { id: string; liked_by_favs: number; kind: "fresh" | "rising"; back?: boolean };
   const top = !before && !exclude.length;
   const now = Date.now();
-  const [{ data }, { data: dr }, { data: sg }, { count }, { data: pins }, { data: boosted }, { data: said }, { data: just }] = await Promise.all([
+  const [{ data }, { data: dr }, { data: sg }, { count }, { data: pins }, { data: boosted }, { data: said }, { data: just }, { taste, liked }] = await Promise.all([
     favs0 ? rpcOr(supabase, "my_feed_v8", "my_feed_v7", { p_before: before && !Number.isNaN(Date.parse(before)) ? before : null, p_limit: PAGE + 1 }) : Promise.resolve({ data: [] }),
     rpcOr(supabase, "feed_discover_reposts_v4", "feed_discover_reposts_v3", { p_seed: seed, p_limit: first ? 8 : 6, p_exclude: excludeActors }),
     // Feed v3 (2026-11-28): posts from people I don't keep in favorites — "fresh" (their first round) and "rising".
@@ -79,6 +80,13 @@ export async function loadFeed(supabase: SupabaseClient, userId: string, before:
       .gt("created_at", new Date(now - (TITLES_ON ? TITLED_HOURS * 60 : JUST_MIN) * 6e4).toISOString())
       .or(`created_at.gt.${new Date(now - JUST_MIN * 6e4).toISOString()}${TITLES_ON ? ",title.not.is.null" : ""}`)
       .order("parent_id", { ascending: false, nullsFirst: true }).order("created_at", { ascending: false }).limit(TITLES_ON ? 200 : 30) : Promise.resolve({ data: [] }),
+    // Who interests me, and what the people I like (and don't have in favorites) published lately (index comments_author).
+    loadTaste(supabase, user.id).then(async taste => {
+      const ids = topOf(taste, 40).filter(id => !taste.favs.has(id));
+      const { data } = ids.length ? await supabase.from("comments").select("id, author_user_id, profile_user_id, created_at").in("author_user_id", ids).is("parent_id", null)
+        .gt("created_at", new Date(now - LIKED_HOURS * 3.6e6).toISOString()).order("created_at", { ascending: false }).limit(80) : { data: [] };
+      return { taste, liked: (data ?? []) as OlderRow[] };
+    }),
   ]);
   const answers = ((said ?? []) as Answer[]).filter(a => !blocked.has(a.author_user_id)), pulse = pulseOf(answers, user.id, now);
   const out = new Set(exclude);
@@ -110,14 +118,15 @@ export async function loadFeed(supabase: SupabaseClient, userId: string, before:
   const take = (ids: string[], n: number) => { const l = [...new Set(ids)].filter(id => !has.has(id) && !out.has(id) && !again(id)).slice(0, n); l.forEach(id => has.add(id)); return l; };
   const recent = ((just ?? []) as unknown as (OlderRow & { title?: string | null })[]).filter(r => r.author_user_id === r.profile_user_id && r.author_user_id !== user.id && !blocked.has(r.author_user_id));
   const fresh = (l: typeof recent, each: number, n: number) => take(capPerActor(l.filter(r => !has.has(r.id) && !again(r.id)).map(r => ({ actor: r.author_user_id, id: r.id })), each).map(r => r.id), n);
+  const theirs = fresh(liked.filter(r => r.author_user_id === r.profile_user_id && !blocked.has(r.author_user_id)), 2, LIKED);
   const newest = [...fresh(recent.filter(r => typeof r.title === "string"), 2, TITLED), ...(top ? fresh(recent.filter(r => typeof r.title !== "string"), 1, JUST) : [])];
   const talks = take(liveTalks(pulse), TALKS);
   // Little new to see: the page goes on with posts from before.
-  const older = page.length + sgRows.length + boostIds.length + newest.length < PAGE_MIN
+  const older = page.length + sgRows.length + boostIds.length + theirs.length + newest.length < PAGE_MIN
     ? await olderPosts(supabase, user.id, oldFrom && !Number.isNaN(Date.parse(oldFrom)) ? oldFrom : null, id => has.has(id) || seen.has(id))
     : { ids: [], old: oldFrom };
   // Every post of the answer (mine, discovery, pinned, talks, from before) read and completed in ONE pass.
-  const postIds = [...new Set([...page.map(r => r.post_id), ...sgRows.map(r => r.id), ...pinIds, ...boostIds, ...newest, ...talks, ...older.ids].filter((x): x is string => !!x))];
+  const postIds = [...new Set([...page.map(r => r.post_id), ...sgRows.map(r => r.id), ...pinIds, ...boostIds, ...theirs, ...newest, ...talks, ...older.ids].filter((x): x is string => !!x))];
   const [{ data: postRows }, { data: loved }, who] = await Promise.all([
     postIds.length
       ? supabase.from("comments").select(POST_COLS).in("id", postIds)
@@ -153,9 +162,9 @@ export async function loadFeed(supabase: SupabaseClient, userId: string, before:
   const favs = count ?? 0;
   const suggested: SuggestedPost[] = sgRows.flatMap(r => { const post = posts.get(r.id); return post ? [{ post, likedByFavs: Number(r.liked_by_favs), kind: r.kind, ...(r.back || seen.has(r.id) ? { back: true } : {}) }] : []; });
   const more = (ids: string[], kind: SuggestedPost["kind"]) => { for (const id of ids) { const post = posts.get(id); if (post && !post.parentId && post.author.id === post.wallOwner && post.author.id !== user.id) suggested.push({ post, likedByFavs: 0, kind, ...(seen.has(id) ? { back: true } : {}) }); } };
-  more(newest, "fresh"); more(talks, "rising"); more(older.ids, "older");
+  more(theirs, "fresh"); more(newest, "fresh"); more(talks, "rising"); more(older.ids, "older");
   const pinned: WallPost[] = pinIds.flatMap(id => { const p = posts.get(id); return p ? [p] : []; });
-  const order = orderPage(items, suggested, { me: user.id, pulse, now, hearts: heartsOf((loved ?? []) as { comment_id: string; created_at: string }[], now), lift: new Set([...newest, ...talks]), givers: new Set(answers.map(a => a.author_user_id)), top: official, third: new Set(proBoost.map(i => i.post!.id)) });
+  const order = orderPage(items, suggested, { me: user.id, pulse, now, hearts: heartsOf((loved ?? []) as { comment_id: string; created_at: string }[], now), taste, lift: new Set([...theirs, ...newest, ...talks]), givers: new Set(answers.map(a => a.author_user_id)), top: official, third: new Set(proBoost.map(i => i.post!.id)) });
   return { items, suggested, favs, pinned, order, live: liveNow(pulse, postIds, now), more: rows.length > PAGE || sgRows.length > 0 || extra.length > 0 || !!older.old,
     // null = my favorites ran out: the next pages are the community only.
     cursor: rows.length > PAGE ? own[own.length - 1]?.at ?? null : null, old: older.old };

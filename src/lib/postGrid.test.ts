@@ -175,3 +175,18 @@ test("el aire: poco en un muro chico, 11 en el celular, unos 17 a la vista en la
   assert.equal(insetOf("a", 160, 240).l + insetOf("a", 160, 240).r, 0);
   for (let i = 0; i < 40; i++) { const o = insetOf(`k${i}`, 160, 378); assert.ok(o.l >= 0 && o.r >= 0 && o.l + o.r <= 12); }
 });
+
+test("una card entre los posts: chiquita, y nunca dos en la misma banda", () => {
+  for (const width of [366, 760, 1100, 1386, 1880]) {
+    const items: GridItem[] = Array.from({ length: 80 }, (_, i) => (i % 9 === 4 ? { key: `card:${i}`, media: "image", photo: "full", ratio: 1.25, thin: true, cap: 260 } : { key: `p${i}`, text: "palabra ".repeat(1 + (i * 7) % 26) }));
+    const { bands } = planBands(items, width, true), seen = bands.flatMap(b => b.cols.flatMap(c => c.rows.flatMap(r => r.keys)));
+    assert.equal(new Set(seen).size, 80);
+    const wide: number[] = [];
+    for (const b of bands) {
+      const cards = b.cols.filter(c => c.rows.some(r => r.keys.some(k => k.startsWith("card"))));
+      assert.ok(b.cols.flatMap(c => c.rows.flatMap(r => r.keys)).filter(k => k.startsWith("card")).length <= 1);
+      if (cards[0]) wide.push(cards[0].w * width);
+    }
+    assert.ok(wide.filter(w => w > 340).length <= Math.ceil(wide.length / 4), `${width}: ${wide.map(Math.round)}`);
+  }
+});

@@ -5,6 +5,7 @@
  * ?v=muros (los muros en grande: &open=me|mili|luna|vale|ro) · ?v=fotos (posts que son solo una foto, con todos los temas) ·
  * ?v=post (la hoja «Post» del Dock) · ?v=avisos (un aviso abre su post) · ?v=box (todas las cajas) · ?v=design (&b=Oro: «Diseñar post») · &t=light (tema claro) · &troll=1 (imágenes con medidas imposibles).
  */
+import type { ExploreItem } from "@/components/explore/ExploreThumb";
 import { bench } from "@/lib/devBench";
 import { FREE_BGS, withBoxColor } from "@/lib/wall";
 import React, { useEffect, useMemo, useState } from "react";
@@ -192,6 +193,10 @@ const chat = (p: WallPost): WallPost[] => ([
 const oldLook = (n: number, deco: boolean): PostLook => ({ frame: { ...BOX_TEMPLATES[n % BOX_TEMPLATES.length], id: `t${n}` }, box: { bg: { kind: "gradient", color: "#a05cd0", to: "#8a7bff", angle: 135 }, frame: "neon", frameColor: "#5fe1ff" },
   pets: [{ kind: "mochi", mode: "roam" }], ...(deco ? { deco: { size: 1, place: "below", items: [{ ...BLINKIE_TEMPLATES[0], id: "t0" }] } } : null) });
 
+/** Cards between the posts; &cards=/dir = its pictures c0.jpg … c5.jpg, &cards=0 = none. */
+const CARDS = (dir: string | null | undefined): ExploreItem[] => (dir === "0" ? [] : ["mori", "gloria", "seven", "lunita", "sin.sol", "kairo"].map((h, i) => ({ userId: `c-${h}`, handle: h, name: h, isNew: false, favorite: i === 3,
+  thumb: dir ? `${dir}/c${i}.jpg` : pic(480, 600, ["#8a2be2", "#ff4d00", "#0a7766", "#d11", "#222", "#c86"][i], "#fff"), ...(i === 1 ? { pro: "pro" as const } : {}) })));
+
 export default function FeedMock() {
   const [q, setQ] = useState<URLSearchParams | null>(null);
   const [vw, setVw] = useState(1280);
@@ -225,7 +230,7 @@ export default function FeedMock() {
     const answers = one.items.filter(i => i.kind === "post" && i.post!.replies > 1).slice(-2).flatMap((i, n) => ["a", "b", "c"].slice(n).map((who, k) => ({ parent_id: i.post!.id, author_user_id: who, created_at: new Date(Date.now() - (k + 2) * 6e4).toISOString() })));
     return {
       titles, ...(titles ? { publish: (body, style, attach, title) => { one.items.unshift(item(post(tester(), body, { style: dressed(style), title, createdAt: new Date().toISOString(), likes: 0, replies: 0, reposts: 0, liked: false, ...(attach ? { attach: { ownerId: "x", key: attach.key, src: attach.src, kind: "image" } } : {}) }))); } } : {}),
-      answers, viewer: "u-yo", pages: [one, page(), page()], pinned: [post(P.luna, "Hola, métanse al Discord", { pinned: false, likes: 41, replies: 12 })],
+      answers, viewer: "u-yo", pages: [one, page(), page()], cards: CARDS(q?.get("cards")), pinned: [post(P.luna, "Hola, métanse al Discord", { pinned: false, likes: 41, replies: 12 })],
       thread: p => {
         if (!said.has(p.id)) said.set(p.id, p.author.id === P.yo.id ? [] : titles && !p.title?.includes("limón") ? chat(p) : talk(p));
         const none = () => {};
