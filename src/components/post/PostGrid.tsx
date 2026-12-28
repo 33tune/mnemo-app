@@ -5,7 +5,7 @@
  * screen never moves: how hot a post was is read once, until `epoch` changes (a refresh).
  */
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { tryAir, gapFor, insetOf, columnsFor, planBands, type GridItem } from "@/lib/postGrid";
+import { gapFor, sideFor, insetOf, columnsFor, planBands, type GridItem } from "@/lib/postGrid";
 import { learnRatio, ratioOf } from "./PostTile";
 
 export interface GridEntry extends GridItem { src?: string }
@@ -34,11 +34,13 @@ export function PostGrid({ items, render, deps, seen, epoch = 0, more = false, o
   onLaid?: (sig: string) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
+  // The sides come from the outer width and the rest from what they leave: one never moves the other.
+  const [outer, setOuter] = useState(0);
+  const side = sideFor(outer || 360), width = outer ? outer - side * 2 : 0;
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const read = () => setWidth(el.clientWidth - parseFloat(getComputedStyle(el).paddingLeft) * 2);
+    const read = () => setOuter(el.clientWidth);
     read();
     if (typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(read);
@@ -90,7 +92,7 @@ export function PostGrid({ items, render, deps, seen, epoch = 0, more = false, o
     return () => io.disconnect();
   }, [sig, items.length, more, count]);
 
-  const gap = gapFor(width || 360), side = tryAir.gap ? Math.max(0, gap * 0.8 - 6) : 0;
+  const gap = gapFor(width || 360);
   const draw = useRef(render); draw.current = render;
   const cell = (k: string, w: number, big: boolean, share?: number) => {
     const air = fixed.current.get(k)?.room ?? 0;

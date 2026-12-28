@@ -17,21 +17,26 @@ import { postFontFamily, readableOn, resolveWallLook, wallShown, type PostAuthor
 import { POST_FONT_META, postFontFace } from "@/lib/postFonts";
 import { ensureFont, isGothic } from "@/lib/gothicFonts";
 import { avatarSrc } from "@/lib/thumbImages";
+import type { RoomBg } from "@/lib/roomBack";
+import { RoomBack } from "./RoomBack";
 import type { ProfileCardData } from "@/types";
 
-export interface BigWallDemo { author: PostAuthor; card: ProfileCardData; w: WallState }
+export interface BigWallDemo { author: PostAuthor; card: ProfileCardData; w: WallState; room?: RoomBg | null }
 /** What Social's bar needs to know: the color this wall's tab takes. */
 export type WallFace = { bg: string; ink: string };
 
+const BACK = "#5c5c62";
 const HEX = /^#[0-9a-f]{6}$/i;
 /** The letter of the @: the card's when it is one that arrives, else the wall's. */
 const nameFontOf = (card: ProfileCardData, wall: string) => (card.nameFont && (POST_FONT_META[card.nameFont] || isGothic(card.nameFont)) ? card.nameFont : wall);
 
-export function BigWall({ id, card: live, onFace, onBack, phone, newTab, visiting, demo }: {
+export function BigWall({ id, card: live, room: mineRoom, onFace, onBack, phone, newTab, visiting, demo }: {
   /** Whose. */
   id: string;
   /** My own card, as it is in the editor right now. */
   card?: ProfileCardData;
+  /** And my room's background (null = none). */
+  room?: RoomBg | null;
   onFace?: (f: WallFace) => void;
   /** A phone: it is the whole screen, with a way back. */
   onBack?: () => void;
@@ -43,7 +48,7 @@ export function BigWall({ id, card: live, onFace, onBack, phone, newTab, visitin
 }) {
   const real = useWall(demo ? undefined : id, !demo);
   const w = demo?.w ?? real;
-  const [got, setGot] = useState<{ author: PostAuthor; card: ProfileCardData | null } | null | undefined>(demo);
+  const [got, setGot] = useState<{ author: PostAuthor; card: ProfileCardData | null; room?: RoomBg | null } | null | undefined>(demo);
   useEffect(() => {
     if (demo) return;
     let on = true;
@@ -53,7 +58,9 @@ export function BigWall({ id, card: live, onFace, onBack, phone, newTab, visitin
   }, [id, demo]);
   const card = live ?? got?.card ?? null, author = got?.author;
   const look = useMemo(() => (card ? resolveWallLook(card) : null), [card]);
-  const bg = look && HEX.test(look.bg) ? look.bg : "#0b0b0d", ink = readableOn(look && HEX.test(look.color) ? look.color : "#f5f5f7", bg);
+  // The room's background behind it, soft and dark; with none, the wall's own color. BACK = as light as that darkness ever gets.
+  const room = mineRoom !== undefined ? mineRoom : got?.room ?? null;
+  const bg = room ? "#0b0b0d" : look && HEX.test(look.bg) ? look.bg : "#0b0b0d", ink = readableOn(look && HEX.test(look.color) ? look.color : "#f5f5f7", room ? BACK : bg);
   const face = useRef(onFace); face.current = onFace;
   useEffect(() => { if (got !== undefined) face.current?.({ bg, ink }); }, [bg, ink, got]);
 
@@ -119,8 +126,9 @@ export function BigWall({ id, card: live, onFace, onBack, phone, newTab, visitin
     return <Mixed {...o} />;
   };
   return (
-    <div ref={root} className={`bw${phone ? " bw--phone" : ""}`} data-light={ink === "#17151c" || readableOn("#111111", bg) === "#111111" ? "" : undefined}
-      style={{ background: bg, color: ink, ["--bw-ink" as string]: ink, ["--bw-bg" as string]: bg, ["--bw-font" as string]: postFontFamily(look?.font ?? "DM Sans") }}>
+    <div ref={root} className={`bw${phone ? " bw--phone" : ""}${room ? " bw--room" : ""}`} data-light={ink === "#17151c" || readableOn("#111111", bg) === "#111111" ? "" : undefined}
+      style={{ background: room ? "#000" : bg, color: ink, ["--bw-ink" as string]: ink, ["--bw-bg" as string]: bg, ["--bw-font" as string]: postFontFamily(look?.font ?? "DM Sans") }}>
+      {room && <RoomBack room={room} />}
       {got === null ? <p className="bw-none">Este muro ya no está</p> : (
         <WallBody w={w} ink={ink} accent={look?.accent ?? "#ff4d6d"} wallBg={bg} ownerHandle={handle} newTab={newTab}
           loginHref={`/login?next=${typeof location !== "undefined" ? encodeURIComponent(location.pathname) : "/"}`}

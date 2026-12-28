@@ -128,6 +128,7 @@ import { wallShown } from "@/lib/wall";
 import { cardIsLight } from "@/lib/cardColors";
 import ExplorePanel, { ExploreButton } from "@/components/explore/ExplorePanel";
 import FeedPanel from "@/components/feed/FeedPanel";
+import { roomBgOf } from "@/lib/roomBack";
 import { PhoneDock, PHONE_DOCK_H } from "@/components/os/PhoneDock";
 import { DeskDock, DESK_DOCK_H } from "@/components/os/DeskDock";
 import { MenuBar, MENU_BAR_H, type MenuDef } from "@/components/os/MenuBar";
@@ -2176,8 +2177,8 @@ export default function CanvasBoard({
     if (!feedOpen && !exploreOpen) toggleDeskPanel(socialView === "explorar" ? "explorar" : "feed", true);
   };
   useEffect(() => onOpenWall(() => openWallRef.current()), []);
-  const socialMe = useMemo(() => (currentUserId ? { id: currentUserId, ...(canEdit && visProfiles[0] ? { card: visProfiles[0] } : null) } : null),
-    [currentUserId, canEdit, visProfiles[0]]); // eslint-disable-line react-hooks/exhaustive-deps
+  const socialMe = useMemo(() => (currentUserId ? { id: currentUserId, ...(canEdit && visProfiles[0] ? { card: visProfiles[0], room: roomBgOf({ wallpaper, bgColor }) } : null) } : null),
+    [currentUserId, canEdit, visProfiles[0], wallpaper, bgColor]); // eslint-disable-line react-hooks/exhaustive-deps
   /** An aviso about a fragment: your wall's Fragmentos (phone: from Inicio, where the wall opens). */
   const noticeResources = () => {
     setNoticesOn(false);

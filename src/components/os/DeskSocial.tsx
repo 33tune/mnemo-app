@@ -21,9 +21,10 @@ import { SocialNotices } from "./SocialNotices";
 import { BigWall, type BigWallDemo, type WallFace } from "@/components/social/BigWall";
 import { MINE, closeWallTab, showWall, useSocialTabs } from "@/lib/socialTabs";
 import type { ProfileCardData } from "@/types";
+import type { RoomBg } from "@/lib/roomBack";
 
 /** Me, for «Mi muro»: my card as the editor has it, and how to change what my wall is. */
-export interface SocialMe { id: string; card?: ProfileCardData }
+export interface SocialMe { id: string; card?: ProfileCardData; /** My room's background; unset = read it. */ room?: RoomBg | null }
 const FULL_KEY = "ml_social_full";
 const readFull = () => { try { return localStorage.getItem(FULL_KEY) !== "0"; } catch { return true; } };
 
@@ -114,7 +115,7 @@ export function DeskSocial({ view, onView, unread, onNotices, top, bottom, right
   );
   const wallPane = (id: string) => (
     <div key={id} id={`ml-dsocial-w-${id}`} role="tabpanel" hidden={onNow !== id} className="ml-dsocial__pane" style={{ display: onNow === id ? undefined : "none" }}>
-      <BigWall id={id === MINE ? me!.id : id} card={id === MINE ? me!.card : undefined} newTab={!visiting}
+      <BigWall id={id === MINE ? me!.id : id} card={id === MINE ? me!.card : undefined} room={id === MINE ? me!.room : undefined} newTab={!visiting}
         visiting={visiting && (id === MINE ? me!.id : id) === visiting ? onClose : undefined} demo={wallDemo?.[id]}
         onFace={f => setFaces(x => (x[id]?.bg === f.bg && x[id]?.ink === f.ink ? x : { ...x, [id]: f }))} />
     </div>
@@ -163,7 +164,7 @@ export function DeskSocial({ view, onView, unread, onNotices, top, bottom, right
         {seen.feed && pane("feed", (
           <div className="ml-dsocial__feed">
             <div className="ml-dsocial__main">
-              <FeedPanel mode="pane" embedded newTab landing={landing} demo={feedDemo} />
+              <FeedPanel mode="pane" embedded newTab landing={landing} demo={feedDemo} room={me?.room} />
             </div>
           </div>
         ))}

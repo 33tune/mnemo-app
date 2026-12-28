@@ -1,3 +1,4 @@
+import { roomBgOf, type RoomBg } from "./roomBack";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { publicStateOf } from "@/lib/publishedState";
 import { ogCardOf } from "@/lib/ogCard";
@@ -51,15 +52,16 @@ export async function wallAuthors(supabase: SupabaseClient, ids: string[]): Prom
   return out;
 }
 /** Someone's published card and who they are, for their wall in big (3 min). Null = there is no such card. */
-const cards = new Map<string, { at: number; got: Promise<{ author: PostAuthor; card: ProfileCardData | null } | null> }>();
-export function wallCard(supabase: SupabaseClient, id: string): Promise<{ author: PostAuthor; card: ProfileCardData | null } | null> {
+const cards = new Map<string, { at: number; got: Promise<WallCard | null> }>();
+export interface WallCard { author: PostAuthor; card: ProfileCardData | null; room: RoomBg | null }
+export function wallCard(supabase: SupabaseClient, id: string): Promise<WallCard | null> {
   const hit = cards.get(id);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.got;
   const got = Promise.all([wallAuthors(supabase, [id]), supabase.rpc("author_rooms", { p_ids: [id] })]).then(([m, { data, error }]) => {
     const author = m.get(id), room = (data as { room: unknown }[] | null)?.[0]?.room;
     if (error || !author) { cards.delete(id); return null; }
     const state = room ? publicStateOf(room as CanvasState) : null, list = state?.profiles ?? [];
-    return { author, card: ((list.find(c => c.isPublic) ?? list[0]) as ProfileCardData | undefined) ?? null };
+    return { author, card: ((list.find(c => c.isPublic) ?? list[0]) as ProfileCardData | undefined) ?? null, room: roomBgOf(state) };
   }, () => { cards.delete(id); return null; });
   cards.set(id, { at: Date.now(), got });
   return got;

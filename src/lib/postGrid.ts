@@ -54,11 +54,11 @@ export interface GridColumn { w: number; rows: GridRow[];
 export interface GridBand { key: string; cols: GridColumn[]; big?: string }
 
 /** The air between pieces: more on a big screen. */
-export const gapFor = (width: number): number => (tryAir.gap && width >= 300 ? tryAir.gap : width < 300 ? 6 : width < 600 ? 10 : width < 820 ? 14 : 18);
-/** /dev/feed: the levels being compared. */
-export const tryAir = { gap: 0, drift: 0 };
+export const gapFor = (width: number): number => (width < 300 ? 6 : width < 600 ? 16 : width < 820 ? 24 : 33);
+/** And at the sides of the whole grid. */
+export const sideFor = (width: number): number => Math.max(0, Math.round(gapFor(width) * 0.8 - 6));
 /** How far pieces go off their column, 0–1. */
-export const driftFor = (width: number): number => (width < 300 ? 0 : tryAir.drift);
+export const driftFor = (width: number): number => (width < 300 ? 0 : width < 600 ? 0.35 : width < 820 ? 0.6 : 1);
 const dice = (key: string, salt: number) => { let h = salt; for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619); h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };
 /** What a piece leaves at each side of its column: always the same for the same post, so it never moves. */
 export function insetOf(key: string, w: number, width: number): { l: number; r: number } {

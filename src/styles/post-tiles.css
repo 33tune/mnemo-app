@@ -491,3 +491,16 @@
 .frag-full, .frag-err { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: var(--gf-hair); color: var(--gf-ink2); font: 500 13px/1.4 var(--gf-font); }
 .frag-err { color: #ff6b6b; }
 .frag-err button { padding: 0; border: 0; background: none; color: var(--gf-ink); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+
+/* The room's background behind the Feed and the walls in big (RoomBack: the blur is already in the picture, never a filter here). It never scrolls. */
+.rback { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: #000; }
+.rback > canvas { position: absolute; left: -2%; top: -2%; width: 104%; height: 104%; object-fit: cover; opacity: 0; transition: opacity .35s; }
+.rback > canvas[data-on] { opacity: 1; }
+.rback::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 150px; background: linear-gradient(180deg, rgba(0, 0, 0, .55), transparent); }
+.pstf-room, .bw--room { isolation: isolate; }
+.pstf-room .pstf { background: transparent; }
+/* What is over the grid lines up with its sides (sideFor). */
+.pstf-top { padding: 0 7px; margin-bottom: 14px; }
+.ml-dsocial .pstf-top { padding: 12px 20px 0; margin-bottom: 20px; }
+.ml-dsocial .pstf-top[data-writing] { padding-top: 6px; }
+.pstf-room .pst-meta, .bw--room .pst-meta { opacity: .9 !important; text-shadow: 0 1px 3px rgba(0, 0, 0, .55); }

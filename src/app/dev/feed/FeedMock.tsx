@@ -12,7 +12,7 @@ import { DeskDock } from "@/components/os/DeskDock";
 import { DeskSocial } from "@/components/os/DeskSocial";
 import { PhoneSocial, PhoneWall, type SocialView } from "@/components/os/PhoneSocial";
 import type { FeedDemo } from "@/components/feed/FeedPanel";
-import { tryAir } from "@/lib/postGrid";
+import type { RoomBg } from "@/lib/roomBack";
 import { PostGrid } from "@/components/post/PostGrid";
 import { ShellToasts } from "@/components/os/ShellToast";
 import { PostTile, tileItem } from "@/components/post/PostTile";
@@ -195,7 +195,6 @@ export default function FeedMock() {
     bench.offline = true; bench.wait = Number(p.get("wait")) || 0; bench.fail = !!p.get("fail"); bench.pics = ["heladera", "gato", "recital", "mate", "perro", "tarde", "compu"].map(F);
     setQ(p); setVw(window.innerWidth);
     // &plan=free|new|premium|pro|founder (new = created after the Premium cut): what each account sees in Publicar.
-    tryAir.gap = +(p.get("gap") ?? 0); tryAir.drift = +(p.get("drift") ?? 0);
     const plan = p.get("plan");
     // Twice: reading the (missing) session can end after the first one.
     if (plan) for (const ms of [900, 2600]) window.setTimeout(() => _devSetMyPlan(plan === "pro" || plan === "founder" ? plan : null, plan === "premium", plan === "new" ? "2026-12-20T00:00:00Z" : undefined,
@@ -260,6 +259,8 @@ export default function FeedMock() {
     }));
   }, [walls]);
   if (!q) return null;
+  // &room=tarde (a photo) or &room=%23336699 (a color): my room's background behind everything.
+  const rq = q.get("room"), mock: RoomBg | null = !rq ? null : rq[0] === "#" ? { color: rq } : { image: F(rq) };
   const v = q.get("v") ?? "feed";
   const room = "radial-gradient(circle at 50% 30%, #3a2f55, #121015)";
   if (v === "post") return <div style={{ minHeight: "100vh", background: room }}><ComposeSheet meId="00000000-0000-0000-0000-000000000000" onClose={() => {}} /><PaywallHost /></div>;
@@ -354,12 +355,12 @@ export default function FeedMock() {
   } : { onNotices: () => {} };
   if (avisos && !about) return null;
   if (v === "muros" && !wallDemo[MINE]) return null;
-  const walled = v === "muros" ? { wallDemo, me: { id: "u-yo", card: wallDemo[MINE].card } } : {};
+  const walled = v === "muros" ? { wallDemo: mock ? Object.fromEntries(Object.entries(wallDemo).map(([k, d]) => [k, { ...d, room: mock }])) : wallDemo, me: { id: "u-yo", card: wallDemo[MINE].card, room: mock } } : { me: { id: "u-yo", room: mock } };
   return (
     <div style={{ minHeight: "100vh", background: room }}>
       {vw >= 700
         ? <DeskSocial view={view} onView={setView} unread={3} {...nt} top={40} bottom={20} viewportW={vw} onClose={() => {}} feedDemo={demo} dock {...walled} />
-        : <><PhoneSocial view={view} onView={setView} unread={3} {...nt} bottom={0} feedDemo={demo} {...walled} />{v === "muros" && <PhoneWall demo={wallDemo} />}</>}
+        : <><PhoneSocial view={view} onView={setView} unread={3} {...nt} bottom={0} feedDemo={demo} {...walled} />{v === "muros" && <PhoneWall demo={walled.wallDemo} />}</>}
       {vw >= 700 && <DeskDock unread={3} widgets mac open={{ social: true }} onRun={() => {}} />}
       <SavedHost viewer="u-yo" />
       <PaywallHost />

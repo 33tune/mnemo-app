@@ -968,6 +968,8 @@ export const EN: Record<string, string> = {
   "Después": "Later",
   "Nadie en vivo ahora. Vuelve en un rato.": "Nobody live right now. Come back in a bit.",
   "Actualizar": "Refresh",
+  "Fondo de mi sala": "My room's background",
+  "Fondo negro": "Black background",
   "Cerrar Feed": "Close Feed",
   "Actualizando…": "Refreshing…",
   "Suelta para actualizar": "Release to refresh",

@@ -1,4 +1,7 @@
 "use client";
+import { wallCard } from "@/lib/wallAuthors";
+import { RoomBack } from "@/components/social/RoomBack";
+import { readFeedRoom, saveFeedRoom, type RoomBg } from "@/lib/roomBack";
 import { SkelMore } from "@/components/ui/Skeleton";
 import { useDragWindow } from "@/lib/useDragWindow";
 /**
@@ -65,7 +68,7 @@ const ACC = "#FF3D8B";
 const font = "var(--gf-font)";
 const PULL = 70;
 
-export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right = 14, newTab, screenTop = 0, embedded, landing, demo }: {
+export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right = 14, newTab, screenTop = 0, embedded, landing, demo, room: given }: {
   /** pane (MyLand OS, Etapa 4a): fills the computer's Social window. */
   mode: "dock" | "screen" | "pane"; onClose?: () => void; top?: number; bottom?: number; right?: number; newTab?: boolean;
   /** MyLand OS (Etapa 2): full-screen panel starting below a bar (Social's). */
@@ -74,6 +77,8 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   embedded?: boolean;
   /** «Primero el Feed» (feedFirst.ts): this opening is a new account's landing after its card (only for the metric). */
   landing?: boolean;
+  /** My room's background (null = none; unset = read it). */
+  room?: RoomBg | null;
   /** /dev/feed: made-up posts, nothing is read or saved. */
   demo?: FeedDemo;
 }) {
@@ -81,6 +86,16 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   const signed = useViewerId();
   const viewer = demo ? demo.viewer : signed;
   const INK = "#f5f5f7", BG = "#000000";
+  // My room behind the posts, soft and darker; its button leaves it black.
+  const [mineRoom, setMineRoom] = useState<RoomBg | null>(null), [roomOn, setRoomOn] = useState(true);
+  useEffect(() => { setRoomOn(readFeedRoom()); }, []);
+  useEffect(() => {
+    if (given !== undefined || demo || !viewer) return;
+    let on = true;
+    wallCard(createClient(), viewer).then(x => { if (on) setMineRoom(x?.room ?? null); });
+    return () => { on = false; };
+  }, [given, demo, viewer]);
+  const room = given !== undefined ? given : mineRoom, back = roomOn ? room : null;
   const me = useMe();
   // Writing (QuickPost): the bar grows in place; on a phone it covers the screen. In the same tap, so its keyboard opens; on a computer, N opens it too.
   const [writing, setWriting] = useState(false);
@@ -369,15 +384,22 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
     </button>
   );
 
+  const roomBtn = room && (
+    <button type="button" className="gf-btn gf-btn--round" aria-pressed={roomOn} onClick={() => { saveFeedRoom(!roomOn); setRoomOn(!roomOn); }} aria-label="Fondo de mi sala" title={roomOn ? "Fondo negro" : "Fondo de mi sala"}>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 4h18v16H3z" /><path d="m3 16 5-5 5 5 3-3 5 5" />{!roomOn && <path d="M2 2l20 20" />}</svg>
+    </button>
+  );
+
   return (
-    <section ref={drag.ref as React.RefObject<HTMLElement>} id={FEED_PANEL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Feed" className="gf-win pstf-black"
+    <section ref={drag.ref as React.RefObject<HTMLElement>} id={FEED_PANEL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Feed" className={`gf-win pstf-black${back ? " pstf-room" : ""}`}
       onMouseDown={e => e.stopPropagation()} onKeyDown={e => { if (e.key !== "Escape") e.stopPropagation(); }}
       style={{ ...shell, ...drag.style, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+      {back && <RoomBack room={back} />}
       {/* Inside Social its bar is the window's: Actualizar goes beside the writer. */}
       {!embedded && (
         <div className={dock ? "gf-head" : "gf-head gf-head--phone"} {...drag.headProps}>
           <h2 className="gf-title">Feed</h2>
-          {reload}
+          {roomBtn}{reload}
           {onClose && <button type="button" className="gf-btn gf-btn--round" onClick={onClose} aria-label="Cerrar Feed" title="Cerrar"><CloseGlyph /></button>}
         </div>
       )}
@@ -417,7 +439,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
                       {!phone && !half && <kbd className="ml-quickpost__key" aria-hidden>N</kbd>}
                       <span className="ml-btn ml-btn--primary ml-quickpost__go">{half ? "Seguir" : "Escribir"}</span>
                     </div>
-                    {embedded && reload}
+                    {embedded && <>{roomBtn}{reload}</>}
                 </>}
               </div>
             )}

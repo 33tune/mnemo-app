@@ -592,6 +592,11 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   Seguir = los Favoritos de siempre.
 - **Nada se estira (2026-12-28, pedido del usuario: «ocupa mucho y es un título corto», «los posts están todos juntos»)**: cada pieza mide lo que muestra; lo que le sobra a una columna va al aire entre sus
   piezas (`gapFor`: 6 a 18 px según el ancho) y las filas quedan desparejas. Un título corto sin foto y con menos de 3 respuestas (`isThin`) nunca es grande, por más corazones que tenga.
+- **Aire entre posts (elegido por el usuario el 2026-12-28; propuestas de modo blog, encuestas y stickers en posts ajenos: descartadas, no hacerlas)**: 33 px en la compu, 24 en el medio, 16 en el celular, 6 en
+  un muro de menos de 300 px (`gapFor`, `sideFor` en `postGrid.ts`). Cada pieza se corre un poco de su columna, siempre igual para el mismo post (`insetOf`), y cada columna arranca a otra altura. La luz de los Pro
+  crece con ese aire (`--pstg-gap`) y sus temas con luz flotan apenas (`pst-float`).
+- **Fondo de la sala detrás de los posts** (`roomBack.ts`, `RoomBack.tsx`): borroso y más oscuro. En el Feed, cada uno ve el de SU sala (un botón al lado de Actualizar lo deja negro: `ml_feed_room` en el navegador); en un muro en
+  grande, el de su dueño. Una sala sin tocar = como antes (Feed negro, muro con su color). Sin migración: `author_rooms` ya lo trae. Quieto y con la copia chica; el desenfoque se dibuja una sola vez en un canvas de 72 px (con `filter` de CSS el scroll caía de 55 a 16 cuadros por segundo: no volver a eso). Banco: `&room=tarde` o `&room=%23336699`.
 - **Post que es solo una foto** (`photoOf` en `PostTile.tsx`): el título es opcional si hay foto. Pro = la foto ocupa toda la caja, con su marco (`photo` en `artBoxes.ts`) o sin marco; gratis y Premium = encerrada en la caja con su borde.
 - **Pro resalta más**: 4 px más de aire (`PRO_ROOM`), borde con luz, y 20 temas con neón, halo o sombra (`aura` en `artBoxes.ts`). Volvieron 6 imágenes de temas que se habían borrado (velas, mariposas, mar de la polaroid…): un test revisa que existan todas.
 - **Guardar y Repostear de un toque** en las fotos (`PicActs.tsx`; en el celular, adentro del post). «Guardados» = fila privada `mysaved` en `canvases` (`savedPics.ts`, hasta 120, solo referencias), álbum en MyBoard que ve solo su dueña;
