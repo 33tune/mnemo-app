@@ -1,7 +1,7 @@
 "use client";
 /**
  * /dev/feed (solo dev y Preview): el Feed y el Muro en piezas con posts inventados. Nada se lee ni se guarda.
- * ?v=feed (la ventana Social en la compu, la pantalla en el celular) · ?v=muro (el Muro, 380 px; &w=240 más angosto) ·
+ * ?v=feed (la ventana Social en la compu, la pantalla en el celular) · ?v=muro (el Muro, 380 px; &w=240 más angosto; &real=1: con los largos de los posts de verdad) ·
  * ?v=muros (los muros en grande: &open=me|mili|luna|vale|ro) · ?v=fotos (posts que son solo una foto, con todos los temas) ·
  * ?v=post (la hoja «Post» del Dock) · ?v=avisos (un aviso abre su post) · ?v=box (todas las cajas) · ?v=design (&b=Oro: «Diseñar post») · &t=light (tema claro) · &troll=1 (imágenes con medidas imposibles).
  */
@@ -93,6 +93,11 @@ const make = (): WallPost[] => [
   post(P.nico, "ok"),
   post(P.largo, "las letras chiquitas también cuentan", { style: { size: 12 } }),
 ];
+/** &real=1: as long as the Feed's posts really are (90 in a row, 2026-12-28), nearly all with no design. */
+const REAL = "600,532,31,598,346i,41,36,76,125i,77,35,190,71,63,45,299,114i,29,59,150i,127i,77,62,34,51,533i,51,235,244,260,405,210,151i,175,12,595i,41,17,564i,20,29,186,169,575i,107,27,6,3,593i,50i,598i,13,0i,11,58,233,5,82,38,31,0i,515,82,170,66,592,288,31,158,75,67,80,63,34,29,60,90,69,63,20,75,273i,60,42,73,154i,22,494,34,49".split(",");
+const WORDS = "hoy salí a caminar sin rumbo y terminé en la plaza de siempre mirando a la gente pasar con sus perros mientras pensaba que nadie te avisa cuando algo es la última vez que lo haces así que me quedé un rato más por las dudas ".repeat(4);
+const real = (): WallPost[] => REAL.map((r, i) => { const n = parseInt(r), who = [P.pato, P.nico, P.mili, P.caro, P.agus, P.fran, P.juli, P.lauti, P.ro, P.noc][(i * 7) % 10], at = (i * 37) % 60;
+  return post(who, WORDS.slice(WORDS.indexOf(" ", at) + 1).slice(0, n).trim(), { ...(r.endsWith("i") ? img(F(["perro", "tarde", "gato", "mate", "recital"][i % 5])) : {}), likes: [0, 1, 0, 3, 0, 2, 7][i % 7], replies: i % 6 === 5 ? 2 : 0, reposts: 0, style: i % 4 === 1 ? withBoxColor({}, FREE_BGS[(i * 5) % FREE_BGS.length]) : null, ...(i % 11 === 8 ? { look: artLook("bear", 0) } : {}) }); });
 const SAYS = ["hoy salgo temprano", "no me esperen despiertos que llego mañana", "¿alguien vio mi otra media?", "te extraño, siesta"];
 const ARTS = ART_BOXES.map((b, i) => post([P.ro, P.vale, P.noc][i % 3], b.name + ". " + SAYS[i % 4], { look: artLook(b.id), style: { font: b.font }, likes: 3 + (i % 9), replies: i % 4 }));
 const MORE = ([["bones", 1, "la cripta está fría"], ["jirai", 2, "llave perdida"], ["spider", 2, "tejí toda la noche"], ["cloud", 1, "algodón de azúcar"], ["skyfloat", 1, "cielo rosa a las siete"], ["moon", 1, "eclipse sin permiso"], ["butterfly", 2, "monarca de paso"], ["jelly", 2, "agua verde"], ["gate", 1, "la puerta quedó abierta"], ["garden", 1, "regar las plantas"], ["window", 2, "domingo sin misa"], ["filet", 1, "té con puntillas"], ["rust", 3, "se me oxidó la bici"], ["harlequin", 2, "plano de una canción"], ["blossom", 1, "té frío, ventana abierta"], ["card", 1, "me tocó la reina"]] as const)
@@ -207,7 +212,7 @@ export default function FeedMock() {
   const [, bump] = useState(0);
   const demo = useMemo<FeedDemo>(() => {
     const item = (p: WallPost): FeedItem => ({ kind: "post", at: p.createdAt, actor: p.author, post: p });
-    const page = () => ({ items: (troll ? [...TROLL(), ...make()] : titles ? TITLED() : fresh ? NEW() : make()).map(item), sugg: [] });
+    const page = () => ({ items: (troll ? [...TROLL(), ...make()] : titles ? TITLED() : q?.get("real") ? real() : fresh ? NEW() : make()).map(item), sugg: [] });
     const res = (i: number) => ({ ownerId: "x", ownerHandle: "lunamar", key: `im:${i}`, src: pic(500, 400 + i * 60, ["#8a2be2", "#ff4d00", "#0a7", "#d11", "#222"][i], "#fff") });
     const one = page();
     if (!fresh && !titles) one.items.splice(6, 0, ...[0, 1, 2, 3, 4].map(i => ({ kind: "repost_resource", at: new Date(Date.now() - 6 * 17 * 60e3 - i * 1000).toISOString(), actor: P.vale, resource: res(i) }) as unknown as FeedItem));
@@ -229,7 +234,7 @@ export default function FeedMock() {
         return { list: said.get(p.id)!, owner: false, canWrite: true, like: liked, remove: none, report: none, send: own ?? (async () => "Solo una prueba: no se publica nada.") } satisfies ThreadCtl;
       },
     };
-  }, [troll, fresh, titles]);
+  }, [troll, fresh, titles, q]);
   const [posts, setPosts] = useState<WallPost[]>([]);
   useEffect(() => { setPosts([...(troll ? TROLL() : []), ...make()]); }, [troll]);
   const [replies, setReplies] = useState<Record<string, WallPost[]>>({});

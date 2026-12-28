@@ -5,7 +5,7 @@
  * screen never moves: how hot a post was is read once, until `epoch` changes (a refresh).
  */
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { gapFor, sideFor, insetOf, columnsFor, planBands, type GridItem } from "@/lib/postGrid";
+import { guessHeight, gapFor, sideFor, insetOf, columnsFor, planBands, type GridItem } from "@/lib/postGrid";
 import { learnRatio, ratioOf } from "./PostTile";
 
 export interface GridEntry extends GridItem { src?: string }
@@ -72,9 +72,29 @@ export function PostGrid({ items, render, deps, seen, epoch = 0, more = false, o
 
   const placed = count > 0 ? items.filter(i => fixed.current.has(i.key)) : [];
   const all = placed.length === items.length;
+  // Themes and long texts are hard to guess: before a new piece is seen its real height is read, once, and the bands are shared out again.
+  const [pass, setPass] = useState(0);
+  const tuned = useRef({ from: fixed.current, width: 0, keys: new Set<string>(), ready: "" });
+  const shown = useRef(new Map<string, { w: number; big: boolean }>());
   const bands = useMemo(() => (width ? planBands(placed.map(i => ({ ...fixed.current.get(i.key)!, text: i.text })), width, all && !more).bands : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [width, count, all, more, epoch, placed.map(i => i.key).join()]);
+    [width, count, all, more, epoch, pass, placed.map(i => i.key).join()]);
+  useLayoutEffect(() => {
+    const t = tuned.current, box = ref.current;
+    if (!width || !box) return;
+    if (t.from !== fixed.current || t.width !== width) tuned.current = { from: fixed.current, width, keys: new Set(), ready: "" };
+    const now = tuned.current, cells = [...box.querySelectorAll<HTMLElement>("[data-cell]")].filter(c => !now.keys.has(c.dataset.cell!));
+    if (!cells.length) return;
+    // One turn first: a piece cuts its text (or lets all of it in) in its own effect.
+    if (now.ready !== `${count}`) { now.ready = `${count}`; setPass(p => p + 1); return; }
+    for (const c of cells) {
+      const k = c.dataset.cell!, it = fixed.current.get(k), at = shown.current.get(k), real = c.firstElementChild ? c.offsetHeight : 0;
+      now.keys.add(k);
+      if (it && at && real > 30) it.off = Math.round(real - guessHeight({ ...it, off: 0 }, at.w, at.big));
+    }
+    now.ready = "";
+    setPass(p => p + 1);
+  }, [bands, pass, width, count]);
   const sig = `${epoch}:${width}:${bands.length}:${count}`;
   useEffect(() => { onLaid?.(sig); }, [sig]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -97,7 +117,8 @@ export function PostGrid({ items, render, deps, seen, epoch = 0, more = false, o
   const cell = (k: string, w: number, big: boolean, share?: number) => {
     const air = fixed.current.get(k)?.room ?? 0;
     const o = share || w >= width ? { l: 0, r: 0 } : insetOf(k, w, width);
-    return <div key={k} className="pstg-cell" style={share || air || o.l || o.r ? { ...(share ? { flex: `${share} 1 0` } : null), padding: `${air}px ${air + o.r}px ${air}px ${air + o.l}px` } : undefined} data-seen-id={seen?.(k) || undefined}><Cell k={k} w={w - air * 2 - o.l - o.r} big={big} draw={draw} deps={deps(k)} /></div>;
+    shown.current.set(k, { w: w - o.l - o.r, big });
+    return <div key={k} data-cell={k} className="pstg-cell" style={share || air || o.l || o.r ? { ...(share ? { flex: `${share} 1 0` } : null), padding: `${air}px ${air + o.r}px ${air}px ${air + o.l}px` } : undefined} data-seen-id={seen?.(k) || undefined}><Cell k={k} w={w - air * 2 - o.l - o.r} big={big} draw={draw} deps={deps(k)} /></div>;
   };
   return (
     <div ref={ref} className="pstg" style={{ "--pstg-gap": `${gap}px`, padding: `0 ${side}px` } as React.CSSProperties}>

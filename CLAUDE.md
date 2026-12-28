@@ -595,7 +595,10 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   Seguir = los Favoritos de siempre.
 - **Nada se estira (2026-12-28, pedido del usuario: «ocupa mucho y es un título corto», «los posts están todos juntos»)**: cada pieza mide lo que muestra; lo que le sobra a una columna va al aire entre sus
   piezas (`gapFor`: 6 a 18 px según el ancho) y las filas quedan desparejas. Un título corto sin foto y con menos de 3 respuestas (`isThin`) nunca es grande, por más corazones que tenga.
-- **Aire entre posts (elegido por el usuario el 2026-12-28; propuestas de modo blog, encuestas y stickers en posts ajenos: descartadas, no hacerlas)**: 33 px en la compu, 24 en el medio, 16 en el celular, 6 en
+- **33 px a la vista (2026-12-28, el usuario entró con su cuenta y los vio «muy separados»)**: eran 33 + lo que cada pieza se corría = 58 de verdad, más un hueco al lado de cada post largo (los reales van de 5 a 600 letras). Ahora `gapFor` da 24 en la
+  compu y con el corrimiento quedan ~33; `even` ensancha o angosta cada columna hasta que terminen a la par, y `PostGrid` mide el alto real de cada pieza nueva antes de mostrarla (`off`). Lo ya repartido no se vuelve a calcular (`done`). Banco con
+  largos reales: `/dev/feed?v=nuevo&real=1`. Para ajustar la separación, medir lo que se ve, no el número.
+- **Aire entre posts (elegido por el usuario el 2026-12-28; propuestas de modo blog, encuestas y stickers en posts ajenos: descartadas, no hacerlas)**: 33 px en la compu, 26 en el medio, 16 en el celular, 6 en
   un muro de menos de 300 px (`gapFor`, `sideFor` en `postGrid.ts`). Cada pieza se corre un poco de su columna, siempre igual para el mismo post (`insetOf`), y cada columna arranca a otra altura. La luz de los Pro
   crece con ese aire (`--pstg-gap`) y sus temas con luz flotan apenas (`pst-float`).
 - **Fondo de la sala detrás de los posts** (`roomBack.ts`, `RoomBack.tsx`): borroso y más oscuro. En el Feed, cada uno ve el de SU sala (un botón al lado de Actualizar lo deja negro: `ml_feed_room` en el navegador); en un muro en

@@ -143,8 +143,34 @@ test("las columnas terminan casi parejas sin estirar a nadie", () => {
   }
 });
 
-test("el aire: poco en un muro chico, 16 en el celular, 33 en la compu; los costados no cambian el ancho dos veces", () => {
-  assert.deepEqual([240, 378, 700, 1030, 1900].map(gapFor), [6, 16, 24, 33, 33]);
+test("un post largo no deja huecos al lado: la columna se ensancha", () => {
+  const long = [600, 31, 598, 41, 36, 77, 190, 71, 299, 29, 59, 51, 235, 405, 12, 17, 169, 6, 58, 515, 82, 592, 31, 75, 67, 34, 273, 60];
+  for (const width of [1030, 1300, 1866]) {
+    const items = list(84, i => ({ text: "hola que tal ".repeat(60).slice(0, long[i % long.length]).trim(), media: undefined, score: 0 })), by = new Map(items.map(i => [i.key, i])), gap = gapFor(width);
+    const holes = planBands(items, width, true).bands.slice(0, -2).filter(b => b.cols.length > 1).map(b => {
+      const h = b.cols.map(c => { const w = c.w * (width - gap * (b.cols.length - 1)); return c.rows.reduce((s, x) => s + gap + Math.max(...x.keys.map((k, j) => { const o = insetOf(k, w, width); return x.keys.length > 1 ? guessHeight(by.get(k)!, (w - gap) * (j ? 1 - x.split! : x.split!)) : guessHeight(by.get(k)!, w - o.l - o.r, b.big === k); })), c.y ?? 0); });
+      return Math.max(...b.cols.map((c, i) => (Math.max(...h) - h[i]) / Math.max(1, c.rows.length - 1)));
+    });
+    assert.ok(holes.reduce((a, b) => a + b, 0) / holes.length < 40, `${width}: ${holes.map(Math.round)}`);
+  }
+});
+
+test("la página midió un post: se reparte con su alto de verdad, y lo que ya estaba queda igual", () => {
+  const items = list(60), a = planBands(items, 1300, false).bands, from = a[2].cols.flatMap(c => c.rows.flatMap(r => r.keys));
+  assert.equal(guessHeight({ ...items[0], off: 50 }, 200), guessHeight(items[0], 200) + 50);
+  const late = new Set(a.slice(3).flatMap(b => b.cols.flatMap(c => c.rows.flatMap(r => r.keys))));
+  const b = planBands([...items, ...list(20).map(x => ({ ...x, key: `${x.key}-2` }))], 1300, false).bands;
+  assert.ok(from.length && late.size);
+  assert.deepEqual(b.slice(0, a.length), a);
+});
+
+test("el aire: poco en un muro chico, 16 en el celular, 33 a la vista en la compu; los costados no cambian el ancho dos veces", () => {
+  assert.deepEqual([240, 378, 700, 1030, 1900].map(gapFor), [6, 16, 20, 24, 24]);
+  // Lo que se ve entre dos piezas = la separación + lo que cada una se corre: 33 en promedio, nunca el doble.
+  const seen = Array.from({ length: 200 }, (_, i) => gapFor(1600) + insetOf(`a${i}`, 280, 1600).r + insetOf(`b${i}`, 280, 1600).l);
+  const mean = seen.reduce((a, b) => a + b, 0) / seen.length;
+  assert.ok(mean > 30 && mean < 37, `${mean}`);
+  assert.ok(Math.max(...seen) < 66);
   assert.deepEqual([240, 378, 1900].map(sideFor), [0, 7, 20]);
   assert.equal(insetOf("a", 160, 240).l + insetOf("a", 160, 240).r, 0);
   for (let i = 0; i < 40; i++) { const o = insetOf(`k${i}`, 160, 378); assert.ok(o.l >= 0 && o.r >= 0 && o.l + o.r <= 12); }
