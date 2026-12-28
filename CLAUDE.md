@@ -623,17 +623,20 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Falta (acordado): «Más como esta», «Muros parecidos», que aprenda lo que te gusta, avisos agrupados.
 
 ## Feed según tus gustos y cards entre los posts (2026-12-28, pedido del usuario; rama `claude/vigilant-hamilton-xjt3zw`)
-- **Gustos** (`src/lib/feedTaste.ts`, sin migración): likes (1), respuestas (1,5) y reposts (2) de los últimos 30 días por persona, a la mitad cada 14 días, más los favoritos. Se lee en el navegador con la sesión propia y se recuerda
-  5 minutos; un like o favorito nuevo ya cuenta en la recarga siguiente (`bumpTaste`, `favTaste`). «Conocido» (`isKnown`) = favorito o unos 2 likes recientes (`KNOWN_FROM`).
-- **Orden** (`feedMix.ts`): lo que un conocido publicó en 72 h y todavía no vi va primero, 3 de cada 4 lugares; el 4.º es siempre para otra persona. `loadFeed` suma lo nuevo de quien me gusta y no tengo en favoritos (`liked`, 2 por persona).
-  Un post sin ninguna reacción baja a las 3 h y más a las 10 h (la app no puede leer cuántos lo vieron: ese dato es privado en la base); uno de hasta 15 letras sin imagen vale 0,6. A un conocido no se lo castiga.
+- **Gustos** (`src/lib/feedTaste.ts`, sin migración): likes (1), respuestas (1,5) y reposts (2) de los últimos 30 días por persona, a la mitad cada 14 días, más los favoritos. Se lee en el navegador con la sesión propia y se guarda ahí
+  (`ml_feed_taste:<id>`, un día; se renueva por detrás a los 20 min): el Feed no lo espera. Un like o favorito nuevo ya cuenta en la recarga siguiente (`bumpTaste`, `favTaste`). «Conocido» (`isKnown`) = favorito o unos 2 likes recientes (`KNOWN_FROM`).
+- **Orden con pesos MEDIDOS** (`W` en `feedMix.ts`; datos, prueba y tabla de antes en `docs/experimentos/orden-del-feed.md`): pesa quién lo escribe, los likes que ya tiene, la charla viva, la foto y, un poco, que sea nuevo; un «hola» sin foto baja. Un título
+  solo ya no suma (medido: reciben un poco menos). 1 de cada 2 lugares es de un conocido con algo nuevo de 72 h, y 1 de cada 6 de un post nuevo sin reacciones (quien recibe likes vuelve a publicar: 66% contra 40%). En la prueba, +39% de interacciones en
+  los primeros 10 contra el orden anterior. No cambiar un peso a ojo: medirlo. Después de publicar, correr `orden-del-feed.sql` una vez por semana. `loadFeed` suma lo nuevo de quien me gusta y no tengo en favoritos (`liked`, 2 por persona).
 - Medido antes: 79% de lo que se veía era de gente a la que nunca le dieron like; a esa gente se le da like al 8,7% de los posts, contra 19 a 39% si ya hubo likes. La persona típica tiene ~21 posts sin ver de conocidos; 1 de cada 4 no tiene ninguno.
 - **Cards** (`src/lib/feedCards.ts`, `FeedCard.tsx`): la misma celda de Explorar (`ExploreThumb`), nunca la sala entera (pedido del usuario). Una después del 4.º post y después cada 8, por turnos: gente que me gusta y no tengo en favoritos,
   favoritos que cambiaron su card (3 días), cards lindas recientes. Una card vista descansa 3 días en ese navegador (`ml_feed_cards`). Sale de `explore_cards` directo de Supabase, no pasa por Vercel. En la grilla: `cap` = ancho máximo (260) y una por banda.
 - **Fotos de cards vacías (2026-12-28, reporte del usuario)**: 48 de 200 fotos recientes de Explorar tenían solo el fondo (pasa desde principios de diciembre): la card estaba escondida detrás del dorso, o el navegador devolvió la captura en blanco, y se subía igual.
   Ahora `startCapture` mira si salió dibujada (3 intentos más) y sin card no se sube (queda la de antes). La foto revisada lleva 14 dígitos en `?v=` (`checkedV`, `blankThumb.ts`); las de antes se miran al cargar (`looksBlank`): en Explorar la celda
   se va, en el Feed entra otra (`SPARE` = 4 de repuesto). Una vacía con un wallpaper detrás no se reconoce así: se arregla cuando la persona guarda; las revisadas salen primero.
-- **Base**: las listas de cards se guardan 10 minutos en memoria (`kept`) y los gustos 5: recargar el Feed no vuelve a preguntar.
+- **Consumo (medido el 2026-12-28)**: Storage ~6,4 GB por día (música 2, originales 2,6); las cards del Feed suman ~0,25. Pico: ~920 páginas de Feed por hora; lo nuevo le cuesta a la base ~15 ms por página. Las listas de cards se guardan 10 minutos en
+  memoria (`kept`) y las fotos de cards, un año en el navegador (cada versión tiene otra dirección). Nada de esto pasa por Vercel.
+- **Fluidez**: la letra de una pieza se ajusta con 3 mediciones como mucho (`PostTile`; cada una rehace la página entera), las tandas nuevas entran de a poco (`startTransition` en `PostGrid`) y la forma de las fotos de la tanda siguiente se lee antes.
 - **3 botoncitos (2026-12-28, pedido del usuario)**: Fondo negro (por defecto) / claro / de mi sala (solo si tiene uno), en el navegador (`ml_feed_look`, `readFeedLook` en `roomBack.ts`; la clave vieja `ml_feed_room` ya no se lee). En claro (`.pstf-light`, contexto
   `PostLight`), un post sin color elegido va blanco con letra oscura y lo elegido queda igual; escribir sigue siendo una caja oscura.
 - Banco: `/dev/feed?v=nuevo&real=1` (`&cards=0` sin cards, `&cards=/carpeta` con fotos `c0.jpg`…).

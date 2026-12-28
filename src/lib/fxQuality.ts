@@ -19,7 +19,7 @@ let started = false;
 export function startFxQuality(): () => void {
   if (started || typeof window === "undefined") return () => {};
   started = true;
-  let raf = 0, until = 0, winStart = 0, frames = 0, bad = 0, last = 0;
+  let raf = 0, until = 0, winStart = 0, frames = 0, bad = 0, last = 0, turn = 0, card = false;
   const html = document.documentElement;
   const tick = (t: number) => {
     raf = 0;
@@ -27,7 +27,9 @@ export function startFxQuality(): () => void {
     // A gap (tab away, page busy loading) is not a frame rate.
     if (last && t - last > 400) { winStart = t; frames = 0; }
     last = t;
-    if (document.querySelector("[data-profile-card]")) {
+    // Without a card it goes through the whole page: once every half second, not in every frame.
+    if (turn++ % 30 === 0) card = !!document.querySelector("[data-profile-card]");
+    if (card) {
       if (!winStart) winStart = t;
       frames++;
       if (t - winStart >= 1000) {

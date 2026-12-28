@@ -1,17 +1,15 @@
 /**
- * El orden del Feed (2026-12-27, pedido del usuario: «un algoritmo inteligente»). The database picks what each person can
- * see (my_feed, feed_discover) and its order is where this starts (baseOrder: my favorites and the community in turns, the
- * community as the database ranked it). On top of that, what is going on at this moment:
- *   - the pulse: every answer of the last hours, read once per page (about 2 ms in the database). Where people are writing
- *     now goes up, and it fades by half every two hours. Recent hearts count too, much less than an answer;
- *   - a new post goes up too, more if nobody answered it yet, and the one of somebody who is answering others a bit more;
- *   - a post with a title (a conversation to enter, 2026-12-27) is the new format: it stays up longer than one of before while it is new,
- *     and what people answer in it counts more;
- *   - it alternates (a live talk, something new, anything), nobody twice in a row, pictures apart;
- *   - who interests me (feedTaste.ts, 2026-12-28): what my favorites and the people I like just published goes first, three of every four
- *     places while there is any; the fourth is always for somebody else, so new people are seen;
- *   - its trial: a post that some hours later nobody liked nor answered goes down, and so does a word or two with no picture;
- *   - some chance: another reload, another order. What I already saw never opens the page.
+ * El orden del Feed (2026-12-27, pedido del usuario: «un algoritmo inteligente»). The database picks what each person can see (my_feed,
+ * feed_discover); here it gets its order. Since 2026-12-28 how much each thing counts is MEASURED, not guessed: 19,700 posts seen by 126
+ * people, what they liked and answered (docs/experimentos/orden-del-feed.md). Learned with half of the people and checked with the others:
+ *   - whose it is: what I like, answer and repost of that person (feedTaste.ts) is what counts the most;
+ *   - what others already liked: from 3% with no heart to 14% with sixteen or more. A picture counts too, a word or two takes away;
+ *   - what is going on now: a live talk (every answer of the last hours, read once per page) gets four times more answers;
+ *   - what is new, a bit. A title counts for nothing by itself, and neither does who likes MY posts;
+ *   - one of every two places is for the people I like or keep in favorites, while they have something new;
+ *   - one of every six is for a new post that nobody reacted to yet: who gets hearts comes back to post (66% against 40%), and without
+ *     this only what is already popular would be seen;
+ *   - nobody twice in a row, pictures apart, some chance: another reload, another order. What I already saw never opens the page.
  * Pure: the numbers come from outside (tests in feedMix.test.ts).
  */
 import { collapseFeed, groupFeed, type FeedEntry, type FeedItem, type SuggestedPost } from "@/lib/feed";
@@ -19,16 +17,14 @@ import type { WallPost } from "@/lib/wall";
 import { isKnown, type Taste } from "@/lib/feedTaste";
 
 export const PULSE_HOURS = 6;
-/** A heart next to an answer of somebody new (3). */
-const HEART = 1;
-/** A post nobody answered gets a push while it is this new. */
-const ALONE_HOURS = 12;
-/** Its trial: by then a post was seen by about twenty people. */
-const TRIAL = 3, LATE = 10, THIN = 15;
+/** What each thing adds (the exponent of a logistic model, rounded; see the file above). */
+const W = { taste: 0.42, likes: 0.3, answers: 0.06, heat: 0.15, picture: 0.3, thin: -0.47, new6: 0.28, new24: 0.3, giver: 0.1, back: -0.5 };
+/** This few letters with no picture: «hola». */
+const THIN = 15;
 /** What somebody I follow published counts as theirs for three days. */
-const KNOWN_HOURS = 72, OTHERS_EVERY = 4;
-/** What is new fades by half in this many hours, and how much it weighs: a titled one goes in above the ones of before. */
-const NEW_FOR = 3, NEW = 3, TITLED_FOR = 5, TITLED = 12;
+const KNOWN_HOURS = 72, KNOWN_EVERY = 2;
+/** A new post that nobody reacted to yet, and how often it gets a place. */
+const CHANCE_HOURS = 8, CHANCE_EVERY = 6;
 
 export type Answer = { parent_id: string; author_user_id: string; created_at: string };
 export interface Talk {
@@ -75,22 +71,18 @@ export function heartsOf(rows: { comment_id: string; created_at: string }[], now
 
 export interface MixCtx { me: string; pulse: Pulse; hearts?: Map<string, number>; now?: number; rnd?: () => number; /** People answering others lately. */ givers?: Set<string>; taste?: Taste }
 
-/** How much a piece deserves to be seen now (before chance). */
-export function worth(e: FeedEntry, o: MixCtx): number {
-  const now = o.now ?? Date.now(), p = postOf(e);
-  if (!p) return 1 + 1.5 * Math.pow(0.5, hours(e.type === "group" ? e.at : e.type === "item" ? e.item.at : "", now) / 6);
-  const age = hours(p.createdAt, now), heat = (o.pulse.get(p.id)?.heat ?? 0) + HEART * (o.hearts?.get(p.id) ?? 0);
-  const total = Math.log1p(p.likes + 3 * p.replies + 2 * (p.reposts ?? 0));
-  const t = p.title !== undefined, aff = o.taste?.score.get(p.author.id) ?? 0, known = isKnown(o.taste, p.author.id);
-  const dead = !p.likes && !p.replies && !(p.reposts ?? 0) && !heat;
-  const trial = known || !dead ? 1 : age > LATE ? 0.35 : age > TRIAL ? 0.55 : 1;
-  const thin = !known && !p.attach && p.replies < 2 && Math.max(p.title?.trim().length ?? 0, p.body.trim().length) <= THIN ? 0.6 : 1;
-  return (1 + (t ? 2.8 : 2.2) * Math.log1p(heat)
-    + (t ? TITLED : NEW) * Math.pow(0.5, age / (t ? TITLED_FOR : NEW_FOR))
-    + 0.5 * total * Math.pow(0.5, age / 24)
-    + (p.replies === 0 && age < ALONE_HOURS ? (t ? 1.2 : 0.8) : 0))
-    * (o.givers?.has(p.author.id) ? 1.25 : 1) * (isBack(e) ? 0.6 : 1) * (1 + 0.6 * Math.log1p(aff)) * (o.taste?.favs.has(p.author.id) ? 1.3 : 1) * trial * thin;
+/** How likely it is that this person likes or answers it, compared with the others (before chance). */
+export function feel(e: FeedEntry, o: MixCtx): number {
+  const now = o.now ?? Date.now(), p = postOf(e), half = (age: number, h: number) => Math.pow(0.5, age / h);
+  // Pictures from a card or a room that somebody reposted.
+  if (!p) return 0.7 + W.new24 * half(hours(e.type === "group" ? e.at : e.type === "item" ? e.item.at : "", now), 24);
+  const age = hours(p.createdAt, now), heat = (o.pulse.get(p.id)?.heat ?? 0) + (o.hearts?.get(p.id) ?? 0);
+  return W.taste * Math.log1p(o.taste?.score.get(p.author.id) ?? 0) + W.likes * Math.log1p(p.likes + (p.reposts ?? 0)) + W.answers * Math.log1p(p.replies) + W.heat * Math.log1p(heat)
+    + (p.attach ? W.picture : Math.max(p.title?.trim().length ?? 0, p.body.trim().length) <= THIN ? W.thin : 0)
+    + W.new6 * half(age, 6) + W.new24 * half(age, 24) + (o.givers?.has(p.author.id) ? W.giver : 0) + (isBack(e) ? W.back : 0);
 }
+/** Published a while ago, and nobody reacted yet. */
+const waits = (e: FeedEntry, now: number): boolean => { const p = postOf(e); return !!p && !isBack(e) && hours(p.createdAt, now) < CHANCE_HOURS && p.likes < 3 && !p.replies; };
 
 type Kind = "talk" | "new" | "pic" | "rest";
 export function kindOf(e: FeedEntry, o: MixCtx): Kind {
@@ -101,8 +93,8 @@ export function kindOf(e: FeedEntry, o: MixCtx): Kind {
 }
 const RHYTHM: (Kind | null)[] = ["new", "talk", null, "new", null, "pic"];
 const AUTHOR_GAP = 4, PIC_GAP = 4, BACK_FROM = 5, BACK_GAP = 4;
-/** How much the order it came in counts: the first ones start this far ahead (in log), half every eight places. */
-const FIRST = 0.9;
+/** How much the order it came in counts: the first ones start this far ahead, half every eight places. And how much chance there is. */
+const FIRST = 0.2, CHANCE = 0.15;
 
 /** Something new of my favorites or of somebody I like. */
 function follows(e: FeedEntry, o: MixCtx): boolean {
@@ -115,7 +107,7 @@ export function mixPage(entries: FeedEntry[], o: MixCtx & { top?: Set<string>; t
   const id = (e: FeedEntry) => postOf(e)?.id ?? "";
   const head = entries.filter(e => o.top?.has(id(e))), third = entries.filter(e => o.third?.has(id(e)));
   const pool = entries.filter(e => !head.includes(e) && !third.includes(e))
-    .map((e, i) => ({ e, a: actorOf(e), k: kindOf(e, o), known: follows(e, { ...o, now }), mine: e.type !== "suggested", back: isBack(e), v: Math.log(worth(e, { ...o, now })) + FIRST * Math.pow(0.5, (o.lift?.has(id(e)) ? Math.min(i, 3) : i) / 8) - 0.4 * Math.log(-Math.log(Math.min(1 - 1e-9, Math.max(1e-9, rnd())))) }))
+    .map((e, i) => ({ e, a: actorOf(e), k: kindOf(e, o), known: follows(e, { ...o, now }), mine: e.type !== "suggested", waits: waits(e, now) && e.type === "suggested", back: isBack(e), v: feel(e, { ...o, now }) + FIRST * Math.pow(0.5, (o.lift?.has(id(e)) ? Math.min(i, 3) : i) / 8) - CHANCE * Math.log(-Math.log(Math.min(1 - 1e-9, Math.max(1e-9, rnd())))) }))
     .sort((a, b) => b.v - a.v);
   const out: typeof pool = [];
   const turn = Math.floor(rnd() * 2);
@@ -128,9 +120,10 @@ export function mixPage(entries: FeedEntry[], o: MixCtx & { top?: Set<string>; t
     const fits = (x: (typeof pool)[number]) => !near(AUTHOR_GAP, y => y.a === x.a) && !(x.k === "pic" && near(PIC_GAP, y => y.k === "pic"))
       && !(x.back && (out.length < BACK_FROM || near(BACK_GAP, y => y.back))) && !(x.k === "talk" && near(1, y => y.k === "talk"));
     const turnOf = (x: (typeof pool)[number]) => !(both && near(1, y => y.mine === x.mine));
-    // While there is something new of the people I follow: three of theirs, one of somebody else.
-    const follow = pool.some(x => x.known), theirs = out.length % OTHERS_EVERY !== OTHERS_EVERY - 1;
-    let i = follow ? pool.findIndex(x => x.known === theirs && fits(x)) : -1;
+    // While there is something new of the people I follow: one of theirs, one of somebody else. And its chance for a new post.
+    const follow = pool.some(x => x.known), theirs = out.length % KNOWN_EVERY === 0;
+    let i = out.length % CHANCE_EVERY === CHANCE_EVERY - 1 ? pool.findIndex(x => x.waits && !x.known && fits(x)) : -1;
+    if (i < 0 && follow) i = pool.findIndex(x => x.known === theirs && fits(x));
     if (i < 0 && want) i = pool.findIndex(x => x.k === want && fits(x) && turnOf(x));
     if (i < 0) i = pool.findIndex(x => fits(x) && turnOf(x));
     if (i < 0) i = pool.findIndex(fits);

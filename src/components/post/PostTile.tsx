@@ -125,16 +125,21 @@ export function PostTile(p: PostViewProps & {
     if (!box || !foot) return;
     el.style.fontSize = `${start}px`;
     const room = () => foot.getBoundingClientRect().top - box.getBoundingClientRect().top - (el.parentElement!.offsetHeight);
-    let free = room() - (title ? el.closest(".pst-words")!.scrollHeight - el.parentElement!.offsetHeight : 0), size = start;
+    const free = room() - (title ? el.closest(".pst-words")!.scrollHeight - el.parentElement!.offsetHeight : 0);
+    let size = start;
     const top = Math.min(fillFont(width, p.big) * face.k, most);
-    // Bigger while it still fits: it only uses what its own piece has left, so nothing else changes.
+    // The biggest size that still fits: it only uses what its own piece has left, so nothing else changes. A text grows with the
+    // square of its letters, so the first guess is close: three looks at most (each one makes the browser lay the page out again).
     const h0 = el.offsetHeight, total = h0 + free - 6;
-    while (free > 14 && size < top) {
-      const next = Math.min(top, Math.ceil(size * 1.08));
-      if (next === size) break;
-      el.style.fontSize = `${next}px`;
-      if (el.scrollHeight > total) { el.style.fontSize = `${size}px`; break; }
-      size = next; free = total - el.scrollHeight;
+    if (free > 14 && start < top) {
+      let tooBig = Math.floor(top) + 1, next = Math.min(Math.floor(top), Math.ceil(start * Math.sqrt(total / h0)));
+      for (let i = 0; i < 3 && next > size && next < tooBig; i++) {
+        el.style.fontSize = `${next}px`;
+        const h = el.scrollHeight;
+        if (h > total) { tooBig = next; next = Math.max(Math.floor(size) + 1, Math.min(next - 1, Math.floor(next * Math.sqrt(total / h)))); }
+        else { size = next; next = Math.min(tooBig - 1, Math.max(next + 1, Math.floor(next * Math.sqrt(total / h)))); }
+      }
+      el.style.fontSize = `${size}px`;
     }
     setFit(size > start ? size : null);
   }, [text, start, most, width, p.whole, p.big, bubble, family]);

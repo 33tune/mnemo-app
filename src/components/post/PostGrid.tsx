@@ -4,7 +4,7 @@
  * few at a time as you scroll (a picture's shape is known before it gets its place, so nothing jumps), and what is on
  * screen never moves: how hot a post was is read once, until `epoch` changes (a refresh).
  */
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { guessHeight, gapFor, sideFor, insetOf, columnsFor, planBands, type GridItem } from "@/lib/postGrid";
 import { learnRatio, ratioOf } from "./PostTile";
 
@@ -62,11 +62,14 @@ export function PostGrid({ items, render, deps, seen, epoch = 0, more = false, o
     const from = fixed.current;
     const now = Math.min(itemsRef.current.length, from.size + step);
     const next = itemsRef.current.slice(0, now).filter(i => !from.has(i.key));
-    await Promise.race([Promise.all(next.map(i => (i.src ? learnRatio(i.src) : undefined))), wait(1200)]);
+    await Promise.race([Promise.all(next.map(i => (i.src ? learnRatio(i.src) : undefined))), wait(from.size ? 1200 : 700)]);
     busy.current = false;
     if (from !== fixed.current) { setCount(c => (c ? 0 : -1)); return; }
     for (const i of next) from.set(i.key, { ...i, ratio: i.ratio ?? ratioOf(i.src) });
-    setCount(from.size);
+    // The first ones at once; the next ones a little at a time, so a new batch never holds the finger.
+    if (from.size === next.length) setCount(from.size); else startTransition(() => setCount(from.size));
+    // The shapes of the batch after this one, meanwhile: getting there never waits for a picture.
+    for (const i of itemsRef.current.slice(now, now + step)) if (i.src) void learnRatio(i.src);
   }, [step]);
   useEffect(() => { if (width && count <= 0 && items.length) void grow(); }, [width, count, items.length, grow]);
 

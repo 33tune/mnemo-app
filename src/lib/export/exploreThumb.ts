@@ -66,7 +66,7 @@ export async function publishExploreThumb(userId: string, el: HTMLElement, card:
       missed = !blob;
       if (blob) {
         const path = `${userId}/explore-thumb.jpg`;
-        const { error } = await sb.storage.from("canvas-assets").upload(path, blob, { upsert: true, contentType: "image/jpeg", cacheControl: "300" });
+        const { error } = await sb.storage.from("canvas-assets").upload(path, blob, { upsert: true, contentType: "image/jpeg", cacheControl: "31536000" }); // Every version has its own address (?v=).
         if (!error) thumb = `${sb.storage.from("canvas-assets").getPublicUrl(path).data.publicUrl}?v=${checkedV()}`;
       }
     }

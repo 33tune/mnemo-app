@@ -29,8 +29,18 @@ export const isKnown = (t: Taste | undefined, id: string): boolean => !!t && (t.
 /** The ones I like the most, best first. */
 export const topOf = (t: Taste, n: number, from = 0.5): string[] => [...t.score].filter(([, v]) => v >= from).sort((a, b) => b[1] - a[1]).slice(0, n).map(([id]) => id);
 
-const KEEP = 5 * 6e4;
+/** Used at once while it is from today; older than this, it is read again meanwhile, for the next reload. */
+const KEEP = 20 * 6e4, STALE = 24 * 3.6e6, KEY = (me: string) => `ml_feed_taste:${me}`;
 let kept: { me: string; at: number; got: Promise<Taste> } | null = null;
+/** What is kept in the browser. PURE. */
+export const packTaste = (t: Taste, at: number): string => JSON.stringify({ at, s: topOf(t, 300, 0.1).map(id => [id, Math.round(t.score.get(id)! * 100) / 100]), f: [...t.favs] });
+export function unpackTaste(raw: string | null, now = Date.now()): { at: number; t: Taste } | null {
+  try {
+    const j = JSON.parse(raw ?? "null") as { at: number; s: [string, number][]; f: string[] } | null;
+    return j && now - j.at < STALE && Array.isArray(j.s) && Array.isArray(j.f) ? { at: j.at, t: { score: new Map(j.s), favs: new Set(j.f) } } : null;
+  } catch { return null; }
+}
+const store = (me: string, at: number, t: Taste) => { try { localStorage.setItem(KEY(me), packTaste(t, at)); } catch { /* sin almacenamiento */ } };
 type Author = { author_user_id: string } | { author_user_id: string }[] | null;
 const who = (a: Author | undefined) => (Array.isArray(a) ? a[0] : a)?.author_user_id;
 
@@ -43,23 +53,39 @@ async function read(sb: SupabaseClient, me: string): Promise<Taste> {
     sb.rpc("post_reposts_of", { p_user: me, p_before: null, p_limit: 40 }),
     sb.from("favorites").select("target_user_id").eq("user_id", me).limit(1000),
   ]);
+  // A half answer is not kept: it would say that nobody interests me.
+  if (likes.error || favs.error) throw likes.error ?? favs.error;
   return tasteOf([
     ...((likes.data ?? []) as unknown as { created_at: string; post?: Author }[]).map(r => ({ who: who(r.post), at: r.created_at, w: 1 })),
     ...((said.data ?? []) as unknown as { created_at: string; post?: Author }[]).map(r => ({ who: who(r.post), at: r.created_at, w: 1.5 })),
     ...((again.data ?? []) as { repost_at: string; author_user_id: string }[]).map(r => ({ who: r.author_user_id, at: r.repost_at, w: 2 })),
   ], ((favs.data ?? []) as { target_user_id: string }[]).map(f => f.target_user_id), me);
 }
-/** Mine, kept five minutes in the browser. Without it the Feed is the one of always. */
+/** Mine. The Feed never waits for it but the first time of the day; without it, it is the one of always. */
 export function loadTaste(sb: SupabaseClient, me: string): Promise<Taste> {
-  if (typeof window !== "undefined" && kept && kept.me === me && Date.now() - kept.at < KEEP) return kept.got;
-  const got = read(sb, me).catch(() => { kept = null; return tasteOf([], [], me); });
-  if (typeof window !== "undefined") kept = { me, at: Date.now(), got };
-  return got;
+  if (typeof window === "undefined") return read(sb, me).catch(() => tasteOf([], [], me));
+  if (kept?.me !== me) {
+    let was: ReturnType<typeof unpackTaste> = null;
+    try { was = unpackTaste(localStorage.getItem(KEY(me))); } catch { /* sin almacenamiento */ }
+    kept = was && { me, at: was.at, got: Promise.resolve(was.t) };
+  }
+  if (kept && Date.now() - kept.at < KEEP) return kept.got;
+  const at = Date.now(), before = kept?.got;
+  const got = read(sb, me).then(t => { store(me, at, t); return t; });
+  if (before) {
+    const mine = kept!;
+    mine.at = at; // Asked once.
+    void got.then(t => { if (kept === mine) kept = { me, at, got: Promise.resolve(t) }; }, () => { /* queda lo de antes */ });
+    return before;
+  }
+  const first = got.catch(() => { kept = null; return tasteOf([], [], me); });
+  kept = { me, at, got: first };
+  return first;
+}
+function change(f: (t: Taste) => void): void {
+  const k = kept;
+  void k?.got.then(t => { f(t); store(k.me, k.at, t); });
 }
 /** I just gave (or took back) a like or a repost: the next reload already knows. */
-export function bumpTaste(who: string, w: number): void {
-  void kept?.got.then(t => { t.score.set(who, Math.max(0, (t.score.get(who) ?? 0) + w)); });
-}
-export function favTaste(who: string, on: boolean): void {
-  void kept?.got.then(t => { if (on) t.favs.add(who); else t.favs.delete(who); });
-}
+export function bumpTaste(who: string, w: number): void { change(t => t.score.set(who, Math.max(0, (t.score.get(who) ?? 0) + w))); }
+export function favTaste(who: string, on: boolean): void { change(t => { if (on) t.favs.add(who); else t.favs.delete(who); }); }

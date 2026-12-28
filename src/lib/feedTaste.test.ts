@@ -1,8 +1,8 @@
 /** Quién le interesa a cada uno, cómo ordena el Feed con eso, y las cards entre los posts (2026-12-28). */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { orderPage, pulseOf, worth } from "./feedMix";
-import { isKnown, tasteOf, topOf } from "./feedTaste";
+import { feel, orderPage, pulseOf } from "./feedMix";
+import { isKnown, packTaste, tasteOf, topOf, unpackTaste } from "./feedTaste";
 import { cardPlaces, pickCards, type CardRow } from "./feedCards";
 import type { FeedItem, SuggestedPost } from "./feed";
 import type { PostAuthor, WallPost } from "./wall";
@@ -23,14 +23,14 @@ test("los likes suman por persona y se apagan; lo mío y lo de hace más de un m
 });
 
 const strangers = Array.from({ length: 30 }, (_, i) => P(`s${i}`, `x${i}`, 0.2 + i * 0.6, { likes: i % 6 }));
-test("lo nuevo de mis favoritos y de quien me gusta va primero: tres de cada cuatro; el otro lugar es para gente nueva", () => {
+test("lo nuevo de mis favoritos y de quien me gusta va en uno de cada dos lugares; el otro es para gente nueva", () => {
   const favs = Array.from({ length: 5 }, (_, i) => it(P(`f${i}`, `fav${i}`, 3 + i * 5))), liked = Array.from({ length: 4 }, (_, i) => P(`l${i}`, `gusta${i}`, 5 + i * 9));
   const taste = tasteOf(liked.flatMap(p => [1, 2, 3].map(h => ({ who: p.author.id, at: ago(h), w: 1 }))), favs.map(f => f.actor.id), "yo", T0);
   for (let s = 1; s < 80; s++) {
     const o = orderPage(favs, [...strangers, ...liked].map(sg), { me: "yo", pulse: none, now: T0, rnd: dice(s * 97), taste });
     const mine = o.slice(0, 12).map(k => !k.startsWith("s:s"));
-    assert.equal(mine.filter(Boolean).length, 9, o.slice(0, 12).join(" "));
-    [3, 7, 11].forEach(i => assert.ok(!mine[i]));
+    assert.equal(mine.filter(Boolean).length, 6, o.slice(0, 12).join(" "));
+    assert.ok(mine[0] && mine[2] && mine[4] && !mine[1] && !mine[3]);
     assert.equal(new Set(o).size, 39); // No se pierde ninguno.
   }
 });
@@ -44,16 +44,30 @@ test("quien publica diez veces no tapa a los demás", () => {
   }
 });
 
-test("a un post que a nadie le interesó se le termina la prueba, y uno de dos palabras vale menos", () => {
-  const w = (p: WallPost, taste?: ReturnType<typeof tasteOf>) => worth(entry(p), { me: "yo", pulse: none, now: T0, taste });
-  const dead = { likes: 0 };
-  assert.ok(w(P("a", "x", 5, dead)) < w(P("b", "x", 5)) * 0.65);
-  assert.ok(w(P("a", "x", 12, dead)) < w(P("b", "x", 12)) * 0.45);
-  assert.equal(w(P("a", "x", 1, { ...dead, body: "hola" })) / w(P("b", "x", 1, dead)), 0.6);
-  assert.equal(w(P("a", "x", 1, { ...dead, body: "", attach: {} as never })), w(P("b", "x", 1, dead)));
-  // De alguien que sigo, no se castiga.
-  const t = tasteOf([], ["x"], "yo", T0);
-  assert.ok(w(P("a", "x", 12, { ...dead, body: "hola" }), t) > w(P("a", "x", 12, { ...dead, body: "hola" })) * 3);
+test("pesa quién lo escribe, lo que ya gustó y la charla; un «hola» sin foto baja y el título solo no suma", () => {
+  const f = (p: WallPost, more = {}) => feel(entry(p), { me: "yo", pulse: none, now: T0, ...more });
+  const base = f(P("a", "x", 5)), liked = tasteOf([1, 2, 3, 4].map(h => ({ who: "x", at: ago(h), w: 1 })), [], "yo", T0);
+  assert.ok(f(P("a", "x", 5), { taste: liked }) > base + 0.5);
+  assert.ok(f(P("a", "x", 5, { likes: 16 })) > f(P("a", "x", 5, { likes: 4 })) + 0.3 && f(P("a", "x", 5, { likes: 4 })) > base);
+  assert.ok(f(P("a", "x", 5), { pulse: pulseOf([{ parent_id: "a", author_user_id: "z", created_at: ago(0.1) }, { parent_id: "a", author_user_id: "w", created_at: ago(0.1) }], "yo", T0) }) > base + 0.25);
+  assert.ok(f(P("a", "x", 5, { body: "hola" })) < base - 0.4 && f(P("a", "x", 5, { body: "", attach: {} as never })) > base);
+  assert.equal(f(P("a", "x", 5, { title: "un texto de largo normal" })), base);
+  assert.ok(base > f(P("a", "x", 40)));
+});
+
+test("un post nuevo que nadie tocó tiene su lugar entre los primeros seis, aunque haya muchos con likes", () => {
+  const hot = Array.from({ length: 24 }, (_, i) => P(`h${i}`, `h${i}`, 9 + i, { likes: 20 })), lone = Array.from({ length: 3 }, (_, i) => P(`n${i}`, `n${i}`, 1 + i, { likes: 0 }));
+  for (let s = 1; s < 60; s++) {
+    const o = orderPage([], [...hot, ...lone].map(sg), { me: "yo", pulse: none, now: T0, rnd: dice(s * 41) });
+    assert.ok(o.slice(0, 6).some(k => k.startsWith("s:n")) && o.slice(0, 18).filter(k => k.startsWith("s:n")).length === 3, o.join(" "));
+  }
+});
+
+test("los gustos guardados en el navegador: vuelven igual y vencen en un día", () => {
+  const t = tasteOf([{ who: "a", at: ago(1), w: 2 }], ["f"], "yo", T0), raw = packTaste(t, T0), back = unpackTaste(raw, T0 + 3.6e6)!;
+  assert.ok(Math.abs(back.t.score.get("a")! - 2) < 0.02 && back.t.favs.has("f") && back.at === T0);
+  assert.equal(unpackTaste(raw, T0 + 25 * 3.6e6), null);
+  assert.equal(unpackTaste("{roto", T0), null); assert.equal(unpackTaste(null, T0), null);
 });
 
 test("las cards: por turnos, nadie dos veces, y una cada ocho posts aunque cambie la página", () => {
