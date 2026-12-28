@@ -23,7 +23,10 @@ export const dimmed = (hex: string): string => `rgb(${[1, 3, 5].map(i => Math.ro
 /** It is seen out of focus: a copy of a few KB is enough. */
 export const roomPicture = (u: string): string => (/\/editor\/wallpapers\/[a-z]+\.jpg$/.test(u) ? u.replace(/\.jpg$/, "-thumb.webp") : avatarSrc(u));
 
-/** The Feed: my room behind it, or black. In this browser. */
-const KEY = "ml_feed_room";
-export const readFeedRoom = (): boolean => { try { return localStorage.getItem(KEY) !== "0"; } catch { return true; } };
-export const saveFeedRoom = (on: boolean): void => { try { localStorage.setItem(KEY, on ? "1" : "0"); } catch { /* it still changes */ } };
+/** What is behind the Feed (2026-12-28, pedido del usuario: three little buttons): black unless somebody chose another. In this browser. */
+export const FEED_LOOKS = ["black", "light", "room"] as const;
+export type FeedLook = (typeof FEED_LOOKS)[number];
+const KEY = "ml_feed_look";
+export const feedLookOf = (v: unknown): FeedLook => FEED_LOOKS.find(x => x === v) ?? "black";
+export const readFeedLook = (): FeedLook => { try { return feedLookOf(localStorage.getItem(KEY)); } catch { return "black"; } };
+export const saveFeedLook = (l: FeedLook): void => { try { localStorage.setItem(KEY, l); } catch { /* it still changes */ } };

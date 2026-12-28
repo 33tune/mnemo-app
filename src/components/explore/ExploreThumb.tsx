@@ -7,6 +7,7 @@
  * computers and reloaded the page on iPhones). The whole cell opens the
  * profile, where the card is alive; the heart gives / removes a favorite.
  */
+import { isChecked, looksBlank } from "@/lib/blankThumb";
 import React from "react";
 import { peekClick } from "@/lib/profilePeek";
 import { HeartIcon } from "@/components/canvas/StatsRow";
@@ -24,8 +25,10 @@ export interface ExploreItem { userId: string; handle: string; name: string; isN
 export const EXPLORE_THUMB_W = 480;
 export const EXPLORE_THUMB_H = 600;
 
-export default function ExploreThumb({ item, onFavorite, canFavorite, onOpen }: {
+export default function ExploreThumb({ item, onFavorite, canFavorite, onOpen, onBlank }: {
   item: ExploreItem; onFavorite: (item: ExploreItem) => void; canFavorite: boolean; onOpen?: () => void;
+  /** Its picture came out empty (blankThumb.ts): somebody else goes here. Without it, the cell goes away. */
+  onBlank?: () => void;
 }) {
   // 2026-11-30: a picture that fails to load hides its cell (no broken-image icon in the grid).
   const [broken, setBroken] = React.useState(false);
@@ -34,6 +37,9 @@ export default function ExploreThumb({ item, onFavorite, canFavorite, onOpen }: 
   const frameRef = React.useRef<HTMLDivElement>(null);
   const shining = useBoxAnim(frameRef, !!item.pro);
   const premium = useIsPremium(item.pro ? null : item.userId);
+  // Pictures from before are looked at when they load; the new ones were already looked at before going up.
+  const ask = !isChecked(item.thumb);
+  const loaded = (el: HTMLImageElement) => { if (ask && looksBlank(el)) (onBlank ?? (() => setBroken(true)))(); else setReady(true); };
   if (broken) return null;
   // Grafito (2026-11-28): the name on a frosted strip (with the heart), EN VIVO as a graphite tag with the lime gem.
   const tag: React.CSSProperties = { position: "absolute", left: 8, top: 8, display: "flex", alignItems: "center", gap: 5, height: 21, padding: "0 9px", borderRadius: 99,
@@ -48,8 +54,8 @@ export default function ExploreThumb({ item, onFavorite, canFavorite, onOpen }: 
         contentVisibility: "auto", containIntrinsicSize: "auto 220px" }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {!ready && <span aria-hidden className="ml-skel" style={{ position: "absolute", inset: 0, borderRadius: 0, ["--skel-ink" as string]: "#f5f5f7" } as React.CSSProperties} />}
-      <img src={item.thumb} alt="" loading="lazy" decoding="async" draggable={false} width={EXPLORE_THUMB_W} height={EXPLORE_THUMB_H} onError={() => setBroken(true)}
-        ref={el => { if (el?.complete && el.naturalWidth && !ready) setReady(true); }} onLoad={() => setReady(true)}
+      <img src={item.thumb} crossOrigin={ask ? "anonymous" : undefined} alt="" loading="lazy" decoding="async" draggable={false} width={EXPLORE_THUMB_W} height={EXPLORE_THUMB_H} onError={() => setBroken(true)}
+        ref={el => { if (el?.complete && el.naturalWidth && !ready) loaded(el); }} onLoad={e => { if (!ready) loaded(e.currentTarget); }}
         style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block", opacity: ready ? 1 : 0, transition: "opacity .3s ease-out" }} />
       {item.pro && <span className="pcell__shine" aria-hidden />}
       {item.live ? (

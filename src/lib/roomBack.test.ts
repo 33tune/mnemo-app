@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dimmed, roomBgOf, roomPicture } from "./roomBack";
+import { dimmed, feedLookOf, roomBgOf, roomPicture } from "./roomBack";
 
 test("an untouched room shows nothing; what cannot be shown is left out", () => {
   assert.equal(roomBgOf(null), null);
@@ -17,4 +17,8 @@ test("the sample wallpapers use their small copy", () => {
 test("a color goes as dark as a photo: white letters read over any of them", () => {
   assert.equal(dimmed("#ffffff"), "rgb(112, 112, 112)");
   assert.equal(dimmed("#000000"), "rgb(0, 0, 0)");
+});
+test("the Feed is black until somebody chooses", () => {
+  assert.equal(feedLookOf(null), "black"); assert.equal(feedLookOf("1"), "black");
+  assert.equal(feedLookOf("light"), "light"); assert.equal(feedLookOf("room"), "room");
 });

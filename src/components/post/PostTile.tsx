@@ -5,6 +5,7 @@
  * itself). Same data and same actions as PostView. A picture keeps its own shape; a post that is only a picture is all
  * picture. The whole piece opens the conversation (PostOpen); people and buttons do their own thing.
  */
+import { DARK, LIGHT, usePostLight } from "./PostLight";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { PetRoam, LookFrame, DecoRow } from "@/components/pro/Look";
 import { artMoves } from "@/lib/artBoxes";
@@ -24,7 +25,7 @@ import { artBox, artTakes, photoRoom } from "@/lib/artBoxes";
 import { pieceSkin } from "./pieceSkin";
 import { fullText } from "@/lib/postText";
 import { postImageWhole } from "@/lib/postImages";
-import { storyOf, DEFAULT_POST_STYLE, bubbleNeedsEdge, postFontFamily, resolvePostStyle, type PostAttach, type WallPost } from "@/lib/wall";
+import { storyOf, DEFAULT_POST_STYLE, bubbleNeedsEdge, postFontFamily, readableOn, resolvePostStyle, type PostAttach, type WallPost } from "@/lib/wall";
 import { postFontFace } from "@/lib/postFonts";
 import { BIG, cleanMarks } from "@/lib/postMarks";
 import { isOfficial } from "@/lib/official";
@@ -86,14 +87,15 @@ export function PostTile(p: PostViewProps & {
 }) {
   const { post, width } = p;
   const look = useMemo(() => lookOf(post), [post.style]); // eslint-disable-line react-hooks/exhaustive-deps
-  const st = resolvePostStyle(post.style);
+  const light = usePostLight(), under = light ? LIGHT.ink : DARK.ink;
+  const st = resolvePostStyle(post.style, light && !look.box?.bg);
   useEffect(() => { if (isGothic(st.font)) ensureFont(st.font); }, [st.font]);
   const root = useRef<HTMLElement>(null);
   const pets = postPetsOf(look);
   const live = useBoxAnim(root, pets.some(x => (x.mode ?? "roam") === "roam") || !!look.deco?.items.some(b => b.anim !== "none") || artMoves(look.frame?.art));
 
   const over = !p.whole && coverOver(post, look);
-  const skin = pieceSkin(look, post.style, st, p.ink), { framed, bubble } = skin;
+  const skin = pieceSkin(look, post.style, st, light && look.card?.bg ? DARK.ink : p.ink), { framed, bubble } = skin;
   const photo = photoOf(post, look), alone = photo === "full", edged = photo === "in" && !framed;
   const ink = over || (alone && !p.whole) ? "#ffffff" : skin.ink, textColor = over ? "#ffffff" : skin.textColor;
   const title = post.title?.trim();
@@ -101,7 +103,7 @@ export function PostTile(p: PostViewProps & {
   const cover = title !== undefined;
   const text = cover ? title : post.body.trim();
   const raw = post.style?.m;
-  const marks = useMemo(() => (cover || !raw ? undefined : cleanMarks(raw, 3000).map(m => ({ ...m, e: Math.min(m.e, text.length) })).filter(m => m.e > m.s)), [raw, cover, text]);
+  const marks = useMemo(() => (cover || !raw ? undefined : cleanMarks(raw, 3000).map(m => ({ ...m, ...(light && m.c && !m.h && !framed ? { c: readableOn(m.c, st.bg) } : null), e: Math.min(m.e, text.length) })).filter(m => m.e > m.s)), [raw, cover, text, light, framed, st.bg]);
   const a = post.attach;
   const onlyPic = !text && !!a && !(cover && post.body);
   const art = artBox(look.frame?.art);
@@ -263,11 +265,11 @@ export function PostTile(p: PostViewProps & {
     // Opened: as wide as it can be without being taller than the screen, and who under it.
     if (p.whole) return (
       <>
-        <article ref={root} className={`${cls} pst--whole`} data-tier={tier} aria-label={who} style={{ ["--pst-ink" as string]: "#f5f5f7", width: `min(100%, 70vh / ${tall})`, aspectRatio: `1 / ${tall}`, alignSelf: "center", cursor: "zoom-in" }}
+        <article ref={root} className={`${cls} pst--whole`} data-tier={tier} aria-label={who} style={{ ["--pst-ink" as string]: under, width: `min(100%, 70vh / ${tall})`, aspectRatio: `1 / ${tall}`, alignSelf: "center", cursor: "zoom-in" }}
           onClick={e => { if (!(e.target as Element).closest("a,button")) setZoom(true); }}>{box(null)}</article>
         {deco && <div className="pst-pad">{deco}</div>}
-        <div className="pst pst--whole" style={{ flex: "none" }}><Foot {...p} ink="#f5f5f7" room={width - 18} /></div>
-        <PostActions {...p} ink="#f5f5f7" onThread={undefined} onReply={undefined} bar />
+        <div className="pst pst--whole" style={{ flex: "none" }}><Foot {...p} ink={under} room={width - 18} /></div>
+        <PostActions {...p} ink={under} onThread={undefined} onReply={undefined} bar />
         {zoom && <BoardImageViewer a={a!} onClose={() => setZoom(false)} />}
       </>
     );
@@ -300,7 +302,7 @@ export function PostTile(p: PostViewProps & {
             {inside}
           </PostBox>}
     </article>
-    {p.whole && <PostActions {...p} ink="#f5f5f7" onThread={undefined} onReply={undefined} bar />}
+    {p.whole && <PostActions {...p} ink={under} onThread={undefined} onReply={undefined} bar />}
     </>
   );
 }

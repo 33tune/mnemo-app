@@ -15,13 +15,22 @@ import type { CanvasState, ProfileCardData } from "@/types";
 import { startCapture, loadImage, cardRoomRect } from "./cardSnapshot";
 import { storyView, storyBackground, drawStoryFrame, type StoryBg } from "./storyRender";
 import { canvasToBlob } from "./encodeStory";
+import { checkedV } from "@/lib/blankThumb";
 
 export const THUMB_VIEW_W = 360;
 export const THUMB_VIEW_H = 450;
 export const THUMB_W = 480;
 
+/** The card is there to be pictured: not turned to its back, nor behind a full screen. */
+export function cardInSight(el: HTMLElement): boolean {
+  const cs = getComputedStyle(el);
+  return cs.visibility === "visible" && parseFloat(cs.opacity) > 0.05;
+}
+
+/** null = no picture, or one without the card in it (it is never uploaded). */
 export async function renderExploreThumb(el: HTMLElement, card: ProfileCardData, bg: StoryBg & { imageUrl?: string }): Promise<Blob | null> {
   try {
+    if (!cardInSight(el)) return null;
     const at = cardRoomRect(el);
     const view = storyView(cardViewRect({ ...card, x: at.x, y: at.y, w: at.w }, at.h), THUMB_VIEW_W, THUMB_VIEW_H, THUMB_W);
     const img = bg.imageUrl ? await loadImage(bg.imageUrl) : null;
@@ -29,6 +38,8 @@ export async function renderExploreThumb(el: HTMLElement, card: ProfileCardData,
     const cap = await startCapture(el, view.region, view.ratio, { withRoom: true });
     let first: Awaited<ReturnType<typeof cap.frame>>;
     try { first = await cap.frame(0); } finally { cap.done(); }
+    // Turned or hidden while it was being taken.
+    if (!first.drawn || !cardInSight(el)) return null;
     const out = document.createElement("canvas");
     out.width = view.W; out.height = view.H;
     drawStoryFrame(out.getContext("2d")!, background, first.shot, first.glass);
@@ -45,20 +56,22 @@ export async function publishExploreThumb(userId: string, el: HTMLElement, card:
   try {
     const nums = exploreNumbers(card, state);
     const sb = createClient();
-    let thumb: string | null = null;
+    let thumb: string | null = null, missed = false;
     // Only finished cards of verified accounts are shown: no picture (nor an
     // upload slot) for the others.
     const { data: ver } = await sb.from("verified_users").select("user_id").eq("user_id", userId).maybeSingle();
     if (nums.finished && ver) {
       const blob = await renderExploreThumb(el, card, bg);
+      // Without a good picture the one before stays, and the next save tries again.
+      missed = !blob;
       if (blob) {
         const path = `${userId}/explore-thumb.jpg`;
         const { error } = await sb.storage.from("canvas-assets").upload(path, blob, { upsert: true, contentType: "image/jpeg", cacheControl: "300" });
-        if (!error) thumb = `${sb.storage.from("canvas-assets").getPublicUrl(path).data.publicUrl}?v=${Date.now()}`;
+        if (!error) thumb = `${sb.storage.from("canvas-assets").getPublicUrl(path).data.publicUrl}?v=${checkedV()}`;
       }
     }
     const { error } = await sb.rpc("explore_index", { p_thumb: thumb, p_content: nums.content, p_finished: nums.finished, p_collection: nums.collection, p_name: (card.name || "").slice(0, 60) || null });
-    return !error;
+    return !error && !missed;
   } catch {
     return false;
   }

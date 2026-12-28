@@ -151,7 +151,7 @@ import { useEditorTheme } from "@/lib/useEditorTheme";
 type PhoneTab = PhoneDockId | "pro";
 import { isFinished as cardIsFinished, publicCardOf } from "@/lib/explore";
 import { feedFirstArm, feedFirstSeen, feedPillDue, markFeedFirstSeen, plansWait } from "@/lib/feedFirst";
-import { publishExploreThumb } from "@/lib/export/exploreThumb";
+import { cardInSight, publishExploreThumb } from "@/lib/export/exploreThumb";
 import { stickerEditing } from "@/lib/stickerEditing";
 import { VerifyPill } from "@/components/verify/Verify";
 import type { ObjectId } from "@/lib/inspectorObjects";
@@ -3384,6 +3384,7 @@ export default function CanvasBoard({
     const card = publicCardOf(state);
     const el = card ? document.querySelector<HTMLElement>(`[data-profile-card][data-card-id="${card.id}"]`) : null;
     if (!card || !el || el.getBoundingClientRect().width < 10) return;
+    if (!cardInSight(el)) { t.timer = window.setTimeout(runExploreThumb, 15_000); return; }
     const bg = { color: env.bgColor, imageUrl: env.wallpaper || undefined, blur: env.blur, brightness: env.brightness, vignette: env.vignette };
     let sig = "";
     try { sig = JSON.stringify([card, state.images, state.texts, bg]); } catch { /* ignore */ }

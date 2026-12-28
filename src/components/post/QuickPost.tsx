@@ -7,6 +7,7 @@
  *    where there is no bar (the Dock) or no room for it (a small widget).
  * Over the icons, one row that fits: no style, what I saved or wore last, and «Más estilos».
  */
+import { PostLight, usePostLight } from "./PostLight";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { MlSegmented } from "@/ui/os";
@@ -83,6 +84,8 @@ export default function QuickPost({ onSend, attachFor, wallOf, onClose, onSent, 
   const [phone, setPhone] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 760px)").matches);
   useEffect(() => { const mq = window.matchMedia("(max-width: 760px)"), on = () => setPhone(mq.matches); mq.addEventListener("change", on); return () => mq.removeEventListener("change", on); }, []);
   const w = usePostWriter({ onSend, attachFor, start, titles });
+  // Its tools are dark: in the light Feed it is a dark box of its own.
+  const light = usePostLight();
   const { style, look, text } = w;
   const [panel, setPanel] = useState<PanelId | null>(open);
   const [picking, setPicking] = useState(false);
@@ -194,7 +197,8 @@ export default function QuickPost({ onSend, attachFor, wallOf, onClose, onSent, 
   );
   const own = phone || sheet;
   const box = (
-    <div className={`qp npw${phone ? " qp--phone ml pstf-black" : sheet ? " qp--sheet ml pstf-black" : ""}`} role={own ? "dialog" : "group"} aria-modal={own || undefined} aria-label={wallOf ? "Escribir en su muro" : "Publicar"}
+    <PostLight.Provider value={false}>
+    <div className={`qp npw${phone ? " qp--phone ml pstf-black" : sheet ? " qp--sheet ml pstf-black" : ""}${light && !own ? " pstf-black" : ""}`} role={own ? "dialog" : "group"} aria-modal={own || undefined} aria-label={wallOf ? "Escribir en su muro" : "Publicar"}
       onFocus={onFocus} onKeyDown={e => {
         e.stopPropagation();
         if (picking) return;
@@ -224,6 +228,7 @@ export default function QuickPost({ onSend, attachFor, wallOf, onClose, onSent, 
         {panel && <div key={panel} className="qp__panel" role="group" aria-label={TOOLS.find(t => t[0] === panel)![1]}><PostPanel id={panel} w={w} oneWord={canMark && !w.titled ? oneWord : undefined} /></div>}
       </div>
     </div>
+    </PostLight.Provider>
   );
   const over = picking && attachFor && <AttachPicker viewer={attachFor} forPost foot="Toca una imagen para ponerla en tu post" onClose={() => setPicking(false)} onLocked={() => { setPicking(false); w.offer("myboard"); }} onPick={a => { w.setAttach(a); setPicking(false); input.current?.focus({ preventScroll: true }); }} />;
   if (!own) return <div ref={root} style={{ flex: 1, minWidth: 0 }}>{box}{over}</div>;

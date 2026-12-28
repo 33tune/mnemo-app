@@ -9,7 +9,12 @@ import { PEEK_FAV } from "@/lib/profilePeek";
 import { track } from "@/lib/track";
 import { isVerifyError, requestVerify } from "@/lib/verify";
 
-export function FeedCard({ item, viewer, demo }: { item: ExploreItem; viewer?: string | null; demo?: boolean }) {
+/** `spare` = another card, when this one's picture came out empty. */
+export function FeedCard({ item: first, spare, viewer, demo }: { item: ExploreItem; spare: () => ExploreItem | undefined; viewer?: string | null; demo?: boolean }) {
+  const [item, setItem] = useState<ExploreItem | undefined>(first);
+  return item ? <One key={item.userId} item={item} viewer={viewer} demo={demo} onBlank={() => setItem(spare())} /> : null;
+}
+function One({ item, viewer, demo, onBlank }: { item: ExploreItem; viewer?: string | null; demo?: boolean; onBlank: () => void }) {
   const [fav, setFav] = useState(item.favorite);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -37,5 +42,5 @@ export function FeedCard({ item, viewer, demo }: { item: ExploreItem; viewer?: s
     setFav(!next);
     if (next && isVerifyError(error)) requestVerify();
   };
-  return <div ref={ref} className="pst-card" style={{ width: "100%", maxWidth: CARD_W, margin: "0 auto" }}><ExploreThumb item={{ ...item, favorite: fav }} canFavorite={!!viewer} onFavorite={() => void toggle()} onOpen={() => track("explore_card", { tab: "feed" })} /></div>;
+  return <div ref={ref} className="pst-card" style={{ width: "100%", maxWidth: CARD_W, margin: "0 auto" }}><ExploreThumb item={{ ...item, favorite: fav }} canFavorite={!!viewer} onFavorite={() => void toggle()} onOpen={() => track("explore_card", { tab: "feed" })} onBlank={onBlank} /></div>;
 }

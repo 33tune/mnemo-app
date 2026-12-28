@@ -162,13 +162,14 @@ export default function WallPanel(p: WallPanelProps) {
     const ms = reduced() ? 1 : TURN_MS;
     cardAnim.current = el ? turn(el, 0, 90, ms, "cubic-bezier(.55,0,.9,.45)", true) : null;
     // Turned away = asleep: no animations, nothing drawn (frees the GPU on phones).
-    if (el) window.setTimeout(() => { if (!closingRef.current) { el.setAttribute("data-fx-paused", ""); el.style.visibility = "hidden"; } }, ms + 20);
+    const sleep = window.setTimeout(() => { if (el && !closingRef.current) { el.setAttribute("data-fx-paused", ""); el.style.visibility = "hidden"; } }, ms + 20);
     const t = window.setTimeout(() => {
       setPhase("shown");
       if (shell.current) turn(shell.current, -90, 0, reduced() ? 1 : TURN_MS + 60, "cubic-bezier(.12,.6,.3,1)", false);
       shell.current?.focus({ preventScroll: true });
     }, ms);
-    return () => { window.clearTimeout(t); };
+    // Closed before that: the card must not be left hidden.
+    return () => { window.clearTimeout(t); window.clearTimeout(sleep); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => () => {

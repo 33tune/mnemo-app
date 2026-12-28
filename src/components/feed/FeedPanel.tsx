@@ -1,7 +1,8 @@
 "use client";
 import { wallCard } from "@/lib/wallAuthors";
 import { RoomBack } from "@/components/social/RoomBack";
-import { readFeedRoom, saveFeedRoom, type RoomBg } from "@/lib/roomBack";
+import { readFeedLook, saveFeedLook, type FeedLook, type RoomBg } from "@/lib/roomBack";
+import { DARK, LIGHT, PostLight } from "@/components/post/PostLight";
 import { SkelMore } from "@/components/ui/Skeleton";
 import { useDragWindow } from "@/lib/useDragWindow";
 /**
@@ -25,7 +26,7 @@ import { keepSeen, readSeen } from "@/lib/feedSeen";
 import { inOrder, liveNow, orderPage, pulseOf, type Answer } from "@/lib/feedMix";
 import { loadFeed } from "@/lib/feedLoad";
 import { bumpTaste, loadTaste } from "@/lib/feedTaste";
-import { CARD_W, cardPlaces, loadFeedCards } from "@/lib/feedCards";
+import { CARD_W, SPARE, cardPlaces, loadFeedCards } from "@/lib/feedCards";
 import { FeedCard } from "./FeedCard";
 import type { ExploreItem } from "@/components/explore/ExploreThumb";
 import { viewKeys, collapseFeed, repostersLine, itemShows, type FeedItem, type FeedResource, type SuggestedPost } from "@/lib/feed";
@@ -91,17 +92,17 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   const landingRef = useRef(landing);
   const signed = useViewerId();
   const viewer = demo ? demo.viewer : signed;
-  const INK = "#f5f5f7", BG = "#000000";
-  // My room behind the posts, soft and darker; its button leaves it black.
-  const [mineRoom, setMineRoom] = useState<RoomBg | null>(null), [roomOn, setRoomOn] = useState(true);
-  useEffect(() => { setRoomOn(readFeedRoom()); }, []);
+  // What is behind the posts: black (always, until I choose), light, or my room, soft and darker.
+  const [mineRoom, setMineRoom] = useState<RoomBg | null>(null), [look, setLook] = useState<FeedLook>("black");
+  useEffect(() => { setLook(readFeedLook()); }, []);
+  const light = look === "light", { ink: INK, bg: BG } = light ? LIGHT : DARK;
   useEffect(() => {
     if (given !== undefined || demo || !viewer) return;
     let on = true;
     wallCard(createClient(), viewer).then(x => { if (on) setMineRoom(x?.room ?? null); });
     return () => { on = false; };
   }, [given, demo, viewer]);
-  const room = given !== undefined ? given : mineRoom, back = roomOn ? room : null;
+  const room = given !== undefined ? given : mineRoom, back = look === "room" ? room : null;
   const me = useMe();
   // Writing (QuickPost): the bar grows in place; on a phone it covers the screen. In the same tap, so its keyboard opens; on a computer, N opens it too.
   const [writing, setWriting] = useState(false);
@@ -123,7 +124,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   const [pages, setPages] = useState<{ items: FeedItem[]; sugg: SuggestedPost[]; order: string[]; live: Record<string, number>; cards?: Map<string, ExploreItem> }[] | null>(null);
   // The cards of this load that have no place yet; each page takes its own when it comes, so nothing on screen moves later.
   const deck = useRef<ExploreItem[]>([]);
-  const deal = (order: string[], prev: { order: string[] }[]) => new Map(cardPlaces(order, prev.reduce((n, p) => n + p.order.length, 0)).flatMap(k => { const c = deck.current.shift(); return c ? [[k, c] as const] : []; }));
+  const deal = (order: string[], prev: { order: string[] }[]) => new Map(cardPlaces(order, prev.reduce((n, p) => n + p.order.length, 0)).flatMap(k => { const c = deck.current.length > SPARE ? deck.current.shift() : undefined; return c ? [[k, c] as const] : []; }));
   const items = useMemo(() => (pages ? pages.flatMap(p => p.items) : null), [pages]);
   const pagesRef = useRef(pages); pagesRef.current = pages;
   // false once my favorites ran out: the next pages are the community only.
@@ -392,7 +393,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   const renderEntry = (key: string, o: { width: number; big: boolean }) => {
     const x = byKey.get(key);
     if (x?.post) return <PostTile {...acts(x.post)} ink={INK} {...o} onOpen={() => setOpenKey(key)} meta={x.pin ? <Meta><PinGlyph /><span>Fijado</span></Meta> : x.entry && metaOf(x.entry)} />;
-    if (x?.card) return <FeedCard item={x.card} viewer={viewer} demo={!!demo} />;
+    if (x?.card) return <FeedCard item={x.card} spare={() => deck.current.shift()} viewer={viewer} demo={!!demo} />;
     if (x?.entry?.type === "group") return <GroupTile e={x.entry} all={expanded.has(key)} ink={INK} onAll={() => setExpanded(s => new Set(s).add(key))} onOpen={openRes} />;
     return null;
   };
@@ -412,14 +413,21 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
     </button>
   );
 
-  const roomBtn = room && (
-    <button type="button" className="gf-btn gf-btn--round" aria-pressed={roomOn} onClick={() => { saveFeedRoom(!roomOn); setRoomOn(!roomOn); }} aria-label="Fondo de mi sala" title={roomOn ? "Fondo negro" : "Fondo de mi sala"}>
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 4h18v16H3z" /><path d="m3 16 5-5 5 5 3-3 5 5" />{!roomOn && <path d="M2 2l20 20" />}</svg>
-    </button>
+  // Three little ones: black, light, my room (only if it has something to show).
+  const shownLook: FeedLook = look === "room" && !room ? "black" : look;
+  const looks = (
+    <div className="pstf-looks" role="radiogroup" aria-label="Fondo del Feed">
+      {LOOKS.filter(l => l.k !== "room" || room).map(l => (
+        <button key={l.k} type="button" role="radio" aria-checked={shownLook === l.k} aria-label={l.t} title={l.t} onClick={() => { saveFeedLook(l.k); setLook(l.k); }}>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{l.d}</svg>
+        </button>
+      ))}
+    </div>
   );
 
   return (
-    <section ref={drag.ref as React.RefObject<HTMLElement>} id={FEED_PANEL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Feed" className={`gf-win pstf-black${back ? " pstf-room" : ""}`}
+    <PostLight.Provider value={light}>
+    <section ref={drag.ref as React.RefObject<HTMLElement>} id={FEED_PANEL_ID} data-mnemo-ui="" data-export-skip="" aria-label="Feed" className={`gf-win pstf-black${back ? " pstf-room" : ""}${light ? " pstf-light" : ""}`}
       onMouseDown={e => e.stopPropagation()} onKeyDown={e => { if (e.key !== "Escape") e.stopPropagation(); }}
       style={{ ...shell, ...drag.style, display: "flex", flexDirection: "column", overflow: "hidden" }}>
       {back && <RoomBack room={back} />}
@@ -427,7 +435,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
       {!embedded && (
         <div className={dock ? "gf-head" : "gf-head gf-head--phone"} {...drag.headProps}>
           <h2 className="gf-title">Feed</h2>
-          {roomBtn}{reload}
+          {looks}{reload}
           {onClose && <button type="button" className="gf-btn gf-btn--round" onClick={onClose} aria-label="Cerrar Feed" title="Cerrar"><CloseGlyph /></button>}
         </div>
       )}
@@ -455,6 +463,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
           <p style={{ color: "var(--gf-ink2)", margin: "16px 4px" }}>Inicia sesión para ver lo que publican tus favoritos.</p>
         ) : (
           <>
+            {viewer && embedded && phone && <div className="pstf-row">{looks}</div>}
             {viewer && (
               <div className="pstf-top" data-writing={writing || undefined}>
                 {writing ? <QuickPost attachFor={viewer} onSend={postMine} onClose={closeWriter} words={demo ? true : undefined} titles={demo?.titles} /> : <>
@@ -467,7 +476,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
                       {!phone && !half && <kbd className="ml-quickpost__key" aria-hidden>N</kbd>}
                       <span className="ml-btn ml-btn--primary ml-quickpost__go">{half ? "Seguir" : "Escribir"}</span>
                     </div>
-                    {embedded && <>{roomBtn}{reload}</>}
+                    {embedded && <>{!phone && looks}{reload}</>}
                 </>}
               </div>
             )}
@@ -480,7 +489,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
             )}
             {!!items && (
               <PostGrid items={grid} epoch={epoch} more={more && !failed} onLaid={setLaid} render={renderEntry}
-                deps={key => { const x = byKey.get(key); return [x?.post ?? x?.entry ?? x?.card, x?.pin, viewer, newTab, expanded.has(key), x?.post && x.entry ? metaKey(x.entry) : 0]; }}
+                deps={key => { const x = byKey.get(key); return [light, x?.post ?? x?.entry ?? x?.card, x?.pin, viewer, newTab, expanded.has(key), x?.post && x.entry ? metaKey(x.entry) : 0]; }}
                 seen={key => { const e = byKey.get(key)?.entry; return e ? viewKeys(e).join(" ") : undefined; }}
                 onEnd={() => { if (more && !busy && !failed) load(true); }} />
             )}
@@ -499,8 +508,15 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
       )}
       {open && <ResourceViewer target={open} accent={ACC} newTab={newTab} onClose={() => setOpen(null)} />}
     </section>
+    </PostLight.Provider>
   );
 }
+
+const LOOKS: { k: FeedLook; t: string; d: React.ReactNode }[] = [
+  { k: "black", t: "Fondo negro", d: <path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5a8.6 8.6 0 1 0 10.7 10.7z" /> },
+  { k: "light", t: "Fondo claro", d: <><circle cx="12" cy="12" r="4.2" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" /></> },
+  { k: "room", t: "Fondo de mi sala", d: <><path d="M3 4h18v16H3z" /><path d="m3 16 5-5 5 5 3-3 5 5" /></> },
+];
 
 function PinGlyph() {
   return <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden style={{ flex: "none" }}><path d="M14 3l7 7-3 1-4 4 1 5-2 1-4-5-5 5-1-1 5-5-5-4 1-2 5 1 4-4z" /></svg>;

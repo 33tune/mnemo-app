@@ -481,7 +481,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 
 ## Feed y Muro en piezas (2026-12-26; en `main` desde el 2026-12-27)
 - Mismo algoritmo y mismos datos; cambia el formato: grilla despareja de posts («bento», plano y negro). Sin migraciones.
-- **Fondo negro siempre** adentro del Feed y del post abierto (`.pstf-black`, también en tema claro); el Muro conserva el color del dorso.
+- **Fondo negro por defecto** adentro del Feed y del post abierto (`.pstf-black`, también en tema claro); el Muro conserva el color del dorso. Desde el 2026-12-28 cada uno lo cambia con 3 botoncitos (ver «Feed según tus gustos»).
 - `src/lib/postGrid.ts` (pura, tests): bandas de columnas desparejas, con pares lado a lado; una página nueva
   no mueve lo ya visto. Tamaños (2026-12-27, pedido del usuario; `postRank`): un post nuevo entra mediano 12 h (`NEW_HOURS`, lugares anchos), crece con
   interacciones (`HOT_AT`; las respuestas pesan 3) y sin ellas se achica; los de @nico, grandes sus primeros 3 días. El grande lleva un cartel con sus respuestas. La letra se agranda hasta llenar la pieza. Imágenes con su forma, con mínimo y máximo (nada se rompe con una de 6000 × 20).
@@ -611,7 +611,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - **Aire entre posts (elegido por el usuario el 2026-12-28; propuestas de modo blog, encuestas y stickers en posts ajenos: descartadas, no hacerlas)**: ~17 px en la compu, ~15 en el medio, ~13 en el celular, 6 en
   un muro de menos de 300 px (`gapFor`, `sideFor` en `postGrid.ts`). Cada pieza se corre un poco de su columna, siempre igual para el mismo post (`insetOf`), y cada columna arranca a otra altura. La luz de los Pro
   crece con ese aire (`--pstg-gap`) y sus temas con luz flotan apenas (`pst-float`).
-- **Fondo de la sala detrás de los posts** (`roomBack.ts`, `RoomBack.tsx`): borroso y más oscuro. En el Feed, cada uno ve el de SU sala (un botón al lado de Actualizar lo deja negro: `ml_feed_room` en el navegador); en un muro en
+- **Fondo de la sala detrás de los posts** (`roomBack.ts`, `RoomBack.tsx`): borroso y más oscuro. En el Feed, el de SU sala si lo elige en los 3 botoncitos; en un muro en
   grande, el de su dueño. Una sala sin tocar = como antes (Feed negro, muro con su color). Sin migración: `author_rooms` ya lo trae. Quieto y con la copia chica; el desenfoque se dibuja una sola vez en un canvas de 72 px (con `filter` de CSS el scroll caía de 55 a 16 cuadros por segundo: no volver a eso). Banco: `&room=tarde` o `&room=%23336699`.
 - **Post que es solo una foto** (`photoOf` en `PostTile.tsx`): el título es opcional si hay foto. Pro = la foto ocupa toda la caja, con su marco (`photo` en `artBoxes.ts`) o sin marco; gratis y Premium = encerrada en la caja con su borde.
 - **Pro resalta más**: 4 px más de aire (`PRO_ROOM`), borde con luz, y 20 temas con neón, halo o sombra (`aura` en `artBoxes.ts`). Volvieron 6 imágenes de temas que se habían borrado (velas, mariposas, mar de la polaroid…): un test revisa que existan todas.
@@ -630,6 +630,12 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Medido antes: 79% de lo que se veía era de gente a la que nunca le dieron like; a esa gente se le da like al 8,7% de los posts, contra 19 a 39% si ya hubo likes. La persona típica tiene ~21 posts sin ver de conocidos; 1 de cada 4 no tiene ninguno.
 - **Cards** (`src/lib/feedCards.ts`, `FeedCard.tsx`): la misma celda de Explorar (`ExploreThumb`), nunca la sala entera (pedido del usuario). Una después del 4.º post y después cada 8, por turnos: gente que me gusta y no tengo en favoritos,
   favoritos que cambiaron su card (3 días), cards lindas recientes. Una card vista descansa 3 días en ese navegador (`ml_feed_cards`). Sale de `explore_cards` directo de Supabase, no pasa por Vercel. En la grilla: `cap` = ancho máximo (260) y una por banda.
+- **Fotos de cards vacías (2026-12-28, reporte del usuario)**: 48 de 200 fotos recientes de Explorar tenían solo el fondo (pasa desde principios de diciembre): la card estaba escondida detrás del dorso, o el navegador devolvió la captura en blanco, y se subía igual.
+  Ahora `startCapture` mira si salió dibujada (3 intentos más) y sin card no se sube (queda la de antes). La foto revisada lleva 14 dígitos en `?v=` (`checkedV`, `blankThumb.ts`); las de antes se miran al cargar (`looksBlank`): en Explorar la celda
+  se va, en el Feed entra otra (`SPARE` = 4 de repuesto). Una vacía con un wallpaper detrás no se reconoce así: se arregla cuando la persona guarda; las revisadas salen primero.
+- **Base**: las listas de cards se guardan 10 minutos en memoria (`kept`) y los gustos 5: recargar el Feed no vuelve a preguntar.
+- **3 botoncitos (2026-12-28, pedido del usuario)**: Fondo negro (por defecto) / claro / de mi sala (solo si tiene uno), en el navegador (`ml_feed_look`, `readFeedLook` en `roomBack.ts`; la clave vieja `ml_feed_room` ya no se lee). En claro (`.pstf-light`, contexto
+  `PostLight`), un post sin color elegido va blanco con letra oscura y lo elegido queda igual; escribir sigue siendo una caja oscura.
 - Banco: `/dev/feed?v=nuevo&real=1` (`&cards=0` sin cards, `&cards=/carpeta` con fotos `c0.jpg`…).
 
 ## Pendientes conocidos (no arrancar sin OK)

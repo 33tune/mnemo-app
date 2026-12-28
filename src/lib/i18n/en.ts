@@ -976,6 +976,8 @@ export const EN: Record<string, string> = {
   "Actualizar": "Refresh",
   "Fondo de mi sala": "My room's background",
   "Fondo negro": "Black background",
+  "Fondo claro": "Light background",
+  "Fondo del Feed": "Feed background",
   "Cerrar Feed": "Close Feed",
   "Actualizando…": "Refreshing…",
   "Suelta para actualizar": "Release to refresh",

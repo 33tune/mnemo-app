@@ -194,8 +194,8 @@ const oldLook = (n: number, deco: boolean): PostLook => ({ frame: { ...BOX_TEMPL
   pets: [{ kind: "mochi", mode: "roam" }], ...(deco ? { deco: { size: 1, place: "below", items: [{ ...BLINKIE_TEMPLATES[0], id: "t0" }] } } : null) });
 
 /** Cards between the posts; &cards=/dir = its pictures c0.jpg … c5.jpg, &cards=0 = none. */
-const CARDS = (dir: string | null | undefined): ExploreItem[] => (dir === "0" ? [] : ["mori", "gloria", "seven", "lunita", "sin.sol", "kairo"].map((h, i) => ({ userId: `c-${h}`, handle: h, name: h, isNew: false, favorite: i === 3,
-  thumb: dir ? `${dir}/c${i}.jpg` : pic(480, 600, ["#8a2be2", "#ff4d00", "#0a7766", "#d11", "#222", "#c86"][i], "#fff"), ...(i === 1 ? { pro: "pro" as const } : {}) })));
+const CARDS = (dir: string | null | undefined): ExploreItem[] => (dir === "0" ? [] : ["mori", "gloria", "seven", "lunita", "sin.sol", "kairo", "nube", "tomi", "abril", "zeta"].map((h, i) => ({ userId: `c-${h}`, handle: h, name: h, isNew: false, favorite: i === 3,
+  thumb: dir ? `${dir}/c${i % 6}.jpg` : pic(480, 600, ["#8a2be2", "#ff4d00", "#0a7766", "#d11", "#222", "#c86"][i % 6], "#fff"), ...(i === 1 ? { pro: "pro" as const } : {}) })));
 
 export default function FeedMock() {
   const [q, setQ] = useState<URLSearchParams | null>(null);

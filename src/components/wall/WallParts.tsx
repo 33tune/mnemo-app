@@ -6,6 +6,7 @@
  * font picker with search, text color, bubble color, size, animation, recent
  * looks — previews, not words) and the wall body (list + composer).
  */
+import { usePostLight } from "@/components/post/PostLight";
 import { PxIcon } from "@/components/post/PxIcon";
 import { ProBadge, PostBox, RingAvatar, ProName, useBoxAnim } from "@/components/pro/ProBits";
 import { PremiumBadge } from "@/components/premium/PremiumBits";
@@ -194,14 +195,14 @@ export function PostView(p: PostViewProps) {
   const { post } = p;
   // Pro: the look saved WITH the post when it was published (old posts never change): frame, pet, blinkies.
   const look = useMemo(() => cleanLook((post.style as { pro?: unknown } | null)?.pro), [post.style]);
-  const card = look.card;
+  const card = look.card, light = usePostLight();
   const cardUnder = card?.bg?.kind === "color" || card?.bg?.kind === "gradient" ? card.bg.color : undefined;
   const ink = lookInk(look) ?? (cardUnder && /^#[0-9a-fA-F]{6}$/.test(p.ink) ? readableOn(p.ink, cardUnder) : p.ink);
   const cardRef = useRef<HTMLDivElement>(null);
   const moving = postPetsOf(look).some(x => (x.mode ?? "roam") === "roam") || !!look.deco?.items.some(b => b.anim !== "none");
   const live = useBoxAnim(cardRef, moving);
   const framed = !!(look.theme || look.card);
-  const st = resolvePostStyle(post.style);
+  const st = resolvePostStyle(post.style, light && !look.box?.bg);
   const dim = hexAlpha(ink, 0.62);
   const who = post.author.handle ? `@${post.author.handle}` : "alguien";
   const href = post.author.handle ? `/${post.author.handle}` : undefined;
@@ -348,7 +349,7 @@ export function Composer({ ink, accent, onSend, placeholder, replyTo, onCancelRe
   const [aaOpen, setAaOpen] = useState<HTMLElement | null>(null);
   const [aaTab, setAaTab] = useState<"Letra" | "Color" | "Globo" | "Tamaño" | "Animación">("Letra");
   const input = useRef<HTMLTextAreaElement>(null);
-  const st = resolvePostStyle(ps.style);
+  const st = resolvePostStyle(ps.style, usePostLight());
   const len = postLength(text);
   const set = (patch: PostStyle) => ps.setStyle(cleanPostStyle({ ...ps.style, ...patch }));
 

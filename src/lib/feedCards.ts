@@ -5,6 +5,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ExploreItem } from "@/components/explore/ExploreThumb";
+import { isChecked } from "@/lib/blankThumb";
 import { proList } from "@/lib/pro";
 import { topOf, type Taste } from "@/lib/feedTaste";
 
@@ -12,7 +13,9 @@ import { topOf, type Taste } from "@/lib/feedTaste";
 export const FIRST_AT = 4, EVERY = 8;
 /** As wide as it gets, like a cell of Explorar. */
 export const CARD_W = 260;
-const HOW_MANY = 12, REST = 3 * 864e5, NICE = 9;
+/** Kept aside: one of these takes the place of a card whose picture came out empty. */
+export const SPARE = 4;
+const HOW_MANY = 16, REST = 3 * 864e5, NICE = 9;
 export type CardRow = { user_id: string; name: string | null; thumb: string; updated_at: string };
 
 /** The three lists in turns, nobody twice. */
@@ -38,17 +41,27 @@ export function cardSeen(me: string, id: string): void {
   try { const m = readRest(me); if (m.has(id)) return; m.set(id, Date.now()); localStorage.setItem(KEY(me), JSON.stringify([...m].slice(-300))); } catch { /* sin almacenamiento */ }
 }
 
+/** The three lists as they came, for ten minutes: refreshing the Feed picks others from them and asks the database nothing. */
+const KEEP = 10 * 60_000;
+let kept: { me: string; at: number; lists: CardRow[][] } | null = null;
+
 export async function loadFeedCards(sb: SupabaseClient, me: string, taste: Taste, blocked: ReadonlySet<string>, rnd: () => number = Math.random): Promise<ExploreItem[]> {
   const COLS = "user_id, name, thumb, updated_at", days = (n: number) => new Date(Date.now() - n * 864e5).toISOString();
   const base = () => sb.from("explore_cards").select(COLS).eq("finished", true).not("thumb", "is", null);
-  const liked = topOf(taste, 60).filter(id => !taste.favs.has(id)), favs = [...taste.favs].slice(-120);
-  const [a, b, c] = await Promise.all([
-    liked.length ? base().in("user_id", liked).limit(60) : Promise.resolve({ data: [] }),
-    favs.length ? base().in("user_id", favs).gt("updated_at", days(3)).limit(60) : Promise.resolve({ data: [] }),
-    base().gte("content", NICE).gt("updated_at", days(5)).order("updated_at", { ascending: false }).limit(60),
-  ]);
-  const mix = (l: unknown) => ((l ?? []) as CardRow[]).map(r => ({ r, k: rnd() })).sort((x, y) => x.k - y.k).map(x => x.r);
-  const rest = readRest(me), rows = pickCards([mix(a.data), mix(b.data), mix(c.data)], id => id === me || blocked.has(id) || rest.has(id));
+  if (kept?.me !== me || Date.now() - kept.at > KEEP) {
+    const liked = topOf(taste, 60).filter(id => !taste.favs.has(id)), favs = [...taste.favs].slice(-120), none = Promise.resolve({ data: [], error: null });
+    const got = await Promise.all([
+      liked.length ? base().in("user_id", liked).limit(60) : none,
+      favs.length ? base().in("user_id", favs).gt("updated_at", days(3)).limit(60) : none,
+      base().gte("content", NICE).gt("updated_at", days(5)).order("updated_at", { ascending: false }).limit(60),
+    ]);
+    // A failed one is asked again next time.
+    kept = { me, at: got.some(g => g.error) ? 0 : Date.now(), lists: got.map(g => (g.data ?? []) as CardRow[]) };
+  }
+  const lists = kept.lists;
+  // By chance, but the pictures that were looked at before going up (blankThumb.ts) come first.
+  const mix = (l: CardRow[]) => l.map(r => ({ r, k: rnd() + (isChecked(r.thumb) ? 0 : 1) })).sort((x, y) => x.k - y.k).map(x => x.r);
+  const rest = readRest(me), rows = pickCards(lists.map(mix), id => id === me || blocked.has(id) || rest.has(id));
   if (!rows.length) return [];
   const [{ data: who }, pros] = await Promise.all([
     // A banned account has no profile to read, so its card never comes out.

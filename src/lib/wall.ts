@@ -114,10 +114,12 @@ export function cleanPostStyle(s?: PostStyle | null): PostStyle {
 }
 /** A post's look: its own style, else black with white letters (2026-12-27, pedido del usuario: it took the colors of the
  * author's card, and a Feed where nobody had chosen anything was too colorful). */
-export function resolvePostStyle(s: PostStyle | null | undefined): ResolvedPostStyle {
+export function resolvePostStyle(s: PostStyle | null | undefined, light = false): ResolvedPostStyle {
   const c = cleanPostStyle(s);
-  const bg = c.bg ?? DEFAULT_POST_STYLE.bg;
-  const color = c.color ?? DEFAULT_POST_STYLE.color;
+  // The Feed in light (2026-12-28): what nobody chose goes white with dark letters; what was chosen stays.
+  const plain = light && !c.bg;
+  const bg = c.bg ?? (plain ? "#ffffff" : DEFAULT_POST_STYLE.bg);
+  const color = c.color ?? (plain ? "#17181c" : DEFAULT_POST_STYLE.color);
   return {
     font: c.font ?? DEFAULT_POST_STYLE.font,
     // Contraste automático: text that would not read on its bubble turns black or white.

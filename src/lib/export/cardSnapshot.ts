@@ -13,6 +13,7 @@
 import { setExportFrame, endExport } from "./exportClock";
 import type { Rect } from "./storyRender";
 import { stillMedia } from "./stillMedia";
+import { inked, smallPixels } from "@/lib/blankThumb";
 
 /** Safari (every browser on an iPhone) decodes the pictures inside the SVG
  * snapshot only on a second draw: the first one comes out without images
@@ -36,6 +37,8 @@ export interface Frame {
   shot: HTMLCanvasElement;
   /** The card's frosted glass, where it is in this frame. */
   glass: Backdrop[];
+  /** Something of the card is in it: a hidden card, or a browser that drew nothing, leaves it empty. */
+  drawn: boolean;
 }
 
 /** Where the card element really is in the room (room px; the view may be
@@ -177,12 +180,20 @@ export async function startCapture(el: HTMLElement, region: Rect, ratio: number,
           // taken out and drawn on a canvas under the picture.
           const outer = takeOuterShadows(el, el.getBoundingClientRect(), per);
           if (firstShot && isWebKit()) await shoot().catch(() => null);
+          let shot = await shoot();
+          // Some browsers hand back an empty picture until everything inside was decoded: a few more tries, only for the first one.
+          const at = { x: (cardX - region.x) * ratio, y: (cardY - region.y) * ratio, w: cardW * ratio, h: cardH * ratio };
+          const full = () => { const px = smallPixels(shot, 40, 40, at); return !px || inked(px) > 0.004; };
+          let drawn = firstShot ? full() : last?.pic.drawn ?? true;
+          for (let i = 0; firstShot && !drawn && i < 3; i++) {
+            await new Promise(r => setTimeout(r, 250 * (i + 1)));
+            shot = await shoot(); drawn = full();
+          }
           firstShot = false;
-          const shot = await shoot();
           const pic = outer.shadows.length
             ? withShadows(shot, outer, { x: cardX - region.x, y: cardY - region.y, w: cardW, h: cardH, ratio })
             : shot;
-          const fr = { shot: pic, glass: glassNow() };
+          const fr = { shot: pic, glass: glassNow(), drawn };
           last = { light, pic: fr };
           return fr;
         } finally {

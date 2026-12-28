@@ -161,6 +161,28 @@
 .pstf .ml-quickpost { border-radius: 0; background: #1a1a1c; box-shadow: none; }
 .pstf .ml-quickpost__ph[data-half] { color: var(--ml-ink); font-style: italic; }
 .ml-quickpost__key { flex: none; min-width: 22px; height: 22px; box-sizing: border-box; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22); color: var(--ml-ink-2); font: 650 12px/22px var(--ml-font); text-align: center; }
+/* Its three backgrounds: black, light, my room. */
+.pstf-looks { flex: none; display: flex; background: #1a1a1c; }
+.pstf-looks button { width: 40px; height: 48px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--ml-ink-3); cursor: pointer; }
+.pstf-looks button[aria-checked="true"] { color: var(--ml-accent-ink); background: var(--ml-accent); }
+.pstf-looks button:focus-visible { outline: 2px solid var(--ml-focus); outline-offset: -4px; }
+@media (hover: hover) { .pstf-looks button:not([aria-checked="true"]):hover { color: var(--ml-ink); } }
+.pstf-row { display: flex; justify-content: flex-end; margin-bottom: 6px; } .pstf-row button { width: 46px; height: 36px; }
+.gf-head .pstf-looks button { width: 32px; height: 32px; }
+/* The Feed in light: posts without a color of their own go white (resolvePostStyle), the rest stay as they were published. */
+.pstf-black.pstf-light { --ml-panel: #f1f1f4; --ml-panel-2: #fff; --ml-well: #fff; --ml-ink: #17181c; --ml-ink-2: rgba(23, 24, 28, .76); --ml-ink-3: rgba(23, 24, 28, .64); --ml-line: rgba(23, 24, 28, .14);
+  --ml-accent: #17181c; --ml-accent-ink: #fff; --ml-focus: #17181c; --ml-link: #0a5fa8; --ml-red-ink: #c02626;
+  --ml-btn-pri: linear-gradient(180deg, #2b2c32, #17181c); --ml-btn-pri-edge: inset 0 1px 0 rgba(255, 255, 255, .16);
+  --ml-btn-glass: rgba(23, 24, 28, .07); --ml-btn-glass-edge: inset 0 0 0 1px rgba(23, 24, 28, .12); --ml-btn-glass-hover: rgba(23, 24, 28, .12);
+  --ml-chip-ink: rgba(23, 24, 28, .85); --ml-chip-edge: inset 0 0 0 1px rgba(23, 24, 28, .14); --ml-seg-track: rgba(23, 24, 28, .07); --ml-seg-track-edge: inset 0 0 0 1px rgba(23, 24, 28, .1);
+  --gf-body: #f1f1f4; --gf-group: #fff; --gf-lima-ink: #fff; --gf-skel: rgba(23, 24, 28, .09); --pstt-bg: #f8f8fa;
+  background: #f1f1f4 !important; color: #17181c; }
+.pstf-light .pstf { background: #f1f1f4; }
+.pstf-light .pstf .ml-quickpost, .pstf-light .pstf .gf-btn--round, .pstf-light .pstf-looks { background: #fff; box-shadow: inset 0 0 0 1px var(--ml-line); }
+.pstf-light .ml-quickpost__key { box-shadow: inset 0 0 0 1px var(--ml-line); }
+.pstf-light .psto { background: rgba(23, 24, 28, .4); } .pstf-light .psto__win { background: #f8f8fa; color: #17181c; }
+.pstf-light .pst-bar { background: none; color: #17181c; }
+.pstf-light .pstt [aria-current="true"] { outline-color: #17181c; }
 .pstf-top[data-writing] { display: block; }
 .pstf .gf-btn--round { border-radius: 0; width: 48px; height: 48px; background: #1a1a1c; box-shadow: none; }
 .pstf-top { display: flex; align-items: stretch; gap: 6px; margin-bottom: 6px; }
