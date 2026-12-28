@@ -153,6 +153,7 @@ import { isFinished as cardIsFinished, publicCardOf } from "@/lib/explore";
 import { feedFirstArm, feedFirstSeen, feedPillDue, markFeedFirstSeen, plansWait } from "@/lib/feedFirst";
 import { cardInSight, publishExploreThumb } from "@/lib/export/exploreThumb";
 import { stickerEditing } from "@/lib/stickerEditing";
+import { renewIfRefused, saveWait } from "@/lib/saveRetry";
 import { VerifyPill } from "@/components/verify/Verify";
 import type { ObjectId } from "@/lib/inspectorObjects";
 import { guideSteps, PhoneGuidePill, FeedPill, CardReadySheet, DesktopTipSheet, FirstPostSheet, firstPostSeen, markFirstPostSeen, seen as guideSeen, markSeen as guideMarkSeen } from "@/components/explore/PhoneGuide";
@@ -688,6 +689,8 @@ export default function CanvasBoard({
   // traffic spike). A flush waits for a short pause in the edits (or 2 s at
   // most); leaving the page or hiding the tab sends what is left right away.
   const flushTimerRef = useRef<number | null>(null);
+  // Saves refused in a row, and when the next try may go (saveRetry.ts): of the changes, and of what visitors see.
+  const flushFailsRef = useRef(0), flushAfterRef = useRef(0), publishFailsRef = useRef(0);
   const flushFirstAtRef = useRef(0);
   const opsSinceCompactRef = useRef(0);
   // The latest flushOps (it compacts from the CURRENT elements: an old closure
@@ -1274,7 +1277,7 @@ export default function CanvasBoard({
   // hidden or the page is left), whatever is pending goes live.
   useEffect(() => {
     if (!canEdit || publishState !== "pending" || !isSpaceCanvas(canvasMode)) return;
-    const id = window.setTimeout(() => { void publishSpaceRef.current(); }, 2500);
+    const id = window.setTimeout(() => { void publishSpaceRef.current(); }, 2500 + saveWait(publishFailsRef.current));
     return () => window.clearTimeout(id);
   }, [canEdit, publishState, editCount, canvasMode]);
   useEffect(() => {
@@ -2943,7 +2946,7 @@ export default function CanvasBoard({
     const now = Date.now();
     if (flushTimerRef.current === null) flushFirstAtRef.current = now;
     else window.clearTimeout(flushTimerRef.current);
-    const wait = now - flushFirstAtRef.current >= 2000 ? 0 : 600;
+    const wait = Math.max(now - flushFirstAtRef.current >= 2000 ? 0 : 600, flushAfterRef.current - now);
     flushTimerRef.current = window.setTimeout(() => { flushTimerRef.current = null; void flushOpsRef.current(); }, wait);
   }
   enqueueOpRef.current = enqueueOp;
@@ -3262,11 +3265,14 @@ export default function CanvasBoard({
         op,
         created_at: stamps[i],
       }));
-      const { error } = await supabase.from("canvas_ops").insert(rows);
+      const { error, status } = await supabase.from("canvas_ops").insert(rows);
       if (error) {
         console.error("[OPS INSERT ERROR]", error);
         opsQueueRef.current.unshift(...batch);
+        const renewed = await renewIfRefused(status, () => supabase.auth.refreshSession());
+        flushAfterRef.current = Date.now() + saveWait(renewed ? 1 : ++flushFailsRef.current);
       } else {
+        flushFailsRef.current = 0; flushAfterRef.current = 0;
         opsSinceCompactRef.current += rows.length;
         // Only count the stored ops when this visit alone may have reached the
         // compaction threshold (the count was a query after EVERY insert).
@@ -3275,9 +3281,11 @@ export default function CanvasBoard({
     } catch (err) {
       console.error("[OPS FLUSH EXCEPTION]", err);
       opsQueueRef.current.unshift(...batch);
+      flushAfterRef.current = Date.now() + saveWait(++flushFailsRef.current);
     } finally {
       flushingRef.current = false;
-      if (opsQueueRef.current.length) flushOps();
+      // Something came in meanwhile: at once. It failed: later, each time a bit more.
+      if (opsQueueRef.current.length) { if (flushAfterRef.current > Date.now() || !currentUserIdRef.current) scheduleFlush(); else flushOps(); }
     }
   }
 
@@ -3430,12 +3438,13 @@ export default function CanvasBoard({
       const state = await buildSaveState(elementsSnapshot);
 
       // Publicar: the working copy AND the snapshot visitors see.
-      const { error } = await supabase
+      const { error, status } = await supabase
         .from("canvases")
         .update({ data: withPublished(state, state), updated_at: new Date().toISOString() })
         .eq("id", canvasIdRef.current);
 
       if (!error) {
+        publishFailsRef.current = 0;
         publishedRef.current = state;
         scheduleExploreThumb(state);
         noteNewResources(state);
@@ -3446,10 +3455,12 @@ export default function CanvasBoard({
           setTimeout(() => { setPublishState(s => (s === "success" ? "idle" : s)); }, 1500);
         }
       } else {
+        if (!(await renewIfRefused(status, () => supabase.auth.refreshSession()))) publishFailsRef.current++;
         dirtyRef.current = true; setPublishState("pending");
       }
     } catch (e) {
       console.error("[PUBLISH ERROR]", e);
+      publishFailsRef.current++;
       dirtyRef.current = true; setPublishState("pending");
     } finally {
       publishingRef.current = false;

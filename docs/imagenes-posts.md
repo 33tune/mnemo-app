@@ -53,6 +53,8 @@ Para apagarlo: `NEXT_PUBLIC_POST_IMAGES_URL=off` en Vercel y volver a publicar. 
 | 2.300 (10 veces más) | 17 GB | ~US$4 |
 | 23.000 (100 veces más) | 170 GB | ~US$38 |
 
+- **Medido el 2026-12-28** (primeras 7 horas para todos): 185 fotos de 68 personas, 0 rechazadas. Pesan ~60 kB entre las dos copias (45 + 15, medidas 126), menos de la mitad de lo calculado: ~10,5 MB en total, 0,1% de lo gratis. El 43% de los posts lleva foto. A
+  600 fotos por día, ~1,1 GB por mes: los 10 GB gratis alcanzan para unos 9 meses. Las copias se sirven desde la caché de Cloudflare (`cf-cache-status: HIT`).
 - Lecturas: 490 personas por día × 80 fotos = 1,2 millones por mes, sin contar que Cloudflare guarda copias una hora y cada navegador una semana. Con 10 veces más gente, menos de US$1.
 - Frenos: 20 fotos por día por cuenta, solo verificadas; lo que no se publica en un día se borra, y lo de un post borrado también.
 
