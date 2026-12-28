@@ -13,13 +13,12 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: 'camera=(), microphone=(), geolocation=(), payment=(self "https://buy.paddle.com" "https://sandbox-buy.paddle.com")' },
 ];
 
-/** The preview of this branch (never production): post pictures on, and what is published there is a test (supabase/migrations/20261228130000_post_test_mode.sql). */
-const TRYING = process.env.VERCEL_ENV === "preview" && process.env.VERCEL_GIT_COMMIT_REF === "claude/vigilant-hamilton-xjt3zw";
+/** Where the pictures of posts are served from (Cloudflare R2, docs/imagenes-posts.md). NEXT_PUBLIC_POST_IMAGES_URL=off in Vercel turns uploading off. */
+const PICTURES = process.env.NEXT_PUBLIC_POST_IMAGES_URL || "https://img.mylandimg.online";
 
 const nextConfig: NextConfig = {
   env: {
-    NEXT_PUBLIC_POST_IMAGES_URL: process.env.NEXT_PUBLIC_POST_IMAGES_URL || (TRYING ? "https://img.mylandimg.online" : ""),
-    NEXT_PUBLIC_POST_TEST: TRYING ? "1" : "",
+    NEXT_PUBLIC_POST_IMAGES_URL: PICTURES === "off" ? "" : PICTURES,
   },
   poweredByHeader: false,
   // MyLand OS (Etapa 4b): Social's routes open your own room with that view (CanvasBoard reads ?social=). A redirect

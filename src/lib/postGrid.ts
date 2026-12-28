@@ -55,11 +55,11 @@ export interface GridColumn { w: number; rows: GridRow[];
   top?: true }
 export interface GridBand { key: string; cols: GridColumn[]; big?: string }
 
-/** The air between columns and rows. What is SEEN is this plus what each piece goes off its column: about 33 on a computer (2026-12-28;
- * it was 33 plus that, and looked like 58). */
-export const gapFor = (width: number): number => (width < 300 ? 6 : width < 600 ? 16 : width < 820 ? 20 : 24);
+/** The air between columns and rows. What is SEEN is this plus what each piece goes off its column: about 26 on a computer (2026-12-28;
+ * it was 33 plus that, and looked like 58), then 33, and the user asked for a bit less. */
+export const gapFor = (width: number): number => (width < 300 ? 6 : width < 600 ? 16 : width < 820 ? 17 : 18);
 /** The same, as seen: at the sides of the grid. */
-const seenGap = (width: number): number => (width < 600 ? gapFor(width) : width < 820 ? 26 : 33);
+const seenGap = (width: number): number => (width < 600 ? gapFor(width) : width < 820 ? 23 : 26);
 /** And at the sides of the whole grid. */
 export const sideFor = (width: number): number => Math.max(0, Math.round(seenGap(width) * 0.8 - 6));
 /** How far pieces go off their column, 0–1. */

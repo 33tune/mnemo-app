@@ -33,7 +33,8 @@
 /* Pestañas */
 .itr-chips { display: flex; gap: 6px; overflow-x: auto; padding: 14px 0 4px; scrollbar-width: none; }
 .itr-chips::-webkit-scrollbar { display: none; }
-.itr-chips--tight { flex: 1; min-width: 0; padding: 2px 0; }
+.itr-chips--tight { padding: 2px 0; }
+.hsc.itr-chips-wrap { flex: 1; min-width: 0; }
 .sh .itr-chip { display: inline-flex; align-items: center; gap: 6px; flex: none; height: 34px; padding: 0 13px; border-radius: 999px;
   background: var(--sh-soft); font-size: 13px; font-weight: 600; white-space: nowrap; box-shadow: inset 0 0 0 1px var(--sh-line); transition: background .15s, color .15s; }
 .sh .itr-chip svg { color: var(--k, currentColor); }
@@ -51,6 +52,8 @@
 .sh .itr-more:hover { color: inherit; }
 .itr-shelf { display: flex; gap: 10px; overflow-x: auto; padding: 10px 2px 0; scrollbar-width: none; align-items: flex-end; }
 .itr-shelf::-webkit-scrollbar { display: none; }
+/* La barrita de la fila va apoyada sobre la repisa. */
+.itr-row .hsc__bar { margin-bottom: -9px; }
 .itr-shelf--grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 16px 10px; overflow: visible; align-items: start; }
 .itr-plank { height: 6px; margin: 0 -2px; border-radius: 0 0 4px 4px; background: var(--sh-soft2);
   box-shadow: inset 0 1px 0 var(--sh-line), 0 6px 10px -8px rgba(0,0,0,.5); }

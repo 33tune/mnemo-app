@@ -17,6 +17,7 @@ import { barShortcuts, changedSince, readSeenSigs, writeSeenSigs, type Shortcut 
 import { cleanSearchQuery, type SearchHit } from "@/lib/userSearch";
 import { HeartIcon } from "./StatsRow";
 import { avatarSrc } from "@/lib/thumbImages";
+import SideScroll from "@/components/ui/SideScroll";
 
 export const SHORTCUTS_BAR_H = 76;
 const AVATAR = 46;
@@ -279,9 +280,9 @@ export function ShortcutsRow() {
     <section aria-label="Tus favoritos" style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 6 }}>
       <span style={{ font: "600 13px system-ui, -apple-system, 'Segoe UI', sans-serif", opacity: 0.7 }}>Tus favoritos</span>
       {items.length ? (
-        <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingTop: 44, scrollbarWidth: "none" }}>
+        <SideScroll topPad={44} style={{ display: "flex", gap: 8, overflowX: "auto", paddingTop: 44, scrollbarWidth: "none" }}>
           {items.map(s => <Avatar key={s.userId} s={s} current={false} onMenu={() => {}} />)}
-        </div>
+        </SideScroll>
       ) : (
         <span style={{ font: "500 14px system-ui, -apple-system, 'Segoe UI', sans-serif", opacity: 0.6 }}>Dale favorito a una card (el corazón) y aparece acá.</span>
       )}

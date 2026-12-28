@@ -570,24 +570,31 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Se bloquea desde ⋯ de un post o respuesta abierta, o ⋯ de su perfil (`BlockDialog.tsx`: opción de borrar lo que escribió en mi muro; aviso con «Deshacer»). Se quita en Vos › Cuenta › Personas bloqueadas (`BlockedList.tsx`).
 - No hace (pide migración): que la persona bloqueada no vea lo mío; descontar sus avisos del puntito (`my_unread_activity`) y sus respuestas del número del post. La búsqueda la sigue encontrando.
 
-## Imágenes en los posts, para todos (2026-12-27, pedido del usuario; rama `claude/vigilant-hamilton-xjt3zw`, sin mergear; en `main` sigue apagado)
+## Filas que se deslizan de costado (2026-12-27, pedido del usuario: ni él sabía que «Textos» tenía más pestañas)
+- `src/components/ui/SideScroll.tsx` (CSS `.hsc` al final de `myland-os.css`): si no entra todo, el borde se desvanece, sale una flecha y una barrita que se arrastra; si entra, no
+  se ve nada. **Toda fila nueva con scroll de costado va adentro de esto** (`active` = lo elegido queda a la vista). `HRow` lo usa por dentro.
+- En pestañas de carpeta la barrita va arriba, para no despegar la pestaña de su panel. Banco: `/dev/os` (editor de compu y Estudio del celular).
+
+## Imágenes en los posts, para todos (2026-12-27, pedido del usuario; en `main` desde el 2026-12-28)
 - Toda cuenta verificada sube 1 imagen por post, sin límite a la vista (freno oculto: 20 por día). Solo posts: card, sala y boards siguen igual. Pro conserva GIF, boards y temas.
 - Va del navegador a **Cloudflare R2** y se ve desde ahí (nada de Supabase Storage ni Vercel). `src/lib/postImages.ts` (dos copias redibujadas: 1280 y 480 px), edge function `post-image`
   (permiso + revisión de OpenAI ANTES de poder publicar; solo pasa `ok`, lo dudoso no), tabla `post_images`, clave `pi:<id>` en `comments.attach`. `post_wall_v2` acepta solo una propia, aprobada y sin usar.
-- Se prende con `NEXT_PUBLIC_POST_IMAGES_URL`; vacío = como antes (subir es Pro). Migración `20261227180000_post_images.sql` y función `post-image`: aplicadas el 2026-12-27. Pasos: `docs/imagenes-posts.md`. Pruebas: `supabase/tests/post_images/run.sh`.
+- Prendido: la dirección (`https://img.mylandimg.online`) está en `next.config.ts`. Para apagarlo, `NEXT_PUBLIC_POST_IMAGES_URL=off` en Vercel y volver a publicar (subir vuelve a ser Pro). Migración `20261227180000_post_images.sql` y función `post-image`: aplicadas el 2026-12-27. Pasos: `docs/imagenes-posts.md`. Pruebas: `supabase/tests/post_images/run.sh`.
 - La foto entra al post apenas se elige (`AttachChoice.coming`): sube y se revisa mientras se escribe; «Publicar» espera solo si todavía está subiendo. Limpieza de R2 una vez por hora, solo si hay algo. Banco: `/dev/feed?v=publicar&plan=free&wait=4000&fail=1`.
 - **Publicar no espera la revisión (2026-12-28, pedido del usuario)**: el post entra con `comments.review = 'wait'` (lo ve solo quien lo escribió) y `post_image_done` lo muestra o lo borra; la revisión corre en el servidor aunque la persona cierre la app.
   Si OpenAI está saturado, la función insiste 25 s y después `post-images-wait` (cron, cada minuto, índice casi siempre vacío) la vuelve a pedir; un día sin respuesta = se borra. Rechazada: aviso y el texto queda en el borrador (`postRefused`).
   Migración `20261228140000_post_images_wait.sql`, aplicada el 2026-12-27. Pruebas: `supabase/tests/post_images_wait/run.sh`. OpenAI: 500 pedidos por minuto con 5 USD comprados, 2.000 con 100; cada foto usa 2.
 - **Reportes (2026-12-28, pedido del usuario)**: a los 3 (cuentas verificadas con más de 2 días) el post se esconde solo (`comments.review = 'held'`, en la regla de lectura `comments_read`; quien lo escribió lo sigue viendo) y espera en
   Admin › Muros › «Por revisar»; `admin_keep_post` lo devuelve y no se vuelve a esconder. Migración `20261228120000_post_reports.sql`, aplicada el 2026-12-27 (ya esconde de verdad; la pantalla «Por revisar» llega a `main` con esta rama). Pruebas: `supabase/tests/post_reports/run.sh`.
-- **Modo prueba (2026-12-28, pedido del usuario)**: la vista previa de Vercel de esta rama usa la base de verdad. Ahí (`TRYING` en `next.config.ts` → `NEXT_PUBLIC_POST_TEST`) las imágenes están prendidas y se publica con
-  `post_wall_test` (solo admins, solo en el muro propio): entra con `review = 'test'`, lo ve solo quien lo escribió, no avisa a nadie y se borra a la hora con su foto. Migración `20261228130000_post_test_mode.sql`, aplicada. Al mergear: sacar
-  `TRYING`, `POST_TEST` y el cartel de `layout.tsx`. Una función `security definer` que lea `comments` tiene que mirar `review`: no pasa por la regla de lectura (`feed_count_since` y `post_reposts_of` ya lo hacen).
+- **Peso y costo (2026-12-28, pedido del usuario: «que no me venga una cuenta re cara»)**: cada copia tiene un tope (`BUDGET` en `postImages.ts`: 360 kB la grande, 80 kB la de las listas; si no entra, se redibuja más liviana). Las listas
+  usan siempre la chica. En R2 la descarga es gratis; se paga lo guardado (10 GB gratis, después US$0,0185 por GB por mes) y las lecturas (10 millones gratis por mes, US$0,36 el millón). OpenAI no cobra la moderación. Cuentas hechas en
+  `docs/imagenes-posts.md`. No guardar originales ni sumar una tercera copia sin rehacerlas.
+- **Modo prueba (terminó el 2026-12-28)**: se sacó del código. En la base quedan `post_wall_test` (solo admins) y el cron `post-tests-clean`, sin uso: borrarlos con OK. Una función `security definer` que lea `comments` tiene que mirar `review`: no
+  pasa por la regla de lectura (`feed_count_since` y `post_reposts_of` ya lo hacen).
 - **«Mis cosas»** (`_things`, `loadThingsCached` en `myBoard.ts`): álbum automático al lado de Reposts con los stickers de la card y las imágenes de la sala, gratis y Pro, sin migración. `isAuto(id)` = los dos automáticos.
 - Después (acordado, sin empezar): que el Pro destaque más en el Feed: insignias propias y nombre personalizable (letra, colores, efectos). Mostrarle opciones antes de programar.
 
-## El Feed como «nuevo tumblr»: etapa 1 (2026-12-28, misma rama, sin mergear)
+## El Feed como «nuevo tumblr»: etapa 1 (2026-12-28; en `main` desde el 2026-12-28)
 - **Social con pestañas de navegador** (`socialTabs.ts`, `DeskSocial.tsx`): Feed · Explorar · Mi muro + una por muro abierto (máx. 6). En la compu, pantalla completa por defecto (el botón la hace ventana;
   `ml_social_full`). **El Dock nunca queda tapado** (pedido del usuario): a pantalla completa va encima, sin `backdrop-filter` y con sombra (`dock`, `data-social-full` en `<html>`), y cada lista deja 104 px abajo. Celular: «Mi muro» al lado de Explorar; un muro ajeno = pantalla propia que se cierra con «atrás» (`PhoneWall`). CSS: `social-wall.css`.
 - **Muro en grande** (`src/components/social/BigWall.tsx`): se abre con `openWallTab()` desde «Ver en grande» (app Muro del dorso) y «Ver su muro» (vista previa del perfil).
@@ -595,10 +602,10 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   Seguir = los Favoritos de siempre.
 - **Nada se estira (2026-12-28, pedido del usuario: «ocupa mucho y es un título corto», «los posts están todos juntos»)**: cada pieza mide lo que muestra; lo que le sobra a una columna va al aire entre sus
   piezas (`gapFor`: 6 a 18 px según el ancho) y las filas quedan desparejas. Un título corto sin foto y con menos de 3 respuestas (`isThin`) nunca es grande, por más corazones que tenga.
-- **33 px a la vista (2026-12-28, el usuario entró con su cuenta y los vio «muy separados»)**: eran 33 + lo que cada pieza se corría = 58 de verdad, más un hueco al lado de cada post largo (los reales van de 5 a 600 letras). Ahora `gapFor` da 24 en la
-  compu y con el corrimiento quedan ~33; `even` ensancha o angosta cada columna hasta que terminen a la par, y `PostGrid` mide el alto real de cada pieza nueva antes de mostrarla (`off`). Lo ya repartido no se vuelve a calcular (`done`). Banco con
+- **~26 px a la vista (2026-12-28, el usuario entró con su cuenta y los vio «muy separados»; primero 33 de verdad, después «un poquito más juntas»)**: eran 33 + lo que cada pieza se corría = 58 de verdad, más un hueco al lado de cada post largo (los reales van de 5 a 600 letras). Ahora `gapFor` da 18 en la
+  compu y con el corrimiento quedan ~26; `even` ensancha o angosta cada columna hasta que terminen a la par, y `PostGrid` mide el alto real de cada pieza nueva antes de mostrarla (`off`). Lo ya repartido no se vuelve a calcular (`done`). Banco con
   largos reales: `/dev/feed?v=nuevo&real=1`. Para ajustar la separación, medir lo que se ve, no el número.
-- **Aire entre posts (elegido por el usuario el 2026-12-28; propuestas de modo blog, encuestas y stickers en posts ajenos: descartadas, no hacerlas)**: 33 px en la compu, 26 en el medio, 16 en el celular, 6 en
+- **Aire entre posts (elegido por el usuario el 2026-12-28; propuestas de modo blog, encuestas y stickers en posts ajenos: descartadas, no hacerlas)**: ~26 px en la compu, ~23 en el medio, 16 en el celular, 6 en
   un muro de menos de 300 px (`gapFor`, `sideFor` en `postGrid.ts`). Cada pieza se corre un poco de su columna, siempre igual para el mismo post (`insetOf`), y cada columna arranca a otra altura. La luz de los Pro
   crece con ese aire (`--pstg-gap`) y sus temas con luz flotan apenas (`pst-float`).
 - **Fondo de la sala detrás de los posts** (`roomBack.ts`, `RoomBack.tsx`): borroso y más oscuro. En el Feed, cada uno ve el de SU sala (un botón al lado de Actualizar lo deja negro: `ml_feed_room` en el navegador); en un muro en

@@ -17,6 +17,7 @@ import { SAMPLE_STICKERS } from "@/components/canvas/ProfileStickersMenu";
 import { BoardPickSheet } from "@/components/feed/Fragments";
 import { Icon } from "./pocketUi";
 import type { FreeCtl } from "./PocketFree";
+import SideScroll from "@/components/ui/SideScroll";
 
 type Ico = React.ComponentProps<typeof Icon>["n"];
 export interface BarWidget { id: PocketWidget; label: string; icon: Ico }
@@ -137,7 +138,7 @@ export default function PocketFreeBar({ free, widgets, hidden, startPanel, onAdd
           <button type="button" className="pf-wg__reset" onClick={() => { setPanel(null); onReset(); }}><Icon n="undo" s={16} w={2} />Volver al orden original</button>
         </div>
       ) : panel === "stickers" ? (
-        <div className="pf-row pf-row--scroll">
+        <SideScroll className="pf-row pf-row--scroll">
           <button type="button" className="pf-btn" disabled={busy} onClick={() => { if (stickerRoom()) file.current?.click(); }}><Icon n="plus" s={18} w={2} />Subir</button>
           <button type="button" className="pf-btn" disabled={busy} onClick={() => { if (stickerRoom()) setBoards(true); }}><Icon n="board" s={18} w={2} />MyBoard</button>
           {SAMPLE_STICKERS.map(s => (
@@ -145,7 +146,7 @@ export default function PocketFreeBar({ free, widgets, hidden, startPanel, onAdd
               <img src={`${ASSET}/editor/stickers/${s.id}.webp`} alt="" loading="lazy" draggable={false} />
             </button>
           ))}
-        </div>
+        </SideScroll>
       ) : (
         <div className="pf-row pf-row--main">
           <button type="button" className="pf-btn" onClick={() => setPanel("widgets")}><Icon n="apps" s={18} w={2} />Widgets</button>

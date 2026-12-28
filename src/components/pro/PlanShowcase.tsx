@@ -14,6 +14,7 @@ import { PremiumBadge } from "@/components/premium/PremiumBits";
 import { PETS } from "@/lib/pets";
 import type { Lang } from "@/lib/i18n/lang";
 import type { ProfileCardData, ProPlayer } from "@/types";
+import SideScroll from "@/components/ui/SideScroll";
 
 type DemoFx = "none" | "holo" | "glitter" | "aura";
 
@@ -183,9 +184,9 @@ export function PlanShowcase({ lang }: { lang: Lang }) {
   return (
     <section className="pv-wrap" aria-labelledby="pv-title">
       <h2 id="pv-title" className="pv-title">{es ? "Pruébalo con un toque" : "Try it with a tap"}</h2>
-      <div className="pv-grid">
+      <SideScroll className="pv-grid">
         <HoloTile lang={lang} /><BadgeTile lang={lang} /><ViewsTile lang={lang} /><PlayerTile lang={lang} /><PetsTile lang={lang} />
-      </div>
+      </SideScroll>
     </section>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 import React from "react";
+import SideScroll from "@/components/ui/SideScroll";
 
 /**
  * Menu redesign (2026-11-17, "ejemplos en lo vacío"): where nothing has been
@@ -15,13 +16,13 @@ export function ExampleStrip({ examples, onPick, label, wide }: {
   wide?: boolean;
 }) {
   return (
-    <div className="mn-examples" role="group" aria-label={label} data-wide={wide || undefined}>
+    <SideScroll className="mn-examples" role="group" aria-label={label} {...(wide ? { "data-wide": true } : {})}>
       {examples.map(x => (
         <button key={x.id} type="button" className="mn-example" title={x.label} aria-label={`${label}: ${x.label}`}
           onMouseDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); onPick(x.id); }}>
           {x.image ? <img src={x.image} alt="" draggable={false} /> : x.node}
         </button>
       ))}
-    </div>
+    </SideScroll>
   );
 }

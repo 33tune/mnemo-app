@@ -11,13 +11,16 @@ import { createClient } from "@/lib/supabase/client";
 
 export const POST_IMAGES_URL = (process.env.NEXT_PUBLIC_POST_IMAGES_URL || "").replace(/\/$/, "");
 export const POST_IMAGES_ON = !!POST_IMAGES_URL;
-/** Preview of the branch: posts are tests (only their author sees them, gone in an hour) and every plan uploads the new way. */
-export const POST_TEST = process.env.NEXT_PUBLIC_POST_TEST === "1";
 export const isPostImageKey = (k: string) => k.startsWith("pi:");
 
 /** Longest side and quality of each copy (the server takes up to COPIES in supabase/functions/post-image/imageHead.ts). */
 export const SIDES = { big: 1280, small: 480 } as const;
 const QUALITY = { big: 0.82, small: 0.76 } as const;
+/** What a copy may weigh. Past it, it is drawn again lighter: first with less quality, then smaller. What is kept is what costs (docs/imagenes-posts.md). */
+export const BUDGET = { big: 360_000, small: 80_000 } as const;
+/** The tries, from the best one: how much of the quality and of the side is left. A PNG has no quality to lose, so it only gets smaller. */
+export const lighter = (png: boolean): { q: number; k: number }[] =>
+  png ? [1, 0.75, 0.55, 0.4].map(k => ({ q: 1, k })) : [{ q: 1, k: 1 }, { q: 0.84, k: 1 }, { q: 0.7, k: 1 }, { q: 0.7, k: 0.8 }, { q: 0.6, k: 0.65 }];
 const MAX_MB = 25;
 
 const OURS = /\/p\/[0-9a-f-]{36}\.(webp|jpg|png)$/;
@@ -84,16 +87,26 @@ export async function copiesOf(file: File): Promise<Copies> {
     const img = new Image();
     img.src = url;
     await img.decode().catch(() => { throw new PostImageError("unread"); });
+    /** The best one that fits its budget; if none does, the lightest. */
+    const copy = async (which: keyof typeof SIDES, type: string, ground?: string): Promise<Blob | null> => {
+      let best: Blob | null = null;
+      for (const { q, k } of lighter(type === "image/png")) {
+        const c = drawn(img, Math.round(SIDES[which] * k), ground), b = await blobOf(c, type, QUALITY[which] * q); free(c);
+        if (b?.type !== type) return null;
+        if (!best || b.size < best.size) best = b;
+        if (best.size <= BUDGET[which]) break;
+      }
+      return best;
+    };
     const both = async (type: string, ground?: string): Promise<[Blob, Blob] | null> => {
-      const a = drawn(img, SIDES.big, ground), big = await blobOf(a, type, QUALITY.big); free(a);
-      const b = drawn(img, SIDES.small, ground), small = await blobOf(b, type, QUALITY.small); free(b);
-      return big?.type === type && small?.type === type ? [big, small] : null;
+      const big = await copy("big", type, ground), small = big && await copy("small", type, ground);
+      return big && small ? [big, small] : null;
     };
     const webp = await both("image/webp");
     if (webp) return { ext: "webp", big: webp[0], small: webp[1] };
     const probe = drawn(img, SIDES.small), clear = seeThrough(probe); free(probe);
     const png = clear ? await both("image/png") : null;
-    if (png && png[0].size < 2_400_000 && png[1].size < 650_000) return { ext: "png", big: png[0], small: png[1] };
+    if (png && png[0].size <= BUDGET.big * 1.5 && png[1].size <= BUDGET.small * 1.5) return { ext: "png", big: png[0], small: png[1] };
     const jpg = await both("image/jpeg", "#ffffff");
     if (!jpg) throw new PostImageError("unread");
     return { ext: "jpg", big: jpg[0], small: jpg[1] };

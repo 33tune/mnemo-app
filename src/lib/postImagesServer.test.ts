@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import sharp, { type Sharp } from "sharp";
 import { presign } from "../../supabase/functions/post-image/s3";
 import { COPIES, fits, imageHead, nameOf } from "../../supabase/functions/post-image/imageHead";
-import { POST_IMAGE_ERRORS, SIDES, postImageAt, postImageWhole } from "./postImages";
+import { BUDGET, POST_IMAGE_ERRORS, SIDES, lighter, postImageAt, postImageWhole } from "./postImages";
 
 test("la firma es la del ejemplo oficial de Amazon S3", async () => {
   // docs.aws.amazon.com › Authenticating Requests: Using Query Parameters. The bucket goes in the host there.
@@ -56,6 +56,9 @@ test("lo animado, lo que no es imagen y lo que no coincide no pasa", async () =>
 
 test("lo que hace el navegador entra en lo que acepta la función, y las direcciones coinciden", () => {
   assert.ok(SIDES.big <= COPIES.big.side && SIDES.small <= COPIES.small.side);
+  assert.ok(BUDGET.big * 1.5 < COPIES.big.bytes && BUDGET.small * 1.5 < COPIES.small.bytes);
+  // Cada intento es igual o más liviano que el anterior, y el primero es el mejor.
+  for (const png of [true, false]) { const l = lighter(png); assert.deepEqual(l[0], { q: 1, k: 1 }); assert.ok(l.every((x, i) => !i || (x.q <= l[i - 1].q && x.k <= l[i - 1].k) )); }
   const id = "3f2a1b4c-0000-4000-8000-123456789abc", base = "https://img.prueba", src = `${base}/${nameOf(id, "webp", "big")}`;
   assert.equal(postImageAt(src, 400, base), `${base}/${nameOf(id, "webp", "small")}`);
   assert.equal(postImageAt(src, 720, base), src);

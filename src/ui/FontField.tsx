@@ -4,6 +4,7 @@ import { useTryOn } from "@/lib/cardPreview";
 import { T } from "./tokens";
 import { Icon } from "./icons";
 import { FieldResetButton } from "./MenuRow";
+import SideScroll from "@/components/ui/SideScroll";
 
 interface FontOption { key: string; label: string; style?: string }
 
@@ -84,7 +85,7 @@ export function FontStrip({ value, onChange, fonts, label, sample }: { value: st
     requestAnimationFrame(() => rowRef.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus());
   }
   return (
-    <div ref={rowRef} className="mn-fontstrip" role="radiogroup" aria-label={label} onKeyDown={onKeyDown}>
+    <SideScroll rowRef={rowRef} className="mn-fontstrip" role="radiogroup" aria-label={label} onKeyDown={onKeyDown}>
       {fonts.map(f => {
         const on = f.key === value;
         return (
@@ -98,6 +99,6 @@ export function FontStrip({ value, onChange, fonts, label, sample }: { value: st
           </button>
         );
       })}
-    </div>
+    </SideScroll>
   );
 }

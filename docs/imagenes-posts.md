@@ -4,7 +4,7 @@ Cualquier cuenta verificada sube una imagen por post. La foto va del navegador a
 Pro conserva los GIF, los boards y todo lo de la card y la sala.
 
 ## Cómo funciona
-1. El navegador la redibuja en dos copias (1280 y 480 px). Así tampoco viaja la ubicación donde se sacó.
+1. El navegador la redibuja en dos copias (1280 px, hasta 360 kB, y 480 px, hasta 80 kB; si no entra, baja la calidad y después el tamaño). Así tampoco viaja la ubicación donde se sacó.
 2. La función `post-image` da permiso para subir esas dos, con ese peso exacto y una sola vez.
 3. Todo eso pasa mientras la persona escribe: la foto ya está en el post, y «Publicar» espera solo si no terminó. OpenAI mira las dos. Si no pasa, se borra y nunca se puede publicar. Si OpenAI no responde, se avisa y no se publica.
 4. `post_wall_v2` acepta solo una foto propia, aprobada y sin usar.
@@ -33,14 +33,28 @@ Frenos: 20 por día por cuenta; con 3 rechazadas por contenido en 24 horas, no s
    `POST_IMAGES_URL` (`https://<dominio de las imágenes>`).
 6. Desplegar la función `post-image` con `verify_jwt` apagado.
 7. Aplicar `20261227180000_post_images.sql`.
-8. Vercel: `NEXT_PUBLIC_POST_IMAGES_URL` = lo mismo que `POST_IMAGES_URL`, y volver a publicar.
+8. Vercel: nada. La dirección está en `next.config.ts`.
 
-Para apagarlo: borrar la variable de Vercel y volver a publicar. Los posts con foto siguen, pero las listas usan la imagen grande.
+Para apagarlo: `NEXT_PUBLIC_POST_IMAGES_URL=off` en Vercel y volver a publicar. Los posts con foto siguen, pero las listas usan la imagen grande.
 
 ## Pruebas
 - `supabase/tests/post_images/run.sh` (Postgres local) y `src/lib/postImagesServer.test.ts`.
 - Contra R2 de verdad (2026-12-27): las claves y el borrado andan. Falta ver una subida real (peso firmado y «una sola vez»).
-- **Vista previa** (modo prueba, ver CLAUDE.md): `https://mnemo-app-git-claude-vigilant-hamilton-xjt3zw-33tunes-projects.vercel.app`. Esa dirección va también en `AllowedOrigins` mientras se prueba; después, sacarla.
+- La dirección de la vista previa de Vercel quedó en `AllowedOrigins` del bucket: ya no hace falta.
+
+## Cuánto cuesta (precios oficiales del 2026-12-28)
+- **Descarga: gratis siempre** en R2, por mucho que se vea. No suma nada en Supabase ni en Vercel. Moderación de OpenAI: gratis (límite de pedidos por minuto; si se llena, la foto espera).
+- **Guardar**: 10 GB gratis, después US$0,0185 por GB por mes. **Leer**: 10 millones gratis por mes, después US$0,36 el millón. **Subir**: 1 millón gratis (2 por foto), después US$4,50 el millón.
+- Una foto normal pesa ~130 a 200 kB entre las dos copias; el peor caso, ~500 kB. Cuentas con 250 kB:
+
+| Posts con foto por día | Se guarda por mes | Costo a los 12 meses, por mes |
+| --- | --- | --- |
+| 230 (hoy, si el 40% lleva foto) | 1,7 GB | US$0,20 |
+| 2.300 (10 veces más) | 17 GB | ~US$4 |
+| 23.000 (100 veces más) | 170 GB | ~US$38 |
+
+- Lecturas: 490 personas por día × 80 fotos = 1,2 millones por mes, sin contar que Cloudflare guarda copias una hora y cada navegador una semana. Con 10 veces más gente, menos de US$1.
+- Frenos: 20 fotos por día por cuenta, solo verificadas; lo que no se publica en un día se borra, y lo de un post borrado también.
 
 ## Reportes (`20261228120000_post_reports.sql`, va después; no depende de las imágenes)
 A la tercera persona que reporta un post, se esconde solo y espera en Admin › Muros › «Por revisar». Quien lo escribió lo sigue viendo, sin aviso.
