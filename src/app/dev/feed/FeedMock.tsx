@@ -77,6 +77,8 @@ const make = (): WallPost[] => [
   post(P.nico, "se comió mi tarea, literal", { ...img(F("perro")), likes: 9 }),
   post(P.fran, "con azúcar o amargo?", { style: { bg: "#13300f", color: "#c6ff3a", font: "Poppins" }, likes: 1, replies: 2 }),
   post(P.pato, "Hoy en el colectivo un señor le explicó a su nieto cómo era alquilar una película. El nene le preguntó qué pasaba si otro ya la había alquilado. El señor se quedó pensando un rato largo y dijo: «esperabas». Me bajé dos paradas después.", { style: { bg: "#ffffff", color: "#111114", font: "Courier New" }, likes: 5, replies: 3 }),
+  // Many hearts for how new it is, one line and nobody answering: it used to take half the screen (2026-12-28).
+  post(P.caro, "Esta maldita adicción (pequeño poema)", { style: { bg: "#b9cfdd", color: "#7a2340" }, likes: 7, reposts: 2, replies: 0, createdAt: new Date(Date.now() - 36e6).toISOString() }),
   post(P.caro, "te extraño, siesta", { style: { bg: "#0a2a3a", color: "#5ac8fa", font: "Great Vibes" }, likes: 2 }),
   post(P.noc, "son las 3 y sigo programando", { look: frame("Matrix"), style: { font: "Space Mono" }, likes: 4 }),
   post(P.fran, "el primero del día no se comparte", { ...img(F("mate")), style: { bg: "#3b0000", color: "#ff9f0a", font: "Bebas Neue" }, likes: 7, replies: 1 }),

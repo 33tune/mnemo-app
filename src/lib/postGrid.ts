@@ -4,8 +4,9 @@
  *   - a new post comes in at a medium size, free or Pro, so it gets its chance (postRank); with interactions it grows, without
  *     them it goes small after NEW_HOURS, and there is never more than one big one every BIG_EVERY bands (the official account's
  *     new posts are always big);
- *   - a band = a few posts in columns of different widths that end at the same height (the columns stretch), so there are
- *     no holes and a later page never moves what is already on screen;
+ *   - a band = a few posts in columns of different widths that end at about the same height; every piece is only as tall as what
+ *     it shows (2026-12-28: nothing is stretched) and what is left over goes in the air between them, so no two rows line up. A
+ *     later page never moves what is already on screen;
  *   - the letters grow when the text is short (fitFont): nobody has to design anything.
  */
 
@@ -31,6 +32,10 @@ export interface GridItem {
   mid?: boolean;
   /** Big whenever its turn comes (the official account's new posts). */
   star?: boolean;
+  /** A line or two, no picture and nobody talking: it never takes the big place, however many hearts it has. */
+  thin?: boolean;
+  /** People answered: big and with no picture, their number takes its own line. */
+  talk?: boolean;
   /** Only a picture: `full` = all the piece is it, `in` = inside the box, with its edge around it. */
   photo?: "full" | "in";
   /** Air around it, besides the gap (Pro). */
@@ -41,10 +46,15 @@ export interface GridItem {
 export type TileSize = "s" | "l";
 /** One piece across the column, or two side by side (`split` = the first one's share). */
 export interface GridRow { keys: string[]; split?: number }
-export interface GridColumn { w: number; rows: GridRow[] }
+export interface GridColumn { w: number; rows: GridRow[];
+  /** Too much is left in it to share out (the end of a list): its pieces stay together at the top. */
+  top?: true }
 export interface GridBand { key: string; cols: GridColumn[]; big?: string }
 
-export const GAP = 6;
+/** The air between pieces: more on a big screen. */
+export const gapFor = (width: number): number => (width < 300 ? 6 : width < 600 ? 10 : width < 820 ? 14 : 18);
+/** Is it too little to be big? */
+export const isThin = (text: string, picture: boolean, replies: number): boolean => !picture && replies < 3 && Array.from(text.trim()).length <= 90;
 /** What a Pro piece keeps between itself and the ones around it, besides the gap. */
 export const PRO_ROOM = 4;
 /** The box around a picture that goes inside it. */
@@ -121,7 +131,7 @@ export function guessHeight(it: GridItem, w: number, big = false): number {
   const t = text ? linesOf(text, inner, font / (it.k ?? 1)) * font * 1.28 + 20 : 0;
   const m = it.media === "group" ? width * 0.9 : it.media ? width * mediaRatio(it.ratio, it.media, big) : 0;
   if (it.over && m) return Math.round(Math.max(m, t + 100) + (it.extra ?? 0) + air);
-  return Math.round(t + m + 46 + (it.framed ? 26 : 0) + (it.extra ?? 0) + air);
+  return Math.round(t + m + 46 + (big && it.talk && !it.media ? 58 : 0) + (it.framed ? 26 : 0) + (it.extra ?? 0) + air);
 }
 /** A picture's box in the grid (height / width): its own shape, short of a very long strip (the rest is cut). A big post's is shorter, so its text stays on screen. */
 export const mediaRatio = (ratio: number | undefined, kind: "image" | "sticker", big = false): number =>
@@ -140,35 +150,74 @@ const SPLITS: Record<number, number[][]> = {
 
 const short = (it: GridItem) => !it.framed && !it.full && it.media !== "group" && (it.extra ?? 0) < 10 && (it.text?.trim().length ?? 0) <= 42;
 
-/** Fills the columns in order, always the shortest one next; how uneven they end up (0 = even). */
-function fill(items: GridItem[], widths: number[], width: number, turn: number, seed?: { col: number; h: number }): { cols: GridRow[][]; off: number } {
-  const h = widths.map((_, i) => (seed?.col === i ? seed.h : 0));
-  const cols: GridRow[][] = widths.map(() => []);
+/** Fills the columns in order, always the shortest one next; how uneven they end up (0 = even). `seed` = the big one and its column. */
+function fill(items: GridItem[], widths: number[], width: number, turn: number, seed?: { col: number; it: GridItem }): { cols: GridRow[][]; off: number; top: boolean[] } {
+  const gap = gapFor(width), px = (i: number) => widths[i] * (width - gap * (widths.length - 1));
+  const h = widths.map((_, i) => (seed?.col === i ? guessHeight(seed.it, px(i), true) + gap : 0));
+  const cols: GridRow[][] = widths.map((_, i) => (seed?.col === i ? [{ keys: [seed.it.key] }] : []));
   const mixed = items.some(x => x.mid) && items.some(x => !x.mid), even = 1 / widths.length;
   let misfit = 0;
   for (let k = 0; k < items.length; k++) {
-    let at = -1, best = Infinity;
-    h.forEach((v, i) => { if (seed?.col !== i && v < best - 1) { best = v; at = i; } });
+    let at = 0;
+    h.forEach((v, i) => { if (v < h[at] - 1) at = i; });
     const it = items[k], next = items[k + 1];
     // Between places that are just as free, a medium one takes the widest and a small one the narrowest.
-    if (mixed) h.forEach((v, i) => { if (seed?.col !== i && v < best + 40 && (it.mid ? widths[i] > widths[at] : widths[i] < widths[at])) at = i; });
-    const w = widths[at] * width;
-    if (mixed && !seed && (it.mid ? widths[at] < even * 0.95 : widths[at] > even * 1.05)) misfit += 0.08;
+    if (mixed) { const low = h[at]; h.forEach((v, i) => { if (v < low + 40 && (it.mid ? widths[i] > widths[at] : widths[i] < widths[at])) at = i; }); }
+    const w = px(at);
+    if (mixed && !seed && (it.mid ? widths[at] < even * 0.95 : widths[at] > even * 1.05)) misfit += 0.04;
     // A wide column sometimes takes two short ones side by side: that is what makes the wall uneven.
-    const empty = cols.filter((c, i) => i !== at && seed?.col !== i && !c.length).length;
+    const empty = cols.filter((c, i) => i !== at && !c.length).length;
     if (w >= PAIR_FROM && next && items.length - k - 2 >= empty && short(it) && short(next) && (cols[at].length + at + turn) % 2 === 0) {
       const split = (it.text?.length ?? 0) + (it.media ? 14 : 0) >= (next.text?.length ?? 0) + (next.media ? 14 : 0) ? 0.58 : 0.42;
-      cols[at].push({ keys: [it.key, next.key], split });
-      h[at] += Math.max(guessHeight(it, w * split), guessHeight(next, w * (1 - split))) + GAP;
-      k++;
-      continue;
+      const a = guessHeight(it, (w - gap) * split), b = guessHeight(next, (w - gap) * (1 - split));
+      // Only two of about the same height: a tall one would leave a hole next to the other.
+      if (Math.abs(a - b) <= Math.max(a, b) * 0.3) {
+        cols[at].push({ keys: [it.key, next.key], split });
+        h[at] += Math.max(a, b) + gap;
+        k++;
+        continue;
+      }
     }
     cols[at].push({ keys: [it.key] });
-    h[at] += guessHeight(it, w) + GAP;
+    h[at] += guessHeight(it, w) + gap;
   }
+  level(items, cols, h, px, gap);
   const max = Math.max(...h), min = Math.min(...h);
-  return { cols, off: (max ? (max - min) / max : 1) + misfit };
+  // What is left in a column goes between its pieces: one piece alone would leave it all under it.
+  const loose = h.reduce((s, v, i) => s + (cols[i].length < 2 ? (max - v) / max : 0), 0);
+  return { cols, off: (max ? (max - min) / max : 1) + loose * 0.5 + misfit, top: h.map(v => max - v > max * 0.3) };
 }
+/** Two pieces trade places, or one goes to another column, when the columns end up more even: nobody goes far, it is the same band. */
+function level(items: GridItem[], cols: GridRow[][], h: number[], px: (i: number) => number, gap: number) {
+  const by = new Map(items.map(x => [x.key, x])), one = (r?: GridRow) => (r?.keys.length === 1 ? by.get(r.keys[0]) : undefined);
+  const holes = (l: number[]) => { const m = Math.max(...l); return l.reduce((s, v) => s + m - v, 0); };
+  for (let turn = 0; turn < 5; turn++) {
+    let best = holes(h) - 12, run: (() => void) | null = null;
+    const offer = (n: number[], go: () => void) => { const v = holes(n); if (v < best) { best = v; run = () => { go(); n.forEach((x, i) => { h[i] = x; }); }; } };
+    cols.forEach((from, a) => from.forEach((x, i) => {
+      const p = one(x);
+      if (!p) return;
+      cols.forEach((to, b) => {
+        if (b === a) return;
+        if (from.length > 1 && to.length) {
+          const n = [...h];
+          n[a] -= guessHeight(p, px(a)) + gap; n[b] += guessHeight(p, px(b)) + gap;
+          offer(n, () => { from.splice(i, 1); to.push(x); });
+        }
+        if (b > a) to.forEach((y, j) => {
+          const q = one(y);
+          if (!q || (!p.mid !== !q.mid && Math.abs(px(a) - px(b)) > 40)) return;
+          const n = [...h];
+          n[a] += guessHeight(q, px(a)) - guessHeight(p, px(a)); n[b] += guessHeight(p, px(b)) - guessHeight(q, px(b));
+          offer(n, () => { from[i] = y; to[j] = x; });
+        });
+      });
+    }));
+    if (!run) return;
+    (run as () => void)();
+  }
+}
+const column = (w: number, f: { cols: GridRow[][]; top: boolean[] }, i: number): GridColumn => ({ w, rows: f.cols[i], ...(f.top[i] ? { top: true as const } : null) });
 const keysIn = (cols: GridRow[][]) => cols.flatMap(c => c.flatMap(r => r.keys));
 
 /**
@@ -179,7 +228,8 @@ export function planBands(items: GridItem[], width: number, flush: boolean): { b
   const n = columnsFor(width);
   const bands: GridBand[] = [];
   const left = [...items];
-  const need = n * 2 + (n > 2 ? 4 : 2);
+  const need = n * 2 + (n > 2 ? 5 : 2);
+  const isHot = (x: GridItem) => !!x.star || (!x.thin && (x.score ?? 0) >= HOT_AT);
   let since = BIG_EVERY, wide = 2;
   while (left.length) {
     if (left[0].full || n === 1) {
@@ -192,7 +242,7 @@ export function planBands(items: GridItem[], width: number, flush: boolean): { b
     const turn = bands.length;
     const near = left.slice(0, need).filter(x => !x.full);
     // The hottest of the next few grows — it keeps its place in the order, near enough.
-    const hot = near.slice(0, n + 1).find(x => x.star) ?? (since >= everyFor(n) ? near.slice(0, n + 1).reduce<GridItem | null>((b, x) => ((x.score ?? 0) >= HOT_AT && (x.score ?? 0) > (b?.score ?? 0) ? x : b), null) : null);
+    const hot = near.slice(0, n + 1).find(x => x.star) ?? (since >= everyFor(n) ? near.slice(0, n + 1).reduce<GridItem | null>((b, x) => (isHot(x) && (x.score ?? 0) > (b?.score ?? 0) ? x : b), null) : null);
     const take = (keys: string[]) => { for (const k of keys) left.splice(left.findIndex(x => x.key === k), 1); };
     if (hot && n === 2) {
       take([hot.key]);
@@ -200,7 +250,7 @@ export function planBands(items: GridItem[], width: number, flush: boolean): { b
       since = wide = 0;
       continue;
     }
-    const calm = near.filter(x => (x.score ?? 0) < HOT_AT);
+    const calm = near.filter(x => !isHot(x));
     // Two that go big never share a band: the second one waits for the next.
     const alone = near.filter(x => x !== hot && !x.star), rest = alone.length ? alone : near.filter(x => x !== hot);
     // The last one never ends up by itself across a big screen.
@@ -213,22 +263,23 @@ export function planBands(items: GridItem[], width: number, flush: boolean): { b
       const small = parts.map(x => x * (1 - bw));
       const col = turn % (side + 1);
       const widths = [...small.slice(0, col), bw, ...small.slice(col)];
-      const bh = Math.max(320, guessHeight(hot, bw * width, true));
-      let best: { cols: GridRow[][]; off: number } | null = null;
-      for (let g = side; g <= Math.min(rest.length, side * 4); g++) {
-        const f = fill(rest.slice(0, g), widths, width, turn, { col, h: bh });
+      let best: { cols: GridRow[][]; off: number; top: boolean[] } | null = null;
+      for (let g = Math.min(rest.length, side * 2 - 1); g <= Math.min(rest.length, side * 3); g++) {
+        const f = fill(rest.slice(0, g), widths, width, turn, { col, it: hot });
         f.off += orphan(g + 1);
         if (!best || f.off < best.off) best = f;
       }
-      best!.cols[col] = [{ keys: [hot.key] }];
+      // Now and then it has a small one over it: the big ones are not always at the top.
+      const c = best!.cols[col];
+      if (turn % 3 === 1 && c.length > 1) [c[0], c[1]] = [c[1], c[0]];
       take(keysIn(best!.cols));
-      bands.push({ key: hot.key, cols: widths.map((w, i) => ({ w, rows: best!.cols[i] })), big: hot.key });
+      bands.push({ key: hot.key, cols: widths.map((w, i) => column(w, best!, i)), big: hot.key });
       since = 0;
       continue;
     }
     // A long text on a phone goes alone, across: half a screen of narrow text is hard to read.
     // Neither does a new one now and then: on a phone that is what «medium» looks like.
-    if (n === 2 && ((left[0].text?.length ?? 0) > 170 || (left[0].mid && !left[0].media && wide >= 2))) {
+    if (n === 2 && ((left[0].text?.length ?? 0) > 170 || (left[0].mid && !left[0].media && !left[0].thin && wide >= 2))) {
       const it = left.shift()!;
       bands.push({ key: it.key, cols: [{ w: 1, rows: [{ keys: [it.key] }] }] });
       since++;
@@ -240,19 +291,19 @@ export function planBands(items: GridItem[], width: number, flush: boolean): { b
     // Few posts on a big screen: fewer columns, or they all come out as strips of the same height.
     const cols = Math.min(n, pool.length, n > 2 && pool.length < n * 1.6 ? Math.max(2, Math.ceil(pool.length / 1.6)) : n);
     if (!cols) { const it = left.shift()!; bands.push({ key: it.key, cols: [{ w: 1, rows: [{ keys: [it.key] }] }] }); since++; continue; }
-    let best: { cols: GridRow[][]; off: number; widths: number[] } | null = null;
+    let best: { cols: GridRow[][]; off: number; top: boolean[]; widths: number[] } | null = null;
     const splits = SPLITS[cols];
     // Its turn's widths first; another one only if it fits clearly better.
     for (let s = 0; s < splits.length; s++) {
       const widths = splits[(turn + s) % splits.length];
-      for (let g = cols; g <= Math.min(pool.length, cols * 2 + (n > 2 ? 3 : 1)); g++) {
+      for (let g = cols; g <= Math.min(pool.length, cols * 2 + (n > 2 ? 4 : 2)); g++) {
         const f = fill(pool.slice(0, g), widths, width, turn);
-        const off = f.off + orphan(g) + s * 0.06 + (g === cols ? (n > 2 ? 0.35 : 0.04) : 0);
+        const off = f.off + orphan(g) + s * 0.06 + (g === cols ? (n > 2 ? 0.35 : 0.08) : 0);
         if (!best || off < best.off) best = { ...f, off, widths };
       }
     }
     take(keysIn(best!.cols));
-    bands.push({ key: best!.cols[0][0].keys[0], cols: best!.widths.map((w, i) => ({ w, rows: best!.cols[i] })) });
+    bands.push({ key: best!.cols[0][0].keys[0], cols: best!.widths.map((w, i) => column(w, best!, i)) });
     since++;
   }
   return { bands, waiting: left.length };

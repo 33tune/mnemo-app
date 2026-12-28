@@ -479,7 +479,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 ## Feed y Muro en piezas (2026-12-26; en `main` desde el 2026-12-27)
 - Mismo algoritmo y mismos datos; cambia el formato: grilla despareja de posts («bento», plano y negro). Sin migraciones.
 - **Fondo negro siempre** adentro del Feed y del post abierto (`.pstf-black`, también en tema claro); el Muro conserva el color del dorso.
-- `src/lib/postGrid.ts` (pura, tests): bandas de columnas desparejas que terminan a la misma altura, con pares lado a lado; una página nueva
+- `src/lib/postGrid.ts` (pura, tests): bandas de columnas desparejas, con pares lado a lado; una página nueva
   no mueve lo ya visto. Tamaños (2026-12-27, pedido del usuario; `postRank`): un post nuevo entra mediano 12 h (`NEW_HOURS`, lugares anchos), crece con
   interacciones (`HOT_AT`; las respuestas pesan 3) y sin ellas se achica; los de @nico, grandes sus primeros 3 días. El grande lleva un cartel con sus respuestas. La letra se agranda hasta llenar la pieza. Imágenes con su forma, con mínimo y máximo (nada se rompe con una de 6000 × 20).
 - **Algoritmo del Feed (2026-12-27, pedido del usuario: «inteligente», mejorando el que ya funcionaba; sin migración)**: la base elige qué ve cada uno (`my_feed_v8`, `feed_discover_v6b`) y su orden es el
@@ -590,6 +590,8 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - **Muro en grande** (`src/components/social/BigWall.tsx`): se abre con `openWallTab()` desde «Ver en grande» (app Muro del dorso) y «Ver su muro» (vista previa del perfil).
   **Todo junto en una sola grilla** (pedido del usuario): fotos, textos, charlas y reposts mezclados. Se probaron filtros (Fotos · Textos · Charlas · Reposts) y tipos de muro (Blog, Charlas…) y se quitaron: no volver a separarlos.
   Seguir = los Favoritos de siempre.
+- **Nada se estira (2026-12-28, pedido del usuario: «ocupa mucho y es un título corto», «los posts están todos juntos»)**: cada pieza mide lo que muestra; lo que le sobra a una columna va al aire entre sus
+  piezas (`gapFor`: 6 a 18 px según el ancho) y las filas quedan desparejas. Un título corto sin foto y con menos de 3 respuestas (`isThin`) nunca es grande, por más corazones que tenga.
 - **Post que es solo una foto** (`photoOf` en `PostTile.tsx`): el título es opcional si hay foto. Pro = la foto ocupa toda la caja, con su marco (`photo` en `artBoxes.ts`) o sin marco; gratis y Premium = encerrada en la caja con su borde.
 - **Pro resalta más**: 4 px más de aire (`PRO_ROOM`), borde con luz, y 20 temas con neón, halo o sombra (`aura` en `artBoxes.ts`). Volvieron 6 imágenes de temas que se habían borrado (velas, mariposas, mar de la polaroid…): un test revisa que existan todas.
 - **Guardar y Repostear de un toque** en las fotos (`PicActs.tsx`; en el celular, adentro del post). «Guardados» = fila privada `mysaved` en `canvases` (`savedPics.ts`, hasta 120, solo referencias), álbum en MyBoard que ve solo su dueña;

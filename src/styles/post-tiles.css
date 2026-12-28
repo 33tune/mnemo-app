@@ -1,13 +1,13 @@
 /* Feed y Muro en piezas (2026-12-26): PostTile / PostGrid / PostOpen. Plano y recto; el color lo ponen los posts. */
-.pstg { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pstg { display: flex; flex-direction: column; gap: var(--pstg-gap, 8px); min-width: 0; }
 /* What is far from the screen is not drawn. The room around a band is for the ornaments that hang out of a piece. */
-.pstg-band { display: flex; gap: 6px; align-items: stretch; animation: pst-in .24s ease-out; content-visibility: auto; contain-intrinsic-size: auto 300px; padding: 14px; margin: -14px; pointer-events: none; }
+.pstg-band { display: flex; gap: var(--pstg-gap, 8px); align-items: stretch; animation: pst-in .24s ease-out; content-visibility: auto; contain-intrinsic-size: auto 300px; padding: 14px; margin: -14px; pointer-events: none; }
 .pstg-band > * { pointer-events: auto; }
 .pstg-band:has([role="menu"]) { content-visibility: visible; position: relative; z-index: 6; }
-.pstg-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-/* The columns of a band end together: each piece takes its share of what is left. */
-.pstg-cell { flex: 1 0 auto; display: flex; flex-direction: column; min-width: 0; }
-.pstg-pair { flex: 1 0 auto; display: flex; gap: 6px; min-width: 0; }
+/* Each piece is as tall as what it shows; what a column has left goes between its pieces. */
+.pstg-col { display: flex; flex-direction: column; gap: var(--pstg-gap, 8px); justify-content: space-between; min-width: 0; }
+.pstg-cell { flex: 0 0 auto; display: flex; flex-direction: column; min-width: 0; }
+.pstg-pair { flex: 0 0 auto; display: flex; gap: var(--pstg-gap, 8px); min-width: 0; }
 .pstg-skel { flex: 1 0 auto; border-radius: 0; }
 @keyframes pst-in { from { opacity: 0; } }
 

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BIG_EVERY, HOT_AT, columnsFor, fitFont, hotScore, planBands, type GridItem, MAX_LINES, fillLines, firstLines, postRank, NEW_HOURS, wallRanks } from "@/lib/postGrid";
+import { BIG_EVERY, HOT_AT, columnsFor, fitFont, gapFor, guessHeight, hotScore, isThin, planBands, type GridItem, MAX_LINES, fillLines, firstLines, postRank, NEW_HOURS, wallRanks } from "@/lib/postGrid";
 
 const LEN = [16, 49, 28, 86, 12, 152, 40, 60, 244, 33, 21, 70];
 const list = (n: number, f: (i: number) => Partial<GridItem> = () => ({})): GridItem[] =>
@@ -112,5 +112,32 @@ test("los medianos van en los lugares anchos y los de la cuenta oficial no esper
     assert.ok(w(true) > w(false) * 1.15, `${width}: ${w(true)} / ${w(false)}`);
     const stars = planBands(Array.from({ length: 20 }, (_, i) => mk(i, i < 3 ? { star: true, mid: true, score: 54 } : {})), width, true).bands;
     assert.deepEqual(stars.slice(0, 3).map(b => b.big), ["k0", "k1", "k2"]);
+  }
+});
+
+test("un título corto, sin foto y sin nadie respondiendo, nunca ocupa el lugar grande aunque tenga corazones", () => {
+  // El caso real: 10 h, 7 corazones, 2 reposts, 0 respuestas, un renglón. Llegaba al corte y ocupaba media pantalla.
+  const now = Date.parse("2026-12-28T01:00:00Z"), r = postRank({ likes: 7, replies: 0, reposts: 2, createdAt: new Date(now - 10 * 3.6e6).toISOString() }, false, now);
+  assert.ok((r.score ?? 0) >= HOT_AT);
+  const text = "Esta maldita adiccion (pequeño poema)";
+  assert.equal(isThin(text, false, 0), true);
+  assert.equal(isThin(text, true, 0), false);
+  assert.equal(isThin(text, false, 3), false);
+  assert.equal(isThin("hola que tal ".repeat(10), false, 0), false);
+  for (const width of [366, 700, 1030, 1866]) {
+    const go = (thin: boolean) => planBands(list(30, i => (i === 0 ? { text, media: undefined, ...r, thin } : {})), width, true).bands.some(b => b.big === "p0");
+    assert.equal(go(true), false, `${width}`);
+    assert.equal(go(false), true, `${width}`);
+  }
+});
+
+test("las columnas terminan casi parejas sin estirar a nadie", () => {
+  for (const width of [366, 1030, 1866]) {
+    const items = list(60, i => (i % 9 === 4 ? { score: 40 } : {})), by = new Map(items.map(i => [i.key, i])), gap = gapFor(width);
+    const holes = planBands(items, width, true).bands.slice(0, -2).filter(b => b.cols.length > 1).map(b => {
+      const h = b.cols.map(c => { const w = c.w * (width - gap * (b.cols.length - 1)); return c.rows.reduce((s, x) => s + gap + Math.max(...x.keys.map((k, j) => guessHeight(by.get(k)!, x.keys.length > 1 ? (w - gap) * (j ? 1 - x.split! : x.split!) : w, b.big === k))), 0); });
+      return (Math.max(...h) - Math.min(...h)) / Math.max(...h);
+    });
+    assert.ok(holes.reduce((a, b) => a + b, 0) / holes.length < 0.2, `${width}: ${holes.map(x => x.toFixed(2))}`);
   }
 });

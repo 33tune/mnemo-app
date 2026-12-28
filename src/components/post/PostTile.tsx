@@ -28,7 +28,7 @@ import { storyOf, DEFAULT_POST_STYLE, bubbleNeedsEdge, postFontFamily, resolvePo
 import { postFontFace } from "@/lib/postFonts";
 import { BIG, cleanMarks } from "@/lib/postMarks";
 import { isOfficial } from "@/lib/official";
-import { MAX_LINES, PHOTO_EDGE, PRO_ROOM, fillFont, fillLines, firstLines, fitFont, mediaRatio, postRank, type GridItem } from "@/lib/postGrid";
+import { MAX_LINES, PHOTO_EDGE, PRO_ROOM, fillFont, fillLines, firstLines, fitFont, isThin, mediaRatio, postRank, type GridItem } from "@/lib/postGrid";
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 export const lookOf = (post: WallPost): PostLook => cleanLook((post.style as { pro?: unknown } | null)?.pro);
@@ -66,6 +66,7 @@ export function tileItem(key: string, post: WallPost, extra = 0): GridItem {
   return {
     key, text: post.title ?? post.body, size: post.style?.size, k: postFontFace(post.style?.font ?? DEFAULT_POST_STYLE.font).k, ...postRank(post, !post.parentId && isOfficial(post.author.handle)),
     framed: !!(look.frame || look.theme || look.card),
+    ...(isThin(post.title ?? post.body, !!a, post.replies) ? { thin: true } : {}), ...(post.replies ? { talk: true } : {}),
     ...(a ? { media: a.kind, ratio: a.gone ? 0.6 : ratioOf(a.src) } : {}),
     extra: full ? extra : extra + (blk ? (blk === 1 ? 30 : Math.ceil(blk / 2) * 24) : 0) + (look.frame && look.frame.bar !== "none" ? 24 : 0) + (art ? artTakes(art, 300).y - 24 : 0) + (post.title !== undefined ? 22 : 0),
     ...(photo ? { photo } : {}), ...(post.author.pro ? { room: PRO_ROOM } : {}),

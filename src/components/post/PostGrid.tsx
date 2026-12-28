@@ -5,7 +5,7 @@
  * screen never moves: how hot a post was is read once, until `epoch` changes (a refresh).
  */
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { GAP, columnsFor, planBands, type GridItem } from "@/lib/postGrid";
+import { gapFor, columnsFor, planBands, type GridItem } from "@/lib/postGrid";
 import { learnRatio, ratioOf } from "./PostTile";
 
 export interface GridEntry extends GridItem { src?: string }
@@ -90,22 +90,23 @@ export function PostGrid({ items, render, deps, seen, epoch = 0, more = false, o
     return () => io.disconnect();
   }, [sig, items.length, more, count]);
 
+  const gap = gapFor(width || 360);
   const draw = useRef(render); draw.current = render;
   const cell = (k: string, w: number, big: boolean, share?: number) => {
     const air = fixed.current.get(k)?.room ?? 0;
     return <div key={k} className="pstg-cell" style={share || air ? { ...(share ? { flex: `${share} 1 0` } : null), ...(air ? { padding: air } : null) } : undefined} data-seen-id={seen?.(k) || undefined}><Cell k={k} w={w - air * 2} big={big} draw={draw} deps={deps(k)} /></div>;
   };
   return (
-    <div ref={ref} className="pstg">
+    <div ref={ref} className="pstg" style={{ "--pstg-gap": `${gap}px` } as React.CSSProperties}>
       {bands.map(b => (
         <div key={b.key} className="pstg-band">
           {b.cols.map((c, i) => {
-            const w = b.cols.length === 1 ? width : c.w * (width - GAP * (b.cols.length - 1));
+            const w = b.cols.length === 1 ? width : c.w * (width - gap * (b.cols.length - 1));
             return (
-              <div key={i} className="pstg-col" style={{ flex: `${c.w} 1 0` }}>
+              <div key={i} className="pstg-col" style={{ flex: `${c.w} 1 0`, ...(c.top ? { justifyContent: "flex-start" } : null) }}>
                 {c.rows.map(r => r.keys.length === 1 ? cell(r.keys[0], w, b.big === r.keys[0]) : (
                   <div key={r.keys[0]} className="pstg-pair">
-                    {r.keys.map((k, j) => { const share = j ? 1 - r.split! : r.split!; return cell(k, share * (w - GAP), false, share); })}
+                    {r.keys.map((k, j) => { const share = j ? 1 - r.split! : r.split!; return cell(k, share * (w - gap), false, share); })}
                   </div>
                 ))}
               </div>
