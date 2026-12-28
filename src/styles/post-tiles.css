@@ -1,7 +1,7 @@
 /* Feed y Muro en piezas (2026-12-26): PostTile / PostGrid / PostOpen. Plano y recto; el color lo ponen los posts. */
 .pstg { display: flex; flex-direction: column; gap: var(--pstg-gap, 8px); min-width: 0; }
 /* What is far from the screen is not drawn. The room around a band is for the ornaments that hang out of a piece. */
-.pstg-band { display: flex; gap: var(--pstg-gap, 8px); align-items: stretch; animation: pst-in .24s ease-out; content-visibility: auto; contain-intrinsic-size: auto 300px; padding: 14px; margin: -14px; pointer-events: none; }
+.pstg-band { display: flex; gap: var(--pstg-gap, 8px); align-items: stretch; animation: pst-in .24s ease-out; content-visibility: auto; contain-intrinsic-size: auto 300px; --pstg-out: max(14px, calc(var(--pstg-gap, 8px) * 1.6)); padding: var(--pstg-out); margin: calc(var(--pstg-out) * -1); pointer-events: none; }
 .pstg-band > * { pointer-events: auto; }
 .pstg-band:has([role="menu"]) { content-visibility: visible; position: relative; z-index: 6; }
 /* Each piece is as tall as what it shows; what a column has left goes between its pieces. */
@@ -72,6 +72,12 @@
 .abx[data-pa] > .abx-aura--neon { animation: abx-neon 3.4s ease-in-out infinite; } .abx[data-pa] > .abx-aura--halo { animation: abx-glow 2.8s ease-in-out infinite alternate; }
 @keyframes abx-neon { 0%, 100% { opacity: 1; } 46% { opacity: .62; } 50% { opacity: .95; } 53% { opacity: .55; } 58% { opacity: 1; } }
 .pst--framed .pst-pad { padding: 2px 0; }
+/* With more air, the light of a Pro piece reaches further, and the ones with light float a little. */
+.pstg .abx-aura { box-shadow: 0 0 0 1px var(--au), 0 0 8px var(--au), 0 0 calc(var(--pstg-gap, 8px) * .55) var(--au), 0 0 calc(var(--pstg-gap, 8px) * 1.3) color-mix(in srgb, var(--au) 55%, transparent); }
+.pstg .pst[data-tier="pro"]:not(.pst--framed)::after { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--pst-ink) 62%, transparent), 0 0 calc(8px + var(--pstg-gap, 8px) * .6) color-mix(in srgb, var(--pst-ink) 40%, transparent); }
+.pstg .pst[data-tier="founder"]:not(.pst--framed)::after { box-shadow: inset 0 0 0 2px #e2b43c, 0 0 calc(8px + var(--pstg-gap, 8px) * .7) rgba(226, 180, 60, .6); }
+@keyframes pst-float { from { transform: translateY(3px); } to { transform: translateY(-5px); } }
+@media (prefers-reduced-motion: no-preference) { .pstg .pst:has(> .abx[data-pa] > .abx-aura), .pstg .pst:has(.abx[data-pa] > .abx-aura) { animation: pst-float 3.2s ease-in-out infinite alternate; } }
 
 .pst-media { position: relative; flex: 1 0 auto; width: auto; overflow: hidden; }
 .pst-media img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; }

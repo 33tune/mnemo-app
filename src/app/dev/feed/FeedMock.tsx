@@ -12,6 +12,7 @@ import { DeskDock } from "@/components/os/DeskDock";
 import { DeskSocial } from "@/components/os/DeskSocial";
 import { PhoneSocial, PhoneWall, type SocialView } from "@/components/os/PhoneSocial";
 import type { FeedDemo } from "@/components/feed/FeedPanel";
+import { tryAir } from "@/lib/postGrid";
 import { PostGrid } from "@/components/post/PostGrid";
 import { ShellToasts } from "@/components/os/ShellToast";
 import { PostTile, tileItem } from "@/components/post/PostTile";
@@ -194,6 +195,7 @@ export default function FeedMock() {
     bench.offline = true; bench.wait = Number(p.get("wait")) || 0; bench.fail = !!p.get("fail"); bench.pics = ["heladera", "gato", "recital", "mate", "perro", "tarde", "compu"].map(F);
     setQ(p); setVw(window.innerWidth);
     // &plan=free|new|premium|pro|founder (new = created after the Premium cut): what each account sees in Publicar.
+    tryAir.gap = +(p.get("gap") ?? 0); tryAir.drift = +(p.get("drift") ?? 0);
     const plan = p.get("plan");
     // Twice: reading the (missing) session can end after the first one.
     if (plan) for (const ms of [900, 2600]) window.setTimeout(() => _devSetMyPlan(plan === "pro" || plan === "founder" ? plan : null, plan === "premium", plan === "new" ? "2026-12-20T00:00:00Z" : undefined,
