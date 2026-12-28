@@ -47,11 +47,11 @@ const benchUpload = async (src: string): Promise<Uploaded> => {
 export const boardKey = (boardId: string, imgId: string) => `bd:${boardId}-${imgId}`;
 export const isBoardKey = (k: string) => k.startsWith("bd:");
 
-async function loadPickBoards(viewer: string, empty: boolean): Promise<PickBoard[]> {
-  if (bench.offline) return [{ ownerId: viewer, mine: true, board: { id: "bench", name: "De prueba", col: 0, pat: 0, font: 0, lay: "grid", at: 0, imgs: bench.pics.map((src, i) => ({ id: `p${i}`, src, at: i })) } }];
-  const [mine, allReposts, things, saved] = await Promise.all([loadMyBoardCached(viewer), loadRepostsCached(viewer), loadThingsCached(viewer), REUSE_ON ? loadSavedBoard(viewer) : null]);
-  // A photo out of somebody's post only goes in once the database takes it.
-  const reposts = REUSE_ON ? allReposts : { ...allReposts, imgs: allReposts.imgs.filter(m => /^(st|im):/.test(m.ref?.k ?? "")) };
+async function loadPickBoards(viewer: string, empty: boolean, pics: boolean): Promise<PickBoard[]> {
+  if (bench.offline) return [...(await loadSavedBoard(viewer).then(b => (b.imgs.length ? [{ ownerId: viewer, mine: true, board: b }] : []))), { ownerId: viewer, mine: true, board: { id: "bench", name: "De prueba", col: 0, pat: 0, font: 0, lay: "grid", at: 0, imgs: bench.pics.map((src, i) => ({ id: `p${i}`, src, at: i })) } }];
+  const [mine, allReposts, things, saved] = await Promise.all([loadMyBoardCached(viewer), loadRepostsCached(viewer), loadThingsCached(viewer), pics ? loadSavedBoard(viewer) : null]);
+  // A photo out of somebody's post only goes in another post.
+  const reposts = pics ? allReposts : { ...allReposts, imgs: allReposts.imgs.filter(m => /^(st|im):/.test(m.ref?.k ?? "")) };
   const out: PickBoard[] = [...(saved ? [saved] : []), things, reposts].filter(b => b.imgs.length || isReposts(b.id)).map(board => ({ ownerId: viewer, mine: true, board }));
   if (!mine) return out;
   const subs = mine.subs.filter(x => x.u !== viewer);
@@ -70,8 +70,10 @@ async function loadPickBoards(viewer: string, empty: boolean): Promise<PickBoard
 /** A picture of ours at about the size it is shown (keeps GIF / WebP animation). */
 export const fragSrc = (src: string, px: number) => (/\/storage\/v1\/object\/public\//.test(src) ? animThumbUrl(src, px) : postImageAt(src, px) ?? src);
 
-export function AttachPicker({ viewer, onPick, onClose, title = "MyBoard", foot = "La imagen no se vuelve a subir", onLocked }: {
+export function AttachPicker({ viewer, onPick, onClose, title = "MyBoard", foot = "La imagen no se vuelve a subir", onLocked, forPost }: {
   viewer: string; onPick: (a: AttachChoice) => void; onClose: () => void; title?: string; foot?: string;
+  /** Also the photos of other people's posts: they live as long as that post, so they go in a post and never in a card or a room. */
+  forPost?: boolean;
   /** Writing a post: also offers to upload one to my boards; this is what happens when the account is not Pro. */
   onLocked?: () => void;
 }) {
@@ -86,9 +88,9 @@ export function AttachPicker({ viewer, onPick, onClose, title = "MyBoard", foot 
   const [tab, setTab] = useState<"mine" | "subs">("mine");
   useEffect(() => {
     let on = true;
-    loadPickBoards(viewer, canUp).then(b => { if (on) setBoards(b); }, () => { if (on) setBoards([]); });
+    loadPickBoards(viewer, canUp, REUSE_ON && !!forPost).then(b => { if (on) setBoards(b); }, () => { if (on) setBoards([]); });
     return () => { on = false; };
-  }, [viewer, canUp]);
+  }, [viewer, canUp, forPost]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   /** What went wrong is that it needs Pro. */

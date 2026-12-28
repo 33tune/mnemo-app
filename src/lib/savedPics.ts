@@ -15,7 +15,7 @@ export interface SavedPic { id: string; /** Whose, its key in a post and its add
 /** Past this, the oldest one goes. */
 export const MAX_SAVED_PICS = 120;
 /** Posting a photo I kept, or one I reposted, with «Foto de @x»: the database takes it since the migration 20261228160000_reuse_pics.sql. */
-export const REUSE_ON = false;
+export const REUSE_ON = true;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const KEY = /^((st|im):[A-Za-z0-9_-]{1,64}|bd:[a-z0-9]{6,24}-[a-z0-9]{6,24}|pi:[0-9a-f-]{36})$/;
 

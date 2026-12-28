@@ -225,7 +225,7 @@ export default function QuickPost({ onSend, attachFor, wallOf, onClose, onSent, 
       </div>
     </div>
   );
-  const over = picking && attachFor && <AttachPicker viewer={attachFor} foot="Toca una imagen para ponerla en tu post" onClose={() => setPicking(false)} onLocked={() => { setPicking(false); w.offer("myboard"); }} onPick={a => { w.setAttach(a); setPicking(false); input.current?.focus({ preventScroll: true }); }} />;
+  const over = picking && attachFor && <AttachPicker viewer={attachFor} forPost foot="Toca una imagen para ponerla en tu post" onClose={() => setPicking(false)} onLocked={() => { setPicking(false); w.offer("myboard"); }} onPick={a => { w.setAttach(a); setPicking(false); input.current?.focus({ preventScroll: true }); }} />;
   if (!own) return <div ref={root} style={{ flex: 1, minWidth: 0 }}>{box}{over}</div>;
   const quiet = { "data-mnemo-ui": "", "data-export-skip": "", onMouseDown: (e: React.MouseEvent) => e.stopPropagation(), onPointerDown: (e: React.PointerEvent) => e.stopPropagation(), onKeyDown: (e: React.KeyboardEvent) => e.stopPropagation() };
   const done = w.out && onSent;

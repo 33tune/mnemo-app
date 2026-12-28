@@ -1,5 +1,5 @@
 -- Reusar una foto guardada o reposteada en un post propio, con «Foto de @autor» (2026-12-28). Nada se copia: el post apunta a la de su dueña;
--- si ella la borra, se borra en todos lados. Solo cambia post_wall_v2 (la de 20261228140000_post_images_wait.sql). SIN APLICAR hasta el OK.
+-- si ella la borra, se borra en todos lados. Solo cambia post_wall_v2 (la de 20261228140000_post_images_wait.sql). Aplicada el 2026-12-28.
 
 -- ¿La guardé en «Guardados», o reposteé un post que la lleva?
 create or replace function public._pic_kept(p_me uuid, p_owner uuid, p_key text) returns boolean language sql stable security definer set search_path to 'public' as $$

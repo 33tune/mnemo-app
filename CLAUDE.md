@@ -594,7 +594,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - **Pro resalta más**: 4 px más de aire (`PRO_ROOM`), borde con luz, y 20 temas con neón, halo o sombra (`aura` en `artBoxes.ts`). Volvieron 6 imágenes de temas que se habían borrado (velas, mariposas, mar de la polaroid…): un test revisa que existan todas.
 - **Guardar y Repostear de un toque** en las fotos (`PicActs.tsx`; en el celular, adentro del post). «Guardados» = fila privada `mysaved` en `canvases` (`savedPics.ts`, hasta 120, solo referencias), álbum en MyBoard que ve solo su dueña;
   «Ver» lo abre encima (`SavedHost`). Reposts suma las fotos de los posts reposteados.
-- **Reusar una foto ajena en un post** («Foto de @autor», sin subirla de nuevo): migración `20261228160000_reuse_pics.sql` **SIN APLICAR** (pruebas `supabase/tests/reuse_pics/run.sh`); al aplicarla, `REUSE_ON = true` en `savedPics.ts`.
+- **Reusar una foto ajena en un post** («Foto de @autor», sin subirla de nuevo): desde Guardados o Reposts en el selector de imágenes. Migración `20261228160000_reuse_pics.sql`, aplicada el 2026-12-28 (pruebas `supabase/tests/reuse_pics/run.sh`); se apaga con `REUSE_ON` en `savedPics.ts`.
 - Banco: `/dev/feed?v=muros` (`&open=me|mili|luna|vale|ro`), `?v=fotos` (`&only=moon,gate`).
 - Falta (acordado): «Más como esta», «Muros parecidos», que aprenda lo que te gusta, avisos agrupados.
 
