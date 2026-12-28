@@ -9,7 +9,9 @@
  *   - one of every two places is for the people I like or keep in favorites, while they have something new;
  *   - a new post that nobody reacted to yet has its own places: one of every three for who gives hearts often, one of twelve for who nearly never
  *     does (chanceEvery). Every post already got its twenty views; what it lacked was the right ones. Who gets hearts comes back to post (66% against 40%);
- *   - nobody twice in a row, pictures apart, some chance: another reload, another order. What I already saw never opens the page.
+ *   - of any five places in a row, three with a picture at most, and one place among the first ten for somebody who just joined (2026-12-28, asked by
+ *     the user: with pictures for everybody, 84% of the first ten were pictures and new people went from 10% to 2% of them);
+ *   - nobody twice in a row, reposted pictures apart, some chance: another reload, another order. What I already saw never opens the page.
  * Pure: the numbers come from outside (tests in feedMix.test.ts).
  */
 import { collapseFeed, groupFeed, type FeedEntry, type FeedItem, type SuggestedPost } from "@/lib/feed";
@@ -29,6 +31,12 @@ const CHANCE_HOURS = 12;
 export const chanceEvery = (gives = 0.08): number => (gives >= 0.15 ? 3 : gives >= 0.08 ? 5 : gives >= 0.04 ? 7 : 12);
 /** And how many of the new ones that the database offers stay in the page. */
 export const firstViews = (gives = 0.08): number => (gives >= 0.08 ? 12 : gives >= 0.04 ? 8 : 5);
+
+/** Of this many places in a row, the most that can carry a picture: the others are words, while there are any worth it. */
+const PICS = 3, PICS_OF = 5;
+/** One place of the first page for somebody who joined less than NEWCOMER_DAYS ago: between the sixth and the ninth. One and no more: after that they compete like anybody. */
+export const NEWCOMER_DAYS = 3;
+const NEWCOMER_FROM = 5, NEWCOMER_SPAN = 4;
 
 export type Answer = { parent_id: string; author_user_id: string; created_at: string };
 export interface Talk {
@@ -74,7 +82,10 @@ export function heartsOf(rows: { comment_id: string; created_at: string }[], now
 }
 
 export interface MixCtx { me: string; pulse: Pulse; hearts?: Map<string, number>; now?: number; rnd?: () => number; /** People answering others lately. */ givers?: Set<string>; taste?: Taste;
-  /** How often I react to what I see, 0–1. */ gives?: number }
+  /** How often I react to what I see, 0–1. */ gives?: number;
+  /** Who joined a few days ago (first page only): one of them gets a place. */ newcomers?: Set<string> }
+
+const isThin = (p: WallPost): boolean => !p.attach && Math.max(p.title?.trim().length ?? 0, p.body.trim().length) <= THIN;
 
 /** How likely it is that this person likes or answers it, compared with the others (before chance). */
 export function feel(e: FeedEntry, o: MixCtx): number {
@@ -83,7 +94,7 @@ export function feel(e: FeedEntry, o: MixCtx): number {
   if (!p) return 0.7 + W.new24 * half(hours(e.type === "group" ? e.at : e.type === "item" ? e.item.at : "", now), 24);
   const age = hours(p.createdAt, now), heat = (o.pulse.get(p.id)?.heat ?? 0) + (o.hearts?.get(p.id) ?? 0);
   return W.taste * Math.log1p(o.taste?.score.get(p.author.id) ?? 0) + W.likes * Math.log1p(p.likes + (p.reposts ?? 0)) + W.answers * Math.log1p(p.replies) + W.heat * Math.log1p(heat)
-    + (p.attach ? W.picture : Math.max(p.title?.trim().length ?? 0, p.body.trim().length) <= THIN ? W.thin : 0)
+    + (p.attach ? W.picture : isThin(p) ? W.thin : 0)
     + W.new6 * half(age, 6) + W.new24 * half(age, 24) + (o.givers?.has(p.author.id) ? W.giver : 0) + (isBack(e) ? W.back : 0);
 }
 /** Always the same number for the same post and person: a push that is another one for everybody, so the first views don't all go to the same posts. */
@@ -115,27 +126,33 @@ export function mixPage(entries: FeedEntry[], o: MixCtx & { top?: Set<string>; t
   const id = (e: FeedEntry) => postOf(e)?.id ?? "";
   const head = entries.filter(e => o.top?.has(id(e))), third = entries.filter(e => o.third?.has(id(e)));
   const pool = entries.filter(e => !head.includes(e) && !third.includes(e))
-    .map((e, i) => ({ e, a: actorOf(e), k: kindOf(e, o), known: follows(e, { ...o, now }), mine: e.type !== "suggested", waits: waits(e, now) && e.type === "suggested", back: isBack(e), luck: luck(`${o.me}${id(e)}`), v: feel(e, { ...o, now }) + FIRST * Math.pow(0.5, (o.lift?.has(id(e)) ? Math.min(i, 3) : i) / 8) - CHANCE * Math.log(-Math.log(Math.min(1 - 1e-9, Math.max(1e-9, rnd())))) }))
+    .map((e, i) => ({ e, a: actorOf(e), k: kindOf(e, o), known: follows(e, { ...o, now }), mine: e.type !== "suggested", waits: waits(e, now) && e.type === "suggested", back: isBack(e), pic: !postOf(e) || !!postOf(e)!.attach, thin: !!postOf(e) && isThin(postOf(e)!), luck: luck(`${o.me}${id(e)}`), v: feel(e, { ...o, now }) + FIRST * Math.pow(0.5, (o.lift?.has(id(e)) ? Math.min(i, 3) : i) / 8) - CHANCE * Math.log(-Math.log(Math.min(1 - 1e-9, Math.max(1e-9, rnd())))) }))
     .sort((a, b) => b.v - a.v);
   const out: typeof pool = [];
   const turn = Math.floor(rnd() * 2), every = chanceEvery(o.gives);
+  const newcomer = o.newcomers?.size ? NEWCOMER_FROM + Math.floor(rnd() * NEWCOMER_SPAN) : -1, joined = (x: (typeof pool)[number]) => !!o.newcomers?.has(x.a) && !x.back && !x.thin && x.a !== o.me;
   const near = (n: number, f: (x: (typeof pool)[number]) => boolean) => out.slice(-n).some(f);
   while (pool.length) {
     const want = RHYTHM[(out.length + turn) % RHYTHM.length];
     // My favorites and the community in turns, while there are both.
     const both = pool.some(x => x.mine) && pool.some(x => !x.mine);
     // Each rule gives way before leaving a hole: first the turn, then the distances.
-    const fits = (x: (typeof pool)[number]) => !near(AUTHOR_GAP, y => y.a === x.a) && !(x.k === "pic" && near(PIC_GAP, y => y.k === "pic"))
+    const spaced = (x: (typeof pool)[number]) => !near(AUTHOR_GAP, y => y.a === x.a) && !(x.k === "pic" && near(PIC_GAP, y => y.k === "pic"))
       && !(x.back && (out.length < BACK_FROM || near(BACK_GAP, y => y.back))) && !(x.k === "talk" && near(1, y => y.k === "talk"));
+    // Three pictures in the last four: this one is words, while there is something to read left.
+    const words = out.slice(1 - PICS_OF).filter(x => x.pic).length >= PICS && pool.some(x => !x.pic && !x.thin);
+    const fits = (x: (typeof pool)[number]) => spaced(x) && !(words && x.pic);
     const turnOf = (x: (typeof pool)[number]) => !(both && near(1, y => y.mine === x.mine));
     // While there is something new of the people I follow: one of theirs, one of somebody else. And its chance for a new post.
     const follow = pool.some(x => x.known), theirs = out.length % KNOWN_EVERY === 0;
     let i = -1;
-    if (out.length % every === every - 1) pool.forEach((x, j) => { if (x.waits && !x.known && fits(x) && (i < 0 || x.v + LUCK * x.luck > pool[i].v + LUCK * pool[i].luck)) i = j; });
+    if (out.length === newcomer && !out.some(joined)) i = pool.findIndex(x => joined(x) && fits(x));
+    if (i < 0 && out.length % every === every - 1) pool.forEach((x, j) => { if (x.waits && !x.known && fits(x) && (i < 0 || x.v + LUCK * x.luck > pool[i].v + LUCK * pool[i].luck)) i = j; });
     if (i < 0 && follow) i = pool.findIndex(x => x.known === theirs && fits(x));
     if (i < 0 && want) i = pool.findIndex(x => x.k === want && fits(x) && turnOf(x));
     if (i < 0) i = pool.findIndex(x => fits(x) && turnOf(x));
     if (i < 0) i = pool.findIndex(fits);
+    if (i < 0) i = pool.findIndex(spaced);
     if (i < 0) i = pool.findIndex(x => !near(1, y => y.a === x.a) && !(x.back && !out.length));
     out.push(...pool.splice(Math.max(0, i), 1));
   }

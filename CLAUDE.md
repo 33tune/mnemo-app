@@ -632,6 +632,9 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - **Posts nuevos: a quien reacciona (2026-12-28, pedido del usuario: «que siempre salgan, sin saturar»)**. Medido: todos los posts ya recibían ~20 vistas parejas; el problema era QUIÉN los veía (quien da likes seguido reacciona al 27% de los que nadie tocó; quien casi
   nunca da, al 1%, y se llevaba el 40% de las vistas). `givesOf` (`feedTaste.ts`) = likes de la semana ÷ posts vistos en ese navegador; `chanceEvery` y `firstViews` (`feedMix.ts`) = 1 lugar de cada 3 a 12, y cuántos «fresh» de la base quedan en la página. Un azar fijo por
   persona y post reparte cuáles. En la prueba: +34% de primeros likes para posts nuevos, ~4% menos de interacciones en los primeros 10 (sigue +29% sobre `main`). Abrir un post cuenta 0,4 para los gustos (`openTaste`, solo en ese navegador, sin medir).
+- **Textos y gente nueva (2026-12-28, pedido del usuario; rama `claude/vigilant-hamilton-xjt3zw`)**: con fotos para todos, 84% de los primeros 10 eran fotos y las cuentas nuevas bajaron de ~10% a 2% de esos lugares. Ahora, de 5 lugares seguidos, 3 con foto como mucho mientras
+  queden textos (`PICS`, `PICS_OF` en `feedMix.ts`), y un lugar de la primera página, entre el 6.º y el 9.º, es de alguien con menos de 3 días (`NEWCOMER_DAYS`): uno solo, no más (el usuario no quiere un empujón grande a los nuevos). Cuesta ~10% de interacciones en los
+  primeros 10 en la prueba; con 4 fotos cada 6 lugares (~3 textos de 10) costaría ~4%. Primera medición en vivo y tabla en `docs/experimentos/orden-del-feed.md`.
 - **Cards** (`src/lib/feedCards.ts`, `FeedCard.tsx`): la misma celda de Explorar (`ExploreThumb`), nunca la sala entera (pedido del usuario). Una después del 4.º post y después cada 6 (en 3 columnas o más, hasta 2 por banda y nunca pegadas), por turnos: gente que me gusta y no tengo en favoritos,
   favoritos que cambiaron su card (3 días), cards lindas recientes. Una card vista descansa 3 días en ese navegador (`ml_feed_cards`). Sale de `explore_cards` directo de Supabase, no pasa por Vercel. En la grilla: `cap` = ancho máximo (260).
 - **Fotos de cards vacías (2026-12-28, reporte del usuario)**: 48 de 200 fotos recientes de Explorar tenían solo el fondo (pasa desde principios de diciembre): la card estaba escondida detrás del dorso, o el navegador devolvió la captura en blanco, y se subía igual.
@@ -644,7 +647,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   `PostLight`), un post sin color elegido va blanco con letra oscura y lo elegido queda igual; escribir sigue siendo una caja oscura.
 - Banco: `/dev/feed?v=nuevo&real=1` (`&cards=0` sin cards, `&cards=/carpeta` con fotos `c0.jpg`…).
 
-## Guardado que falla (2026-12-28; rama `claude/vigilant-hamilton-xjt3zw`)
+## Guardado que falla (2026-12-28; en `main`)
 - Si la base rechazaba un guardado del editor, se reintentaba sin pausa: una compu (reloj atrasado, por lo que se ve: la sesión vencida le parecía buena) mandó 24.790 pedidos rechazados (401) en una hora. Ahora cada intento espera más, hasta 1 minuto, y con un 401 se renueva la
   sesión (`src/lib/saveRetry.ts`, usado en `flushOps` y `publishSpace`). Un guardado nuevo que reintente solo tiene que usar `saveWait`.
 

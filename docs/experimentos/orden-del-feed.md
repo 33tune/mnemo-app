@@ -64,3 +64,32 @@ veces; con 0 a 2, el 40%. Y el día que alguien recibe likes y respuestas vuelve
 | 27/12 (grilla nueva) | 525 | 98 | 6,94 | 0,59 | 60,2% | – | 15,2% |
 
 Comparar contra una semana entera. Bien = suben «vuelve» e «interacciones cada 100» sin que suba «sin nada».
+
+## Primera medición en vivo (28/12, 15 horas después de publicarlo)
+
+Mismas horas de cada día (04:00 a 18:40 UTC). Las fotos para todos y la grilla nueva salieron casi juntas, y es la semana de Navidad: no se puede separar qué causó cada cosa.
+
+| | Lunes 21 | Domingo 27 | Lunes 28 |
+|---|---|---|---|
+| Personas activas | 614 | 447 | 458 |
+| Likes / respuestas / posts | 1.828 / 294 / 295 | 2.674 / 503 / 299 | 2.736 / 363 / 377 |
+| Minutos por persona | 10,3 | 16,2 | 14,0 |
+
+| Posts sin nada a las 6 h (publicados de 04:00 a 12:40 UTC) | 21 al 26 | 27 | 28 |
+|---|---|---|---|
+| Con foto / solo texto | 27% / 41% | 12% / 18% | 14% / 43% |
+
+Vuelve al día siguiente (hasta la misma hora): 45,5% de promedio del 21 al 26, 42,9% del 27 al 28. Quien ve 40 posts o más interactúa con el 11,6% de los primeros 10 (27/12: 11,2%): la mejora de la prueba (+29%) no se vio en vivo.
+Primeros 10 lugares: 84% con foto (27/12: 45%) y 2,1% de cuentas de menos de 3 días (24 al 27/12: 6 a 14%).
+
+## Más texto y un lugar para quien recién llega (28/12)
+
+La función real sobre visitas de hoy (77 y 57); interacciones en los primeros 10, grupos A / B.
+
+| | Textos entre los 10 | Cuentas nuevas | Interacciones |
+|---|---|---|---|
+| Lo que estaba en `main` | 1 | 2% | 1,73 / 1,42 |
+| 3 fotos cada 5 lugares + un lugar para alguien nuevo (el que quedó) | 3,7 | 9% | 1,46 / 1,39 |
+| 4 fotos cada 6 + un lugar | 2,6 | 8% | 1,58 / 1,43 |
+
+Se paga ~10% de interacciones para que los textos (43% sin ninguna reacción) y la gente nueva se vean. Con 4 cada 6 se paga ~4%. La prueba reordena lo que la gente ya vio: no dice si eso los hace volver. Mirar en unos días «vuelve» y los textos sin nada.

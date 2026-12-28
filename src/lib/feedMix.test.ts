@@ -115,3 +115,35 @@ test("un título solo no sube a nadie: con y sin título compiten igual, y los d
   assert.deepEqual(all, plain);
   assert.ok(all.every(o => { const n = o.slice(0, 12).filter(k => +k.slice(3) % 3 === 1).length; return n >= 1 && n <= 9; }));
 });
+
+test("de cinco seguidos, tres con foto como mucho mientras queden textos, y no se pierde ninguno", () => {
+  // 60% con foto y con más corazones: antes salían todas adelante.
+  const mixed = many.map((p, i) => ({ ...p, body: "un texto de verdad para leer", ...(i % 5 < 3 ? { attach: {} as never, likes: 6 } : { likes: 1 }) }));
+  const pic = (k: string) => +k.slice(3) % 5 < 3;
+  for (let s = 1; s < 200; s++) {
+    const o = page(s * 61, mixed.map(p => sg(p)));
+    assert.equal(new Set(o).size, 36);
+    assert.ok(o.slice(0, 10).filter(k => !pic(k)).length >= 4, `${s}`);
+    for (let i = 0; i + 5 <= 20; i++) assert.ok(o.slice(i, i + 5).filter(pic).length <= 3, `${s}: ${i}`);
+  }
+  // Solo fotos (o fotos y un «hola»): salen igual, y nadie dos veces seguidas.
+  const all = mixed.map((p, i) => (i === 7 ? { ...p, body: "hola", attach: undefined } : { ...p, attach: {} as never }));
+  for (let s = 1; s < 40; s++) { const o = page(s * 61, all.map(p => sg(p))); assert.equal(o.length, 36); o.slice(0, 20).forEach((k, i) => i && assert.ok(+k.slice(3) % 24 !== +o[i - 1].slice(3) % 24)); }
+});
+
+test("alguien que recién llega tiene un lugar entre los primeros diez: uno solo, y nunca de los primeros por eso", () => {
+  const posts = many.map((p, i) => ({ ...p, body: i === 35 ? "hola" : "un texto de verdad para leer", likes: i > 20 ? 0 : 5 }));
+  const at = (newcomers?: Set<string>, seed = 1) => page(seed, posts.map(p => sg(p)), [], { newcomers });
+  const fresh = new Set(["u6", "u7", "u8"]), late = ["s:p30", "s:p31", "s:p32"]; // Sus posts viejos y sin corazones: solos no llegan.
+  const only = posts.filter(p => !["p6", "p7", "p8"].includes(p.id));
+  let one = 0, none = 0;
+  for (let s = 1; s < 200; s++) {
+    const o = page(s * 43, only.map(p => sg(p)), [], { newcomers: fresh }), first = o.slice(0, 10).filter(k => late.includes(k));
+    assert.ok(first.length >= 1 && o.slice(0, 5).filter(k => late.includes(k)).length <= 1, `${s}`); one += first.length;
+    none += page(s * 43, only.map(p => sg(p))).slice(0, 10).filter(k => late.includes(k)).length;
+  }
+  assert.ok(one / 199 < none / 199 + 1.01, `${one} ${none}`); // Un lugar más que antes, no tres.
+  // Un «hola» no gana el lugar, y sin nadie nuevo la página es la de siempre.
+  assert.ok(Array.from({ length: 100 }, (_, s) => at(new Set(["u11"]), s * 43 + 1)).every(o => o.indexOf("s:p35") > 9 || o.indexOf("s:p11") < 10));
+  assert.deepEqual(at(new Set(), 5), at(undefined, 5));
+});
