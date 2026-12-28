@@ -42,25 +42,21 @@
 .abx__photo { position: absolute; overflow: hidden; background: #000; pointer-events: none; }
 .pbox__photo { inset: 0; z-index: -1; }
 .pst--photo:not(.pst--whole) .abx__photo::after, .pst--photo:not(.pst--whole):not(.pst--framed) .pst-photo::after { content: ""; position: absolute; inset: auto 0 0; height: min(110px, 60%); background: linear-gradient(transparent, rgba(0, 0, 0, .62)); }
-.pst-photo > .pst-acts, .pst-photo > .pst-chip { z-index: 2; }
+.pst-photo > .pst-chip { z-index: 2; }
 .pst-photo > .pst-chip { position: absolute; top: 0; right: 0; }
 .pst-photo__foot { position: relative; z-index: 2; margin-top: auto; text-shadow: 0 1px 3px rgba(0, 0, 0, .7); }
 .pst-photo .pst-foot.pst-foot { height: 40px; padding: 0 6px 0 8px; margin: 0; }
-.pst-photo .pst-foot.pst-foot--two { height: auto; padding-bottom: 2px; }
+.pst-photo .pst-foot.pst-foot--rows { height: auto; padding-bottom: 2px; }
 .pst-media--edge { margin: 10px 10px 0; box-shadow: 0 0 0 1px color-mix(in srgb, var(--pst-ink) 26%, transparent); }
 .pst-whole--edge { padding: 12px 12px 0 !important; }
-/* Keep it or repost it: with the mouse on the piece; on a touch screen, under the open post. */
-.pst-acts { position: absolute; z-index: 3; top: 8px; left: 8px; right: 8px; display: flex; flex-wrap: wrap; gap: 6px; opacity: 0; transition: opacity .14s ease; pointer-events: none; }
-.pst-acts button { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 13px 0 10px; border: 0; border-radius: 17px; background: #fff; color: #111; font: 700 13px var(--ml-font, system-ui); cursor: pointer; box-shadow: 0 1px 6px rgba(0, 0, 0, .35); text-shadow: none; }
-.pst-acts button[aria-pressed="true"], .pst-do button[aria-pressed="true"] { background: #c6f432; color: #17200a; }
-.pst-acts[data-bare] button { width: 34px; padding: 0; justify-content: center; }
-.pst-acts:focus-within { opacity: 1; pointer-events: auto; }
-@media (hover: hover) { .pst:hover .pst-acts { opacity: 1; pointer-events: auto; } }
-@media (hover: none) { .pst-acts { display: none; } }
-.pst-do { flex: none; display: flex; gap: 8px; padding: 6px 12px; background: #000; }
-.pst-do button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; height: 42px; border: 0; border-radius: 21px; background: #242428; color: #f5f5f7; font: 700 14px var(--ml-font, system-ui); cursor: pointer; }
-.pst-do button:disabled { opacity: .6; }
-.pst-acts button:focus-visible, .pst-do button:focus-visible { outline: 2px solid #f5f5f7; outline-offset: 2px; }
+/* The three dots: a list over everything. */
+.pst-menu { position: fixed; inset: 0; z-index: 2147483100; }
+.pst-menu__box { position: absolute; min-width: 190px; max-width: calc(100vw - 16px); box-sizing: border-box; padding: 5px; border-radius: 14px; background: #1b1b1f; color: #f5f5f7; box-shadow: 0 0 0 1px rgba(255, 255, 255, .13), 0 14px 34px rgba(0, 0, 0, .5); font: 600 14px var(--ml-font, system-ui); }
+.pst-menu__box button { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 42px; padding: 0 13px 0 11px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.pst-menu__box button > svg { flex: none; }
+.pst-menu__box button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pst-menu__box button[data-red] { color: #ff8078; }
+.pst-menu__box button:hover, .pst-menu__box button:focus-visible { background: rgba(255, 255, 255, .1); outline: none; }
 .pst-from { align-self: flex-start; max-width: 100%; box-sizing: border-box; padding: 0 9px; border-radius: 11px; background: rgba(10, 10, 14, .74); color: #fff; font: 650 11.5px/22px var(--ml-font, system-ui); text-shadow: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pst-media > .pst-from { position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 16px); }
 .pst-photo__foot > .pst-from { display: block; width: max-content; margin-left: 8px; }
@@ -92,19 +88,15 @@
 .pst-foot { margin-top: auto; height: 42px; box-sizing: border-box; padding: 0 6px 0 8px; display: flex; align-items: center; gap: 6px; min-width: 0; font: 650 13px var(--ml-font, system-ui); }
 .pst--framed .pst-foot { height: 34px; margin-top: auto; padding: 4px 0 0; }
 .pst--whole .pst-foot { height: 52px; padding: 0 12px; gap: 9px; font-size: 14.5px; }
-.pst-foot.pst-foot--two { flex-wrap: wrap; height: auto; row-gap: 0; padding-top: 4px; }
-.pst-foot--two .pst-name { flex: 1 0 100%; }
-.pst-foot--two .pst-gap { display: none; }
-.pst-foot--two .pst-n { height: 28px; padding-left: 0; }
-.pst-foot--two > :last-child { margin-left: auto; }
 .pst-name { display: flex; align-items: center; gap: 4px; min-width: 0; line-height: 18px; }
 .pst-when { display: flex; align-items: center; flex: none; font-weight: 500; font-size: 12.5px; }
 .pst-ago { white-space: nowrap; opacity: .66; }
 .pst-ago[data-fresh] { opacity: 1; }
 .pst-ago::before { content: "·"; margin-right: 4px; }
-.pst-foot--two .pst-ago::before, .pst-nums .pst-ago::before { content: none; }
-.pst-n { flex: none; display: flex; align-items: center; gap: 5px; height: 32px; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
+.pst-n { flex: none; display: flex; align-items: center; gap: 5px; height: 34px; padding: 0 5px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; font-size: 14px; font-variant-numeric: tabular-nums; cursor: pointer; }
 .pst-n:disabled { cursor: default; }
+.pst-n--rep[aria-pressed="true"] { background: color-mix(in srgb, currentColor 22%, transparent); }
+@media (hover: hover) { .pst-n:not(:disabled):hover { background: color-mix(in srgb, currentColor 14%, transparent); } }
 .pst-n:focus-visible, .pst-chip:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 /* A big one: how big its conversation is. */
 .pst-chip { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 12px; border: 0; background: #f4f1ea; color: #0b0b0d; font: 800 20px var(--ml-font, system-ui); font-variant-numeric: tabular-nums; cursor: pointer; }
@@ -363,9 +355,12 @@
 .pst-over .pst-text { padding-bottom: 0; text-shadow: 0 1px 3px rgba(0, 0, 0, .55); }
 .pst-foot--t { justify-content: space-between; }
 .pst-by, .pst-nums { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.pst-nums { flex: none; }
+.pst-nums { flex: none; gap: 2px; margin-right: -3px; }
 .pst-foot.pst-foot--rows { flex-direction: column; align-items: stretch; justify-content: flex-end; gap: 0; height: auto; padding-top: 2px; padding-bottom: 4px; }
-.pst-foot--rows .pst-nums { justify-content: space-between; margin-left: -1px; }
+.pst-by[data-under] { flex-wrap: wrap; row-gap: 0; }
+.pst-by[data-under] > .pst-name { flex: 1 0 100%; }
+.pst-by[data-under] .pst-ago::before { content: none; }
+.pst-foot--rows .pst-nums { justify-content: space-between; margin: 0 -4px; }
 .pst-words--t { flex: none; }
 .pst--whole.pst--titled .pst-words--t .pst-text { padding-bottom: 6px; }
 /* The picture leaves room to read: the text starts on the same screen. */

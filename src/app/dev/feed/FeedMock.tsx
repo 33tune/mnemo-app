@@ -310,7 +310,7 @@ export default function FeedMock() {
     ].map((p, i) => ({ ...p, liked: false, attach: { ...p.attach!, ownerId: i % 5 ? p.author.id : "u-mili", ownerHandle: i % 5 ? undefined : "mili" } }));
     return (
       <div className="pstf-black" style={{ minHeight: "100vh", padding: 12 }}>
-        <PostGrid deps={() => []} items={all.map(p => ({ ...tileItem(p.id, p), src: p.attach!.src }))} render={(id, o) => <PostTile post={all.find(p => p.id === id)!} ink="#f5f5f7" accent="#fff" wallBg="#000000" viewer="u-yo" onLike={() => {}} onRepost={() => {}} {...o} />} />
+        <PostGrid deps={() => []} items={all.map(p => ({ ...tileItem(p.id, p), src: p.attach!.src }))} render={(id, o) => <PostTile post={all.find(p => p.id === id)!} ink="#f5f5f7" accent="#fff" wallBg="#000000" viewer="u-yo" onLike={() => {}} onRepost={() => {}} onReport={() => {}} {...o} />} />
         <ShellToasts />
         <SavedHost viewer="u-yo" />
       </div>

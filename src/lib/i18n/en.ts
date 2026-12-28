@@ -1523,7 +1523,7 @@ export const EN: Record<string, string> = {
   "Con Pro la foto ocupa toda la caja, con marco o sin marco.": "With Pro the photo fills the whole box, with a frame or without one.",
   "Está en Guardados": "It’s in Saved",
   "Ya no está en Guardados": "No longer in Saved",
-  "Guardada": "Saved",
+  "Guardada": "Saved", "Guardar imagen": "Save image", "Bloquear a alguien": "Block someone",
   "Reposteado en tu muro": "Reposted on your wall",
   "Volver a mi vista": "Back to my view",
   "Así lo ven los demás": "How others see it",

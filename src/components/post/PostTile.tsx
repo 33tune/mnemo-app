@@ -9,7 +9,8 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "re
 import { PetRoam, LookFrame, DecoRow } from "@/components/pro/Look";
 import { artMoves } from "@/lib/artBoxes";
 import { PostBox, RingAvatar, useBoxAnim } from "@/components/pro/ProBits";
-import { Avatar, PostActions, PostName, PinIcon, type PostViewProps } from "@/components/wall/WallParts";
+import { Avatar, MoreMenu, PostActions, PostName, PinIcon, type PostViewProps } from "@/components/wall/WallParts";
+import { shellToast } from "@/components/os/ShellToast";
 import { PxIcon } from "./PxIcon";
 import { PostText } from "@/components/wall/PostText";
 import { AttachView, BoardImageViewer, Gone, fragSrc } from "@/components/feed/Fragments";
@@ -17,7 +18,6 @@ import { cleanLook, postPetsOf, type PostLook } from "@/lib/proCore";
 import { ensureFont, isGothic } from "@/lib/gothicFonts";
 import { formatViewCount } from "@/lib/profileCardLayout";
 import { hexAlpha } from "@/lib/comments";
-import { PicActs } from "./PicActs";
 import { PostWhen, agoW } from "./PostWhen";
 import { peekClick } from "@/lib/profilePeek";
 import { artBox, artTakes, photoRoom } from "@/lib/artBoxes";
@@ -225,7 +225,7 @@ export function PostTile(p: PostViewProps & {
   const from = a?.kind === "image" && !a.gone && a.ownerHandle && a.ownerId !== post.author.id && <span className="pst-from">Foto de <span data-no-i18n="">@{a.ownerHandle}</span></span>;
   const inside = over ? (
     <div className="pst-over" style={{ minHeight: Math.round(inner * mediaRatio(ratioOf(a!.src), "image", p.big)) }}>
-      <TileMedia a={a!} width={inner} big={p.big} ink={ink} framed={false}><PicActs {...p} />{chip}</TileMedia>
+      <TileMedia a={a!} width={inner} big={p.big} ink={ink} framed={false}>{chip}</TileMedia>
       <div className="pst-over__in">
         {words}
         {look.deco && <div className="pst-pad"><DecoRow deco={look.deco} live={live} /></div>}
@@ -237,7 +237,7 @@ export function PostTile(p: PostViewProps & {
       {p.whole && cover && words && !bubble && <><div className="pst-words pst-words--t">{words}</div>{foot}</>}
       {a && (p.whole
         ? <div className={edged ? "pst-whole pst-whole--edge" : "pst-whole"}><AttachView a={a} authorId={post.author.id} ink={ink} onOpen={p.onOpenAttach ? () => p.onOpenAttach!(a) : undefined} /></div>
-        : <TileMedia a={a} width={edged ? inner - PHOTO_EDGE * 2 : inner} big={p.big && !photo} ink={ink} framed={framed} edged={edged}><PicActs {...p} />{from}{chip}</TileMedia>)}
+        : <TileMedia a={a} width={edged ? inner - PHOTO_EDGE * 2 : inner} big={p.big && !photo} ink={ink} framed={framed} edged={edged}>{from}{chip}</TileMedia>)}
       {look.deco?.place === "above" && <div className="pst-pad"><DecoRow deco={look.deco} live={live} /></div>}
       {words && (bubble
         ? <PostBox box={look.box} base={{ display: "flex", flexDirection: "column", flex: "1 0 auto", borderRadius: 8, background: st.bg, color: st.color }} inner={{ display: "block" }}>{words}{more}</PostBox>
@@ -267,7 +267,6 @@ export function PostTile(p: PostViewProps & {
           onClick={e => { if (!(e.target as Element).closest("a,button")) setZoom(true); }}>{box(null)}</article>
         {deco && <div className="pst-pad">{deco}</div>}
         <div className="pst pst--whole" style={{ flex: "none" }}><Foot {...p} ink="#f5f5f7" room={width - 18} /></div>
-        <PicActs {...p} open />
         <PostActions {...p} ink="#f5f5f7" onThread={undefined} onReply={undefined} bar />
         {zoom && <BoardImageViewer a={a!} onClose={() => setZoom(false)} />}
       </>
@@ -276,7 +275,7 @@ export function PostTile(p: PostViewProps & {
       <article ref={root} className={cls} data-tier={tier} aria-label={who} style={{ ["--pst-ink" as string]: "#ffffff" }} onClick={e => { if (!(e.target as Element).closest("a,button,[role=menu]")) p.onOpen?.(); }}>
         {p.meta}
         {box(<>
-          <PicActs {...p} />{chip}
+          {chip}
           <div className="pst-photo__foot" style={{ padding: `0 ${at.x}px ${at.b}px` }}>{from}{deco}<Foot {...p} ink="#ffffff" room={width - at.x * 2 - 14} /></div>
         </>, Math.max(90, Math.round(width * mediaRatio(ratioOf(a!.src), "image"))))}
       </article>
@@ -301,73 +300,54 @@ export function PostTile(p: PostViewProps & {
             {inside}
           </PostBox>}
     </article>
-    {p.whole && <PicActs {...p} open />}
     {p.whole && <PostActions {...p} ink="#f5f5f7" onThread={undefined} onReply={undefined} bar />}
     </>
   );
 }
 
-/** Who, in one line with the numbers. When it does not all fit, the answers' count goes first and the photo next: the @ and the heart always stay. */
+/** Who and when, and the same four in every piece (2026-12-28): answers, hearts, reposts and the three dots. In one line if it all fits;
+ * if not, the numbers go under the name. In a very narrow piece the icons are smaller, the
+ * photo goes, the time takes a line of its own and the answers are left for inside: the dots always stay. */
+const BIG_ICONS = { msg: 2.4, heart: 2.7, rep: 2.3, dots: 2.4, pad: 5 }, SMALL_ICONS = { msg: 2, heart: 2.2, rep: 2, dots: 2, pad: 3 };
 function Foot(p: PostViewProps & { room: number; big?: boolean; whole?: boolean; onOpen?: () => void }) {
-  const { post, ink } = p, a = post.author;
-  const size = p.whole ? 32 : 26;
+  const { post, ink, room } = p, a = post.author, reposts = post.reposts ?? 0;
+  const face = (size: number) => (
+    <a href={a.handle ? `/${a.handle}` : undefined} target={p.newTab ? "_blank" : undefined} rel="noreferrer" tabIndex={-1} aria-hidden="true" style={{ textDecoration: "none", flex: "none" }}
+      onClick={e => { if (a.handle) peekClick(e, { handle: a.handle, userId: a.id, name: a.name, photo: a.photo }); }}>
+      <RingAvatar ring={a.pro?.tier === "founder" ? a.pro.prefs.ring : undefined} size={size}><Avatar a={a} size={size} ink={ink} /></RingAvatar>
+    </a>
+  );
+  const pin = post.pinned && <span className="pst-when" aria-label="Fijado" title="Fijado"><PinIcon size={12} /></span>;
+  if (p.whole) return (
+    <div className="pst-foot" style={{ color: ink }}>{face(32)}<span className="pst-name"><PostName post={post} ink={ink} size={14} newTab={p.newTab} opId={p.opId} /></span><PostWhen iso={post.createdAt} />{pin}</div>
+  );
+  // A big one already says its answers in its label.
+  const says = !(p.big && post.replies > 0), more = !!p.viewer && (!!p.onReport || !!p.onDelete);
+  const wide = (z: typeof BIG_ICONS, bare = false) => {
+    const one = (icon: number, v: number) => icon + z.pad * 2 + 2 + (v > 0 && !bare ? 5 + String(formatViewCount(v)).length * 8.4 : 0);
+    return (says ? one(8 * z.msg, post.replies) : 0) + one(7 * z.heart, post.likes) + one(8 * z.rep, reposts) + (more ? one(7 * z.dots, 0) : 0);
+  };
   const name = 12 + ((a.handle?.length ?? 7) + 1) * 7.6 + (a.pro || a.premium ? 24 : 0) + (p.opId && a.id === p.opId ? 46 : 0);
-  const likes = 28 + (post.likes > 0 ? String(formatViewCount(post.likes)).length * 8 : 0);
-  const talk = p.big || !post.replies ? 0 : 30 + String(formatViewCount(post.replies)).length * 8;
-  const when = agoW(post.createdAt), most = Math.min(name, 170) + when;
-  const showTalk = !!talk && size + 6 + most + likes + talk <= p.room;
-  const showFace = p.whole || size + 6 + most + likes <= p.room;
-  // Not even the @ and the heart fit (a narrow box with a wide frame): the numbers go under the name, which is never cut to two letters.
-  const two = !p.whole && most + likes > p.room;
-  const on = post.liked;
-  // With a title: who, and always its three numbers (in a line of their own when they do not fit next to the name).
-  if (post.title !== undefined && !p.whole) {
-    const num = (v: number) => (v > 0 ? 26 + String(formatViewCount(v)).length * 8 : 26);
-    const all = (p.big ? 0 : num(post.replies)) + num(post.likes) + num(post.reposts ?? 0);
-    const apart = size + 12 + most + all > p.room;
-    // Very narrow: the time would leave the name in two letters. It goes with the numbers, in the repost's place (that one is inside the
-    // post); when the numbers are long too, it stays and the photo goes.
-    const tight = apart && 14 + most > p.room, low = tight && all - num(post.reposts ?? 0) + when <= p.room + 14;
-    return (
-      <div className={`pst-foot pst-foot--t${apart ? " pst-foot--rows" : ""}`} style={{ color: ink }}>
-        <span className="pst-by">
-          {(!tight || low) && <a href={a.handle ? `/${a.handle}` : undefined} target={p.newTab ? "_blank" : undefined} rel="noreferrer" tabIndex={-1} aria-hidden="true" style={{ textDecoration: "none", flex: "none" }}
-            onClick={e => { if (a.handle) peekClick(e, { handle: a.handle, userId: a.id, name: a.name, photo: a.photo }); }}><Avatar a={a} size={apart ? 20 : 24} ink={ink} /></a>}
-          <span className="pst-name"><PostName post={post} ink={ink} size={13} newTab={p.newTab} opId={p.opId} /></span>
-          {!low && <PostWhen iso={post.createdAt} />}
-        </span>
-        <span className="pst-nums">
-          {!p.big && <button type="button" className="pst-n" onClick={p.onOpen} aria-label={`Respuestas (${post.replies})`}><PxIcon n="msg" s={2} />{post.replies > 0 && <span>{formatViewCount(post.replies)}</span>}</button>}
-          <button type="button" className="pst-n" onClick={p.viewer ? p.onLike : undefined} aria-pressed={on} disabled={!p.viewer} title={p.viewer ? undefined : "Inicia sesión"} aria-label={`${on ? "Quitar me gusta" : "Me gusta"} (${post.likes})`}><PxIcon n={on ? "heart" : "heartO"} s={2.1} />{post.likes > 0 && <span>{formatViewCount(post.likes)}</span>}</button>
-          {low && <PostWhen iso={post.createdAt} />}
-          {!low && all + 4 <= p.room && <button type="button" className="pst-n" onClick={p.viewer ? p.onRepost : undefined} aria-pressed={!!post.reposted} disabled={!p.viewer || !p.onRepost} aria-label={`Repostear en mi muro (${post.reposts ?? 0})`}><PxIcon n="rep" s={1.9} />{(post.reposts ?? 0) > 0 && <span>{formatViewCount(post.reposts ?? 0)}</span>}</button>}
-        </span>
-      </div>
-    );
-  }
+  const who = Math.min(name, 170) + agoW(post.createdAt) + (pin ? 18 : 0);
+  const rows = 26 + 12 + who + wide(BIG_ICONS) > room;
+  const z = rows && wide(BIG_ICONS) > room ? SMALL_ICONS : BIG_ICONS, tight = z === SMALL_ICONS && wide(z) > room, talk = says && !(tight && wide(z, true) + (post.likes > 0 ? 5 + String(formatViewCount(post.likes)).length * 8.4 : 0) > room + 4);
+  // Next to the time the name would be left in two letters.
+  const under = rows && Math.min(name, 74) + agoW(post.createdAt) > room;
+  const pad = { padding: `0 ${z.pad}px` }, login = p.viewer ? undefined : "Inicia sesión";
+  const repost = () => { p.onRepost!(); if (!post.reposted) shellToast("Reposteado en tu muro"); };
   return (
-    <div className={two ? "pst-foot pst-foot--two" : "pst-foot"} style={{ color: ink }}>
-      {showFace && (
-        <a href={a.handle ? `/${a.handle}` : undefined} target={p.newTab ? "_blank" : undefined} rel="noreferrer" tabIndex={-1} aria-hidden="true" style={{ textDecoration: "none", flex: "none" }}
-          onClick={e => { if (a.handle) peekClick(e, { handle: a.handle, userId: a.id, name: a.name, photo: a.photo }); }}>
-          <RingAvatar ring={a.pro?.tier === "founder" ? a.pro.prefs.ring : undefined} size={size}><Avatar a={a} size={size} ink={ink} /></RingAvatar>
-        </a>
-      )}
-      <span className="pst-name"><PostName post={post} ink={ink} size={14} newTab={p.newTab} opId={p.opId} /></span>
-      <PostWhen iso={post.createdAt} />
-      {post.pinned && <span className="pst-when" aria-label="Fijado" title="Fijado"><PinIcon size={12} /></span>}
-      <span className="pst-gap" style={{ flex: 1 }} />
-      {!p.whole && (
-        <button type="button" className="pst-n" onClick={p.viewer ? p.onLike : undefined} aria-pressed={on} disabled={!p.viewer} title={p.viewer ? undefined : "Inicia sesión"}
-          aria-label={`${on ? "Quitar me gusta" : "Me gusta"} (${post.likes})`}>
-          <PxIcon n={on ? "heart" : "heartO"} s={2.2} />{post.likes > 0 && <span>{formatViewCount(post.likes)}</span>}
-        </button>
-      )}
-      {!p.whole && showTalk && (
-        <button type="button" className="pst-n" onClick={p.onOpen} aria-label={`Respuestas (${post.replies})`}>
-          <PxIcon n="msg" s={1.9} />{post.replies > 0 && <span>{formatViewCount(post.replies)}</span>}
-        </button>
-      )}
+    <div className={`pst-foot pst-foot--t${rows ? " pst-foot--rows" : ""}`} style={{ color: ink }}>
+      <span className="pst-by" data-under={under || undefined}>
+        {(!rows || 20 + 6 + who <= room) && face(rows ? 20 : 26)}
+        <span className="pst-name"><PostName post={post} ink={ink} size={13} newTab={p.newTab} opId={p.opId} /></span>
+        <PostWhen iso={post.createdAt} />{pin}
+      </span>
+      <span className="pst-nums">
+        {talk && <button type="button" className="pst-n" style={pad} onClick={p.onOpen} aria-label={`Respuestas (${post.replies})`}><PxIcon n="msg" s={z.msg} />{post.replies > 0 && !tight && <span>{formatViewCount(post.replies)}</span>}</button>}
+        <button type="button" className="pst-n" style={pad} onClick={p.viewer ? p.onLike : undefined} aria-pressed={post.liked} disabled={!p.viewer} title={login} aria-label={`${post.liked ? "Quitar me gusta" : "Me gusta"} (${post.likes})`}><PxIcon n={post.liked ? "heart" : "heartO"} s={z.heart} />{post.likes > 0 && <span>{formatViewCount(post.likes)}</span>}</button>
+        <button type="button" className="pst-n pst-n--rep" style={pad} onClick={p.viewer && p.onRepost ? repost : undefined} aria-pressed={!!post.reposted} disabled={!p.viewer || !p.onRepost} title={login} aria-label={`${post.reposted ? "Quitar repost" : "Repostear en mi muro"} (${reposts})`}><PxIcon n="rep" s={z.rep} />{reposts > 0 && !tight && <span>{formatViewCount(reposts)}</span>}</button>
+        {more && <MoreMenu {...p} px s={z.dots} pad={z.pad} />}
+      </span>
     </div>
   );
 }

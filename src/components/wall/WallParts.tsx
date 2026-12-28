@@ -13,6 +13,8 @@ import { LookFrame, DecoRow, lookInk } from "@/components/pro/Look";
 import { Popover } from "@/components/pro/DesignPicker";
 import QuickPost from "@/components/post/QuickPost";
 import { PostTile, tileItem } from "@/components/post/PostTile";
+import { PostMenu, type PostMenuItem } from "@/components/post/PostMenu";
+import { shellToast } from "@/components/os/ShellToast";
 import { PostGrid, SkelGrid } from "@/components/post/PostGrid";
 import { wallRanks } from "@/lib/postGrid";
 import { PostOpen } from "@/components/post/PostOpen";
@@ -129,44 +131,28 @@ export function PostName({ post, ink, size = 16, newTab, opId }: { post: WallPos
 }
 
 /** «Más» (pin, delete, report, block). */
-export function MoreMenu(p: PostViewProps & { /** Opens towards the inside. */ end?: boolean; px?: boolean }) {
+export function MoreMenu(p: PostViewProps & { /** The square icons: a piece of the grid, or the row under an open post. */ px?: boolean; /** In a piece's row: the size of its squares and the air at its sides. */ s?: number; pad?: number }) {
   const { post, ink } = p;
-  const [menu, setMenu] = useState(false);
-  const [done, setDone] = useState(false);
+  const [at, setAt] = useState<HTMLElement | null>(null);
   const [ask, setAsk] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!menu) return;
-    const off = (e: PointerEvent) => { if (!menuRef.current?.contains(e.target as Node)) setMenu(false); };
-    window.addEventListener("pointerdown", off, true);
-    return () => window.removeEventListener("pointerdown", off, true);
-  }, [menu]);
-  const who = post.author.handle ? `@${post.author.handle}` : "alguien";
   const mine = !!p.viewer && p.viewer === post.author.id;
   const canDelete = (mine || !!p.wallOwner) && !!p.onDelete;
-  const canReport = !!p.viewer && !mine && !!p.onReport;
-  const canBlock = !!p.viewer && !mine && !!p.onReport;
+  const other = !!p.viewer && !mine && !!p.onReport;
   const canPin = !!p.wallOwner && !post.parentId && !!p.onPin;
+  const items: PostMenuItem[] = [];
+  if (canPin) items.push({ label: post.pinned ? "Desfijar" : "Fijar arriba", icon: <PinIcon size={17} />, run: () => p.onPin?.() });
+  if (canDelete) items.push({ label: "Borrar", icon: <TrashIcon />, run: () => p.onDelete?.(), red: true });
+  if (other) items.push(
+    { label: "Reportar", icon: <FlagIcon size={17} />, run: () => { p.onReport?.(); shellToast("Reportado. Gracias."); } },
+    { label: `Bloquear a ${post.author.handle ? `@${post.author.handle}` : "alguien"}`, icon: <BlockIcon />, run: () => setAsk(true), red: true });
+  if (!items.length) return null;
   return (
     <>
-      {(canDelete || canReport || canPin) && (
-        <div ref={menuRef} style={{ position: "relative" }}>
-          <button type="button" onClick={() => setMenu(m => !m)} aria-expanded={menu} aria-label="Más" style={{ ...roundBtn, width: p.px ? 44 : 28, height: p.px ? 36 : 28, color: hexAlpha(ink, p.px ? 1 : 0.72) }}>
-            {p.px ? <PxIcon n="dots" s={2.6} /> : <MoreIcon />}
-          </button>
-          {menu && (
-            <div role="menu" style={{ position: "absolute", ...(p.end ? { right: 0 } : { left: 0 }), bottom: 30, zIndex: 5, display: "flex", gap: 2, padding: 3, borderRadius: 999,
-              background: "#111114", color: "#fff", boxShadow: "0 8px 24px rgba(0,0,0,.4)", border: "1px solid rgba(255,255,255,.12)" }}>
-              {canPin && <button type="button" role="menuitem" aria-label={post.pinned ? "Soltar" : "Fijar arriba"} title={post.pinned ? "Soltar" : "Fijar"} onClick={() => { setMenu(false); p.onPin?.(); }} style={{ ...roundBtn, width: 32, height: 32, color: post.pinned ? p.accent : "#fff" }}><PinIcon /></button>}
-              {canDelete && <button type="button" role="menuitem" aria-label="Borrar" title="Borrar" onClick={() => { setMenu(false); p.onDelete?.(); }} style={{ ...roundBtn, width: 32, height: 32 }}><TrashIcon /></button>}
-              {canReport && <button type="button" role="menuitem" aria-label="Reportar" title="Reportar" onClick={() => { setMenu(false); p.onReport?.(); setDone(true); }} style={{ ...roundBtn, width: 32, height: 32 }}><FlagIcon /></button>}
-              {canBlock && <button type="button" role="menuitem" aria-label={`Bloquear a ${who}`} onClick={() => { setMenu(false); setAsk(true); }}
-                style={{ ...roundBtn, display: "flex", width: "auto", height: 32, gap: 6, padding: "0 12px 0 9px", font: `600 13px ${UI_FONT}`, whiteSpace: "nowrap" }}><BlockIcon /><span>Bloquear persona</span></button>}
-            </div>
-          )}
-        </div>
-      )}
-      {done && <span role="status" aria-label="Reportado" style={{ display: "inline-flex", alignItems: "center", gap: 4, color: p.accent }}><FlagIcon size={12} /></span>}
+      <button type="button" className={p.s ? "pst-n pst-n--more" : undefined} onClick={e => setAt(at ? null : e.currentTarget)} aria-haspopup="menu" aria-expanded={!!at} aria-label="Más"
+        style={p.s ? { padding: `0 ${p.pad ?? 5}px` } : { ...roundBtn, width: p.px ? 44 : 28, height: p.px ? 36 : 28, color: hexAlpha(ink, p.px ? 1 : 0.72) }}>
+        {p.px ? <PxIcon n="dots" s={p.s ?? 2.6} /> : <MoreIcon />}
+      </button>
+      {at && <PostMenu at={at} post={post} viewer={p.viewer} items={items} onClose={() => setAt(null)} />}
       {ask && <BlockDialog id={post.author.id} handle={post.author.handle ?? ""} onClose={() => setAsk(false)} />}
     </>
   );
@@ -192,14 +178,14 @@ export function PostActions(p: PostViewProps & { bar?: boolean }) {
           <CommentIcon size={15} />{post.replies > 0 && <span>{formatViewCount(post.replies)}</span>}
         </button>
       )}
-      {p.onRepost && p.viewer && !(bar && post.attach?.kind === "image" && !post.attach.gone && post.author.id !== p.viewer && post.wallOwner !== p.viewer) && (
+      {p.onRepost && p.viewer && (
         <button type="button" onClick={p.onRepost} aria-pressed={!!post.reposted}
           aria-label={`${post.reposted ? "Quitar repost" : "Repostear en mi muro"} (${post.reposts ?? 0})`} title={post.reposted ? "Quitar repost" : "Repostear"}
           style={btn(post.reposted ? on : dim)}>
           {bar ? <PxIcon n="rep" s={2.2} /> : <RepostGlyph size={15} />}{(bar || (post.reposts ?? 0) > 0) && <span>{formatViewCount(post.reposts ?? 0)}</span>}
         </button>
       )}
-      <MoreMenu {...p} end={bar} px={bar} />
+      <MoreMenu {...p} px={bar} />
     </div>
   );
 }
