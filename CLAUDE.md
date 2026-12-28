@@ -531,8 +531,8 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   (`coverOver`, `pst--over`). Abierto: título, autor, imagen, texto y la charla. Al publicar se ve al lado cómo queda en el Feed (celular: pestaña «En el Feed»). Los posts de antes no cambian.
   La base rechaza un post sin texto ni imagen: un título solo viaja también como texto (`titledBody`) y al abrirlo no se repite (`storyOf`). El primer post (`FirstPostSheet`) también sale con título.
   Palabras marcadas: no se ofrecen en un post con título. Banco: `/dev/feed?v=titulos&plan=founder` (no escribe en la base: `devBench.ts`).
-  **Algoritmo**: cada página lee los posts con título de las últimas 24 h (misma consulta que «lo recién publicado», ~3 ms) y suma hasta 14 que no vi, 2 por persona; lo nuevo con título pesa más y dura más
-  (`TITLED`, `TITLED_FOR` en `feedMix.ts`): son ~3 de los primeros 6 lugares y nunca más de 8 de los primeros 12. Sin hacer: frenar los que tienen varios reportes (la base no deja leerlos: pide migración).
+  **Algoritmo**: cada página lee los posts con título de las últimas 24 h (misma consulta que «lo recién publicado», ~3 ms) y suma hasta 14 que no vi, 2 por persona; desde el 2026-12-28 (rama de prueba) se ordenan
+  igual que los demás. Sin hacer: frenar los que tienen varios reportes (la base no deja leerlos: pide migración).
   **Acordado**: después de un día vuelve el Feed de antes (la lista de `1697bde^`) y los posts con título pasan a su propia pestaña, «Foro», que se abre sola la primera vez.
 - **Sin color elegido = caja negra y letra blanca (2026-12-27, pedido del usuario: «muy colorido, duele la cabeza»)**: `resolvePostStyle` ya no toma los colores de la card del autor (`DEFAULT_POST_STYLE`). Vale para
   los posts de antes y las respuestas; lo elegido a mano y los temas quedan igual.
