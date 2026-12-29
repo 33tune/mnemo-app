@@ -14,6 +14,7 @@ import { proOf, type ProInfo } from "@/lib/proCore";
 import { ProBadge } from "@/components/pro/ProBits";
 import { BADGES_ON, feedArts, withPlate } from "@/lib/badges";
 import { NameBadges } from "@/components/badges/BadgeIcon";
+import { GoldName, founderNo } from "@/components/badges/StatusTag";
 import { PremiumBadge } from "@/components/premium/PremiumBits";
 import { premiumList } from "@/lib/pro";
 import { PresenceLabel } from "@/components/presence/Presence";
@@ -71,6 +72,7 @@ export function VisitorBar({ handle, ownerId, viewerId, phone, badges, onShare, 
   const { verified, pro, no } = useOwnerMarks(ownerId);
   // Insignias (2026-12-29): las mismas 3 que en el Feed; quien no eligió ninguna y tiene un plan, la de su plan.
   const marks = !BADGES_ON ? null : badges ? withPlate(badges.arts ?? [], no ?? pro?.serial).slice(0, 3) : pro?.prefs.badgeHidden && !no ? [] : feedArts(undefined, no ? [`fd:${no}`] : [], { premium: verified, pro: !!pro, founder: pro?.tier === "founder", serial: pro?.serial });
+  const gold = founderNo(marks);
   const [menu, setMenu] = useState(false);
   const [next, setNext] = useState<string | null>(null);
   useEffect(() => { setNext(nextCardHandle(loadExplore<{ handle?: string }>()?.items, h)); }, [h]);
@@ -99,7 +101,7 @@ export function VisitorBar({ handle, ownerId, viewerId, phone, badges, onShare, 
       <button type="button" className="ml-vbar__btn" onClick={back} aria-label="Volver" title="Volver"><Chevron /></button>
       {!phone && <img src="/logo.webp" alt="" width={28} height={28} draggable={false} className="ml-vbar__logo" />}
       <span className="ml-vbar__who">
-        <span data-no-i18n="" className="ml-vbar__handle">@{h}</span>
+        <span data-no-i18n="" className="ml-vbar__handle">{gold ? <GoldName no={gold}>@{h}</GoldName> : `@${h}`}</span>
         {marks ? <NameBadges arts={marks} size={phone ? 14 : 16} down /> : <>
           {verified && !pro && <PremiumBadge size={15} />}
           <ProBadge pro={pro} size={18} serial={!phone} />

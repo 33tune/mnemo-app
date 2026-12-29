@@ -2,8 +2,8 @@
 /**
  * Vitrina de /store (2026-12-21, estilo guns.lol; PlanShowcase, no confundir con ProShowcase del panel Pro): 5 cuadros que se prueban con un toque, hechos con los componentes
  * reales — la card (ProfileCard) con sus efectos, la insignia, el reproductor (RetroPlayer, con una canción generada en
- * el navegador), las mascotas (PetWalk) y el contador de visitas (StatsRow). Va arriba de los planes y la tabla.
- * Nada pide a Supabase: la foto de muestra es un archivo propio de /landing.
+ * el navegador), las mascotas (PetWalk) y el contador de visitas (StatsRow). Va abajo de los planes.
+ * Nada pide a Supabase: la foto de muestra es el zorrito.
  */
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import ProfileCard from "@/components/canvas/ProfileCard";
@@ -26,23 +26,25 @@ const FX: Record<DemoFx, ProfileCardData["effects"]> = {
 };
 
 const CARD_W = 240, CARD_H = 336;
-const AVATAR = "/landing/avatar-pink.webp";
+const AVATAR = "/mascot/fox-alert.webp";
 const PET_EN: Record<string, string> = { fox: "Fox", fairy: "Fairy", bat: "Bat", crow: "Crow", mochi: "Mochi" };
 const noop = () => {};
 
-/** La card real con datos de muestra, achicada. */
-function DemoCard({ fx, scale, lang }: { fx: DemoFx; scale: number; lang: Lang }) {
-  const card = useMemo<ProfileCardData>(() => ({
+/** La card real achicada: la de quien mira, si ya tiene una publicada (`own`); si no, una de muestra. Entra siempre en el mismo lugar. */
+export function DemoCard({ fx, scale, lang, own }: { fx: DemoFx; scale: number; lang: Lang; own?: ProfileCardData | null }) {
+  const card = useMemo<ProfileCardData>(() => (own ? { ...own, x: 0, y: 0, rotation: 0, effects: { textRoles: own.effects?.textRoles, ...FX[fx] } } : {
     id: "showcase-card", x: 0, y: 0, w: CARD_W, h: CARD_H, zIndex: 1, layer: 2, depth: 0.5, rotation: 0, format: "vertical",
-    pfpAnchorX: 0.5, pfpAnchorY: 0.5, photo: AVATAR, name: "luna", handle: "@luna",
+    pfpAnchorX: 0.5, pfpAnchorY: 0.2, photo: AVATAR, name: "luna", handle: "luna",
     status: lang === "es" ? "dibujo y escucho vinilos" : "drawing and spinning vinyl",
-    photoX: 50, photoY: 34, textX: 50, textY: 72, photoSize: "md",
-    bgColor: "#2B1838", bgImage: "", borderRadius: 22, opacity: 1, isPublic: true,
+    photoX: 50, photoY: 34, textX: 50, textY: 72, photoSize: "md", pfpSizePx: 112, textAlign: "center", nameFontSize: 27, nameFontWeight: 800, statusFont: "Inter", statusFontSize: 13,
+    bgColor: "#1B1440", bgImage: "/temas/bg_noche.webp", nameColor: "#FFFFFF",
+    contactLinks: ["instagram.com", "open.spotify.com", "discord.gg"].map((site, i) => ({ id: `l${i}`, platform: ["instagram", "spotify", "discord"][i], url: `https://${site}/x` })), borderRadius: 22, opacity: 1, isPublic: true,
     effects: FX[fx],
-  } as ProfileCardData), [fx, lang]);
+  } as unknown as ProfileCardData), [fx, lang, own]);
+  const w = card.w || CARD_W, h = card.h || CARD_H, k = scale * Math.min(CARD_W / w, CARD_H / h);
   return (
-    <div style={{ width: CARD_W * scale, height: CARD_H * scale, position: "relative" }}>
-      <div style={{ position: "absolute", left: 0, top: 0, width: CARD_W, height: CARD_H, transform: `scale(${scale})`, transformOrigin: "0 0" }}>
+    <div style={{ width: w * k, height: h * k, position: "relative" }} onClickCapture={e => { e.preventDefault(); e.stopPropagation(); }}>
+      <div style={{ position: "absolute", left: 0, top: 0, width: w, height: h, transform: `scale(${k})`, transformOrigin: "0 0" }}>
         <ProfileCard key={fx} card={card} isSel={false} draggingId={null} parallaxTransform="none"
           onMouseDown={noop} onClick={noop} onResizeMD={noop} updateProfile={noop} canInteract={false} />
       </div>
@@ -76,9 +78,9 @@ function Chips<T extends string>({ value, options, onPick, label }: { value: T; 
   );
 }
 
-function Tile({ title, plan, children, chips }: { title: string; plan: "premium" | "pro"; children: React.ReactNode; chips?: React.ReactNode }) {
+function Tile({ title, plan, big, children, chips }: { title: string; plan: "premium" | "pro"; big?: boolean; children: React.ReactNode; chips?: React.ReactNode }) {
   return (
-    <article className="pv-tile" data-plan={plan}>
+    <article className="pv-tile" data-plan={plan} data-big={big || undefined}>
       <div className="pv-tile__stage">{children}</div>
       <div className="pv-tile__foot">
         <b>{title}</b>
@@ -89,13 +91,13 @@ function Tile({ title, plan, children, chips }: { title: string; plan: "premium"
   );
 }
 
-function HoloTile({ lang }: { lang: Lang }) {
+function HoloTile({ lang, own }: { lang: Lang; own?: ProfileCardData | null }) {
   const es = lang === "es";
   const [fx, setFx] = useState<DemoFx>("holo");
   return (
-    <Tile title={es ? "Efectos de card" : "Card effects"} plan="premium"
+    <Tile big title={own ? (es ? "Tu card, con efectos" : "Your card, with effects") : es ? "Efectos de card" : "Card effects"} plan="premium"
       chips={<Chips<DemoFx> label={es ? "Efecto" : "Effect"} value={fx} onPick={setFx} options={[["holo", "Holo"], ["glitter", "Glitter"], ["aura", "Aura"], ["none", es ? "Sin" : "None"]]} />}>
-      <DemoCard fx={fx} scale={0.62} lang={lang} />
+      <DemoCard fx={fx} scale={1.12} lang={lang} own={own} />
     </Tile>
   );
 }
@@ -179,13 +181,13 @@ function ViewsTile({ lang }: { lang: Lang }) {
   );
 }
 
-export function PlanShowcase({ lang }: { lang: Lang }) {
+export function PlanShowcase({ lang, own }: { lang: Lang; own?: ProfileCardData | null }) {
   const es = lang === "es";
   return (
     <section className="pv-wrap" aria-labelledby="pv-title">
-      <h2 id="pv-title" className="pv-title">{es ? "Pruébalo con un toque" : "Try it with a tap"}</h2>
+      <h2 id="pv-title" className="sto-h2">{es ? "Pruébalo antes de pagar" : "Try it before you pay"}</h2>
       <SideScroll className="pv-grid">
-        <HoloTile lang={lang} /><BadgeTile lang={lang} /><ViewsTile lang={lang} /><PlayerTile lang={lang} /><PetsTile lang={lang} />
+        <HoloTile lang={lang} own={own} /><BadgeTile lang={lang} /><ViewsTile lang={lang} /><PlayerTile lang={lang} /><PetsTile lang={lang} />
       </SideScroll>
     </section>
   );

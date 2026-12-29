@@ -57,7 +57,7 @@ const blk = (text: string, a: string) => ({ id: text, kind: "blinkie" as const, 
 
 /** &badges=1: las insignias nuevas al lado del @ (cada quien, siempre las mismas). */
 const SETS = [["flame-3", "eye-2", "heart-2"], ["heart-1"], ["card", "flake"], ["eye-3", "heart-3"], [], ["trophy", "flame-1"]];
-const dress = (a: PostAuthor) => { const h = [...a.handle].reduce((t, c) => t + c.charCodeAt(0), 0); if (new URLSearchParams(window.location.search).get("fire") && h % 3) a.fire = h % 3 + 1; a.badges = [...(a.pro ? [a.pro.tier === "founder" ? "crown" : "star"] : a.premium ? ["gem"] : []), ...SETS[h % SETS.length]]; };
+const dress = (a: PostAuthor) => { const h = [...a.handle].reduce((t, c) => t + c.charCodeAt(0), 0); if (new URLSearchParams(window.location.search).get("fire") && h % 3) a.fire = h % 3 + 1; a.badges = [...(a.pro ? [a.pro.tier === "founder" ? "fd:6" : "star"] : a.premium ? ["gem"] : []), ...SETS[h % SETS.length]]; };
 
 let n = 0;
 const post = (author: PostAuthor, body: string, x: Partial<WallPost> & { style?: PostStyle | null; look?: PostLook } = {}): WallPost => {

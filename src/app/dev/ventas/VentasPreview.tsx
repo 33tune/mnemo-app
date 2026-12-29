@@ -34,6 +34,10 @@ const PAGE: Record<string, ProPagePreview> = {
   owned: { signedIn: true, premium: true, pro: true, bundle: false },
 };
 
+/** &card=1: la Store con la card de quien mira (una más ancha, para ver que entra). */
+const OWN = { id: "own", x: 900, y: 300, w: 360, h: 380, zIndex: 9, layer: 2, depth: 0.5, rotation: 6, format: "vertical", photo: "/mascot/fox-boba.webp", name: "mateo", handle: "mateo", status: "hago beats de noche",
+  photoX: 50, photoY: 34, textX: 50, textY: 72, photoSize: "md", bgColor: "#F2C7DA", bgImage: "/temas/bg_satin.webp", nameColor: "#3A1026", textColor: "#3A1026", borderRadius: 26, opacity: 1, isPublic: true, effects: {} } as unknown as ProPagePreview["card"];
+
 export default function VentasPreview() {
   const [q, setQ] = useState<URLSearchParams | null>(null);
   useEffect(() => { setQ(new URLSearchParams(window.location.search)); }, []);
@@ -42,7 +46,7 @@ export default function VentasPreview() {
     const plan = q.get("plan");
     return <ProPricing preview={{ ...(PAGE[q.get("s") ?? "out"] ?? PAGE.out), from: q.get("from") ?? undefined,
       plan: plan === "pro" || plan === "premium" ? plan : undefined, gift: q.get("gift") === "1", founder: q.get("f") === "mine" || q.get("msg") === "founderDone" ? { mine: 6, next: 6 } : { mine: null, next: Number(q.get("f") ?? 6) || null },
-      founderOpen: q.get("soon") !== "1", wantFounder: plan === "founder", msg: (q.get("msg") ?? "") as ProPagePreview["msg"] }} />;
+      founderOpen: q.get("soon") !== "1", wantFounder: plan === "founder", msg: (q.get("msg") ?? "") as ProPagePreview["msg"], card: q.get("card") === "1" ? OWN : undefined }} />;
   }
   if (q.get("share") === "1") {
     return <div style={{ position: "fixed", inset: 0, background: "#0E0C12" }}><CardReadySheet handle="luna" onClose={() => {}} /><PaywallHost /></div>;

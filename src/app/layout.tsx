@@ -1,7 +1,7 @@
 import Translator from "@/components/i18n/Translator";
 import DragScroll from "@/components/ui/DragScroll";
 import type { Metadata, Viewport } from "next";
-import { Anton, Bebas_Neue, Bricolage_Grotesque, Caveat, Comic_Neue, Courier_Prime, DM_Sans, Dancing_Script, Geist, Geist_Mono, Grandstander, Great_Vibes, Instrument_Serif, Inter, Pacifico, Playfair_Display, Poppins, Quicksand, Space_Mono } from "next/font/google";
+import { Anton, Bebas_Neue, Bricolage_Grotesque, Caveat, Comic_Neue, Courier_Prime, DM_Sans, Dela_Gothic_One, Dancing_Script, Geist, Geist_Mono, Grandstander, Great_Vibes, Instrument_Serif, Inter, Pacifico, Playfair_Display, Poppins, Quicksand, Space_Mono } from "next/font/google";
 import "./globals.css";
 // Block 2: editor-only stylesheet, every rule scoped to [data-mnemo-editor]/[data-mnemo-ui] — see its header.
 import "@/ui/editor.css";
@@ -14,6 +14,7 @@ import "@/styles/social-wall.css";
 import "@/styles/myland-os.css";
 import "@/styles/premium.css";
 import "@/styles/sales.css";
+import "@/styles/store.css";
 import "@/styles/os-reskin.css";
 import "@/styles/badges.css";
 import { uiCssVarsStylesheet } from "@/ui/tokens";
@@ -53,6 +54,8 @@ const fontSerif = Instrument_Serif({ subsets: ["latin"], preload: false, weight:
 // 2026-12-19, ventas v4 «hoja de planes» (paywalls y /store, sales.css): Grandstander (títulos y precios) y Caveat (notas a
 // mano). Solo se descargan cuando se abre un paywall o /store.
 const fontSaleDisplay = Grandstander({ subsets: ["latin", "latin-ext"], preload: false, variable: "--sale-display", display: "swap" });
+// La Store (2026-12-29, store.css): títulos y precios como en la caja de un juguete japonés.
+const fontStore = Dela_Gothic_One({ subsets: ["latin", "latin-ext"], weight: "400", preload: false, variable: "--store-display", display: "swap" });
 const fontSaleHand = Caveat({ subsets: ["latin", "latin-ext"], preload: false, variable: "--sale-hand", display: "swap" });
 // Las letras de los posts (2026-12-26, lib/postFonts.ts): solo las leen los posts, y cada archivo baja cuando un post la usa.
 const pfDm = DM_Sans({ subsets: ["latin"], preload: false, variable: "--pf-dm", display: "swap" });
@@ -77,7 +80,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       // so Chrome offered / ran its own translation, which rewrites text nodes React owns and breaks it. myLand has
       // its own Spanish / English switch (Translator), so the browser must not translate.
       translate="no"
-      className={`dark ${fontDisplay.variable} ${fontSans.variable} ${fontMono.variable} ${fontSerif.variable} ${fontGf.variable} ${fontSaleDisplay.variable} ${fontSaleHand.variable} ${postFonts}`}
+      className={`dark ${fontDisplay.variable} ${fontSans.variable} ${fontMono.variable} ${fontSerif.variable} ${fontGf.variable} ${fontSaleDisplay.variable} ${fontSaleHand.variable} ${fontStore.variable} ${postFonts}`}
       // Editor theme (Light/Dark/OG): dark for no-JS; the boot script below
       // swaps it to the stored preference before hydration (no flash).
       data-editor-theme={DEFAULT_EDITOR_THEME}

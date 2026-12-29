@@ -48,6 +48,8 @@ export function PerkIcon({ k, size = 20 }: { k: string; size?: number }) {
     case "postx": return <svg {...s}><rect x="3.5" y="5" width="17" height="14" rx="2.5" /><path d="M7 9.5h10M7 13h6" /><path d="M16.5 15.5l.6 1.2 1.3.2-1 .9.3 1.3-1.2-.7-1.2.7.3-1.3-1-.9 1.3-.2z" fill="currentColor" stroke="none" /></svg>;
     case "notes": return <svg {...s}><path d="M5.5 4.5h13v9l-5 5.5h-8z" /><path d="M13.5 19v-5.5h5" /><path d="M8.5 8.5h7M8.5 11.5h4" /></svg>;
     case "studio": return <svg {...s}><rect x="3.5" y="3.5" width="7" height="7" rx="1.8" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.8" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.8" /><path d="M17 13.5v7M13.5 17h7" /></svg>;
+    case "views": return <svg {...s}><path d="M2.8 12S6.2 5.8 12 5.8 21.2 12 21.2 12 17.8 18.2 12 18.2 2.8 12 2.8 12z" /><circle cx="12" cy="12" r="2.7" /></svg>;
+    case "crown": return <svg {...s}><path d="M4 18.5h16M4.5 15.5L3.2 7l5 3.6L12 5l3.8 5.6 5-3.6-1.3 8.5z" /></svg>;
     case "lock": return <svg {...s}><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" /></svg>;
     case "shield": return <svg {...s}><path d="M12 3.5l7 2.8v5.2c0 4.3-3 7.7-7 9-4-1.3-7-4.7-7-9V6.3z" /><path d="M9 12l2.2 2.2L15.3 10" /></svg>;
     case "refund": return <svg {...s}><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" /><path d="M4.5 4.5v3.8h3.8" /><path d="M12 8.5v3.8l2.5 1.5" /></svg>;

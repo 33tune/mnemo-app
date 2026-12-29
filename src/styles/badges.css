@@ -118,13 +118,13 @@
 .inv .ml-swin__tab { padding-left: 9px; padding-right: 9px; }
 @container (max-width: 599px) { .bdgs__size { flex-basis: 100%; } }
 
-/* Estatus al lado del @ (StatusTag.tsx, propuesta sin conectar) */
+/* Estatus al lado del @ (StatusTag.tsx) */
 .stg { position: relative; display: inline-flex; align-items: center; flex: none; height: 18px; font: 800 12px/1 var(--ml-font); font-variant-numeric: tabular-nums; letter-spacing: .01em; } .pxt { display: block; }
-.stg-fd { overflow: hidden; padding: 0 6px; color: #3a2300; background: linear-gradient(170deg, #fff6c9 0%, #ffd84d 30%, #d99a12 66%, #ffe27a 100%); box-shadow: inset 0 0 0 1px #8a5a00; }
-.stg-fd[data-first]::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 40%, rgba(255, 255, 255, .9) 50%, transparent 60%) 130% 0 / 260% 100% no-repeat; animation: stg-shine 4.5s ease-in-out infinite; }
 .stg-top { padding: 0 6px; color: #fff; background: #ff3b2e; } .stg-inv { gap: 3px; } .stg-inv[data-lv="6"] img { filter: hue-rotate(-105deg) saturate(1.4); }
-.pst-name:has(.stg-fd) a, .pst-name:has(.stg-fd) .pst-at { color: #ffd84d !important; }
+/* Fundador: su @ en oro (GoldName). Los primeros 100 llevan un brillo que pasa cada tanto. */
+.goldname { color: #ffd84d; background: linear-gradient(100deg, transparent 42%, #fff 50%, transparent 58%) 130% 0 / 260% 100% no-repeat, linear-gradient(176deg, #fff3b0 8%, #ffd84d 42%, #e9a51c 74%, #ffe27a 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.goldname[data-first] { animation: gold-shine 6s ease-in-out infinite; } .goldname[data-light] { color: #8f5f00; background-image: linear-gradient(100deg, transparent 42%, #ffd84d 50%, transparent 58%), linear-gradient(176deg, #a87400, #7a4d00); }
 .gold__ring { position: absolute; z-index: 3; inset: 0; pointer-events: none; padding: 3px; background: linear-gradient(110deg, transparent 44%, #fff 50%, transparent 56%) 130% 0 / 260% 100% no-repeat, linear-gradient(160deg, #fff6c9 0%, #ffd84d 22%, #b67a0c 48%, #ffe27a 70%, #d99a12 100%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: gold-shine 5s ease-in-out infinite; }
 @keyframes gold-shine { 0%, 55% { background-position: 130% 0, 0 0; } 100% { background-position: -40% 0, 0 0; } }
 @keyframes stg-shine { 0%, 62% { background-position: 130% 0; } 100% { background-position: -40% 0; } }
-@media (prefers-reduced-motion: reduce) { .stg-fd::after, .fdw__plate::after, .gold__ring { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .goldname, .fdw__plate::after, .gold__ring { animation: none; } }

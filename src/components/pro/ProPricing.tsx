@@ -31,18 +31,20 @@ import { useLang } from "@/lib/i18n/useLang";
 import { setLang, type Lang } from "@/lib/i18n/lang";
 import { LegalLinks } from "@/components/site/LegalPage";
 import { GiftDialog } from "@/components/premium/PremiumPaywall";
-import { PremiumBadge } from "@/components/premium/PremiumBits";
-import { CREEM_LIVE, CREEM_ON, FOUNDER_ON } from "@/lib/payProvider";
+import { CREEM_LIVE, CREEM_ON, FOUNDER_ON, premiumUsd, premiumWasUsd } from "@/lib/payProvider";
 import { creemCheckout, creemPortal, creemStatus, founderStatus } from "@/lib/creemBuy";
 import { CloseGlyph, PAY_BACK_KEY, saleNums, salePrices } from "@/components/sales/SaleWindow";
 import { PlanShowcase } from "@/components/pro/PlanShowcase";
-import { pickOffer, plainTitle, premiumPerks, proPerks, safeBack, saleCopy, type Perk, type PerkKey, type SalePlan } from "@/components/sales/salesCopy";
-import { Fox, HandArrow, HandCheck, PerkIcon, Sparkle, type FoxPose } from "@/components/sales/Fox";
-import { HandPrice, Marked } from "@/components/sales/SaleWindow";
+import { pickOffer, plainTitle, premiumPerks, proPerks, safeBack, saleCopy, type PerkKey, type SalePlan } from "@/components/sales/salesCopy";
+import { Fox, PerkIcon } from "@/components/sales/Fox";
+import { Marked } from "@/components/sales/SaleWindow";
 import { GiftSection } from "@/components/sales/PremiumGift";
 import { GIFT_ON } from "@/lib/premiumGift";
-import { isXmas, type FounderStatus } from "@/lib/creemCore";
-import { FounderCard } from "@/components/pro/FounderCard";
+import { XMAS_END, isXmas, type FounderStatus } from "@/lib/creemCore";
+import { FounderCard, founderCta, founderPerks } from "@/components/pro/FounderCard";
+import { Blister, Perks, PriceLabel, Px, StoreButton, useLeft } from "@/components/pro/StoreParts";
+import { wallCard } from "@/lib/wallAuthors";
+import type { ProfileCardData } from "@/types";
 
 type Me = { tier: ProTier; serial: number | null; until: string | null; source: string } | null;
 type SubRow = { tier: ProTier; status: string; period_end: string | null; cancel_at: string | null; cancel_url: string | null; update_url: string | null };
@@ -59,7 +61,7 @@ const creemRow = (c: CreemSubRow): SubRow => ({
 type Msg = "" | "slow" | "failed" | "premDone" | "proDone" | "founderDone";
 
 /** Estado forzado para la vista previa (/dev/ventas): la misma página sin leer la base. */
-export interface ProPagePreview { signedIn: boolean; premium: boolean; pro: boolean; bundle: boolean; from?: string; plan?: SalePlan; msg?: Msg; gift?: boolean; founder?: FounderStatus; founderOpen?: boolean; wantFounder?: boolean }
+export interface ProPagePreview { signedIn: boolean; premium: boolean; pro: boolean; bundle: boolean; from?: string; plan?: SalePlan; msg?: Msg; gift?: boolean; founder?: FounderStatus; founderOpen?: boolean; wantFounder?: boolean; card?: ProfileCardData }
 
 const PROVIDER = CREEM_ON ? "Creem" : "Paddle";
 
@@ -71,24 +73,22 @@ function txt(lang: Lang) {
     usd,
     jump: ["Premium", "Pro", es ? "Fundador" : "Founder"],
     enter: es ? "Entrar" : "Log in", myCard: es ? "Ir a mi card" : "Go to my card", back: es ? "Volver" : "Back",
-    heroTitle: "myLand *Store*",
-    heroSub: es ? "Tu card y la comunidad son gratis, siempre. Esto es para cuando quieras más brillo." : "Your card and the community are free, always. This is for when you want more shine.",
-    heroNote: es ? "elige cuánto quieres brillar" : "pick how much you want to shine",
-    cameFor: es ? "Venías por:" : "You came for:",
+    heroTitle: es ? "Ponle *brillo* a tu card" : "Make your card *shine*",
+    heroSub: es ? "Usar myLand es gratis, siempre. Esto es para que tu card se destaque." : "Using myLand is free, always. This is to make your card stand out.",
+    giftNav: es ? "Regalar" : "Gift",
+    promo: es ? `Navidad: Premium a ${usd(p.premium)}` : `Christmas: Premium at ${usd(p.premium)}`,
+    promoEnds: (l: string) => (es ? `Vuelve a ${p.was} en ${l}` : `Back to ${p.was} in ${l}`),
+    seeFounder: es ? "Mira cómo se ve tu nombre" : "See how your name looks",
+    founderSub: es ? "Tu nombre en dorado, con corona" : "Your name in gold, with a crown",
+    safeTitle: es ? "14 días para arrepentirte" : "14 days to change your mind",
+    safeText: es ? "Pruébalo en tu card. Si no te convence, escríbenos y te devolvemos el pago." : "Try it on your card. If it's not for you, write to us and we'll refund the payment.",
+    cameFor: es ? "Lo que buscabas:" : "What you wanted:",
     premName: "Premium", proName: "Pro",
-    premTag: es ? "pagas una vez, es tuyo" : "pay once, it's yours",
-    proTag: es ? "para destacar de verdad" : "to really stand out",
-    premPitch: es ? "Tu card con brillo e insignia. Pagas una vez y es tuyo." : "Your card with shine and a badge. Pay once and it's yours.",
-    proPitch: es ? "Todo Premium, más lugar, música, mascotas y alcance." : "All of Premium, plus room, music, pets and reach.",
     once: es ? "una sola vez" : "one time",
     month: es ? "al mes" : "a month",
-    sought: es ? "¡lo que buscabas!" : "what you wanted!",
-    popular: es ? "Empieza aquí" : "Start here",
-    plusPrem: es ? "todo lo de Premium, y además…" : "everything in Premium, plus…",
-    premNote: es ? "¡para siempre!" : "forever!",
-    proNote: es ? "cancelas cuando quieras" : "cancel anytime",
-    trialRibbon: (d: number) => (es ? `${d} días gratis con Premium` : `${d} days free with Premium`),
-    ctaPremium: es ? `Obtener Premium · ${usd(p.premium)}` : `Get Premium · ${usd(p.premium)}`,
+    sought: es ? "lo que buscabas" : "what you wanted",
+    plusPrem: es ? "Todo lo de Premium, y además" : "Everything in Premium, plus",
+    ctaPremium: es ? "Obtener Premium" : "Get Premium",
     ctaPremiumSub: (bundle: boolean) => (bundle ? (es ? `Incluye ${p.days} días de Pro gratis` : `Includes ${p.days} days of Pro free`) : (es ? "Pago único, no se renueva" : "One payment, never renews")),
     ctaTrial: es ? `Probar Pro ${p.days} días gratis` : `Try Pro free for ${p.days} days`,
     ctaTrialSub: es ? `Con Premium · hoy pagas ${usd(p.premium)}` : `With Premium · you pay ${usd(p.premium)} today`,
@@ -96,6 +96,7 @@ function txt(lang: Lang) {
     ctaProSub: es ? "Cancelas cuando quieras y Premium queda" : "Cancel anytime and Premium stays",
     needPrem: es ? "Pro se suma a Premium: primero Premium, después Pro cuando quieras." : "Pro builds on Premium: get Premium first, then Pro whenever you want.",
     owned: es ? "Ya es tuyo" : "Already yours",
+    barSub: (k: SalePlan) => (k === "pro" ? (es ? `Hoy pagas ${usd(p.premium)}. Después, ${usd(p.pro)}/mes` : `Pay ${usd(p.premium)} today. Then ${usd(p.pro)}/mo`) : es ? `${p.days} días de Pro gratis, después ${usd(p.pro)}/mes` : `${p.days} days of Pro free, then ${usd(p.pro)}/mo`),
     trialTerms: es ? `Después de los ${p.days} días, ${usd(p.pro)}/mes si no lo cancelas. Premium queda siempre.` : `After ${p.days} days, ${usd(p.pro)}/mo unless you cancel. Premium stays forever.`,
     already: (t: string) => (es ? `Ya eres ${t}` : `You're ${t}`),
     ends: (d: string, keep: boolean) => (es ? `Se termina el ${d}. No se te va a volver a cobrar.${keep ? " Te quedas con Premium." : ""}` : `Ends on ${d}. You won't be charged again.${keep ? " You keep Premium." : ""}`),
@@ -107,7 +108,7 @@ function txt(lang: Lang) {
     activating: es ? "¡Gracias! Activando tu plan…" : "Thank you! Activating your plan…",
     premDone: [es ? "¡Ya eres *Premium*!" : "You're *Premium*!", es ? "Tu insignia y tus efectos ya se ven en tu card." : "Your badge and effects already show on your card."],
     proDone: [es ? "¡Ya eres *Pro*!" : "You're *Pro*!", es ? "Música, mascotas y más lugar ya están desbloqueados." : "Music, pets and more room are unlocked."],
-    founderDone: (n: number | null) => [es ? `¡Eres *Fundador${n ? ` ${serialLabel(n)}` : ""}*!` : `You're *Founder${n ? ` ${serialLabel(n)}` : ""}*!`, es ? "Tu número ya sale al lado de tu @ y tus posts tienen borde de oro." : "Your number now shows next to your @ and your posts have a gold border."],
+    founderDone: (n: number | null) => [es ? `¡Eres *Fundador${n ? ` ${serialLabel(n)}` : ""}*!` : `You're *Founder${n ? ` ${serialLabel(n)}` : ""}*!`, es ? "Tu nombre ya sale en dorado, con la corona, y tus posts tienen borde de oro." : "Your name is now gold, with the crown, and your posts have a gold border."],
     slow: es ? "El pago salió bien. Tu plan puede tardar unos minutos en activarse: recarga esta página en un rato." : "Your payment went through. Your plan can take a few minutes to activate: reload this page in a bit.",
     failed: es ? "No se pudo abrir el pago. Revisa tu conexión (o el bloqueador de anuncios) y prueba de nuevo." : "Couldn't open the checkout. Check your connection (or ad blocker) and try again.",
     opening: es ? `Abriendo ${PROVIDER}…` : `Opening ${PROVIDER}…`,
@@ -115,23 +116,23 @@ function txt(lang: Lang) {
     startFree: es ? "Empezar gratis" : "Start for free",
     gift: es ? "Regalar Premium" : "Gift Premium",
     trust: [
-      ["shield", es ? "pago seguro" : "secure payment", PROVIDER],
+      ["shield", es ? "Pago seguro" : "Secure payment", es ? `con ${PROVIDER}` : `with ${PROVIDER}`],
       ["refund", es ? "14 días" : "14 days", es ? "de garantía" : "guarantee"],
       ["cancel", es ? "Pro" : "Pro", es ? "cancelas cuando quieras" : "cancel anytime"],
     ] as [string, string, string][],
-    cmpTitle: es ? "La letra chica" : "The fine print",
+    cmpTitle: es ? "Qué trae cada uno" : "What each one includes",
     faqTitle: es ? "Preguntas" : "Questions",
     faqs: (es ? [
       ["¿Premium se paga una sola vez?", `Sí. Es un pago único de ${usd(p.premium)} y no se renueva: la insignia, los efectos y lo demás quedan para siempre en tu cuenta.`],
       ["¿Cuál es la diferencia entre Premium y Pro?", "Premium es para tu card: insignia, efectos, stickers y posts con estilo, para siempre. Pro es mensual y suma lo que te hace destacar: más lugar, música, mascotas y tus posts más arriba en el Feed."],
-      ["¿Qué es Fundador?", "Una insignia con tu número, que nadie más va a tener, y borde de oro en tus posts. Son 10 USD una sola vez. No incluye Premium ni Pro: es solo para mostrar que apoyaste a myLand desde el principio."],
+      ["¿Qué es Fundador?", "Tu nombre en dorado con una corona al lado, borde de oro en tus posts y un número que nadie más va a tener. Son 10 USD una sola vez. No incluye Premium ni Pro."],
       ["¿Cómo cancelo Pro?", "Desde esta página, con «Administrar». No se te vuelve a cobrar y Premium queda. Si cancelas dentro de los 30 días incluidos, Pro termina en el momento; si ya pagaste un mes de Pro, sigue hasta que termine."],
       ["¿Cómo pago?", `En la página segura de ${PROVIDER}, con los medios de pago de tu país. Si tu banco rechaza la tarjeta, revisa que tenga habilitadas las compras internacionales.`],
       ["¿Hay reembolso?", "Sí: 14 días de garantía. Escríbenos y te devolvemos el pago."],
     ] : [
       ["Is Premium a one-time payment?", `Yes. It's a single payment of ${usd(p.premium)} and it never renews: the badge, the effects and the rest stay on your account forever.`],
       ["What's the difference between Premium and Pro?", "Premium is for your card: badge, effects, stickers and styled posts, forever. Pro is monthly and adds what makes you stand out: more room, music, pets and your posts higher in the Feed."],
-      ["What is Founder?", "A badge with your number, which nobody else will ever have, and a gold border on your posts. It's $10, one time. It doesn't include Premium or Pro: it's only to show you backed myLand from the start."],
+      ["What is Founder?", "Your name in gold with a crown next to it, a gold border on your posts and a number nobody else will ever have. It's $10, one time. It doesn't include Premium or Pro."],
       ["How do I cancel Pro?", "From this page, with «Manage». You won't be charged again and Premium stays. If you cancel within the 30 included days, Pro ends right away; if you already paid for a month of Pro, it lasts until that month ends."],
       ["How do I pay?", `On ${PROVIDER}'s secure page, with your country's payment methods. If your bank declines the card, check that international purchases are enabled.`],
       ["Is there a refund?", "Yes: a 14-day guarantee. Write to us and we'll refund the payment."],
@@ -162,14 +163,14 @@ function Compare({ lang }: { lang: Lang }) {
   const cell = (c: Cell, k: number) => (
     <td key={k} data-col={k}>{typeof c === "boolean"
       ? (c ? <svg width="14" height="14" viewBox="0 0 16 16" aria-label={es ? "Sí" : "Yes"}><path d="M3.5 8.5l3 3 6-6.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-        : <span className="pp-no" aria-label="No">–</span>)
+        : <span className="sto-no" aria-label="No">–</span>)
       : <b>{c}</b>}</td>
   );
   return (
-    <table className="pp-cmp">
+    <table className="sto-cmp">
       <thead>
         <tr>
-          <th scope="col"><span className="pp-sr">{es ? "Función" : "Feature"}</span></th>
+          <th scope="col"><span className="sto-sr">{es ? "Función" : "Feature"}</span></th>
           <th scope="col" data-col={0}>{es ? "Gratis" : "Free"}</th>
           <th scope="col" data-col={1}>Premium</th>
           <th scope="col" data-col={2}>Pro</th>
@@ -182,33 +183,7 @@ function Compare({ lang }: { lang: Lang }) {
   );
 }
 
-function PerkList({ list, hl, soughtLabel }: { list: Perk[]; hl?: PerkKey; soughtLabel: string }) {
-  return (
-    <ul className="pp-list">
-      {list.map(p => (
-        <li key={p.key} data-hl={p.key === hl ? "" : undefined}>
-          <HandCheck className="pp-list__check" />
-          <span className="pp-list__t">
-            <b>{p.key === hl ? <mark className="sh-mark">{p.text}</mark> : p.text}</b>
-            <small>{p.sub}</small>
-          </span>
-          {p.key === hl && <span className="pp-list__sought"><HandArrow className="pp-list__arrow" />{soughtLabel}</span>}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 interface Action { label: string; sub?: string; run: () => void; kind: SalePlan }
-
-function BuyButton({ a, busy, disabled }: { a: Action; busy: string | null; disabled?: boolean }) {
-  return (
-    <button type="button" className={`sh-btn sh-btn--${a.kind} sh-btn--big`} onClick={a.run} disabled={disabled || !!busy}>
-      {!busy && <Sparkle className="sh-btn__spark" />}
-      {busy ? <span>{busy}</span> : <span className="sh-btn__txt"><span>{a.label}</span>{a.sub && <small>{a.sub}</small>}</span>}
-    </button>
-  );
-}
 
 const BADGE: Record<ProTier, string> = { pro: PRO_BADGE, founder: FOUNDER_BADGE };
 const fmtDate = (s: string | null, lang: Lang) => (s ? new Date(s).toLocaleDateString(lang, { day: "numeric", month: "long", year: "numeric" }) : "");
@@ -232,6 +207,8 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
   const [founder, setFounder] = useState<FounderStatus>(preview?.founder ?? { mine: null, next: null });
   const [wantFounder, setWantFounder] = useState(!!preview?.wantFounder);
   const [who, setWho] = useState<string | null>(preview?.signedIn ? "luna" : null);
+  /** Su card publicada: la vitrina y el paquete de Premium la muestran con los efectos puestos. */
+  const [card, setCard] = useState<ProfileCardData | null>(preview?.card ?? null);
   const from = useRef(q.from);
   from.current = q.from;
 
@@ -276,12 +253,13 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
       const h = (data as { handle?: string } | null)?.handle;
       if (alive && h && !h.startsWith("temp_")) setWho(h);
     }, () => {});
+    if (user) void wallCard(sb, user.id).then(w => { if (alive && w?.card) setCard(w.card); });
     return () => { alive = false; };
   }, [sb, user, preview]);
   // Vino por Fundador: la página baja hasta ahí.
   useEffect(() => {
     if (!wantFounder) return;
-    const t = window.setTimeout(() => document.getElementById("fundador")?.scrollIntoView({ block: "center" }), 350);
+    const t = window.setTimeout(() => document.getElementById("fundador")?.scrollIntoView({ block: "start" }), 350);
     return () => window.clearTimeout(t);
   }, [wantFounder]);
 
@@ -311,7 +289,7 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
           setWaiting(false);
           if (f) setFounder(f);
           setMsg(f ? "founderDone" : back === "premium" ? "premDone" : "proDone");
-          if (f) window.scrollTo({ top: 0 });
+          if (f) document.querySelector(".sto")?.scrollIntoView();
           void loadMyPro(true);
           track("checkout_done", { plan: back, from: from.current, provider: CREEM_LIVE ? "creem" : "creem_test" });
           return;
@@ -389,7 +367,6 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
   const hl = fromCopy?.hl;
   // El plan destacado: el que pide la URL o el motivo; si no, el que esta cuenta puede comprar ahora.
   const featured: SalePlan = isPrem ? "pro" : (q.plan ?? fromCopy?.plan ?? "premium");
-  const heroFox: FoxPose = msg === "premDone" || msg === "proDone" || msg === "founderDone" ? "boba" : msg === "failed" ? "dizzy" : offer === "closed" ? "sleep" : xmas ? "navidad" : fromCopy ? (fromCopy.fox === "peek" ? "point" : fromCopy.fox) : "point";
 
   // Botón de cada plan según el estado real de la cuenta.
   const premAction: Action | null = !isPrem && open ? { kind: "premium", label: t.ctaPremium, sub: t.ctaPremiumSub(offer === "bundle"), run: () => { void buyPrem(); } } : null;
@@ -399,99 +376,103 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
     : null;
   const mainAction = featured === "pro" ? (proAction ?? premAction) : (premAction ?? proAction);
 
-  const premCard = (
-    <article id="premium" className="pp-plan pp-plan--premium" data-featured={featured === "premium" ? "" : undefined} aria-labelledby="pp-prem">
-      <header className="pp-plan__band">
-        <div className="pp-plan__name">
-          <span className="pp-plan__badge"><PremiumBadge size={26} title={null} /></span>
-          <h2 id="pp-prem">{t.premName}</h2>
-          <span className="pp-plan__tag">{t.premTag}</span>
-        </div>
-        <Fox pose="boba" width={118} className="pp-plan__fox" />
-        {featured === "premium" && !isPrem && <span className="pp-sticker pp-sticker--lime">{t.popular}</span>}
-      </header>
-      <div className="pp-plan__body">
-        <p className="pp-plan__pitch">{t.premPitch}</p>
-        <HandPrice amount={t.usd(prices.premium)} per={t.once} note={t.premNote} was={isPrem ? undefined : prices.was} />
-        <PerkList list={premiumPerks(lang, n)} hl={hl} soughtLabel={t.sought} />
-        <div className="pp-plan__foot">
-          {isPrem ? <p className="pp-owned"><PerkIcon k="check" size={18} />{t.owned}</p>
-            : premAction ? <BuyButton a={premAction} busy={busy === "premium" || waiting ? busyLabel : null} disabled={loading} />
-            : <p className="pp-plan__note">{t.closed}</p>}
-        </div>
-      </div>
-    </article>
-  );
+  const off = prices.was && !isPrem ? Math.round((1 - premiumUsd() / premiumWasUsd()!) * 100) : 0;
+  const left = useLeft(XMAS_END);
+  const unit = es ? "USD" : "US$";
+  const own = card && who ? card : null;
+  const wait = (k: ProTier | "premium") => (waiting || busy === k ? busyLabel : null);
+  const terms = offer === "bundle" ? <p className="sto-fine">{t.trialTerms}</p> : null;
 
-  const proCard = (
-    <article id="pro" className="pp-plan pp-plan--pro" data-featured={featured === "pro" ? "" : undefined} aria-labelledby="pp-pro">
-      {offer === "bundle" && <span className="pp-tape">{t.trialRibbon(prices.days)}</span>}
-      <header className="pp-plan__band">
-        <div className="pp-plan__name">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <span className="pp-plan__badge"><img src={me?.tier === "founder" ? FOUNDER_BADGE : PRO_BADGE} alt="" width={26} height={26} /></span>
-          <h2 id="pp-pro">{t.proName}</h2>
-          <span className="pp-plan__tag">{t.proTag}</span>
+  const toys = {
+    premium: (
+      <article key="premium" id="premium" className="sto-item" data-kind="premium" data-featured={featured === "premium" || undefined}>
+        <Blister toy="premium" name={t.premName} lang={lang} own={own} fox={featured === "premium" ? (xmas ? "navidad" : "peek") : undefined} />
+        <PriceLabel amount={prices.premium} unit={unit} per={t.once} was={isPrem ? undefined : prices.was} off={off} lang={lang} />
+        <div className="sto-buy">
+          {isPrem ? <p className="sto-owned" data-kind="premium"><PerkIcon k="check" size={18} />{t.owned}</p>
+            : premAction ? <StoreButton kind="premium" solid={featured === "premium"} label={premAction.label} sub={premAction.sub} busy={wait("premium")} disabled={loading} onClick={premAction.run} />
+            : <p className="sto-note">{t.closed}</p>}
+          {!isPrem && terms}
         </div>
-        <Fox pose="music" width={106} className="pp-plan__fox" />
-      </header>
-      <div className="pp-plan__body">
-        <p className="pp-plan__pitch">{t.proPitch}</p>
-        <HandPrice amount={t.usd(prices.pro)} per={t.month} note={t.proNote} />
-        <p className="pp-plus">{t.plusPrem}</p>
-        <PerkList list={proPerks(lang, n)} hl={hl} soughtLabel={t.sought} />
-        <div className="pp-plan__foot">
-          {isPro ? <p className="pp-owned pp-owned--pro"><PerkIcon k="check" size={18} />{t.owned}</p>
-            : proAction ? <BuyButton a={proAction} busy={(busy === "pro" || (busy === "premium" && offer === "bundle") || waiting) ? busyLabel : null} disabled={loading} />
-            : open ? <p className="pp-plan__note">{t.needPrem}</p> : <p className="pp-plan__note">{t.closed}</p>}
-          {offer === "bundle" && <p className="pp-terms">{t.trialTerms}</p>}
+        <Perks list={premiumPerks(lang, n)} hl={hl} sought={t.sought} />
+      </article>
+    ),
+    pro: (
+      <article key="pro" id="pro" className="sto-item" data-kind="pro" data-featured={featured === "pro" || undefined}>
+        <Blister toy="pro" name={t.proName} lang={lang} />
+        <PriceLabel amount={prices.pro} unit={unit} per={t.month} lang={lang} />
+        <div className="sto-buy">
+          {isPro ? <p className="sto-owned" data-kind="pro"><PerkIcon k="check" size={18} />{t.owned}</p>
+            : proAction ? <StoreButton kind="pro" solid={featured === "pro"} label={proAction.label} sub={proAction.sub} busy={wait("pro") ?? (offer === "bundle" ? wait("premium") : null)} disabled={loading} onClick={proAction.run} />
+            : <p className="sto-note">{open ? t.needPrem : t.closed}</p>}
+          {terms}
         </div>
+        <p className="sto-plus">{t.plusPrem}</p>
+        <Perks list={proPerks(lang, n)} hl={hl} sought={t.sought} />
+      </article>
+    ),
+  };
+  const fdNo = founder.mine ?? founder.next, fdOpen = preview ? !!preview.founderOpen : FOUNDER_ON, buyFounder = () => { void buy("founder"); };
+  const founderToy = (
+    <article key="founder" className="sto-item" data-kind="founder">
+      <Blister toy="founder" name={t.jump[2]} lang={lang} no={fdNo} />
+      <PriceLabel amount="10" unit={unit} per={t.once} lang={lang} />
+      <div className="sto-buy">
+        {founder.mine ? <p className="sto-owned" data-kind="founder"><PerkIcon k="check" size={18} />{t.owned}</p>
+          : fdOpen ? <StoreButton kind="founder" label={founderCta(lang, fdNo)} sub={t.founderSub} busy={wait("founder")} disabled={loading} onClick={buyFounder} />
+          : <p className="sto-note">{es ? "Muy pronto" : "Coming soon"}</p>}
       </div>
+      <Perks list={founderPerks(lang, fdNo).map(([key, text, sub]) => ({ key: key as PerkKey, text, sub }))} />
+      <a className="sto-see" href="#fundador">{t.seeFounder}</a>
     </article>
   );
 
   const done = msg === "founderDone" ? t.founderDone(founder.mine) : msg === "premDone" || msg === "proDone" ? t[msg] : null;
 
-  // Celular: la barra fija con la compra sale solo cuando el botón del plan destacado no está en pantalla.
-  const [footSeen, setFootSeen] = useState(false);
+  // Celular: la barra fija con la compra sale solo cuando no hay otro botón de compra a la vista (ni el de Fundador: lo taparía).
+  const [footSeen, setFootSeen] = useState(true);
   useEffect(() => {
-    // Tampoco sale sobre Fundador: taparía su botón con el de otro plan.
-    const els = document.querySelectorAll(".pp-plan[data-featured] .pp-plan__foot, .pf-body");
+    const els = document.querySelectorAll(".sto-item[data-featured] .sto-buy, .sto-fd__buy, .sto-end__buy");
     if (!els.length || typeof IntersectionObserver === "undefined") return;
     const seen = new Set<Element>();
     const io = new IntersectionObserver(list => { for (const e of list) { if (e.isIntersecting) seen.add(e.target); else seen.delete(e.target); } setFootSeen(seen.size > 0); }, { threshold: 0.25 });
     els.forEach(el => io.observe(el));
     return () => io.disconnect();
   }, [featured, isPrem, isPro]);
+  const bar = mainAction && !done && !footSeen;
 
   return (
-    <main className="ml-pro4" data-no-i18n lang={lang} data-xmas={xmas ? "" : undefined} data-has-bar={mainAction && !done && !footSeen ? "" : undefined}>
-      <header className="pp-top">
-        <a href="/" className="pp-brand">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/app/icon-192.png" alt="" width={22} height={22} />myLand</a>
-        <div className="pp-top__r">
-          <div className="pp-seg" role="group" aria-label="Idioma / Language">
+    <main className="sto" data-no-i18n lang={lang} data-has-bar={bar || undefined}>
+      <header className="sto-top">
+        <a href="/" className="sto-brand">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/app/icon-192.png" alt="" width={26} height={26} />myLand <b>Store</b></a>
+        {!done && <nav className="sto-nav" aria-label="Store"><a href="#premium">{t.jump[0]}</a><a href="#pro">{t.jump[1]}</a><a href="#fundador" data-gold="">{t.jump[2]}</a>{giftOn && <a href="#regalar">{t.giftNav}</a>}</nav>}
+        <div className="sto-top__r">
+          <div className="sto-seg" role="group" aria-label="Idioma / Language">
             <button type="button" aria-pressed={lang === "es"} onClick={() => setLang("es")}>ES</button>
             <button type="button" aria-pressed={lang === "en"} onClick={() => setLang("en")}>EN</button>
           </div>
-          {user ? <a href={homeHref} className="pp-top__link">{q.back ? t.back : t.myCard}</a> : user === null ? <a href="#" onClick={e => { e.preventDefault(); login(); }} className="pp-top__link">{t.enter}</a> : null}
-          <a className="sh-x pp-x" href={homeHref} aria-label={es ? "Cerrar" : "Close"}><CloseGlyph /></a>
+          {user ? <a href={homeHref} className="sto-link" data-home="">{q.back ? t.back : t.myCard}</a> : user === null ? <a href="#" onClick={e => { e.preventDefault(); login(); }} className="sto-link">{t.enter}</a> : null}
+          <a className="sto-x" href={homeHref} aria-label={es ? "Cerrar" : "Close"}><CloseGlyph /></a>
         </div>
       </header>
+      {off > 0 && !done && <p className="sto-promo"><span>{t.promo}</span>{left && <b>{t.promoEnds(left)}</b>}</p>}
 
-      <div className="pp-sheet">
-        <section className="pp-hero" aria-labelledby="pp-h1">
-          <Fox pose={heroFox} width={170} className="pp-hero__fox" eager />
-          <div className="pp-hero__txt">
+      <section className="sto-wall" aria-labelledby="sto-h1">
+        <div className="sto-in">
+          <div className="sto-head" data-done={done ? "" : undefined} data-kind={msg === "founderDone" ? "founder" : msg === "proDone" ? "pro" : undefined}>
             {done ? (
               <>
-                <h1 id="pp-h1" className="pp-h1"><Marked text={done[0]} /></h1>
-                <p className="pp-lead">{done[1]}</p>
-                <a className="sh-btn sh-btn--premium pp-hero__go" href={homeHref}><Sparkle className="sh-btn__spark" /><span>{q.back ? t.back : t.myCard}</span></a>
+                <Fox pose="boba" width={200} className="sto-cutfox" eager />
+                <div>
+                  <h1 id="sto-h1"><Marked text={done[0]} /></h1>
+                  <p>{done[1]}</p>
+                  <a className="sto-btn" data-kind={msg === "founderDone" ? "founder" : msg === "proDone" ? "pro" : "premium"} data-solid="" href={homeHref}><span>{q.back ? t.back : t.myCard}</span></a>
+                </div>
               </>
             ) : me ? (
               <>
-                <h1 id="pp-h1" className="pp-h1"><Marked text={t.already(me.tier === "founder" ? `*Fundador ${serialLabel(me.serial)}*` : "*Pro*")} /></h1>
-                <div className="pp-status" role="status">
+                <h1 id="sto-h1"><Marked text={t.already(me.tier === "founder" ? `*Fundador ${serialLabel(me.serial)}*` : "*Pro*")} /></h1>
+                <div className="sto-status" role="status">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={BADGE[me.tier]} alt="" width={30} height={30} />
                   <div>
@@ -502,77 +483,64 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
                       : live?.period_end ? <span>{t.renews(fmtDate(live.period_end, lang))}</span>
                       : me.source === "manual" ? <span>{t.manual}</span> : null}
                   </div>
-                  {live && CREEM_ON && <button type="button" className="pp-btn" onClick={() => { void creemPortal().then(ok => { if (!ok) setMsg("failed"); }); }}>{t.manage}</button>}
-                  {live && !CREEM_ON && live.update_url && <a className="pp-btn" href={live.update_url} target="_blank" rel="noopener noreferrer">{t.card}</a>}
-                  {live && !CREEM_ON && live.cancel_url && !live.cancel_at && <a className="pp-btn" href={live.cancel_url} target="_blank" rel="noopener noreferrer">{t.cancel}</a>}
+                  {live && CREEM_ON && <button type="button" className="sto-small" onClick={() => { void creemPortal().then(ok => { if (!ok) setMsg("failed"); }); }}>{t.manage}</button>}
+                  {live && !CREEM_ON && live.update_url && <a className="sto-small" href={live.update_url} target="_blank" rel="noopener noreferrer">{t.card}</a>}
+                  {live && !CREEM_ON && live.cancel_url && !live.cancel_at && <a className="sto-small" href={live.cancel_url} target="_blank" rel="noopener noreferrer">{t.cancel}</a>}
                 </div>
               </>
             ) : (
               <>
-                <h1 id="pp-h1" className="pp-h1"><Marked text={t.heroTitle} /></h1>
-                <p className="pp-lead">{t.heroSub}</p>
-                <p className="pp-hand">{t.heroNote}</p>
+                <h1 id="sto-h1"><Marked text={t.heroTitle} /></h1>
+                {fromCopy ? <p className="sto-came" data-kind={featured}>{t.cameFor} <b>{plainTitle(fromCopy.title)}</b></p> : <p>{t.heroSub}</p>}
               </>
             )}
-            {!done && <nav className="pp-jump" aria-label="Store"><a href="#premium">{t.jump[0]}</a><a href="#pro">{t.jump[1]}</a><a href="#fundador" data-gold="">{t.jump[2]}</a></nav>}
           </div>
-          {!done && !me && fromCopy && (
-            <aside className="pp-postit" data-plan={featured}>
-              <span className="pp-postit__k">{t.cameFor}</span>
-              <span className="pp-postit__v">{plainTitle(fromCopy.title)}</span>
-              <HandArrow className="pp-postit__arrow" />
-            </aside>
-          )}
-        </section>
+          {waiting && <div className="sto-status" role="status"><span className="sto-spin" aria-hidden /><div><strong>{t.activating}</strong></div></div>}
+          {(msg === "slow" || msg === "failed") && <div className="sto-status" data-warn="" role="alert">{msg === "failed" && <Fox pose="dizzy" width={64} />}<div>{t[msg]}</div></div>}
 
-        {waiting && <div className="pp-status pp-status--wide" role="status"><span className="pp-spin" aria-hidden /><div><strong>{t.activating}</strong></div></div>}
-        {(msg === "slow" || msg === "failed") && <div className="pp-status pp-status--wide pp-status--warn" role="alert">{t[msg]}</div>}
-
-        {giftOn && !done && <GiftSection signedIn={!!user} xmas={xmas} preview={preview ? { me: "luna" } : undefined} />}
-
-        {!done && !me && <PlanShowcase lang={lang} />}
-
-        <div className="pp-plans" data-first={featured}>
-          {premCard}
-          {proCard}
+          {!done && <div className="sto-shelf">{featured === "pro" ? [toys.pro, toys.premium] : [toys.premium, toys.pro]}{founderToy}</div>}
+          {!done && <ul className="sto-trust">{t.trust.map(([k, a1, a2]) => <li key={k}><PerkIcon k={k} size={22} /><span><b>{a1}</b> {a2}</span></li>)}</ul>}
         </div>
+      </section>
 
-        <FounderCard lang={lang} handle={who ?? (es ? "tu" : "you")} mine={founder.mine} next={founder.next} open={preview ? !!preview.founderOpen : FOUNDER_ON} wanted={wantFounder}
-          busy={busy === "founder" || waiting ? busyLabel : null} disabled={loading} onBuy={() => { void buy("founder"); }} />
+      {!done && (
+        <div className="sto-in sto-rest">
+          <PlanShowcase lang={lang} own={own} />
 
-        <ul className="pp-stamps">
-          {t.trust.map(([k, a1, a2]) => <li key={k}><PerkIcon k={k} size={20} /><b>{a1}</b><span>{a2}</span></li>)}
-        </ul>
+          <FounderCard lang={lang} handle={who ?? (es ? "tu" : "you")} mine={founder.mine} next={founder.next} open={fdOpen} busy={wait("founder")} disabled={loading} onBuy={buyFounder} />
 
-        {!CREEM_ON && open && !me && (
-          <div className="pp-extra">
-            <button type="button" className="pp-btn" onClick={() => { if (!user) { login(); return; } track("paywall_open", { plan: "premium", from: "pro_gift" }); setGifting(true); }}>{t.gift}</button>
-          </div>
-        )}
-
-        <div className="pp-more">
-          <section className="pp-box" aria-labelledby="pp-cmp-t">
-            <h2 className="pp-box__t" id="pp-cmp-t">{t.cmpTitle}</h2>
+          <section className="sto-cmpbox" aria-labelledby="sto-cmp-t">
+            <h2 className="sto-h2" id="sto-cmp-t">{t.cmpTitle}</h2>
             <Compare lang={lang} />
           </section>
-          <section className="pp-box" aria-labelledby="pp-faq-t">
-            <h2 className="pp-box__t" id="pp-faq-t">{t.faqTitle}</h2>
-            <div className="pp-faq">
-              {t.faqs.map(([qq, a]) => <details key={qq}><summary>{qq}</summary><p>{a}</p></details>)}
-            </div>
-          </section>
-        </div>
-        {!isPrem && user === null && <p className="pp-free"><a href="/login?mode=register">{t.startFree}</a></p>}
-      </div>
 
-      <footer className="pp-foot">
+          {giftOn && <div id="regalar" className="sto-gift"><Fox pose="boba" width={138} className="sto-gift__fox" /><Px n="gift" s={80} className="sto-gift__px" /><GiftSection signedIn={!!user} xmas={xmas} preview={preview ? { me: "luna" } : undefined} /></div>}
+          {!CREEM_ON && open && !me && <button type="button" className="sto-small" onClick={() => { if (!user) { login(); return; } track("paywall_open", { plan: "premium", from: "pro_gift" }); setGifting(true); }}>{t.gift}</button>}
+
+          <div className="sto-end">
+            <section className="sto-safe" aria-labelledby="sto-safe-t">
+              <Fox pose="sleep" width={210} className="sto-cutfox" />
+              <h2 className="sto-h2" id="sto-safe-t">{t.safeTitle}</h2>
+              <p>{t.safeText}</p>
+              {mainAction && <div className="sto-end__buy"><StoreButton kind={mainAction.kind} solid label={mainAction.label} sub={mainAction.sub} busy={busyLabel} disabled={loading} onClick={mainAction.run} />{terms}</div>}
+              {user === null && <a className="sto-see" href="/login?mode=register">{t.startFree}</a>}
+            </section>
+            <section aria-labelledby="sto-faq-t">
+              <h2 className="sto-h2" id="sto-faq-t">{t.faqTitle}</h2>
+              <div className="sto-faq">{t.faqs.map(([qq, a]) => <details key={qq}><summary>{qq}</summary><p>{a}</p></details>)}</div>
+            </section>
+          </div>
+        </div>
+      )}
+
+      <footer className="sto-foot">
         <div>{t.foot}</div>
         <LegalLinks lang={lang} />
       </footer>
 
-      {mainAction && !done && !footSeen && (
-        <div className="pp-bar">
-          <BuyButton a={mainAction} busy={busyLabel} disabled={loading} />
+      {bar && (
+        <div className="sto-bar">
+          <StoreButton kind={mainAction.kind} solid label={mainAction.kind === "premium" ? `${mainAction.label} · ${t.usd(prices.premium)}` : mainAction.label} sub={offer === "bundle" ? t.barSub(mainAction.kind) : mainAction.sub} busy={busyLabel} disabled={loading} onClick={mainAction.run} />
         </div>
       )}
       {gifting && <GiftDialog from="pro_page" onClose={() => setGifting(false)} />}

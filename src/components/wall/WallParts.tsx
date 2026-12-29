@@ -11,6 +11,8 @@ import { PxIcon } from "@/components/post/PxIcon";
 import { ProBadge, PostBox, RingAvatar, ProName, useBoxAnim } from "@/components/pro/ProBits";
 import { PremiumBadge } from "@/components/premium/PremiumBits";
 import { NameBadges } from "@/components/badges/BadgeIcon";
+import { GoldName, founderNo } from "@/components/badges/StatusTag";
+import { luminance } from "@/lib/cardColors";
 import { LookFrame, DecoRow, lookInk } from "@/components/pro/Look";
 import { Popover } from "@/components/pro/DesignPicker";
 import QuickPost from "@/components/post/QuickPost";
@@ -113,13 +115,13 @@ export interface PostViewProps {
 
 /** @ + badges, the same everywhere a post shows (2026-12-26): the Feed's pieces, an open post, the replies. */
 export function PostName({ post, ink, size = 16, newTab, opId, badges = 3 }: { post: WallPost; ink: string; size?: number; newTab?: boolean; opId?: string; /** Cuántas insignias entran. */ badges?: number }) {
-  const a = post.author, pro = a.pro;
+  const a = post.author, pro = a.pro, no = founderNo(a.badges);
   const who = a.handle ? `@${a.handle}` : "alguien";
   return (
     <>
       <a href={a.handle ? `/${a.handle}` : undefined} target={newTab ? "_blank" : undefined} rel="noreferrer" onClick={e => { if (a.handle) peekClick(e, { handle: a.handle, userId: a.id, name: a.name, photo: a.photo }); }}
         style={{ color: ink, fontWeight: 650, textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>
-        {pro?.tier === "founder" && pro.prefs.nameFx ? <ProName text={who} look={a.nameStyle} fallback={{ color: ink }} /> : who}
+        {no ? <GoldName no={no} light={/^#[0-9a-f]{6}$/i.test(ink) && luminance(ink) < 0.35}>{who}</GoldName> : pro?.tier === "founder" && pro.prefs.nameFx ? <ProName text={who} look={a.nameStyle} fallback={{ color: ink }} /> : who}
       </a>
       {a.badges ? <NameBadges arts={a.badges.slice(0, badges)} /> : <>
         {!pro && a.premium && <PremiumBadge size={size} />}

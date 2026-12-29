@@ -146,7 +146,7 @@ export function withLight(fx: CardEffects, look: Pick<BadgeLook, "light" | "fire
   const c = look?.light && (look.fire ?? 0) >= LIGHT_FROM ? FIRE[look.fire!] : undefined;
   return c ? { ...fx, motion: { ...fx.motion, borderRun: { enabled: true, speed: 1, width: 3, palette: "custom", colors: [c[1], c[0]] } } } : fx;
 }
-/** Un Fundador lleva su número en vez de la corona, y siempre primero («fd:7», StatusTag.tsx). Solo al lado del @: en la card sigue la corona. */
+/** Un Fundador lleva «fd:7» en vez de «crown», y siempre primero: se dibuja como la corona y pinta su @ de dorado (StatusTag.tsx). Solo al lado del @. */
 export const withPlate = (arts: readonly string[], serial: number | null | undefined): string[] => (serial && arts.includes("crown") ? [`fd:${serial}`, ...arts.filter(a => a !== "crown")] : [...arts]);
 /** Al lado del @: las 3 primeras que eligió. Quien paga y todavía no eligió nada muestra la de su plan, como hasta ahora. */
 export function feedArts(look: { on?: unknown } | undefined, arts: readonly string[] | null | undefined, plan: { premium?: boolean; pro?: boolean; founder?: boolean; serial?: number | null }, open = OPEN_BADGES): string[] {

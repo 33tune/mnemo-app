@@ -1,44 +1,51 @@
 "use client";
 /**
- * Fundador en la Store (2026-12-29): 10 USD una sola vez, solo estatus: el número al lado del @ y el borde de oro en los posts. No trae
- * nada de Premium ni de Pro, y lo dice. El número que se ve es el próximo libre de verdad (founder_status()).
+ * Fundador en la Store (2026-12-29): 10 USD una sola vez: el nombre en dorado con la corona, y el borde de oro en los posts. No trae nada de
+ * Premium ni de Pro (lo aclaran las preguntas y los términos). El número que se ve es el próximo libre de verdad (founder_status()).
  */
 import React from "react";
 import type { Lang } from "@/lib/i18n/lang";
-import { GoldRing, PixelText, StatusTag, pad4 } from "@/components/badges/StatusTag";
-import { HandCheck, PerkIcon, Sparkle } from "@/components/sales/Fox";
+import { FIRST_FOUNDERS, GoldName, GoldRing, PixelText, pad4 } from "@/components/badges/StatusTag";
+import { NameBadges } from "@/components/badges/BadgeIcon";
+import { PerkIcon } from "@/components/sales/Fox";
+import { Px, StoreButton } from "@/components/pro/StoreParts";
 
-/** Los primeros llevan un brillo en la placa (StatusTag usa el mismo número). */
-export const FIRST_FOUNDERS = 100;
+export const founderPrice = (lang: Lang) => (lang === "es" ? "10 USD" : "$10");
+export const founderCta = (lang: Lang, no: number | null) => (no ? (lang === "es" ? `Quiero el ${pad4(no)}` : `I want ${pad4(no)}`) : lang === "es" ? "Quiero ser Fundador" : "Become a Founder");
 
-export function FounderCard({ lang, handle, mine, next, open, busy, disabled, wanted, onBuy }: {
-  lang: Lang; handle: string; mine: number | null; next: number | null; open: boolean; busy: string | null; disabled?: boolean; wanted?: boolean; onBuy: () => void;
+export const founderPerks = (lang: Lang, no: number | null): [string, string, string][] => (lang === "es"
+  ? [["crown", "Tu nombre en dorado, con corona", "En el Feed, los muros y tu perfil"], ["posts", "Borde de oro en tus posts", "En los que publicas sin un tema"], ["lock", no ? `El ${pad4(no)}, tuyo para siempre` : "Tu número, para siempre", "Nadie más va a tener ese número"]]
+  : [["crown", "Your name in gold, with a crown", "In the Feed, on walls and on your profile"], ["posts", "Gold border on your posts", "On the ones you post without a theme"], ["lock", no ? `${pad4(no)}, yours forever` : "Your number, forever", "Nobody else will ever have that number"]]);
+
+export function FounderCard({ lang, handle, mine, next, open, busy, disabled, onBuy }: {
+  lang: Lang; handle: string; mine: number | null; next: number | null; open: boolean; busy: string | null; disabled?: boolean; onBuy: () => void;
 }) {
   const es = lang === "es", no = mine ?? next, left = !mine && next && next <= FIRST_FOUNDERS ? FIRST_FOUNDERS - next + 1 : 0;
-  const perks = es
-    ? [["Tu número al lado de tu @", "En el Feed, los muros y tu perfil, antes que cualquier insignia"], ["Borde de oro en tus posts", "En los que publicas sin un tema"], ["Es tuyo para siempre", "Nadie más va a tener ese número"]]
-    : [["Your number next to your @", "In the Feed, on walls and on your profile, before any badge"], ["Gold border on your posts", "On the ones you post without a theme"], ["Yours forever", "Nobody else will ever have that number"]];
+  const row = (h: string, say: string, tone: string) => <div className="sto-mini"><p>{say}</p><span><i style={{ background: tone }} />@{h}</span></div>;
   return (
-    <article className="pf-card" id="fundador" aria-labelledby="pp-founder" data-wanted={wanted || undefined}>
-      <div className="pf-show" aria-hidden>
-        <div className="pf-no"><PixelText text={no ? pad4(no) : "#"} px={9} /></div>
-        <p className="pf-hand">{mine ? (es ? "este es tu número" : "this is your number") : no ? (es ? "este todavía no es de nadie" : "nobody owns this one yet") : (es ? "tu número, para siempre" : "your number, forever")}</p>
-        <div className="pf-post"><GoldRing /><p>{es ? "llegué antes que todos" : "got here before everyone"}</p>
-          <span><i /><b>@{handle}</b>{no && <StatusTag tag={`fd:${no}`} />}</span></div>
+    <section className="sto-fd" id="fundador" aria-labelledby="sto-fd-t">
+      <div className="sto-fd__art" aria-hidden>
+        <i className="sto-rays" />
+        <Px n="crown" s={208} className="sto-fd__crown" />
+        <div className="sto-fd__no"><PixelText text={no ? pad4(no) : "#"} px={8} /></div>
       </div>
-      <div className="pf-body">
-        <h2 id="pp-founder">{es ? "Fundador" : "Founder"}</h2>
-        <p className="pf-pitch">{es ? "Solo estatus. No trae funciones: para eso están Premium y Pro." : "Pure status. It adds no features: Premium and Pro are for that."}</p>
-        <p className="pf-price"><b>{es ? "10 USD" : "$10"}</b><span>{es ? "una sola vez" : "one time"}</span></p>
-        <ul className="pp-list pf-list">{perks.map(([t, s]) => <li key={t}><HandCheck className="pp-list__check" /><span className="pp-list__t"><b>{t}</b><small>{s}</small></span></li>)}</ul>
-        {left > 0 && <p className="pf-left">{es ? <>Los primeros {FIRST_FOUNDERS} llevan un brillo en la placa. <b>Quedan {left}.</b></> : <>The first {FIRST_FOUNDERS} get a shine on their plate. <b>{left} left.</b></>}</p>}
-        <div className="pp-plan__foot pf-foot">
-          {mine ? <p className="pp-owned pf-owned"><PerkIcon k="check" size={18} />{es ? `Ya es tuyo · ${pad4(mine)}` : `Already yours · ${pad4(mine)}`}</p>
-            : open ? <button type="button" className="sh-btn sh-btn--big pf-btn" onClick={onBuy} disabled={disabled || !!busy}>{!busy && <Sparkle className="sh-btn__spark" />}
-              {busy ? <span>{busy}</span> : <span className="sh-btn__txt"><span>{no ? (es ? `Quiero el ${pad4(no)}` : `I want ${pad4(no)}`) : (es ? "Quiero mi número" : "I want my number")}</span><small>{es ? "10 USD · pago único, no se renueva" : "$10 · one payment, never renews"}</small></span>}</button>
-            : <p className="pp-plan__note pf-soon">{es ? "Muy pronto" : "Coming soon"}</p>}
+      <div className="sto-fd__txt">
+        <h2 id="sto-fd-t">{es ? "Fundador" : "Founder"}</h2>
+        <p className="sto-fd__lead">{es ? "Que se note quién estuvo desde el principio." : "Let everyone see who was here from the start."}</p>
+        <ul className="sto-perks">{founderPerks(lang, no).map(([k, t, s]) => <li key={t}><PerkIcon k={k} size={20} /><span><b>{t}</b><small>{s}</small></span></li>)}</ul>
+        <div className="sto-fd__buy">
+          {mine ? <p className="sto-owned" data-kind="founder"><PerkIcon k="check" size={18} />{es ? `Ya es tuyo · ${pad4(mine)}` : `Already yours · ${pad4(mine)}`}</p>
+            : open ? <StoreButton kind="founder" solid label={founderCta(lang, no)} sub={es ? `${founderPrice(lang)}, una sola vez` : `${founderPrice(lang)}, one time`} busy={busy} disabled={disabled} onClick={onBuy} />
+            : <p className="sto-note">{es ? "Muy pronto" : "Coming soon"}</p>}
+          {left > 0 && <p className="sto-fine">{es ? <>A los primeros {FIRST_FOUNDERS} les pasa un brillo por el nombre. <b>Quedan {left}.</b></> : <>The first {FIRST_FOUNDERS} get a shine across their name. <b>{left} left.</b></>}</p>}
         </div>
       </div>
-    </article>
+      <div className="sto-fd__feed" aria-hidden>
+        <p className="sto-fd__cap">{es ? "Así te ven en el Feed" : "How the Feed sees you"}</p>
+        {row("mateo", es ? "qué escuchan hoy" : "what are you listening to", "#5b7cfa")}
+        <div className="sto-mini" data-gold=""><GoldRing /><p>{es ? "llegué antes que todos" : "got here before everyone"}</p><span><i style={{ background: "#ff4f9a" }} /><GoldName no={no ?? 1}>@{handle}</GoldName><NameBadges arts={[`fd:${no ?? 1}`]} /></span></div>
+        {row("vale", es ? "nuevo fondo en mi sala" : "new wallpaper in my room", "#39c6a0")}
+      </div>
+    </section>
   );
 }

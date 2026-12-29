@@ -1,0 +1,186 @@
+/* La Store (2026-12-29, pedido del usuario: oscura, profesional, que se sienta tienda y con sus stickers). La pared de un local de
+   coleccionables: planes colgados en blísters, el precio en un riel y el zorrito asomado. Un solo botón lleno por pantalla (el plan
+   destacado); los demás, en borde. Berenjena del zorrito de noche, no negro. Los paywalls siguen en sales.css (papel). */
+.sto {
+  --bg: #140b1d; --panel: #20132d; --line: rgba(236,214,255,.13); --txt: #f8f1fc; --mut: #b9a7c9; --dim: #9583a6;
+  --lime: #cdee3e; --pink: #ff4f9a; --gold: #ffd23f; --paper: #fff8ee; --ink: #1b1320; --violet: #a884ff;
+  --f-store: var(--store-display), "Dela Gothic One", "Arial Black", system-ui, sans-serif; --f-body: var(--ml-font, system-ui), system-ui, sans-serif;
+  position: relative; min-height: 100dvh; display: flex; flex-direction: column; overflow-x: clip; background: var(--bg); color: var(--txt); font-family: var(--f-body); color-scheme: dark;
+}
+.sto *, .sto *::before, .sto *::after { box-sizing: border-box }
+.sto h1, .sto h2, .sto p, .sto ul { margin: 0; padding: 0 } .sto ul { list-style: none }
+.sto a { color: inherit }
+.sto [data-kind="premium"] { --c: var(--lime); --c2: #9dbd12; --on: #1b2200 }
+.sto [data-kind="pro"] { --c: var(--pink); --c2: #b81f61; --on: #2a0015 }
+.sto [data-kind="founder"] { --c: var(--gold); --c2: #b37a08; --on: #2a1a00 }
+.sto-in { width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 24px }
+.sto-h2 { font: 400 34px/1.12 var(--f-store); letter-spacing: -.01em; text-wrap: balance }
+.sto .sh-mark { padding: 0; margin: 0; color: var(--lime); background: none }
+.sto-px, .sto-pet { image-rendering: pixelated } .sto-px { display: block; max-width: none; user-select: none }
+.sto-cutfox, .sto-cut { filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 5px 5px rgba(0,0,0,.35)) }
+
+/* ── Arriba ── */
+.sto-top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 28px; height: 60px; padding: 0 24px; background: var(--bg); border-bottom: 1px solid var(--line) }
+.sto-brand { display: flex; align-items: center; gap: 9px; font: 650 17px/1 var(--f-body); text-decoration: none; white-space: nowrap } .sto-brand img { border-radius: 7px } .sto-brand b { font: 400 17px/1 var(--f-store); color: var(--lime) }
+.sto-nav { display: flex; gap: 4px } .sto-nav a { padding: 10px 13px; border-radius: 10px; font: 600 14.5px/1 var(--f-body); color: var(--mut); text-decoration: none } .sto-nav a:hover { color: var(--txt); background: var(--panel) } .sto-nav a[data-gold] { color: var(--gold) }
+.sto-top__r { margin-left: auto; display: flex; align-items: center; gap: 16px }
+.sto-seg { display: inline-flex; padding: 3px; border-radius: 9px; background: var(--panel) } .sto-seg button { height: 26px; padding: 0 9px; border: 0; border-radius: 6px; cursor: pointer; font: 650 12px/1 var(--f-body); color: var(--mut); background: none } .sto-seg button[aria-pressed="true"] { background: #3a2650; color: var(--txt) }
+.sto-link { font: 600 14.5px/1 var(--f-body); text-decoration: none; white-space: nowrap } .sto-link:hover { text-decoration: underline; text-underline-offset: 4px }
+.sto-x { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; color: var(--mut) !important } .sto-x:hover { background: var(--panel); color: var(--txt) !important }
+.sto-promo { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px 12px; padding: 10px 16px !important; background: #d42f3c; color: #fff; font: 600 14px/1.3 var(--f-body); text-align: center } .sto-promo b { font-weight: 750; font-variant-numeric: tabular-nums }
+
+/* ── La pared: agujeritos de tablero y una luz detrás de cada plan ── */
+.sto-wall { position: relative; padding: 34px 0 56px; background:
+  radial-gradient(520px 460px at 50% 330px, rgba(168,96,255,.34), transparent 70%),
+  radial-gradient(rgba(0,0,0,.55) 2.4px, transparent 3px) 50% 0 / 32px 32px,
+  linear-gradient(180deg, #2b1840 0, #20122f 520px, var(--bg) 100%) }
+.sto-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px 40px }
+.sto-head h1 { font: 400 48px/1.06 var(--f-store); letter-spacing: -.015em; text-wrap: balance }
+.sto-head > p { max-width: 34ch; text-align: right; font: 500 16px/1.45 var(--f-body); color: #d3c3e0; text-wrap: balance }
+.sto-head > .sto-came { max-width: 40ch; color: var(--mut) } .sto-came b { font-weight: 700; color: var(--c) }
+.sto-wall:has([data-done]) { flex: 1 } .sto-head[data-kind="founder"] .sh-mark { color: var(--gold) } .sto-head[data-kind="pro"] .sh-mark { color: var(--pink) }
+.sto-head[data-done] { align-items: center; justify-content: center; gap: 34px; min-height: 440px } .sto-head[data-done] > div { max-width: 480px } .sto-head[data-done] p { margin: 12px 0 24px; font: 500 17px/1.5 var(--f-body); color: #d3c3e0 } .sto-head[data-done] .sto-btn { width: auto; display: inline-flex; padding: 0 34px }
+.sto-status { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; max-width: 620px; margin: 18px 0 0; padding: 14px 16px; border-radius: 14px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); font: 500 14.5px/1.45 var(--f-body) }
+.sto-head .sto-status { margin: 0 } .sto-status img { border-radius: 8px } .sto-status > div { flex: 1; min-width: 170px; display: flex; flex-direction: column; gap: 2px } .sto-status span { color: var(--mut) } .sto-status[data-warn] { box-shadow: inset 0 0 0 1.5px #ffb03a }
+.sto-spin { width: 20px; height: 20px; border-radius: 50%; border: 3px solid rgba(255,255,255,.2); border-top-color: var(--lime); animation: ml-spin .8s linear infinite }
+.sto-small { display: inline-flex; align-items: center; min-height: 38px; padding: 0 15px; border: 0; border-radius: 10px; cursor: pointer; background: #3a2650; color: var(--txt); font: 650 14px/1 var(--f-body); text-decoration: none } .sto-small:hover { background: #4a3266 }
+
+/* ── El estante ── */
+.sto-shelf { --zone: 474px; position: relative; display: grid; grid-template-columns: 1fr 1.14fr 1fr; gap: 0 44px; margin-top: 6px }
+.sto-shelf::before { content: ""; position: absolute; left: -200vw; right: -200vw; top: calc(var(--zone) + 28px); height: 26px; background: linear-gradient(180deg, #6d5682 0, #4b3761 12%, #37264a 70%, #241631 100%); box-shadow: 0 14px 24px rgba(0,0,0,.45) }
+.sto-item { position: relative; order: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; scroll-margin-top: 70px }
+.sto-item[data-featured] { order: 2 } .sto-item[data-kind="founder"] { order: 3 }
+
+/* Un juguete colgado: medidas fijas y --k lo achica entero. */
+.sto-toy { --k: .96; --u: .5; --v: .5; position: relative; flex: none; width: calc(300px * var(--k)); height: calc(400px * var(--k)); margin-top: auto; perspective: 900px }
+[data-featured] > .sto-toy { --k: 1.06 }
+.sto-item > .sto-toy { margin-top: calc(var(--zone) - 400px * var(--k)) }
+.sto-toy__in { position: absolute; left: 0; top: 0; width: 300px; height: 400px; transform: scale(var(--k)) rotateX(calc((.5 - var(--v)) * 9deg)) rotateY(calc((var(--u) - .5) * 13deg)); transform-origin: 0 0; transition: transform 160ms ease-out }
+.sto-toy::after { content: ""; position: absolute; z-index: -1; inset: 5% 2% -3%; border-radius: 30px; background: rgba(0,0,0,.6); filter: blur(22px) }
+.sto-item .sto-toy { animation: sto-hang 1.1s cubic-bezier(.3,.7,.3,1) both; transform-origin: 50% 22px } .sto-item:nth-child(2) .sto-toy { animation-delay: 90ms } .sto-item:nth-child(3) .sto-toy { animation-delay: 180ms }
+@keyframes sto-hang { 0% { transform: rotate(-5deg); opacity: 0 } 18% { opacity: 1 } 38% { transform: rotate(3.2deg) } 62% { transform: rotate(-1.6deg) } 82% { transform: rotate(.7deg) } 100% { transform: none } }
+.sto-toy__card { position: absolute; inset: 0; border-radius: 18px; overflow: hidden; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.4), inset 0 -3px 0 rgba(0,0,0,.25); }
+[data-toy="premium"] .sto-toy__card { color: #1b2200; background: repeating-conic-gradient(from 3deg at 50% 54%, #d6f550 0 10deg, #bfe12a 10deg 20deg) }
+[data-toy="pro"] .sto-toy__card { color: #fff; background: radial-gradient(rgba(130,8,62,.42) 26%, transparent 28%) 0 0 / 13px 13px, radial-gradient(rgba(130,8,62,.42) 26%, transparent 28%) 6.5px 6.5px / 13px 13px, linear-gradient(200deg, #ff7db5 0, #ff4f9a 45%, #e02a78 100%) }
+[data-toy="founder"] .sto-toy__card { color: var(--gold); background: linear-gradient(170deg, #2d1c08, #120a04 60%, #241505); box-shadow: inset 0 0 0 3px #e9a51c, inset 0 0 0 4.5px #6d4200, inset 0 0 0 6px rgba(255,226,122,.5) }
+/* El papel metalizado: se corre con el mouse. */
+.sto-toy__foil { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light; opacity: .8; background: linear-gradient(115deg, transparent 20%, #7ff 34%, #fff 42%, #f7f 50%, #ff7 58%, transparent 74%) calc(var(--u) * 100%) calc(var(--v) * 100%) / 260% 260% }
+[data-toy="founder"] .sto-toy__foil { background-image: linear-gradient(115deg, transparent 24%, #ffe9a8 44%, transparent 64%); opacity: .7 }
+.sto-toy__name { position: absolute; left: 0; right: 0; top: 50px; text-align: center; font: 400 50px/1 var(--f-store); letter-spacing: -.02em }
+[data-toy="pro"] .sto-toy__name { font-size: 58px; top: 45px; text-shadow: 0 3px 0 #9d134f } [data-toy="founder"] .sto-toy__name { font-size: 43px; top: 55px; background: linear-gradient(176deg, #fff3b0 8%, #ffd84d 42%, #e9a51c 74%, #ffe27a); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent }
+.sto-toy__in-list { position: absolute; left: 14px; right: 14px; bottom: 19px; display: flex; justify-content: center; font: 750 13px/1.2 var(--f-body); white-space: nowrap } .sto-toy__in-list span + span::before { content: "+"; margin: 0 6px; opacity: .6 }
+.sto-toy__slot { position: absolute; top: 20px; left: 50%; width: 56px; height: 14px; margin-left: -28px; border-radius: 9px; background: #1b1027; box-shadow: inset 0 3px 4px rgba(0,0,0,.7) }
+.sto-toy__peg { position: absolute; top: 14px; left: 50%; width: 11px; height: 17px; margin-left: -5.5px; border-radius: 6px; background: linear-gradient(90deg, #7d7189, #f3eefa 40%, #8a7d97 80%, #5a4e67); box-shadow: 0 4px 5px rgba(0,0,0,.5) }
+.sto-toy__bubble { position: absolute; left: 20px; right: 20px; top: 114px; height: 232px; border-radius: 26px; background: rgba(255,255,255,.13);
+  box-shadow: 0 0 0 7px rgba(255,255,255,.16), 0 12px 20px rgba(0,0,0,.28), inset 0 0 0 1.5px rgba(255,255,255,.65), inset 0 -26px 34px rgba(0,0,0,.2) }
+[data-toy="founder"] .sto-toy__bubble { overflow: hidden; background: rgba(255,210,63,.08) } [data-toy="founder"] .sto-toy__bubble { box-shadow: 0 0 0 7px rgba(255,226,122,.12), 0 12px 20px rgba(0,0,0,.4), inset 0 0 0 1.5px rgba(255,226,122,.6), inset 0 -26px 34px rgba(0,0,0,.4) }
+.sto-toy__bubble > img, .sto-toy__bubble > .sto-pet, .sto-toy__bubble > span { position: absolute }
+.sto-toy__glare { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(112deg, transparent 12%, rgba(255,255,255,.5) 12.5%, rgba(255,255,255,.22) 23%, transparent 23.5%, transparent 27%, rgba(255,255,255,.3) 27.5%, rgba(255,255,255,.16) 31%, transparent 31.5%); background-position: calc(var(--u) * 60px - 30px) 0; background-repeat: no-repeat }
+.sto-toy__demo { left: 13px; top: 24px; rotate: -4deg; filter: drop-shadow(0 8px 10px rgba(0,0,0,.45)); pointer-events: none }
+.sto-toy__pod { left: 12px; top: 13px; width: 125px; height: 206px; pointer-events: none; filter: drop-shadow(0 8px 10px rgba(0,0,0,.35)) } .sto-toy__pod > * { transform: scale(.52); transform-origin: 0 0 }
+.sto-pet { display: block; background-repeat: no-repeat; background-position: 0 0 }
+.sto-toy__no { left: 0; right: 0; bottom: 20px; display: grid; place-items: center; color: var(--gold) }
+.sto-toy__peek { position: absolute; right: 12px; top: -78px } .sto-toy__peek.ml-fox--navidad { top: -94px }
+.sto-toy__fox { position: absolute; right: -60px; bottom: 38px; filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 5px 6px rgba(0,0,0,.4)) }
+.sto-rays { position: absolute; left: 50%; top: 50%; width: 900px; height: 900px; margin: -450px 0 0 -450px; border-radius: 50%; background: repeating-conic-gradient(rgba(255,210,63,.2) 0 7deg, transparent 7deg 18deg); -webkit-mask: radial-gradient(closest-side, #000 10%, transparent 72%); mask: radial-gradient(closest-side, #000 10%, transparent 72%) }
+
+/* El precio, enganchado en el riel. */
+.sto-label { position: relative; z-index: 2; display: flex; align-items: center; gap: 10px; height: 66px; margin: 8px 0 0 !important; padding: 0 18px !important; border-radius: 7px; background: var(--paper); color: var(--ink); box-shadow: 0 9px 16px rgba(0,0,0,.4), inset 0 -4px 0 var(--c); white-space: nowrap }
+.sto-label b { font: 400 37px/1 var(--f-store); letter-spacing: -.03em; font-variant-numeric: tabular-nums } .sto-label span { display: flex; flex-direction: column; gap: 3px; font: 600 12.5px/1 var(--f-body); color: #5b4f63 } .sto-label i { font: 800 13px/1 var(--f-body); color: var(--ink) }
+.sto-label s { font: 400 21px/1 var(--f-store); color: #7b6f82; text-decoration-color: #d42f3c; text-decoration-thickness: 3px }
+.sto-label em { position: absolute; right: -32px; top: -19px; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: #d42f3c; color: #fff; font: 400 14px/1 var(--f-store); transform: rotate(9deg) }
+
+/* Botón de juego: se hunde al apretarlo. Lleno solo el del plan destacado. */
+.sto-buy { width: 100%; max-width: 380px; margin-top: 26px }
+.sto-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; width: 100%; min-height: 62px; padding: 9px 16px; border: 0; border-radius: 15px; cursor: pointer; text-align: center; text-decoration: none; color: var(--c); background: #2a1a3b; box-shadow: inset 0 0 0 2px var(--c); transition: transform 90ms, box-shadow 90ms, filter 120ms }
+.sto-btn span { font: 750 17px/1.15 var(--f-body) } .sto-btn small { font: 600 13px/1.2 var(--f-body); opacity: .86; color: var(--txt) }
+.sto-btn[data-solid] { color: var(--on) !important; background: var(--c); box-shadow: 0 5px 0 var(--c2) } .sto-btn[data-solid] span { font: 400 19px/1.15 var(--f-store) } .sto-btn[data-solid] small { color: inherit }
+.sto-btn:hover:not(:disabled) { filter: brightness(1.08) } .sto-btn:active:not(:disabled) { transform: translateY(4px) } .sto-btn[data-solid]:active:not(:disabled) { box-shadow: 0 1px 0 var(--c2) } .sto-btn:disabled { cursor: default; opacity: .7 }
+.sto a:focus-visible, .sto button:focus-visible, .sto summary:focus-visible { outline: 3px solid var(--violet); outline-offset: 3px }
+.sto-owned { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 62px; border-radius: 15px; color: var(--c); background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); font: 700 16px/1.2 var(--f-body) }
+.sto-note { display: grid; place-items: center; min-height: 62px; padding: 10px 16px !important; border-radius: 15px; background: var(--panel); color: var(--mut); font: 550 14.5px/1.4 var(--f-body); text-align: center; text-wrap: balance }
+.sto-fine { margin-top: 13px !important; font: 500 13px/1.45 var(--f-body); color: var(--mut); text-align: center; text-wrap: balance } .sto-fine b { color: var(--txt); font-weight: 650 }
+.sto-see { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; font: 600 14.5px/1.2 var(--f-body); color: var(--mut) !important; text-underline-offset: 4px } .sto-see:hover { color: var(--txt) !important }
+
+.sto-perks { display: grid; gap: 15px; width: 100%; max-width: 330px; margin-top: 26px !important } .sto-perks li { position: relative; display: flex; gap: 13px } .sto-perks svg { flex: none; margin-top: 1px; color: var(--c, var(--gold)) } .sto-perks span { display: flex; flex-direction: column; gap: 3px; min-width: 0 }
+.sto-perks b { font: 650 15.5px/1.25 var(--f-body) } .sto-perks small { font: 500 14px/1.35 var(--f-body); color: var(--mut) }
+.sto-perks li[data-hl] { margin: 0 -14px; padding: 12px 14px; border-radius: 13px; background: color-mix(in srgb, var(--c) 15%, transparent) } .sto-perks em { position: absolute; right: 12px; top: -9px; padding: 4px 9px; border-radius: 6px; background: var(--c); color: var(--on); font: 700 12px/1 var(--f-body) }
+.sto-plus { width: 100%; max-width: 330px; margin-top: 26px !important; font: 650 14.5px/1.3 var(--f-body); color: var(--pink) } .sto-plus + .sto-perks { margin-top: 15px !important }
+.sto-trust { display: flex; justify-content: center; flex-wrap: wrap; gap: 14px 44px; margin-top: 46px !important } .sto-trust li { display: flex; align-items: center; gap: 10px; font: 500 15px/1.3 var(--f-body); color: var(--mut) } .sto-trust b { font-weight: 650; color: var(--txt) } .sto-trust svg { color: var(--lime) }
+
+.sto-rest { display: flex; flex-direction: column; gap: 104px; padding-top: 56px; padding-bottom: 84px }
+
+/* ── Vitrina para probar (PlanShowcase) ── */
+.pv-wrap .sto-h2 { margin-bottom: 26px }
+.pv-grid { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 16px }
+.pv-tile { display: flex; flex-direction: column; min-width: 0; border-radius: 20px; overflow: hidden; background: var(--panel) } .pv-tile[data-big] { grid-row: 1 / 3 }
+.pv-tile__stage { position: relative; flex: 1; min-height: 218px; display: grid; place-items: center; overflow: hidden; background: radial-gradient(90% 90% at 50% 100%, #4c2f74, #26163a 72%) } .pv-tile[data-plan="pro"] .pv-tile__stage { background: radial-gradient(90% 90% at 50% 100%, #7d1f52, #2d1230 72%) }
+.pv-tile__foot { display: flex; align-items: center; gap: 10px; padding: 15px 16px 4px } .pv-tile__foot b { flex: 1; font: 650 16px/1.2 var(--f-body) }
+.pv-tile__plan { font: 700 13px/1 var(--f-body); color: var(--lime) } .pv-tile__plan--pro { color: #ff7db5 }
+.pv-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 9px 14px 16px } .pv-chips button { min-height: 34px; padding: 0 13px; border: 0; border-radius: 10px; cursor: pointer; background: #35224a; color: var(--txt); font: 600 13px/1 var(--f-body) } .pv-chips button:hover { background: #452d60 } .pv-chips button[aria-pressed="true"] { background: var(--txt); color: var(--ink) }
+.pv-badge { display: flex; align-items: center; gap: 13px; max-width: calc(100% - 24px); padding: 13px 18px 13px 13px; border: 0; border-radius: 16px; background: rgba(0,0,0,.34); color: #fff; text-align: left; cursor: pointer } .pv-badge img { width: 56px; height: 56px; flex: none; border-radius: 50%; object-fit: cover; background: #1b1440 }
+.pv-badge__who b { display: flex; align-items: center; gap: 6px; font: 700 19px/1.1 var(--f-body) } .pv-badge__who small { display: block; margin-top: 5px; color: #cbb9da; font: 500 13px/1.3 var(--f-body) }
+.pv-pop { display: inline-flex; animation: pv-pop .45s cubic-bezier(.3,1.6,.5,1) both } @keyframes pv-pop { from { transform: scale(0) rotate(-40deg) } to { transform: none } }
+.pv-petpost { position: relative; width: 82%; max-width: 270px; margin-top: 28px; zoom: 1.2; padding: 15px 16px 17px; border-radius: 6px; background: #000; color: #fff } .pv-petpost b { font: 650 14px var(--f-body) } .pv-petpost p { margin-top: 5px !important; font: 500 15px/1.35 var(--f-body) }
+.pv-views { display: flex; flex-direction: column; align-items: center; gap: 11px; max-width: calc(100% - 20px); padding: 17px 16px; border-radius: 16px; background: rgba(0,0,0,.34) } .pv-views small { color: #cbb9da; font: 500 13px/1.3 var(--f-body); text-align: center }
+
+/* ── Fundador ── */
+.sto-fd { position: relative; display: grid; grid-template-columns: 1fr 1.05fr .95fr; align-items: center; gap: 0 40px; padding: 48px 44px 48px 0; border-radius: 26px; overflow: hidden; background: linear-gradient(150deg, #36220a 0, #1a0f06 46%, #100903 100%); scroll-margin-top: 84px; --c: var(--gold) }
+.sto-fd__art { position: relative; align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; min-height: 380px } .sto-fd__art .sto-rays { animation: sto-turn 70s linear infinite } @keyframes sto-turn { to { rotate: 360deg } }
+.sto-fd__crown, .sto-fd__no { position: relative } .sto-fd__no { color: var(--gold) } .sto-fd__txt { position: relative }
+.sto-fd h2 { font: 400 46px/1.05 var(--f-store); letter-spacing: -.015em; color: var(--gold) } .sto-fd__lead { margin-top: 10px !important; font: 500 17px/1.45 var(--f-body); color: #e9d9bd; text-wrap: balance } .sto-fd .sto-perks small, .sto-fd .sto-fine { color: #c9b48f }
+.sto-fd__buy { max-width: 330px; margin-top: 28px } .sto-fd .sto-note { background: rgba(255,210,63,.1); color: #e9d9bd }
+.sto-fd__feed { position: relative; display: grid; gap: 14px } .sto-fd__cap { font: 600 14px/1.3 var(--f-body); color: #c9b48f }
+.sto-mini { position: relative; padding: 16px 16px 14px; background: #000 } .sto-mini:not([data-gold]) { margin-right: 30px; opacity: .72 } .sto-mini p { font: 600 17px/1.3 var(--f-body); color: #fff } .sto-mini span { display: flex; align-items: center; gap: 7px } .sto-mini > span { margin-top: 13px; font: 650 14px/1.2 var(--f-body); color: #fff } .sto-mini > span > i { width: 22px; height: 22px; flex: none; border-radius: 50% }
+.sto-mini[data-gold] { padding: 22px 18px 18px } .sto-mini[data-gold] p { font-size: 21px } .sto-mini .goldname { display: inline-block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px }
+
+/* ── Comparativa ── */
+.sto-cmpbox { width: 100%; max-width: 880px; margin: 0 auto } .sto-cmpbox .sto-h2 { margin-bottom: 22px }
+.sto-cmp { width: 100%; border-collapse: collapse; font: 500 15.5px/1.35 var(--f-body) }
+.sto-cmp thead th { padding: 14px 6px; font: 400 17px/1 var(--f-store); color: var(--mut) } .sto-cmp [data-col="1"] { color: var(--lime); background: rgba(168,132,255,.13) } .sto-cmp [data-col="2"] { color: #ff7db5 } .sto-cmp thead [data-col="1"] { border-radius: 14px 14px 0 0 } .sto-cmp tr:last-child [data-col="1"] { border-radius: 0 0 14px 14px }
+.sto-cmp th[scope="row"] { padding: 14px 10px 14px 0; text-align: left; font-weight: 500 } .sto-cmp td { width: 132px; padding: 14px 6px; text-align: center; color: var(--mut) } .sto-cmp td svg { display: inline-block; vertical-align: -2px } .sto-cmp td b { font: 700 16px/1 var(--f-body); color: var(--txt) } .sto-cmp tbody tr { border-top: 1px solid var(--line) } .sto-no { color: #7d6b8e }
+.sto-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0) }
+
+/* ── Regalar ── */
+.sto-gift { position: relative; margin-top: 44px; scroll-margin-top: 170px } .sto-gift__fox { position: absolute; right: 60px; bottom: 100% } .sto-gift__px { position: absolute; z-index: 1; left: 34px; top: 50%; margin-top: -40px; pointer-events: none }
+.sto .pp-gift { --paper-2: #fffdf8; --ink-2: #4a3f52; --pine: #1e5b45; --f-display: var(--f-body); position: relative; padding: 32px 36px; border-radius: 24px; color: #fff; background: #b3202e } .sto .pp-gift__main { display: flex; align-items: center; justify-content: space-between; gap: 18px 36px; padding-left: 108px } .sto .pp-gift h2 { font: 400 30px/1.12 var(--f-store); text-wrap: balance } .sto .pp-gift h2 .sh-mark { color: #ffe27a } .sto .pp-gift p { margin-top: 8px; font: 500 16px/1.45 var(--f-body); color: #ffdfe2 }
+.sto .pp-gift .sh-btn--xmas { flex: none; width: auto; min-height: 58px; padding: 0 26px; border: 0; border-radius: 15px; background: #fff; color: #8e1622; box-shadow: 0 5px 0 #6f0d18; font: 750 17px/1.15 var(--f-body); letter-spacing: 0; white-space: nowrap } .sto .pp-gift .sh-btn--xmas:hover { transform: none; filter: brightness(1.05) } .sto .pp-gift .sh-btn--xmas:active { transform: translateY(4px); box-shadow: 0 1px 0 #6f0d18 } .sto .pp-gift .sh-btn s { margin-right: 3px; opacity: .65 }
+.sto .pp-gift__mine { margin: 20px 0 0 108px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.3); font: 600 14.5px/1.4 var(--f-body) } .sto .pp-gift__mine summary { cursor: pointer; min-height: 28px } .sto .pp-gift__mine ul { display: grid; gap: 12px; margin-top: 10px } .sto .pp-gift__mine li { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px } .sto .pp-gift__mine .xg-link { grid-column: 1 / -1; margin: 0; color: var(--ink) }
+
+/* ── Garantía y preguntas ── */
+.sto-end { display: grid; grid-template-columns: 1fr 1.25fr; gap: 64px; align-items: start }
+.sto-safe { padding: 0 34px 32px; border-radius: 24px; background: var(--panel); text-align: center } .sto-safe .sto-cutfox { margin: -46px auto 20px } .sto-safe .sto-h2 { font-size: 30px } .sto-safe > p { margin-top: 10px; font: 500 16px/1.5 var(--f-body); color: var(--mut); text-wrap: balance } .sto-end__buy { margin-top: 24px }
+.sto-faq { margin-top: 14px } .sto-faq details { border-top: 1px solid var(--line) } .sto-faq details:first-child { border-top: 0 } .sto-faq summary { position: relative; list-style: none; cursor: pointer; padding: 18px 40px 18px 0; font: 600 17px/1.35 var(--f-body) } .sto-faq summary::-webkit-details-marker { display: none } .sto-faq summary::after { content: ""; position: absolute; right: 6px; top: 50%; width: 14px; height: 14px; margin-top: -7px; background: linear-gradient(var(--lime) 0 0) 50% / 100% 2.5px no-repeat, linear-gradient(var(--lime) 0 0) 50% / 2.5px 100% no-repeat; transition: rotate 160ms } .sto-faq details[open] summary::after { rotate: 45deg } .sto-faq p { max-width: 62ch; padding-bottom: 20px; font: 500 15.5px/1.55 var(--f-body); color: var(--mut) }
+.sto-foot { margin-top: auto; padding: 24px 24px 34px; border-top: 1px solid var(--line); text-align: center; font: 500 13.5px/1.6 var(--f-body); color: var(--dim) } .sto-foot nav { margin-top: 6px !important } .sto-foot a { color: var(--mut) !important }
+.sto-bar { display: none }
+
+@media (max-width: 1080px) { .sto-shelf { gap: 0 26px } .sto-toy { --k: .8 } [data-featured] > .sto-toy { --k: .96 } .sto-shelf { --zone: 440px } .sto-fd { grid-template-columns: .8fr 1.2fr; padding-right: 32px } .sto-fd__feed { grid-column: 1 / -1; padding: 36px 0 0 32px } }
+
+@media (max-width: 860px) {
+  .sto-in { padding: 0 16px } .sto-h2 { font-size: 27px }
+  .sto-top { height: 54px; padding: 0 14px; gap: 12px } .sto-nav, .sto-link[data-home] { display: none } .sto-top__r { gap: 12px }
+  .sto-promo { padding: 9px 8px !important; gap: 0 9px; font-size: 13px; letter-spacing: -.01em }
+  .sto-wall { padding: 22px 0 44px; background: radial-gradient(330px 380px at 50% 300px, rgba(168,96,255,.4), transparent 70%), radial-gradient(rgba(0,0,0,.55) 2.2px, transparent 2.8px) 50% 0 / 28px 28px, linear-gradient(180deg, #2b1840 0, #20122f 620px, var(--bg) 100%) }
+  .sto-head { flex-direction: column; align-items: stretch; gap: 8px } .sto-head h1 { font-size: 35px } .sto-head > p { max-width: none; text-align: left; font-size: 15px } .sto-head[data-done] { min-height: 0; padding: 30px 0; gap: 22px; align-items: center; text-align: center }
+  .sto-shelf { display: block; margin-top: 0 } .sto-shelf::before { display: none }
+  .sto-item[data-featured] { --mt: 74px } .sto-item[data-kind="pro"][data-featured] { --mt: 26px } .sto-item[data-featured] .sto-toy { --k: .82; margin-top: var(--mt) } .sto-item[data-featured]::before { content: ""; position: absolute; left: -16px; right: -16px; top: calc(var(--mt) + 328px + 28px); height: 24px; background: linear-gradient(180deg, #6d5682 0, #4b3761 12%, #37264a 70%, #241631 100%); box-shadow: 0 12px 20px rgba(0,0,0,.4) }
+  .sto-item .sto-buy { max-width: none } .sto-item .sto-perks, .sto-plus { max-width: none }
+  /* Los otros dos, como en una góndola: el juguete a la izquierda y su cartel a la derecha. */
+  .sto-item:not([data-featured]) { display: grid; grid-template-columns: 148px minmax(0, 1fr); align-items: center; gap: 0 18px; margin-top: 56px } .sto-item:not([data-featured]) .sto-toy { --k: .49; grid-row: 1; margin: 0 }
+  .sto-item:not([data-featured]) .sto-label { justify-self: start; gap: 7px; height: 58px; padding: 0 12px !important; margin: 0 !important } .sto-item:not([data-featured]) .sto-label b { font-size: 30px } .sto-item:not([data-featured]) .sto-label em { right: -6px; top: -34px; width: 46px; height: 46px; font-size: 12px } .sto-item:not([data-featured]) .sto-label s { display: none }
+  /* Lo que trae: solo los títulos y de a dos (el detalle está en la comparativa). El que vino a buscar, entero. */
+  .sto-item .sto-perks { grid-template-columns: 1fr 1fr; gap: 14px 12px; margin-top: 22px !important } .sto-item .sto-perks li { gap: 9px } .sto-item .sto-perks li:not([data-hl]) small { display: none } .sto-item .sto-perks b { font-size: 14.5px } .sto-item .sto-perks li[data-hl] { grid-column: 1 / -1; margin: 0 }
+  .sto-item[data-kind="founder"] .sto-perks { display: none } .sto-item:not([data-featured]) > :not(.sto-toy):not(.sto-label) { grid-column: 1 / -1 } .sto-item:not([data-featured]) .sto-buy { margin-top: 20px } .sto-see { justify-content: center }
+  .sto-item:not([data-featured]) .sto-toy__fox { width: 92px; right: -34px }
+  .sto-trust { flex-direction: column; align-items: flex-start; gap: 14px; margin-top: 44px !important }
+  .sto-rest { gap: 72px; padding-top: 32px; padding-bottom: 60px }
+  .pv-grid { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; scroll-padding-left: 16px; margin: 0 -16px; padding: 0 16px 14px } .pv-tile { flex: 0 0 262px; scroll-snap-align: start } .pv-tile__stage { min-height: 300px } .pv-tile[data-big] .pv-tile__stage > div { zoom: .74 } .pv-chips button { min-height: 38px }
+  .sto-fd { grid-template-columns: 1fr; margin: 0 -16px; padding: 0 16px 36px; border-radius: 0 } .sto-fd__art { min-height: 292px; gap: 18px; padding-top: 20px } .sto-fd__crown { width: 160px; height: 160px } .sto-fd h2 { font-size: 40px } .sto-fd__buy { max-width: none } .sto-fd__feed { padding: 36px 0 0 }
+  .sto-cmp { font-size: 14.5px } .sto-cmp thead th { font-size: 14px; padding: 12px 2px } .sto-cmp td { width: 68px; padding: 13px 2px }
+  .sto-gift__fox { right: 24px } .sto-gift__px { left: 22px; top: -24px; margin: 0 } .sto .pp-gift { padding: 74px 22px 26px } .sto .pp-gift__main { flex-direction: column; align-items: stretch; padding: 0 } .sto .pp-gift h2 { font-size: 26px } .sto .pp-gift .sh-btn--xmas { width: 100% } .sto .pp-gift__mine { margin-left: 0 }
+  .sto-end { grid-template-columns: 1fr; gap: 60px; padding-top: 24px } .sto-safe { padding: 0 20px 26px }
+  .sto-bar { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; display: block; padding: 12px 14px calc(16px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); animation: sto-up 200ms ease-out } @keyframes sto-up { from { transform: translateY(100%) } }
+  .sto[data-has-bar] .sto-foot { padding-bottom: calc(120px + env(safe-area-inset-bottom)) }
+}
+@media (max-width: 400px) { .sto-brand { font-size: 15.5px } .sto-brand b { font-size: 15.5px } .sto-top__r { gap: 8px } .sto-top .sto-link { font-size: 13.5px } .sto-head h1 { font-size: 33px } }
+@media (prefers-reduced-motion: reduce) { .sto-toy, .sto-rays, .pv-pop, .sto-bar { animation: none !important } .sto-toy__in { transform: scale(var(--k)); transition: none } }
