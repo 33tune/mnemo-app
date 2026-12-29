@@ -20,6 +20,7 @@ import { resolveOpenerSpot } from "@/lib/openerPlacement";
 import { CanvasChromeButton } from "./CanvasChromeButton";
 import FlipControl from "@/components/wall/FlipControl";
 import { CardBadges } from "@/components/badges/BadgeIcon";
+import { withLight } from "@/lib/badges";
 import CardLayers from "./CardLayers";
 import { profileEditButtonId, profileInspectorId } from "@/lib/editorSelection";
 import type { ProfileEditorFacts } from "./EditorHost";
@@ -391,7 +392,7 @@ function ProfileCard({
 
   // ── Variant / effects ──
   const variant: ProfileCardVariant = (card.variant as ProfileCardVariant) ?? "classic";
-  const effectiveEffects: CardEffects = getProfileCardEffects(card);
+  const effectiveEffects: CardEffects = withLight(getProfileCardEffects(card), card.badges);
 
   // Card stickers (2026-10-27): edit mode is Tarjeta › Stickers › Editar.
   // While it is on, the card holds still (no floating / tilt / hover scale)

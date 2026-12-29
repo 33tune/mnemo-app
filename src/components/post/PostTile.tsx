@@ -29,6 +29,8 @@ import { storyOf, DEFAULT_POST_STYLE, bubbleNeedsEdge, postFontFamily, readableO
 import { postFontFace } from "@/lib/postFonts";
 import { BIG, cleanMarks } from "@/lib/postMarks";
 import { isOfficial } from "@/lib/official";
+import { LIGHT_FROM } from "@/lib/badges";
+import { FireFlames, FireRing } from "@/components/badges/Rewards";
 import { MAX_LINES, PHOTO_EDGE, PRO_ROOM, fillFont, fillLines, firstLines, fitFont, isThin, mediaRatio, postRank, type GridItem } from "@/lib/postGrid";
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -59,6 +61,10 @@ export function photoOf(post: WallPost, look: PostLook): "full" | "in" | undefin
   return post.author.pro && !look.theme && !look.card ? "full" : "in";
 }
 
+/** El marco por invitar: solo en una pieza sin caja, tema ni diseño propio (eso gana). Con llamas, si abajo hay lugar: no va sobre una foto. */
+const fireOf = (post: WallPost, look: PostLook): { lv: number; flames: boolean } | null =>
+  (!post.author.fire || look.frame || look.theme || look.card || look.box ? null : { lv: post.author.fire, flames: post.author.fire >= LIGHT_FROM && !coverOver(post, look) && photoOf(post, look) !== "full" });
+
 const TURNS = 5;
 /** What the grid needs to know about a post. */
 export function tileItem(key: string, post: WallPost, extra = 0): GridItem {
@@ -69,7 +75,7 @@ export function tileItem(key: string, post: WallPost, extra = 0): GridItem {
     framed: !!(look.frame || look.theme || look.card),
     ...(isThin(post.title ?? post.body, !!a, post.replies) ? { thin: true } : {}), ...(post.replies ? { talk: true } : {}),
     ...(a ? { media: a.kind, ratio: a.gone ? 0.6 : ratioOf(a.src) } : {}),
-    extra: full ? extra : extra + (blk ? (blk === 1 ? 30 : Math.ceil(blk / 2) * 24) : 0) + (look.frame && look.frame.bar !== "none" ? 24 : 0) + (art ? artTakes(art, 300).y - 24 : 0) + (post.title !== undefined ? 22 : 0),
+    extra: full ? extra : extra + (blk ? (blk === 1 ? 30 : Math.ceil(blk / 2) * 24) : 0) + (look.frame && look.frame.bar !== "none" ? 24 : 0) + (art ? artTakes(art, 300).y - 24 : 0) + (post.title !== undefined ? 22 : 0) + (fireOf(post, look)?.flames ? 20 : 0),
     ...(photo ? { photo } : {}), ...(post.author.pro ? { room: PRO_ROOM } : {}),
     ...(coverOver(post, look) ? { over: true } : {}),
   };
@@ -91,8 +97,8 @@ export function PostTile(p: PostViewProps & {
   const st = resolvePostStyle(post.style, light && !look.box?.bg);
   useEffect(() => { if (isGothic(st.font)) ensureFont(st.font); }, [st.font]);
   const root = useRef<HTMLElement>(null);
-  const pets = postPetsOf(look);
-  const live = useBoxAnim(root, pets.some(x => (x.mode ?? "roam") === "roam") || !!look.deco?.items.some(b => b.anim !== "none") || artMoves(look.frame?.art));
+  const pets = postPetsOf(look), fire = fireOf(post, look);
+  const live = useBoxAnim(root, pets.some(x => (x.mode ?? "roam") === "roam") || !!look.deco?.items.some(b => b.anim !== "none") || artMoves(look.frame?.art) || !!fire?.flames);
 
   const over = !p.whole && coverOver(post, look);
   const skin = pieceSkin(look, post.style, st, light && look.card?.bg ? DARK.ink : p.ink), { framed, bubble } = skin;
@@ -253,6 +259,7 @@ export function PostTile(p: PostViewProps & {
       {look.deco && look.deco.place !== "above" && <div className="pst-pad"><DecoRow deco={look.deco} live={live} /></div>}
       {chip && !a && <div className="pst-chiprow">{chip}</div>}
       {!(p.whole && cover && words && !bubble) && foot}
+      {fire?.flames && <FireFlames lv={fire.lv} live={live} />}
     </>
   );
 
@@ -261,7 +268,7 @@ export function PostTile(p: PostViewProps & {
   const [zoom, setZoom] = useState(false);
   if (alone) {
     const img = <PhotoImg a={a!} big={p.whole || width > 420} onShape={setShape} />, tall = Math.max(0.2, Math.min(3, shape ?? 1));
-    const who = `${post.author.handle ? `@${post.author.handle}` : "alguien"}: imagen`, cls = `pst pst--photo${framed ? " pst--framed" : ""}`, tier = framed ? undefined : post.author.pro!.tier;
+    const who = `${post.author.handle ? `@${post.author.handle}` : "alguien"}: imagen`, cls = `pst pst--photo${framed ? " pst--framed" : ""}`, tier = framed || fire ? undefined : post.author.pro!.tier;
     const box = (inner: React.ReactNode, min?: number) => framed
       ? <LookFrame look={look} handle={post.author.handle ?? "post"} live={live} photo={img}><div className="pst-photo" style={{ minHeight: min }}>{inner}</div></LookFrame>
       : <div className="pst-photo" style={{ minHeight: min }}>{img}{pets.map((x, i) => <PetRoam key={x.kind + i} pet={x} live={live} i={i} />)}{inner}</div>;
@@ -271,7 +278,7 @@ export function PostTile(p: PostViewProps & {
     if (p.whole) return (
       <>
         <article ref={root} className={`${cls} pst--whole`} data-tier={tier} aria-label={who} style={{ ["--pst-ink" as string]: under, width: `min(100%, 70vh / ${tall})`, aspectRatio: `1 / ${tall}`, alignSelf: "center", cursor: "zoom-in" }}
-          onClick={e => { if (!(e.target as Element).closest("a,button")) setZoom(true); }}>{box(null)}</article>
+          onClick={e => { if (!(e.target as Element).closest("a,button")) setZoom(true); }}>{fire && <FireRing lv={fire.lv} />}{box(null)}</article>
         {deco && <div className="pst-pad">{deco}</div>}
         <div className="pst pst--whole" style={{ flex: "none" }}><Foot {...p} ink={under} room={width - 18} /></div>
         <PostActions {...p} ink={under} onThread={undefined} onReply={undefined} bar />
@@ -281,6 +288,7 @@ export function PostTile(p: PostViewProps & {
     return (
       <article ref={root} className={cls} data-tier={tier} aria-label={who} style={{ ["--pst-ink" as string]: "#ffffff" }} onClick={e => { if (!(e.target as Element).closest("a,button,[role=menu]")) p.onOpen?.(); }}>
         {p.meta}
+        {fire && <FireRing lv={fire.lv} />}
         {box(<>
           {chip}
           <div className="pst-photo__foot" style={{ padding: `0 ${at.x}px ${at.b}px` }}>{from}{deco}<Foot {...p} ink="#ffffff" room={width - at.x * 2 - 14} /></div>
@@ -292,18 +300,20 @@ export function PostTile(p: PostViewProps & {
     if ((e.target as Element).closest("a,button,[role=menu]") || window.getSelection()?.toString()) return;
     p.onOpen?.();
   };
-  const tier = post.author.pro?.tier ?? (post.author.premium ? "premium" : undefined);
+  const tier = fire ? undefined : post.author.pro?.tier ?? (post.author.premium ? "premium" : undefined);
   const cls = ["pst", framed && "pst--framed", p.big && "pst--big", p.whole && "pst--whole", onlyPic && "pst--pic", cover && "pst--titled", over && "pst--over"].filter(Boolean).join(" ");
   return (
     <>
     <article ref={root} className={cls} data-tier={tier} onClick={open} aria-label={`${post.author.handle ? `@${post.author.handle}` : "alguien"}: ${text || "imagen"}`}
       style={{ ["--pst-ink" as string]: ink }}>
       {p.meta}
+      {/* Antes de la caja: las reglas de la pieza cuentan con que la caja sea lo último. */}
+      {fire && <FireRing lv={fire.lv} />}
       {framed
         ? <LookFrame look={look} handle={post.author.handle ?? "post"} live={live}>{inside}</LookFrame>
         : <PostBox box={look.box} defaultShape="square" inner={{ display: "flex" }}
             under={pets.length ? <>{pets.map((x, i) => <PetRoam key={x.kind + i} pet={x} live={live} i={i} />)}</> : undefined}
-            base={{ display: "flex", background: st.bg, color: ink, boxShadow: !tier && (edged || bubbleNeedsEdge(st.bg, p.wallBg)) ? `inset 0 0 0 1px ${hexAlpha(ink, edged ? 0.34 : 0.14)}` : undefined }}>
+            base={{ display: "flex", background: st.bg, color: ink, boxShadow: !tier && !fire && (edged || bubbleNeedsEdge(st.bg, p.wallBg)) ? `inset 0 0 0 1px ${hexAlpha(ink, edged ? 0.34 : 0.14)}` : undefined }}>
             {inside}
           </PostBox>}
     </article>

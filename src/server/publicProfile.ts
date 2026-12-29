@@ -4,11 +4,11 @@ import { createClient as createPublicClient } from "@supabase/supabase-js";
 import { publicStateOf } from "@/lib/publishedState";
 import { dropOutsideRoom } from "@/lib/roomBounds";
 import { collectStoragePaths } from "@/lib/storage/extractAssetPaths";
-import { realArts } from "@/lib/badges";
+import { fireLevel, realArts } from "@/lib/badges";
 import type { CanvasState } from "@/types";
 
 export type ProfileRow = { user_id: string; handle: string; display_name: string | null; onboarding_completed: boolean | null };
-export interface PublicRoom { profile: ProfileRow; data: unknown; ready: string[]; /** Las insignias que de verdad tiene, en el orden en que las eligió. */ arts?: string[] }
+export interface PublicRoom { profile: ProfileRow; data: unknown; ready: string[]; /** Las insignias que de verdad tiene, en el orden en que las eligió. */ arts?: string[]; /** Su nivel de Invitados (la luz del borde). */ fire?: number }
 type Loaded = PublicRoom | null;
 
 // 2026-11-30 (Vercel's bill): what a profile shows is the same for every visitor, so it is read once a minute and
@@ -33,14 +33,15 @@ export const loadProfile = unstable_cache(async (handle: string): Promise<Loaded
     ready = (rd ?? []) as string[];
   }
   // Insignias (2026-12-29): lo guardado en la card nunca decide qué se ganó; lo dice la base. Solo se pregunta si eligió alguna.
-  const on = state.profiles.find(c => c.isPublic)?.badges?.on;
-  let arts: string[] | undefined;
-  if (on?.length) {
+  const look = state.profiles.find(c => c.isPublic)?.badges, on = look?.on;
+  let arts: string[] | undefined, fire = 0;
+  if (on?.length || look?.light) {
     const { data: r } = await sb.rpc("author_rooms", { p_ids: [profile.user_id] }).select("badges, premium, pro").maybeSingle();
     const a = r as { badges?: string[] | null; premium?: boolean; pro?: { tier?: string } | null } | null;
     arts = realArts(on, a?.badges, { premium: a?.premium, pro: !!a?.pro, founder: a?.pro?.tier === "founder" });
+    fire = fireLevel(a?.badges);
   }
-  return { profile: profile as ProfileRow, data: canvas.data, ready, ...(arts ? { arts } : {}) };
+  return { profile: profile as ProfileRow, data: canvas.data, ready, ...(arts ? { arts, fire } : {}) };
 }, ["public-profile-v2"], { revalidate: 60 });
 
 export const movedHandle = unstable_cache(async (handle: string): Promise<string | null> => {
@@ -52,7 +53,7 @@ export const movedHandle = unstable_cache(async (handle: string): Promise<string
 /** La sala publicada, como se dibuja. Music players are out of the app (2026-10-27): only the room's own music. */
 export function shownRoom(l: PublicRoom): CanvasState {
   const room = dropOutsideRoom(withLists(publicStateOf(l.data as CanvasState)));
-  return { ...room, musicCards: [], profiles: room.profiles.map(c => (c.badges ? { ...c, badges: { ...c.badges, arts: l.arts ?? [] } } : c)) };
+  return { ...room, musicCards: [], profiles: room.profiles.map(c => (c.badges ? { ...c, badges: { ...c.badges, arts: l.arts ?? [], fire: l.fire ?? 0 } } : c)) };
 }
 
 /** Rows saved before a list existed lack it; the crop reads every list. */

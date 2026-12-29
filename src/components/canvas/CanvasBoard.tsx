@@ -141,7 +141,7 @@ import { socialFromQuery, stripSocialQuery } from "@/lib/socialRoute";
 import type { ExploreTab } from "@/lib/explore";
 import { HomeActions, copyMyLink } from "@/components/os/HomeActions";
 import { ShellToasts, shellToast } from "@/components/os/ShellToast";
-import { BADGES_ON, BADGES, shownBadges, type BadgeAct, type BadgeLook } from "@/lib/badges";
+import { BADGES_ON, BADGES, fireNow, shownBadges, type BadgeAct, type BadgeLook } from "@/lib/badges";
 import { claimInvite, joinDiscordBadge, newArts, seeArts, useMyBadges } from "@/lib/badgesClient";
 import { BadgesHost, badgesSheetH, badgesWinW, roomCss, useArtsSync, useWon, WonDialog, type BadgesOpen } from "@/components/badges/BadgesHost";
 import { SavedHost } from "@/components/social/SavedHost";
@@ -2223,7 +2223,7 @@ export default function CanvasBoard({
   const badgeCard = visProfiles[0] as ProfileCardData | undefined;
   const { stats: badgeStatsNow, reload: reloadBadges } = useMyBadges(canEdit ? currentUserId : undefined);
   const badgesOn = BADGES_ON && canEdit && !!badgeStatsNow && !!badgeCard;
-  const setBadgeLook = (l: BadgeLook) => { if (badgeCard && badgeStatsNow) updateProfile(badgeCard.id, { badges: { ...l, arts: shownBadges(l, badgeStatsNow) } }); };
+  const setBadgeLook = (l: BadgeLook) => { if (badgeCard && badgeStatsNow) updateProfile(badgeCard.id, { badges: { ...l, arts: shownBadges(l, badgeStatsNow), fire: fireNow(badgeStatsNow) } }); };
   // Subió de nivel (o terminó un plan): el dibujo de la card cambia solo, sin paso de historia ni paywall.
   useArtsSync(badgesOn ? badgeCard : undefined, badgeStatsNow, (id, badges) => enqueueOp({ type: "update_profile", id, patch: { badges } }, { record: false, system: true }));
   const openBadges = (o: BadgesOpen) => {

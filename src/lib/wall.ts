@@ -26,6 +26,8 @@ export interface PostAuthor {
   premium?: boolean;
   /** Insignias (2026-12-28): los dibujos que eligió, en orden (lib/badges). Con esto, las de Premium y Pro de antes no salen. */
   badges?: string[];
+  /** El marco por invitar de sus posts: su nivel, 2 a 6 (lib/badges.ts › frameOf). */
+  fire?: number;
 }
 export interface WallPost {
   id: string;

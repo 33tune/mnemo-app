@@ -159,6 +159,7 @@ export const PROFILE_CARD_CAPS: Record<ProfileFieldPath, Capability> = {
   "badges.on": system("ventana Insignias › Activar y ordenar"), "badges.white": system("ventana Insignias › Color"),
   "badges.noGlow": system("ventana Insignias › Brillo"), "badges.noPill": system("ventana Insignias › Fondo"),
   "badges.size": system("ventana Insignias › Tamaño"), "badges.arts": system("los dibujos de las que tiene: los pone la base"),
+  "badges.frame": system("ventana Invitar › Premios › Activar marco"), "badges.light": system("ventana Invitar › Premios › Activar luz"), "badges.fire": system("su nivel de Invitados: lo pone la base"),
   "blockWidths.badges": system("width the engine gave a block to fit (positionsPatch)"),
   linksAnchorX: BLOCK_DRAG("links"), linksAnchorY: BLOCK_DRAG("links"),
   contactLinks: links(`${LINKS}`, "linksCtl.add(url)", "linksCtl.remove(id)"),

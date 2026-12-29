@@ -7,7 +7,7 @@ import ProfileCard from "@/components/canvas/ProfileCard";
 import { copyText } from "@/components/os/shellLogic";
 import { shellToast } from "@/components/os/ShellToast";
 import type { ProfileCardData } from "@/types";
-import { badgeDef, badgeStates, shownBadges, type BadgeAct, type BadgeId, type BadgeLook, type BadgeStats } from "@/lib/badges";
+import { badgeDef, badgeStates, fireNow, FRAME_FROM, LIGHT_FROM, shownBadges, type BadgeAct, type BadgeId, type BadgeLook, type BadgeStats } from "@/lib/badges";
 import { useMyInvites } from "@/lib/badgesClient";
 import { inviteUrl } from "@/lib/invite";
 import { BadgeIcon } from "./BadgeIcon";
@@ -45,7 +45,7 @@ export function BadgesHost({ open, onOpen, phone, card, ownerId, handle, room, s
   const menu = <BadgesMenu stats={stats} look={card.badges ?? { on: [] }} onLook={onLook} onAct={onAct} />;
   const studio = inv.data
     ? <InviteStudio mode={phone ? "phone" : "desk"} handle={handle} look={inv.data.look} onLook={inv.setLook} room={room} card={wide => <StillCard card={card} ownerId={ownerId} maxW={wide ? 400 : 250} maxH={wide ? 560 : 340} />}
-        people={inv.data.people} count={inv.data.count} top={stats.invitesTop} premium={premium} onPaywall={onPaywall} onClose={close} saved={inv.data.saved} />
+        people={inv.data.people} count={inv.data.count} top={stats.invitesTop} premium={premium} onPaywall={onPaywall} onClose={close} badges={card.badges} onBadges={onLook} saved={inv.data.saved} />
     : <p className="inv__wait" role="status">Cargando…</p>;
   if (phone) return open === "badges"
     ? <StudioWindow title="Insignias" icon="badge" tabs={[]} tab="" onTab={noop} height={badgesSheetH(tall, screenH)} tall={tall} onTall={onTall} fine={null} onFine={noop} onClose={close}>{menu}</StudioWindow>
@@ -57,6 +57,7 @@ export function BadgesHost({ open, onOpen, phone, card, ownerId, handle, room, s
   );
 }
 
+const PRIZE: Record<number, string> = { 2: "Te ganaste un marco para tus posts.", 3: "Te ganaste el marco con fuego y la luz para tu card.", 4: "Te ganaste el fuego azul y Premium de por vida.", 5: "Te ganaste el fuego blanco.", 6: "Te ganaste el fuego dorado." };
 /** «Ganaste…»: una ventana, aunque sean varias. `first` = las que ya tenía cuando esto salió. */
 export function WonDialog({ arts, first, stats, look, handle, phone, onLook, onSee, onClose }: {
   arts: string[]; first: boolean; stats: BadgeStats; look: BadgeLook | undefined; handle: string; phone: boolean; onLook: (l: BadgeLook) => void; onSee: () => void; onClose: () => void;
@@ -74,13 +75,21 @@ export function WonDialog({ arts, first, stats, look, handle, phone, onLook, onS
   const n = st?.value?.toLocaleString("es") ?? "";
   const text = !one ? "Elige cuáles se ven en tu card. Las 3 primeras salen al lado de tu nombre en el Feed."
     : id === "flame" ? (stats.invites === 1 ? "Ya se unió 1 persona con tu link." : `Ya se unieron ${n} personas con tu link.`) : id === "eye" ? `Tu perfil llegó a ${n} vistas.` : id === "heart" ? `${n} personas te tienen en favoritos.` : st?.desc ?? "";
-  const activate = () => { if (id) { onLook({ ...(look ?? { on: [] }), on: [...(look?.on ?? []), id] }); shellToast("Ya está en tu card"); } onClose(); };
+  // Subió de nivel: con un toque queda puesto todo lo que ganó.
+  const lv = id === "flame" ? st?.level ?? 0 : 0, prize = (lv >= FRAME_FROM && !look?.frame) || (lv >= LIGHT_FROM && !look?.light);
+  const activate = () => {
+    if (id) {
+      onLook({ ...(look ?? { on: [] }), on: off ? [...(look?.on ?? []), id] : look!.on, ...(lv >= FRAME_FROM ? { frame: true } : null), ...(lv >= LIGHT_FROM ? { light: true } : null) });
+      shellToast(prize ? "Ya está puesto" : "Ya está en tu card");
+    }
+    onClose();
+  };
   return (
     <div data-mnemo-ui="" data-export-skip="" className="ml won" data-desk={!phone || undefined} onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="won__box" role="dialog" aria-modal="true" aria-labelledby="won-title">
         {one ? <BadgeIcon art={one} size={128} glow /> : <div className="won__row">{arts.slice(0, 6).map(a => <BadgeIcon key={a} art={a} size={40} glow />)}</div>}
-        <h1 id="won-title">{title}</h1><p>{text}</p>
-        {one && off ? <button ref={btn} type="button" className="ml-btn ml-btn--primary" onClick={activate}>Activar en mi card</button> : <button ref={btn} type="button" className="ml-btn ml-btn--primary" onClick={onSee}>Ver mis insignias</button>}
+        <h1 id="won-title">{title}</h1><p>{text}{PRIZE[lv] && <> <b>{PRIZE[lv]}</b></>}</p>
+        {one && (off || prize) ? <button ref={btn} type="button" className="ml-btn ml-btn--primary" onClick={activate}>{prize ? "Activar mi premio" : "Activar en mi card"}</button> : <button ref={btn} type="button" className="ml-btn ml-btn--primary" onClick={onSee}>Ver mis insignias</button>}
         {id === "flame" ? <button type="button" className="ml-btn ml-btn--secondary" onClick={async () => { shellToast((await copyText(`https://www.${inviteUrl(handle)}`)) ? "¡Copiado!" : "No se pudo copiar el link"); }}>Copiar mi link</button>
           : <button type="button" className="ml-btn ml-btn--secondary" onClick={onClose}>Ahora no</button>}
       </div>
@@ -94,8 +103,8 @@ export function useArtsSync(card: ProfileCardData | undefined, stats: BadgeStats
   const id = card?.id, look = card?.badges;
   useEffect(() => {
     if (!id || !look || !stats) return;
-    const arts = shownBadges(look, stats);
-    if (arts.join() !== (look.arts ?? []).join()) saveRef.current(id, { ...look, arts });
+    const arts = shownBadges(look, stats), fire = fireNow(stats);
+    if (arts.join() !== (look.arts ?? []).join() || ((look.light || look.frame) && fire !== (look.fire ?? 0))) saveRef.current(id, { ...look, arts, fire });
   }, [id, look, stats]);
 }
 /** La ventana sale una vez por insignia, cuando no hay otra abierta. */

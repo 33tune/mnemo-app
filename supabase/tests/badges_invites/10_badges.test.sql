@@ -76,6 +76,13 @@ begin
   perform pg_temp.ok(jsonb_array_length(j) = 36 and exists (select 1 from jsonb_array_elements(j) x where x->>'why' = 'own') and exists (select 1 from jsonb_array_elements(j) x where x->'flags' ? 'igual'), 'admin: la lista con motivos y señales');
   perform admin_invite_level(pg_temp.u(1), 20);
   perform pg_temp.ok((select 'flame-4' = any(arts) from badge_stats where user_id = pg_temp.u(1)), 'con el OK, sube');
+  perform pg_temp.ok((select source = 'manual' and txn_id = 'invites' and revoked_at is null from premium_members where user_id = pg_temp.u(1)), 'con el OK, Premium');
+  perform admin_invite_level(pg_temp.u(1), 0);
+  perform pg_temp.ok((select revoked_at is not null from premium_members where user_id = pg_temp.u(1)), 'sin el nivel, se va el Premium por invitar');
+  update premium_members set source = 'gift', txn_id = 'x1', revoked_at = null where user_id = pg_temp.u(1);
+  perform admin_invite_level(pg_temp.u(1), 20); perform admin_invite_level(pg_temp.u(1), 0);
+  perform pg_temp.ok((select source = 'gift' and txn_id = 'x1' and revoked_at is null from premium_members where user_id = pg_temp.u(1)), 'el Premium que ya tenía no se toca');
+  perform admin_invite_level(pg_temp.u(1), 20);
   for k in 20..32 loop perform admin_invite_set(pg_temp.u(k), false); end loop;
   perform pg_temp.ok((select 'flame-3' = any(arts) from badge_stats where user_id = pg_temp.u(1)), 'si se quitan invitados, baja');
 

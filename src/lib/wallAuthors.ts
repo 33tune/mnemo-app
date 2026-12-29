@@ -6,7 +6,7 @@ import type { CanvasState, ProfileCardData } from "@/types";
 import type { PostAuthor } from "@/lib/wall";
 import { proOf } from "@/lib/proCore";
 import { avatarSrc } from "@/lib/thumbImages";
-import { BADGES_ON, feedArts } from "@/lib/badges";
+import { BADGES_ON, feedArts, frameOf } from "@/lib/badges";
 
 // 2026-12-11 (Supabase: author_rooms was ~110k calls a day): in the browser, each author is remembered for 3 minutes,
 // so the Feed, walls, replies and rooms opened one after another do not ask again for the same people.
@@ -48,6 +48,8 @@ export async function wallAuthors(supabase: SupabaseClient, ids: string[]): Prom
       ...(p.premium ? { premium: true } : {}),
     };
     // Insignias (2026-12-29): lo que eligió, solo si la base dice que las tiene. Sin la columna (base sin migrar), como siempre.
+    const fire = BADGES_ON ? frameOf(card?.badges, p.badges) : undefined;
+    if (fire) a.fire = fire;
     if (BADGES_ON && p.badges !== undefined) a.badges = feedArts(card?.badges, p.badges, { premium: a.premium, pro: !!a.pro, founder: a.pro?.tier === "founder" });
     out.set(a.id, a);
     if (browser) cache.set(a.id, { at: now, a });

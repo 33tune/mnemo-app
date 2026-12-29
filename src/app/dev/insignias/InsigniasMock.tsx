@@ -33,8 +33,8 @@ import { InviteStudio, type InviteTab } from "@/components/badges/InviteStudio";
 import { InviteForm, InviteScene } from "@/components/badges/InviteScene";
 
 const AuthPage = dynamic(() => import("@/components/site/AuthPage"), { ssr: false });
-import { FireFrame, FireLight, type FireLevel } from "@/components/badges/Rewards";
-import { PostTile } from "@/components/post/PostTile";
+import { PostTile, tileItem } from "@/components/post/PostTile";
+import { PostGrid } from "@/components/post/PostGrid";
 import { VisitorBar } from "@/components/os/Visitor";
 import { unknownAuthor } from "@/lib/wallAuthors";
 import type { WallPost } from "@/lib/wall";
@@ -60,7 +60,7 @@ function Card({ scale = 1, look, selected }: { scale?: number; look: BadgeLook; 
   return (
     <div style={{ width: CW * scale, height: CH * scale, position: "relative", flex: "none" }}>
       <div style={{ position: "absolute", left: 0, top: 0, width: CW, height: CH, transform: `scale(${scale})`, transformOrigin: "0 0" }}>
-        <ProfileCard card={CARD} isSel={false} draggingId={null} parallaxTransform="none" onMouseDown={noop} onClick={noop} onResizeMD={noop} updateProfile={noop} canInteract={false} />
+        <ProfileCard card={look.light ? { ...CARD, badges: { on: [], light: true, fire: look.fire ?? 3 } } : CARD} isSel={false} draggingId={null} parallaxTransform="none" onMouseDown={noop} onClick={noop} onResizeMD={noop} updateProfile={noop} canInteract={false} />
         <div style={{ position: "absolute", zIndex: 999, left: 20, right: 20, bottom: 78, height: 50, display: "grid", placeItems: "center" }}><CardBadges arts={shownBadges(look, STATS)} look={look} selected={selected} /></div>
       </div>
     </div>
@@ -75,7 +75,7 @@ function useDemo(q: Q) {
   const card = (wide: boolean) => <Card scale={wide ? 1.2 : 0.8} look={look} />;
   return { look, setLook, inv, setInv, card };
 }
-const inviteProps = (q: Q, d: ReturnType<typeof useDemo>, close: () => void) => ({ handle: "luna", look: d.inv, onLook: d.setInv, room: ROOM, card: d.card, people: PEOPLE, rewards: true, count: 12, premium: !q.get("free"), onPaywall: noop, onClose: close, tab: (q.get("tab") as InviteTab) ?? "msg", device: (q.get("dev") === "desk" ? "desk" : "phone") as "phone" | "desk", saved: true });
+const inviteProps = (q: Q, d: ReturnType<typeof useDemo>, close: () => void) => ({ handle: "luna", look: d.inv, onLook: d.setInv, room: ROOM, card: d.card, people: PEOPLE, badges: d.look, onBadges: d.setLook, count: +(q.get("n") ?? 12), top: q.get("n") ? Math.min(19, +q.get("n")!) : undefined, premium: !q.get("free"), onPaywall: noop, onClose: close, tab: (q.get("tab") as InviteTab) ?? "msg", device: (q.get("dev") === "desk" ? "desk" : "phone") as "phone" | "desk", saved: true });
 
 function Desk({ q, vw }: { q: Q; vw: number }) {
   const d = useDemo(q), [open, setOpen] = useState(q.get("open"));
@@ -156,12 +156,13 @@ function Levels() {
 
 const post = (h: string, av: string, body: string, badges: string[], n: number, src?: string) => ({ id: h, wallOwner: h, wallHandle: h, parentId: null, body, createdAt: new Date(Date.now() - n * 9e5).toISOString(), author: { ...unknownAuthor(`u-${h}`), handle: h, name: h, photo: F(av), bg: "#1c1c1c", badges },
   likes: n * 3, replies: n, liked: n === 2, reposts: 1, style: null, ...(src ? { attach: { key: "x", src: F(src), kind: "image" } } : null) }) as unknown as WallPost;
-const SHOW: [FireLevel | 0, WallPost][] = [[2, post("mili", "av-mochi", "alguien más ordena los libros por color o soy la única rara", ["flame-2"], 2)], [0, post("fran", "av-mate", "mates y a dormir", [], 1)],
-  [3, post("luna", "av-cuervo", "junté 12 personas y ahora mis posts están en llamas literalmente", ["flame-3", "gem"], 3)], [4, post("lauti", "av-gato", "20 amigos después: fuego azul", ["flame-4", "star"], 4)], [5, post("caro", "av-tarde", "subo playlist nueva a la noche, pidan canciones", ["flame-5"], 5)], [6, post("vale.exe", "av-murci", "cien. CIEN personas", ["flame-6", "gem"], 6)]];
+const fired = (lv: number, p: WallPost) => ({ ...p, author: { ...p.author, fire: lv || undefined } });
+const SHOW: WallPost[] = [fired(2, post("mili", "av-mochi", "alguien más ordena los libros por color o soy la única rara", ["flame-2"], 2)), post("fran", "av-mate", "mates y a dormir", [], 1), fired(3, post("luna", "av-cuervo", "junté 12 personas y ahora mis posts están en llamas literalmente", ["flame-3", "gem"], 3)),
+  fired(4, post("lauti", "av-gato", "20 amigos después: fuego azul", ["flame-4", "star"], 4)), fired(5, post("caro", "av-tarde", "", ["flame-5"], 5, "perro")), fired(6, post("vale.exe", "av-murci", "cien. CIEN personas", ["flame-6", "gem"], 6)), fired(2, post("juli", "av-recital", "", ["flame-2"], 1, "mate"))];
 function Prizes({ q, wide }: { q: Q; wide: boolean }) {
-  const d = useDemo(q), w = wide ? 300 : 171, tile = ([lv, p]: (typeof SHOW)[number]) => { const t = <PostTile post={p} ink="#f5f5f7" accent="#fff" wallBg="#000000" viewer="u-yo" onLike={noop} onRepost={noop} onReport={noop} width={w} />; return <div key={p.id} style={{ width: w }}>{lv ? <FireFrame lv={lv}>{t}</FireFrame> : t}</div>; };
-  const cards = ([3, 4] as FireLevel[]).map(lv => <FireLight key={lv} lv={lv} radius={24 * (wide ? 1.05 : 0.56)}><Card look={d.look} scale={wide ? 1.05 : 0.56} /></FireLight>);
-  return <div className="ml pstf-black prz" data-wide={wide || undefined}><div className="prz__feed">{[0, 1, 2].slice(0, wide ? 3 : 2).map(c => <div key={c}>{SHOW.filter((_, i) => i % (wide ? 3 : 2) === c).map(tile)}</div>)}</div><div className="prz__cards">{wide ? cards.slice(0, 1) : cards}</div></div>;
+  const d = useDemo(q);
+  return <div className="ml pstf-black prz" data-wide={wide || undefined}><div className="prz__feed"><PostGrid deps={() => []} items={SHOW.map(p => tileItem(p.id, p))} render={(id, o) => <PostTile post={SHOW.find(p => p.id === id)!} ink="#f5f5f7" accent="#fff" wallBg="#000000" viewer="u-yo" onLike={noop} onRepost={noop} onReport={noop} {...o} />} /></div>
+    <div className="prz__cards">{(wide ? [3] : [3, 4]).map(lv => <Card key={lv} look={{ ...d.look, light: true, fire: lv }} scale={wide ? 1.05 : 0.56} />)}</div></div>;
 }
 function Bar({ q, wide }: { q: Q; wide: boolean }) {
   const d = useDemo(q);

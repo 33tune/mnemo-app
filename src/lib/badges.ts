@@ -2,6 +2,7 @@
  * Insignias (2026-12-28): qué insignias hay, cuáles tiene alguien y cómo las muestra en su card. Sin React ni base.
  * Las que evolucionan (Invitados, Vistas, Favoritos) cambian de dibujo en cada nivel. Dibujos: public/insignias/.
  */
+import type { CardEffects } from "@/types";
 
 /** Prendidas: igual no se ve nada hasta que la base tenga `20261229120000_badges_invites.sql` (`useMyBadges` queda en null). */
 export const BADGES_ON = true;
@@ -84,6 +85,10 @@ export interface BadgeLook {
   on: BadgeId[]; white?: boolean; noGlow?: boolean; noPill?: boolean; /** Alto de cada dibujo en px (`BADGE_SIZE`). */ size?: number;
   /** Los dibujos de `on` que de verdad tiene. En el editor se guardan; en un perfil público los pone la base (`realArts`). */
   arts?: string[];
+  /** Premios por invitar que prendió: el marco en sus posts (desde 5) y la luz en el borde de su card (desde 10). */
+  frame?: boolean; light?: boolean;
+  /** Su nivel de Invitados de verdad; se resuelve igual que `arts`. */
+  fire?: number;
 }
 /** La barra de tamaño. */
 export const BADGE_SIZE = { min: 8, max: 20, auto: 13 } as const;
@@ -127,10 +132,24 @@ export function realArts(on: unknown, arts: readonly string[] | null | undefined
   if (plan.founder) have.set("crown", "crown");
   return [...new Set(Array.isArray(on) ? on : [])].flatMap(id => (typeof id === "string" && DEF.has(id as BadgeId) && have.get(id)) || []);
 }
+/** El nivel de Invitados que dice la base («flame-3» → 3). */
+export const fireLevel = (arts: readonly string[] | null | undefined): number => Number(/^flame-([1-6])$/.exec((arts ?? []).find(a => a.startsWith("flame-")) ?? "")?.[1] ?? 0);
+/** Premios por invitar, por nivel: 2 (5 personas) = el marco; desde el 3 (10), con fuego y la luz en la card; después solo cambian los colores. */
+export const FRAME_FROM = 2, LIGHT_FROM = 3;
+export const FIRE: Record<number, [string, string]> = { 2: ["#FF9A3D", "#C2410C"], 3: ["#FF4A3D", "#FFB02E"], 4: ["#4DB4FF", "#7CF3FF"], 5: ["#DCE6FF", "#8C98D8"], 6: ["#FFC93D", "#FFF3B0"] };
+/** El marco de sus posts: si lo prendió y la base dice que lo ganó. */
+export const frameOf = (look: { frame?: unknown } | undefined, arts: readonly string[] | null | undefined): number | undefined => { const l = fireLevel(arts); return look?.frame === true && l >= FRAME_FROM ? l : undefined; };
+/** La luz en el borde = el mismo efecto de siempre («Luz en el borde»), con los colores de su nivel. Solo al dibujar: lo guardado no se toca. */
+export function withLight(fx: CardEffects, look: Pick<BadgeLook, "light" | "fire"> | undefined): CardEffects {
+  const c = look?.light && (look.fire ?? 0) >= LIGHT_FROM ? FIRE[look.fire!] : undefined;
+  return c ? { ...fx, motion: { ...fx.motion, borderRun: { enabled: true, speed: 1, width: 3, palette: "custom", colors: [c[1], c[0]] } } } : fx;
+}
 /** Al lado del @: las 3 primeras que eligió. Quien paga y todavía no eligió nada muestra la de su plan, como hasta ahora. */
 export function feedArts(look: { on?: unknown } | undefined, arts: readonly string[] | null | undefined, plan: { premium?: boolean; pro?: boolean; founder?: boolean }, open = OPEN_BADGES): string[] {
   return realArts(look ? look.on : [plan.founder ? "crown" : plan.pro ? "star" : "gem"], arts, plan, open).slice(0, FEED_BADGES);
 }
+/** Mi nivel de Invitados ahora. */
+export const fireNow = (s: BadgeStats): number => badgeStates(s).find(b => b.id === "flame")?.level ?? 0;
 /** «Invitados · nivel 3»: lo que dice al pasar el mouse. */
 export const badgeTip = (art: string): string => { const [id, lv] = art.split("-"), d = DEF.get(id as BadgeId); return d ? (lv ? `${d.name} · nivel ${lv}` : d.name) : ""; };
 /** Los números que manda la base (`my_badges`). */

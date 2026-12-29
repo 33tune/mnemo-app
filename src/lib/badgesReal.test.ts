@@ -1,7 +1,7 @@
 /** Insignias de verdad: el bloque de la card, lo que manda la base y el link de visita. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { badgeRow, badgeSize, badgeStates, badgeTip, feedArts, NO_STATS, realArts, shownBadges, statsOf } from "./badges";
+import { badgeRow, badgeSize, badgeStates, badgeTip, fireLevel, frameOf, withLight, feedArts, NO_STATS, realArts, shownBadges, statsOf } from "./badges";
 import { cleanInvite } from "./invite";
 import { invitePageOf } from "./inviteData";
 
@@ -44,6 +44,16 @@ test("por etapas: lo que todavía no salió no se ve en ningún lado, aunque la 
 test("el tamaño: un número con tope; lo raro o lo viejo queda en el de siempre", () => {
   assert.deepEqual([undefined, { size: "l" }, { size: 2 }, { size: 99 }, { size: 11 }].map(badgeSize), [13, 13, 8, 20, 11]);
   assert.equal(badgeTip("flame-3"), "Invitados · nivel 3"); assert.equal(badgeTip("gem"), "Premium"); assert.equal(badgeTip("nada"), "");
+});
+test("los premios por invitar: el nivel lo dice la base; la persona solo los prende", () => {
+  assert.deepEqual([["eye-1", "flame-3"], ["flame-9"], ["gem"], null].map(fireLevel), [3, 0, 0, 0]);
+  assert.equal(frameOf({ frame: true }, ["flame-2"]), 2);
+  assert.equal(frameOf({ frame: true }, ["flame-1"]), undefined, "con 1 invitado no hay marco");
+  assert.equal(frameOf(undefined, ["flame-5"]), undefined, "sin prenderlo no sale");
+  const fx = { holo: { enabled: true } } as Parameters<typeof withLight>[0];
+  assert.equal(withLight(fx, undefined), fx); assert.equal(withLight(fx, { light: true, fire: 2 }), fx); assert.equal(withLight(fx, { fire: 4 }), fx);
+  const lit = withLight(fx, { light: true, fire: 4 });
+  assert.equal(lit.motion?.borderRun?.enabled, true); assert.equal(lit.holo, fx.holo); assert.equal(fx.motion, undefined, "lo guardado no cambia");
 });
 test("un fondo Premium vuelve al de la sala si ya no lo es", () => {
   assert.equal(cleanInvite({ bg: "stars" }, false).bg, "room"); assert.equal(cleanInvite({ bg: "stars" }).bg, "stars"); assert.equal(cleanInvite({ bg: "night" }, false).bg, "night");
