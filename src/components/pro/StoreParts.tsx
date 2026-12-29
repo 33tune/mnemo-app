@@ -1,18 +1,15 @@
 "use client";
 /**
- * Piezas de la Store (2026-12-29): cada plan es un juguete coleccionable colgado en la pared de un local. El plástico es transparente a
- * propósito: se ve lo que trae, nada es sorpresa. Medidas fijas (300 × 400) y `--k` lo achica entero. Estilos: store.css.
+ * Piezas de la Store (2026-12-29): cada plan es un paquete coleccionable colgado en la pared de un local. Adentro, el @ de quien mira con la
+ * insignia del plan puesta y la lista de lo que trae, con dibujos en píxeles (public/store/, se hacen con docs/store/iconos.py). El usuario
+ * no quiso ver ahí las cosas de verdad achicadas (la card, el reproductor). Estilos: store.css.
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import type { Lang } from "@/lib/i18n/lang";
-import type { ProfileCardData } from "@/types";
-import RetroPlayer from "@/components/pro/RetroPlayer";
-import { DemoCard } from "@/components/pro/PlanShowcase";
-import { PixelText, pad4 } from "@/components/badges/StatusTag";
-import { Fox, PerkIcon, type FoxPose } from "@/components/sales/Fox";
-import type { Perk, PerkKey } from "@/components/sales/salesCopy";
-import { LIMITS } from "@/lib/proCore";
-import { PREMIUM_PUBLISH } from "@/lib/premiumCore";
+import { GoldName, PixelText, pad4 } from "@/components/badges/StatusTag";
+import { BadgeIcon } from "@/components/badges/BadgeIcon";
+import { Fox, type FoxPose } from "@/components/sales/Fox";
+import type { PerkKey } from "@/components/sales/salesCopy";
 import { PETS } from "@/lib/pets";
 
 export type Toy = "premium" | "pro" | "founder";
@@ -22,10 +19,49 @@ export const Px = ({ n, s, className, style }: { n: string; s: number; className
   // eslint-disable-next-line @next/next/no-img-element
   <img src={`/insignias/${n}.png`} alt="" width={s} height={s} draggable={false} className={`sto-px${className ? ` ${className}` : ""}`} style={style} />
 );
-/** Una mascota quieta: el primer cuadro de su hoja. */
-const PetStill = ({ id, s, style }: { id: string; s: number; style?: React.CSSProperties }) => (
-  <i className="sto-pet" style={{ width: s, height: s, backgroundImage: `url(/pets/${id}.png)`, backgroundSize: `${s * (PETS.find(p => p.id === id)?.cols ?? 6)}px auto`, ...style }} />
-);
+/** Un renglón de lo que trae: su dibujo y qué es. `key` = para poner primero lo que la persona vino a buscar. */
+export interface PackRow { key: string; icon: string; text: string; sub?: string }
+export type PackNums = { images: number; stickers: number; proImages: number; proStickers: number; days: number };
+const own = (n: string) => `/store/${n}.png`, bdg = (n: string) => `/insignias/${n}.png`;
+
+/** Lo que trae cada plan, con números de verdad (salen de las constantes). `trial` = Premium viene con los días de Pro. */
+export function packRows(toy: Toy, lang: Lang, n: PackNums, trial: boolean): PackRow[] {
+  const es = lang === "es";
+  if (toy === "premium") return [
+    { key: "fx", icon: own("fx"), text: es ? "Holo, glitter y aura" : "Holo, glitter and aura" },
+    { key: "deco", icon: own("pic"), text: es ? `${n.stickers} stickers y ${n.images} imágenes` : `${n.stickers} stickers, ${n.images} images` },
+    { key: "views", icon: bdg("eye-2"), text: es ? "Contador de visitas" : "Visit counter" },
+    { key: "posts", icon: own("pencil"), text: es ? "Posts con tu estilo" : "Posts in your style" },
+    { key: "theme", icon: own("theme"), text: es ? "Temas e íconos" : "Themes and icons" },
+    ...(trial ? [{ key: "trial", icon: bdg("star"), text: es ? `${n.days} días de Pro gratis` : `${n.days} days of Pro free` }] : []),
+  ];
+  if (toy === "pro") return [
+    { key: "all", icon: bdg("gem"), text: es ? "Todo lo de Premium" : "Everything in Premium" },
+    { key: "music", icon: own("note"), text: es ? "Tu música, con reproductor" : "Your music, with a player" },
+    { key: "pets", icon: own("paw"), text: es ? `${PETS.length} mascotas` : `${PETS.length} pets` },
+    { key: "room", icon: own("pic"), text: es ? `${n.proImages} imágenes y ${n.proStickers} stickers` : `${n.proImages} images, ${n.proStickers} stickers` },
+    { key: "reach", icon: own("rocket"), text: es ? "Tus posts más arriba" : "Your posts higher up" },
+    { key: "postx", icon: own("box"), text: es ? "Temas para tus posts" : "Themes for your posts" },
+  ];
+  return [
+    { key: "crown", icon: bdg("crown"), text: es ? "Tu @ en dorado, con corona" : "Your @ in gold, with a crown" },
+    { key: "posts", icon: own("ring"), text: es ? "Borde de oro en tus posts" : "Gold border on your posts" },
+  ];
+}
+/** «Mis salas» y otras cosas que no entran en la lista: si vino por una de esas, igual sale primera. */
+const EXTRA: Record<string, (es: boolean) => PackRow> = { studio: es => ({ key: "studio", icon: own("door"), text: es ? "Guarda tus salas" : "Save your rooms" }) };
+
+/** El @ con la insignia del plan puesta: lo primero que se ve adentro de cada paquete. */
+export function NamePlate({ toy, handle, no, size = 32 }: { toy: Toy; handle: string; no?: number | null; size?: number }) {
+  return (
+    <span className="sto-plate" data-kind={toy}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="sto-plate__pic" src="/mascot/fox-alert.webp" alt="" />
+      {toy === "founder" ? <GoldName no={no ?? 1}>@{handle}</GoldName> : <b>@{handle}</b>}
+      <BadgeIcon art={toy === "premium" ? "gem" : toy === "pro" ? "star" : "crown"} size={size} glow />
+    </span>
+  );
+}
 
 /** El brillo y la inclinación siguen al mouse: solo variables de CSS, sin volver a dibujar nada. */
 function useTilt() {
@@ -45,11 +81,14 @@ function useTilt() {
   return { ref, onPointerMove: move, onPointerLeave: out };
 }
 
-export function Blister({ toy, name, lang, no, own, fox }: { toy: Toy; name: string; lang: Lang; no?: number | null; own?: ProfileCardData | null; /** Quién se asoma por arriba. */ fox?: FoxPose }) {
-  const es = lang === "es", tilt = useTilt();
-  const inside = toy === "premium" ? [es ? "insignia" : "badge", es ? "efectos de card" : "card effects", `${PREMIUM_PUBLISH.stickers} stickers`]
-    : toy === "pro" ? [es ? "música" : "music", es ? `${PETS.length} mascotas` : `${PETS.length} pets`, es ? `${LIMITS.pro.images} imágenes` : `${LIMITS.pro.images} images`]
-    : [es ? "corona" : "crown", es ? "nombre dorado" : "gold name", es ? "tu número" : "your number"];
+export function Blister({ toy, name, lang, no, handle, rows, hl, sought, fox, side }: {
+  toy: Toy; name: string; lang: Lang; no?: number | null; handle: string; rows: PackRow[]; hl?: PerkKey; sought?: string;
+  /** Quién se asoma por arriba, y quién se apoya en la esquina. */ fox?: FoxPose; side?: FoxPose;
+}) {
+  const tilt = useTilt();
+  // Lo que vino a buscar va primero (en Pro, después de «Todo lo de Premium»).
+  const hit = hl ? rows.find(r => r.key === hl) ?? (toy === "pro" ? EXTRA[hl]?.(lang === "es") : undefined) : undefined;
+  const list = hit ? [hit, ...rows.filter(r => r !== hit)].slice(0, Math.max(rows.length, 1)) : rows;
   return (
     <div className="sto-toy" data-toy={toy} {...tilt}>
       <div className="sto-toy__in">
@@ -57,28 +96,24 @@ export function Blister({ toy, name, lang, no, own, fox }: { toy: Toy; name: str
         <div className="sto-toy__card">
           <i className="sto-toy__foil" />
           <h2 className="sto-toy__name">{name}</h2>
-          <p className="sto-toy__in-list">{inside.map(x => <span key={x}>{x}</span>)}</p>
+          <div className="sto-toy__win">
+            {toy === "founder" && <i className="sto-rays" />}
+            <i className="sto-toy__glare" />
+            <NamePlate toy={toy} handle={handle} no={no} />
+            {toy === "founder" && no ? <span className="sto-toy__no"><PixelText text={pad4(no)} px={7} /></span> : null}
+            <ul className="sto-pack">
+              {list.map(r => (
+                <li key={r.key} data-hl={r === hit || undefined} data-gift={r.key === "trial" || undefined}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img className="sto-px" src={r.icon} alt="" width={24} height={24} />
+                  <span>{r.text}</span>{r === hit && sought && <em>{sought}</em>}
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
         <i className="sto-toy__slot" /><i className="sto-toy__peg" />
-        <div className="sto-toy__bubble" aria-hidden>
-          {toy === "premium" ? <>
-            <span className="sto-toy__demo"><DemoCard fx="holo" scale={0.545} lang={lang} own={own} /></span>
-            <Px n="gem" s={80} style={{ right: 10, top: 18 }} />
-            <Px n="heart-2" s={48} className="sto-cut" style={{ right: 58, bottom: 22, rotate: "-12deg" }} />
-            <Px n="mic" s={48} className="sto-cut" style={{ right: 8, bottom: 48, rotate: "10deg" }} />
-          </> : toy === "pro" ? <>
-            <span className="sto-toy__pod"><RetroPlayer player={{ on: true, skin: "ipod", compact: false, loop: "one", tracks: [] }} owner="luna" /></span>
-            <Px n="star" s={80} style={{ right: 16, top: 16 }} />
-            <PetStill id="bat" s={72} style={{ right: 20, top: 98 }} />
-            <PetStill id="mochi" s={72} style={{ right: 54, bottom: 4 }} />
-          </> : <>
-            <i className="sto-rays" />
-            <Px n="crown" s={160} style={{ left: 48, top: 10 }} />
-            <span className="sto-toy__no">{no ? <PixelText text={pad4(no)} px={5} /> : null}</span>
-          </>}
-          <i className="sto-toy__glare" />
-        </div>
-        {toy === "pro" && <Fox pose="music" width={112} className="sto-toy__fox" />}
+        {side && <Fox pose={side} width={104} className="sto-toy__fox" />}
       </div>
     </div>
   );
@@ -101,16 +136,6 @@ export function StoreButton({ kind, label, sub, busy, disabled, solid, onClick }
     <button type="button" className="sto-btn" data-kind={kind} data-solid={solid || undefined} onClick={onClick} disabled={disabled || !!busy}>
       <span>{busy ?? label}</span>{!busy && sub && <small>{sub}</small>}
     </button>
-  );
-}
-
-export function Perks({ list, hl, sought }: { list: Perk[]; hl?: PerkKey; sought?: string }) {
-  // Lo que vino a buscar va primero.
-  const i = hl ? list.findIndex(p => p.key === hl) : -1, l = i > 0 ? [list[i], ...list.filter((_, k) => k !== i)] : list;
-  return (
-    <ul className="sto-perks">
-      {l.map(p => <li key={p.key} data-hl={p.key === hl || undefined}><PerkIcon k={p.key} size={20} /><span><b>{p.text}</b><small>{p.sub}</small></span>{p.key === hl && sought && <em>{sought}</em>}</li>)}
-    </ul>
   );
 }
 

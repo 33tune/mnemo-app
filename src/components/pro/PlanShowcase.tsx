@@ -10,7 +10,7 @@ import ProfileCard from "@/components/canvas/ProfileCard";
 import StatsRow from "@/components/canvas/StatsRow";
 import RetroPlayer from "@/components/pro/RetroPlayer";
 import { PetWalk } from "@/components/pro/Pet";
-import { PremiumBadge } from "@/components/premium/PremiumBits";
+import { NamePlate } from "@/components/pro/StoreParts";
 import { PETS } from "@/lib/pets";
 import type { Lang } from "@/lib/i18n/lang";
 import type { ProfileCardData, ProPlayer } from "@/types";
@@ -102,21 +102,14 @@ function HoloTile({ lang, own }: { lang: Lang; own?: ProfileCardData | null }) {
   );
 }
 
-function BadgeTile({ lang }: { lang: Lang }) {
-  const es = lang === "es";
-  const [on, setOn] = useState(true);
+/** Las tres insignias de los planes, puestas al lado del @ como en el Feed. */
+function BadgeTile({ lang, handle, no }: { lang: Lang; handle: string; no?: number | null }) {
+  const es = lang === "es", names = { premium: "Premium", pro: "Pro", founder: es ? "Fundador" : "Founder" };
   return (
-    <Tile title={es ? "Insignia verificada" : "Verified badge"} plan="premium"
-      chips={<Chips label={es ? "Insignia" : "Badge"} value={on ? "on" : "off"} onPick={v => setOn(v === "on")} options={[["on", es ? "Con" : "On"], ["off", es ? "Sin" : "Off"]]} />}>
-      <button type="button" className="pv-badge" onClick={() => setOn(o => !o)} aria-pressed={on}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={AVATAR} alt="" width={56} height={56} />
-        <span className="pv-badge__who">
-          <b>@luna {on && <span key="b" className="pv-pop"><PremiumBadge size={18} title={null} /></span>}</b>
-          <small>{es ? "en tu perfil, el Feed y Explorar" : "on your profile, the Feed and Explore"}</small>
-        </span>
-      </button>
-    </Tile>
+    <article className="pv-tile" data-badges="" id="insignias">
+      <div className="pv-tile__stage"><ul className="pv-plates">{(["premium", "pro", "founder"] as const).map(k => <li key={k}><NamePlate toy={k} handle={handle} no={no} size={32} /><small data-kind={k}>{names[k]}</small></li>)}</ul></div>
+      <div className="pv-tile__foot" data-last=""><b>{es ? "Tu insignia, al lado de tu @" : "Your badge, next to your @"}</b></div>
+    </article>
   );
 }
 
@@ -181,13 +174,13 @@ function ViewsTile({ lang }: { lang: Lang }) {
   );
 }
 
-export function PlanShowcase({ lang, own }: { lang: Lang; own?: ProfileCardData | null }) {
+export function PlanShowcase({ lang, own, handle, no }: { lang: Lang; own?: ProfileCardData | null; handle: string; no?: number | null }) {
   const es = lang === "es";
   return (
     <section className="pv-wrap" aria-labelledby="pv-title">
       <h2 id="pv-title" className="sto-h2">{es ? "Pruébalo antes de pagar" : "Try it before you pay"}</h2>
       <SideScroll className="pv-grid">
-        <HoloTile lang={lang} own={own} /><BadgeTile lang={lang} /><ViewsTile lang={lang} /><PlayerTile lang={lang} /><PetsTile lang={lang} />
+        <BadgeTile lang={lang} handle={handle} no={no} /><HoloTile lang={lang} own={own} /><ViewsTile lang={lang} /><PlayerTile lang={lang} /><PetsTile lang={lang} />
       </SideScroll>
     </section>
   );

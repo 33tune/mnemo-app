@@ -16,7 +16,7 @@
 .sto-in { width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 24px }
 .sto-h2 { font: 400 34px/1.12 var(--f-store); letter-spacing: -.01em; text-wrap: balance }
 .sto .sh-mark { padding: 0; margin: 0; color: var(--lime); background: none }
-.sto-px, .sto-pet { image-rendering: pixelated } .sto-px { display: block; max-width: none; user-select: none }
+.sto-px { image-rendering: pixelated } .sto-px { display: block; max-width: none; user-select: none }
 .sto-cutfox, .sto-cut { filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 5px 5px rgba(0,0,0,.35)) }
 
 /* ── Arriba ── */
@@ -25,6 +25,7 @@
 .sto-nav { display: flex; gap: 4px } .sto-nav a { padding: 10px 13px; border-radius: 10px; font: 600 14.5px/1 var(--f-body); color: var(--mut); text-decoration: none } .sto-nav a:hover { color: var(--txt); background: var(--panel) } .sto-nav a[data-gold] { color: var(--gold) }
 .sto-top__r { margin-left: auto; display: flex; align-items: center; gap: 16px }
 .sto-seg { display: inline-flex; padding: 3px; border-radius: 9px; background: var(--panel) } .sto-seg button { height: 26px; padding: 0 9px; border: 0; border-radius: 6px; cursor: pointer; font: 650 12px/1 var(--f-body); color: var(--mut); background: none } .sto-seg button[aria-pressed="true"] { background: #3a2650; color: var(--txt) }
+.sto-topbuy { min-height: 38px; padding: 0 16px; border: 0; border-radius: 11px; cursor: pointer; color: var(--on); background: var(--c); font: 750 14.5px/1 var(--f-body); white-space: nowrap; animation: sto-in 180ms ease-out } .sto-topbuy:hover { filter: brightness(1.08) } @keyframes sto-in { from { opacity: 0; transform: translateY(-8px) } }
 .sto-link { font: 600 14.5px/1 var(--f-body); text-decoration: none; white-space: nowrap } .sto-link:hover { text-decoration: underline; text-underline-offset: 4px }
 .sto-x { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; color: var(--mut) !important } .sto-x:hover { background: var(--panel); color: var(--txt) !important }
 .sto-promo { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px 12px; padding: 10px 16px !important; background: #d42f3c; color: #fff; font: 600 14px/1.3 var(--f-body); text-align: center } .sto-promo b { font-weight: 750; font-variant-numeric: tabular-nums }
@@ -46,46 +47,46 @@
 .sto-small { display: inline-flex; align-items: center; min-height: 38px; padding: 0 15px; border: 0; border-radius: 10px; cursor: pointer; background: #3a2650; color: var(--txt); font: 650 14px/1 var(--f-body); text-decoration: none } .sto-small:hover { background: #4a3266 }
 
 /* ── El estante ── */
-.sto-shelf { --zone: 474px; position: relative; display: grid; grid-template-columns: 1fr 1.14fr 1fr; gap: 0 44px; margin-top: 6px }
+.sto-tabs { display: none }
+.sto-shelf { --zone: 462px; position: relative; display: grid; grid-template-columns: 1fr 1.1fr 1fr; gap: 0 44px; margin-top: 8px }
 .sto-shelf::before { content: ""; position: absolute; left: -200vw; right: -200vw; top: calc(var(--zone) + 28px); height: 26px; background: linear-gradient(180deg, #6d5682 0, #4b3761 12%, #37264a 70%, #241631 100%); box-shadow: 0 14px 24px rgba(0,0,0,.45) }
-.sto-item { position: relative; order: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; scroll-margin-top: 70px }
-.sto-item[data-featured] { order: 2 } .sto-item[data-kind="founder"] { order: 3 }
+.sto-item { position: relative; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--zone) auto auto auto; justify-items: center; align-content: start } .sto-item > .sto-toy { align-self: end; margin: 0 }
 
-/* Un juguete colgado: medidas fijas y --k lo achica entero. */
-.sto-toy { --k: .96; --u: .5; --v: .5; position: relative; flex: none; width: calc(300px * var(--k)); height: calc(400px * var(--k)); margin-top: auto; perspective: 900px }
-[data-featured] > .sto-toy { --k: 1.06 }
-.sto-item > .sto-toy { margin-top: calc(var(--zone) - 400px * var(--k)) }
-.sto-toy__in { position: absolute; left: 0; top: 0; width: 300px; height: 400px; transform: scale(var(--k)) rotateX(calc((.5 - var(--v)) * 9deg)) rotateY(calc((var(--u) - .5) * 13deg)); transform-origin: 0 0; transition: transform 160ms ease-out }
+/* Un paquete colgado: adentro, el @ con su insignia y la lista de lo que trae. */
+.sto-toy { --u: .5; --v: .5; position: relative; flex: none; width: 100%; max-width: 324px; margin-top: auto; perspective: 900px; animation: sto-hang 1.1s cubic-bezier(.3,.7,.3,1) both; transform-origin: 50% 22px }
+[data-featured] > .sto-toy { max-width: 356px } .sto-item:nth-child(2) .sto-toy { animation-delay: 90ms } .sto-item:nth-child(3) .sto-toy { animation-delay: 180ms }
+.sto-toy__in { position: relative; transform: rotateX(calc((.5 - var(--v)) * 7deg)) rotateY(calc((var(--u) - .5) * 10deg)); transition: transform 160ms ease-out }
 .sto-toy::after { content: ""; position: absolute; z-index: -1; inset: 5% 2% -3%; border-radius: 30px; background: rgba(0,0,0,.6); filter: blur(22px) }
-.sto-item .sto-toy { animation: sto-hang 1.1s cubic-bezier(.3,.7,.3,1) both; transform-origin: 50% 22px } .sto-item:nth-child(2) .sto-toy { animation-delay: 90ms } .sto-item:nth-child(3) .sto-toy { animation-delay: 180ms }
 @keyframes sto-hang { 0% { transform: rotate(-5deg); opacity: 0 } 18% { opacity: 1 } 38% { transform: rotate(3.2deg) } 62% { transform: rotate(-1.6deg) } 82% { transform: rotate(.7deg) } 100% { transform: none } }
-.sto-toy__card { position: absolute; inset: 0; border-radius: 18px; overflow: hidden; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.4), inset 0 -3px 0 rgba(0,0,0,.25); }
-[data-toy="premium"] .sto-toy__card { color: #1b2200; background: repeating-conic-gradient(from 3deg at 50% 54%, #d6f550 0 10deg, #bfe12a 10deg 20deg) }
+.sto-toy__card { position: relative; display: flex; flex-direction: column; min-height: 366px; padding: 42px 13px 13px; border-radius: 20px; overflow: hidden; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.4), inset 0 -3px 0 rgba(0,0,0,.25) }
+[data-featured] .sto-toy__card, [data-toy="founder"] .sto-toy__card { min-height: 402px }
+[data-toy="premium"] .sto-toy__card { color: #1b2200; background: repeating-conic-gradient(from 3deg at 50% 12%, #d6f550 0 10deg, #bfe12a 10deg 20deg) }
 [data-toy="pro"] .sto-toy__card { color: #fff; background: radial-gradient(rgba(130,8,62,.42) 26%, transparent 28%) 0 0 / 13px 13px, radial-gradient(rgba(130,8,62,.42) 26%, transparent 28%) 6.5px 6.5px / 13px 13px, linear-gradient(200deg, #ff7db5 0, #ff4f9a 45%, #e02a78 100%) }
-[data-toy="founder"] .sto-toy__card { color: var(--gold); background: linear-gradient(170deg, #2d1c08, #120a04 60%, #241505); box-shadow: inset 0 0 0 3px #e9a51c, inset 0 0 0 4.5px #6d4200, inset 0 0 0 6px rgba(255,226,122,.5) }
+[data-toy="founder"] .sto-toy__card { color: var(--gold); background: linear-gradient(170deg, #4a300c, #1d1206 60%, #33200a); box-shadow: inset 0 0 0 3px #e9a51c, inset 0 0 0 4.5px #6d4200, inset 0 0 0 6px rgba(255,226,122,.5) }
 /* El papel metalizado: se corre con el mouse. */
 .sto-toy__foil { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light; opacity: .8; background: linear-gradient(115deg, transparent 20%, #7ff 34%, #fff 42%, #f7f 50%, #ff7 58%, transparent 74%) calc(var(--u) * 100%) calc(var(--v) * 100%) / 260% 260% }
 [data-toy="founder"] .sto-toy__foil { background-image: linear-gradient(115deg, transparent 24%, #ffe9a8 44%, transparent 64%); opacity: .7 }
-.sto-toy__name { position: absolute; left: 0; right: 0; top: 50px; text-align: center; font: 400 50px/1 var(--f-store); letter-spacing: -.02em }
-[data-toy="pro"] .sto-toy__name { font-size: 58px; top: 45px; text-shadow: 0 3px 0 #9d134f } [data-toy="founder"] .sto-toy__name { font-size: 43px; top: 55px; background: linear-gradient(176deg, #fff3b0 8%, #ffd84d 42%, #e9a51c 74%, #ffe27a); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent }
-.sto-toy__in-list { position: absolute; left: 14px; right: 14px; bottom: 19px; display: flex; justify-content: center; font: 750 13px/1.2 var(--f-body); white-space: nowrap } .sto-toy__in-list span + span::before { content: "+"; margin: 0 6px; opacity: .6 }
-.sto-toy__slot { position: absolute; top: 20px; left: 50%; width: 56px; height: 14px; margin-left: -28px; border-radius: 9px; background: #1b1027; box-shadow: inset 0 3px 4px rgba(0,0,0,.7) }
-.sto-toy__peg { position: absolute; top: 14px; left: 50%; width: 11px; height: 17px; margin-left: -5.5px; border-radius: 6px; background: linear-gradient(90deg, #7d7189, #f3eefa 40%, #8a7d97 80%, #5a4e67); box-shadow: 0 4px 5px rgba(0,0,0,.5) }
-.sto-toy__bubble { position: absolute; left: 20px; right: 20px; top: 114px; height: 232px; border-radius: 26px; background: rgba(255,255,255,.13);
-  box-shadow: 0 0 0 7px rgba(255,255,255,.16), 0 12px 20px rgba(0,0,0,.28), inset 0 0 0 1.5px rgba(255,255,255,.65), inset 0 -26px 34px rgba(0,0,0,.2) }
-[data-toy="founder"] .sto-toy__bubble { overflow: hidden; background: rgba(255,210,63,.08) } [data-toy="founder"] .sto-toy__bubble { box-shadow: 0 0 0 7px rgba(255,226,122,.12), 0 12px 20px rgba(0,0,0,.4), inset 0 0 0 1.5px rgba(255,226,122,.6), inset 0 -26px 34px rgba(0,0,0,.4) }
-.sto-toy__bubble > img, .sto-toy__bubble > .sto-pet, .sto-toy__bubble > span { position: absolute }
-.sto-toy__glare { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(112deg, transparent 12%, rgba(255,255,255,.5) 12.5%, rgba(255,255,255,.22) 23%, transparent 23.5%, transparent 27%, rgba(255,255,255,.3) 27.5%, rgba(255,255,255,.16) 31%, transparent 31.5%); background-position: calc(var(--u) * 60px - 30px) 0; background-repeat: no-repeat }
-.sto-toy__demo { left: 13px; top: 24px; rotate: -4deg; filter: drop-shadow(0 8px 10px rgba(0,0,0,.45)); pointer-events: none }
-.sto-toy__pod { left: 12px; top: 13px; width: 125px; height: 206px; pointer-events: none; filter: drop-shadow(0 8px 10px rgba(0,0,0,.35)) } .sto-toy__pod > * { transform: scale(.52); transform-origin: 0 0 }
-.sto-pet { display: block; background-repeat: no-repeat; background-position: 0 0 }
-.sto-toy__no { left: 0; right: 0; bottom: 20px; display: grid; place-items: center; color: var(--gold) }
-.sto-toy__peek { position: absolute; right: 12px; top: -78px } .sto-toy__peek.ml-fox--navidad { top: -94px }
-.sto-toy__fox { position: absolute; right: -60px; bottom: 38px; filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 5px 6px rgba(0,0,0,.4)) }
+.sto .sto-toy__name { position: relative; margin: 0 0 11px; text-align: center; font: 400 42px/1 var(--f-store); letter-spacing: -.02em } [data-featured] .sto-toy__name { font-size: 48px }
+[data-toy="pro"] .sto-toy__name { text-shadow: 0 3px 0 #9d134f } [data-toy="founder"] .sto-toy__name { background: linear-gradient(176deg, #fff3b0 8%, #ffd84d 42%, #e9a51c 74%, #ffe27a); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent }
+.sto-toy__slot { position: absolute; top: 15px; left: 50%; width: 54px; height: 13px; margin-left: -27px; border-radius: 9px; background: #1b1027; box-shadow: inset 0 3px 4px rgba(0,0,0,.7) }
+.sto-toy__peg { position: absolute; top: 9px; left: 50%; width: 11px; height: 17px; margin-left: -5.5px; border-radius: 6px; background: linear-gradient(90deg, #7d7189, #f3eefa 40%, #8a7d97 80%, #5a4e67); box-shadow: 0 4px 5px rgba(0,0,0,.5) }
+.sto-toy__win { position: relative; flex: 1; display: flex; flex-direction: column; padding: 8px; border-radius: 14px; overflow: hidden; color: var(--txt); background: #1a1026; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.22), inset 0 3px 10px rgba(0,0,0,.6) }
+[data-toy="founder"] .sto-toy__win { background: #130b04; box-shadow: inset 0 0 0 1.5px rgba(255,216,77,.4) }
+.sto-toy__glare { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(112deg, transparent 58%, rgba(255,255,255,.1) 58.3%, rgba(255,255,255,.05) 72%, transparent 72.3%, transparent 76%, rgba(255,255,255,.08) 76.3%, transparent 82%); background-position: calc(var(--u) * 60px - 30px) 0; background-repeat: no-repeat }
+.sto-toy__no { position: relative; display: grid; place-items: center; flex: 1; min-height: 96px; color: var(--gold) }
+.sto-toy__peek { position: absolute; right: 14px; top: -78px } .sto-toy__peek.ml-fox--navidad { top: -94px }
+.sto-toy__fox { position: absolute; z-index: 1; right: -52px; bottom: -26px; filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 5px 6px rgba(0,0,0,.4)) }
 .sto-rays { position: absolute; left: 50%; top: 50%; width: 900px; height: 900px; margin: -450px 0 0 -450px; border-radius: 50%; background: repeating-conic-gradient(rgba(255,210,63,.2) 0 7deg, transparent 7deg 18deg); -webkit-mask: radial-gradient(closest-side, #000 10%, transparent 72%); mask: radial-gradient(closest-side, #000 10%, transparent 72%) }
+/* El @ con la insignia puesta. */
+.sto-plate { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 54px; padding: 0 12px 0 8px; border-radius: 9px; background: color-mix(in srgb, var(--c) 17%, #0d0714); font: 700 18px/1.2 var(--f-body) }
+.sto-plate__pic { flex: none; width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: #2a1d5c } .sto-plate > b, .sto-plate > .goldname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: #fff } .sto-plate .bfx { flex: none }
+/* La lista. */
+.sto-pack { position: relative; display: flex; flex-direction: column; margin-top: auto !important } .sto-pack li { position: relative; display: flex; align-items: center; gap: 11px; min-height: 38px; padding: 0 8px; font: 600 15.5px/1.2 var(--f-body) } .sto-pack li + li { border-top: 1px dashed rgba(236,214,255,.17) } .sto-pack img { flex: none }
+.sto-toy:not([data-toy="founder"]) .sto-pack { flex: 1; justify-content: space-evenly; margin-top: 4px !important } .sto-pack li[data-gift] { color: #d9f55c }
+.sto-pack li[data-hl] { min-height: 42px; margin: 3px 0; border-radius: 8px; border-top: 0; color: var(--on); background: var(--c) } .sto-pack li[data-hl] + li { border-top: 0 } .sto-pack li[data-hl] img { border-radius: 3px; background: #1a1026; box-shadow: 0 0 0 4px #1a1026 } .sto-pack em { position: absolute; right: 8px; top: -8px; padding: 3px 7px; border-radius: 5px; background: #fff; color: #1b1320; font: 700 11.5px/1 var(--f-body) }
 
 /* El precio, enganchado en el riel. */
-.sto-label { position: relative; z-index: 2; display: flex; align-items: center; gap: 10px; height: 66px; margin: 8px 0 0 !important; padding: 0 18px !important; border-radius: 7px; background: var(--paper); color: var(--ink); box-shadow: 0 9px 16px rgba(0,0,0,.4), inset 0 -4px 0 var(--c); white-space: nowrap }
+.sto-label { position: relative; z-index: 2; justify-self: center; display: flex; align-items: center; gap: 10px; height: 66px; margin: 8px 0 0 !important; padding: 0 18px !important; border-radius: 7px; background: var(--paper); color: var(--ink); box-shadow: 0 9px 16px rgba(0,0,0,.4), inset 0 -4px 0 var(--c); white-space: nowrap }
 .sto-label b { font: 400 37px/1 var(--f-store); letter-spacing: -.03em; font-variant-numeric: tabular-nums } .sto-label span { display: flex; flex-direction: column; gap: 3px; font: 600 12.5px/1 var(--f-body); color: #5b4f63 } .sto-label i { font: 800 13px/1 var(--f-body); color: var(--ink) }
 .sto-label s { font: 400 21px/1 var(--f-store); color: #7b6f82; text-decoration-color: #d42f3c; text-decoration-thickness: 3px }
 .sto-label em { position: absolute; right: -32px; top: -19px; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: #d42f3c; color: #fff; font: 400 14px/1 var(--f-store); transform: rotate(9deg) }
@@ -104,8 +105,6 @@
 
 .sto-perks { display: grid; gap: 15px; width: 100%; max-width: 330px; margin-top: 26px !important } .sto-perks li { position: relative; display: flex; gap: 13px } .sto-perks svg { flex: none; margin-top: 1px; color: var(--c, var(--gold)) } .sto-perks span { display: flex; flex-direction: column; gap: 3px; min-width: 0 }
 .sto-perks b { font: 650 15.5px/1.25 var(--f-body) } .sto-perks small { font: 500 14px/1.35 var(--f-body); color: var(--mut) }
-.sto-perks li[data-hl] { margin: 0 -14px; padding: 12px 14px; border-radius: 13px; background: color-mix(in srgb, var(--c) 15%, transparent) } .sto-perks em { position: absolute; right: 12px; top: -9px; padding: 4px 9px; border-radius: 6px; background: var(--c); color: var(--on); font: 700 12px/1 var(--f-body) }
-.sto-plus { width: 100%; max-width: 330px; margin-top: 26px !important; font: 650 14.5px/1.3 var(--f-body); color: var(--pink) } .sto-plus + .sto-perks { margin-top: 15px !important }
 .sto-trust { display: flex; justify-content: center; flex-wrap: wrap; gap: 14px 44px; margin-top: 46px !important } .sto-trust li { display: flex; align-items: center; gap: 10px; font: 500 15px/1.3 var(--f-body); color: var(--mut) } .sto-trust b { font-weight: 650; color: var(--txt) } .sto-trust svg { color: var(--lime) }
 
 .sto-rest { display: flex; flex-direction: column; gap: 104px; padding-top: 56px; padding-bottom: 84px }
@@ -113,14 +112,13 @@
 /* ── Vitrina para probar (PlanShowcase) ── */
 .pv-wrap .sto-h2 { margin-bottom: 26px }
 .pv-grid { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 16px }
-.pv-tile { display: flex; flex-direction: column; min-width: 0; border-radius: 20px; overflow: hidden; background: var(--panel) } .pv-tile[data-big] { grid-row: 1 / 3 }
+.pv-tile { display: flex; flex-direction: column; min-width: 0; border-radius: 20px; overflow: hidden; background: var(--panel) } .pv-tile[data-big] { grid-row: 1 / 3 } #insignias, #planes { scroll-margin-top: 84px }
 .pv-tile__stage { position: relative; flex: 1; min-height: 218px; display: grid; place-items: center; overflow: hidden; background: radial-gradient(90% 90% at 50% 100%, #4c2f74, #26163a 72%) } .pv-tile[data-plan="pro"] .pv-tile__stage { background: radial-gradient(90% 90% at 50% 100%, #7d1f52, #2d1230 72%) }
 .pv-tile__foot { display: flex; align-items: center; gap: 10px; padding: 15px 16px 4px } .pv-tile__foot b { flex: 1; font: 650 16px/1.2 var(--f-body) }
 .pv-tile__plan { font: 700 13px/1 var(--f-body); color: var(--lime) } .pv-tile__plan--pro { color: #ff7db5 }
 .pv-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 9px 14px 16px } .pv-chips button { min-height: 34px; padding: 0 13px; border: 0; border-radius: 10px; cursor: pointer; background: #35224a; color: var(--txt); font: 600 13px/1 var(--f-body) } .pv-chips button:hover { background: #452d60 } .pv-chips button[aria-pressed="true"] { background: var(--txt); color: var(--ink) }
-.pv-badge { display: flex; align-items: center; gap: 13px; max-width: calc(100% - 24px); padding: 13px 18px 13px 13px; border: 0; border-radius: 16px; background: rgba(0,0,0,.34); color: #fff; text-align: left; cursor: pointer } .pv-badge img { width: 56px; height: 56px; flex: none; border-radius: 50%; object-fit: cover; background: #1b1440 }
-.pv-badge__who b { display: flex; align-items: center; gap: 6px; font: 700 19px/1.1 var(--f-body) } .pv-badge__who small { display: block; margin-top: 5px; color: #cbb9da; font: 500 13px/1.3 var(--f-body) }
-.pv-pop { display: inline-flex; animation: pv-pop .45s cubic-bezier(.3,1.6,.5,1) both } @keyframes pv-pop { from { transform: scale(0) rotate(-40deg) } to { transform: none } }
+.pv-tile[data-badges] { order: 1 } .pv-tile[data-big] { order: 0 } .pv-tile:not([data-badges]):not([data-big]) { order: 2 } .pv-tile__foot[data-last] { padding-bottom: 16px }
+.sto .pv-plates { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; width: 100%; padding: 16px } .pv-plates li { min-width: 0; display: flex; align-items: center; gap: 10px; border-radius: 9px; background: rgba(0,0,0,.34) } .pv-plates .sto-plate { flex: 1; background: none; min-height: 56px } .pv-plates small { padding-right: 13px; font: 700 13px/1 var(--f-body); color: var(--c) }
 .pv-petpost { position: relative; width: 82%; max-width: 270px; margin-top: 28px; zoom: 1.2; padding: 15px 16px 17px; border-radius: 6px; background: #000; color: #fff } .pv-petpost b { font: 650 14px var(--f-body) } .pv-petpost p { margin-top: 5px !important; font: 500 15px/1.35 var(--f-body) }
 .pv-views { display: flex; flex-direction: column; align-items: center; gap: 11px; max-width: calc(100% - 20px); padding: 17px 16px; border-radius: 16px; background: rgba(0,0,0,.34) } .pv-views small { color: #cbb9da; font: 500 13px/1.3 var(--f-body); text-align: center }
 
@@ -138,7 +136,7 @@
 .sto-cmpbox { width: 100%; max-width: 880px; margin: 0 auto } .sto-cmpbox .sto-h2 { margin-bottom: 22px }
 .sto-cmp { width: 100%; border-collapse: collapse; font: 500 15.5px/1.35 var(--f-body) }
 .sto-cmp thead th { padding: 14px 6px; font: 400 17px/1 var(--f-store); color: var(--mut) } .sto-cmp [data-col="1"] { color: var(--lime); background: rgba(168,132,255,.13) } .sto-cmp [data-col="2"] { color: #ff7db5 } .sto-cmp thead [data-col="1"] { border-radius: 14px 14px 0 0 } .sto-cmp tr:last-child [data-col="1"] { border-radius: 0 0 14px 14px }
-.sto-cmp th[scope="row"] { padding: 14px 10px 14px 0; text-align: left; font-weight: 500 } .sto-cmp td { width: 132px; padding: 14px 6px; text-align: center; color: var(--mut) } .sto-cmp td svg { display: inline-block; vertical-align: -2px } .sto-cmp td b { font: 700 16px/1 var(--f-body); color: var(--txt) } .sto-cmp tbody tr { border-top: 1px solid var(--line) } .sto-no { color: #7d6b8e }
+.sto-cmp th[scope="row"] { padding: 14px 10px 14px 0; text-align: left; font-weight: 500 } .sto-cmp td { width: 132px; padding: 14px 6px; text-align: center; color: var(--mut) } .sto-cmp td svg { display: inline-block; vertical-align: -2px } .sto-cmp td b { font: 700 16px/1 var(--f-body); color: var(--txt) } .sto-cmp tbody tr { border-top: 1px solid var(--line) } .sto-no { color: #7d6b8e } .sto-cmp td .sto-px { margin: -4px auto }
 .sto-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0) }
 
 /* ── Regalar ── */
@@ -154,33 +152,36 @@
 .sto-foot { margin-top: auto; padding: 24px 24px 34px; border-top: 1px solid var(--line); text-align: center; font: 500 13.5px/1.6 var(--f-body); color: var(--dim) } .sto-foot nav { margin-top: 6px !important } .sto-foot a { color: var(--mut) !important }
 .sto-bar { display: none }
 
-@media (max-width: 1080px) { .sto-shelf { gap: 0 26px } .sto-toy { --k: .8 } [data-featured] > .sto-toy { --k: .96 } .sto-shelf { --zone: 440px } .sto-fd { grid-template-columns: .8fr 1.2fr; padding-right: 32px } .sto-fd__feed { grid-column: 1 / -1; padding: 36px 0 0 32px } }
+@media (max-width: 1080px) { .sto-shelf { gap: 0 20px } .sto-toy__name { font-size: 34px !important } .sto-pack li { font-size: 14px; gap: 8px; padding: 0 4px } .sto-plate { font-size: 16px } .sto-toy__fox { width: 84px; right: -16px } .sto-label s { display: none } .sto-fd { grid-template-columns: .8fr 1.2fr; padding-right: 32px } .sto-fd__feed { grid-column: 1 / -1; padding: 36px 0 0 32px } }
+/* Notebook: el botón de compra tiene que entrar sin bajar. */
+@media (min-width: 861px) and (max-height: 800px) { .sto-wall { padding-top: 20px } .sto-head h1 { font-size: 40px } .sto-shelf { --zone: 398px; margin-top: 0 } .sto-toy__card { min-height: 316px; padding-top: 38px } .sto .sto-item .sto-toy__card { min-height: 340px } .sto-toy__name { font-size: 36px !important; margin-bottom: 8px !important } .sto-pack li { min-height: 31px; font-size: 14.5px } .sto-plate { min-height: 44px } .sto-label { height: 56px } .sto-label b { font-size: 32px } .sto-buy { margin-top: 16px } }
 
 @media (max-width: 860px) {
   .sto-in { padding: 0 16px } .sto-h2 { font-size: 27px }
   .sto-top { height: 54px; padding: 0 14px; gap: 12px } .sto-nav, .sto-link[data-home] { display: none } .sto-top__r { gap: 12px }
   .sto-promo { padding: 9px 8px !important; gap: 0 9px; font-size: 13px; letter-spacing: -.01em }
-  .sto-wall { padding: 22px 0 44px; background: radial-gradient(330px 380px at 50% 300px, rgba(168,96,255,.4), transparent 70%), radial-gradient(rgba(0,0,0,.55) 2.2px, transparent 2.8px) 50% 0 / 28px 28px, linear-gradient(180deg, #2b1840 0, #20122f 620px, var(--bg) 100%) }
-  .sto-head { flex-direction: column; align-items: stretch; gap: 8px } .sto-head h1 { font-size: 35px } .sto-head > p { max-width: none; text-align: left; font-size: 15px } .sto-head[data-done] { min-height: 0; padding: 30px 0; gap: 22px; align-items: center; text-align: center }
-  .sto-shelf { display: block; margin-top: 0 } .sto-shelf::before { display: none }
-  .sto-item[data-featured] { --mt: 74px } .sto-item[data-kind="pro"][data-featured] { --mt: 26px } .sto-item[data-featured] .sto-toy { --k: .82; margin-top: var(--mt) } .sto-item[data-featured]::before { content: ""; position: absolute; left: -16px; right: -16px; top: calc(var(--mt) + 328px + 28px); height: 24px; background: linear-gradient(180deg, #6d5682 0, #4b3761 12%, #37264a 70%, #241631 100%); box-shadow: 0 12px 20px rgba(0,0,0,.4) }
-  .sto-item .sto-buy { max-width: none } .sto-item .sto-perks, .sto-plus { max-width: none }
-  /* Los otros dos, como en una góndola: el juguete a la izquierda y su cartel a la derecha. */
-  .sto-item:not([data-featured]) { display: grid; grid-template-columns: 148px minmax(0, 1fr); align-items: center; gap: 0 18px; margin-top: 56px } .sto-item:not([data-featured]) .sto-toy { --k: .49; grid-row: 1; margin: 0 }
-  .sto-item:not([data-featured]) .sto-label { justify-self: start; gap: 7px; height: 58px; padding: 0 12px !important; margin: 0 !important } .sto-item:not([data-featured]) .sto-label b { font-size: 30px } .sto-item:not([data-featured]) .sto-label em { right: -6px; top: -34px; width: 46px; height: 46px; font-size: 12px } .sto-item:not([data-featured]) .sto-label s { display: none }
-  /* Lo que trae: solo los títulos y de a dos (el detalle está en la comparativa). El que vino a buscar, entero. */
-  .sto-item .sto-perks { grid-template-columns: 1fr 1fr; gap: 14px 12px; margin-top: 22px !important } .sto-item .sto-perks li { gap: 9px } .sto-item .sto-perks li:not([data-hl]) small { display: none } .sto-item .sto-perks b { font-size: 14.5px } .sto-item .sto-perks li[data-hl] { grid-column: 1 / -1; margin: 0 }
-  .sto-item[data-kind="founder"] .sto-perks { display: none } .sto-item:not([data-featured]) > :not(.sto-toy):not(.sto-label) { grid-column: 1 / -1 } .sto-item:not([data-featured]) .sto-buy { margin-top: 20px } .sto-see { justify-content: center }
-  .sto-item:not([data-featured]) .sto-toy__fox { width: 92px; right: -34px }
-  .sto-trust { flex-direction: column; align-items: flex-start; gap: 14px; margin-top: 44px !important }
+  .sto-wall { padding: 18px 0 40px; background: radial-gradient(330px 380px at 50% 300px, rgba(168,96,255,.4), transparent 70%), radial-gradient(rgba(0,0,0,.55) 2.2px, transparent 2.8px) 50% 0 / 28px 28px, linear-gradient(180deg, #2b1840 0, #20122f 620px, var(--bg) 100%) }
+  .sto-head { flex-direction: column; align-items: stretch; gap: 7px } .sto-head h1 { font-size: 35px } .sto-head h1:not([data-plain]) { font-size: min(28px, 7.4vw); white-space: nowrap } .sto-head > p { max-width: none; text-align: left; font-size: 15px } .sto-head > p:not(.sto-came) { display: none } .sto-head[data-done] { min-height: 0; padding: 30px 0; gap: 22px; align-items: center; text-align: center }
+  /* Los tres planes a la vista, uno abierto; la compra, fija abajo. */
+  .sto-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 14px }
+  .sto-tabs button { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; min-width: 0; min-height: 74px; padding: 7px 2px 8px; border: 0; border-radius: 13px; cursor: pointer; color: var(--mut); background: rgba(20,11,29,.72); box-shadow: inset 0 0 0 1.5px var(--line) } .sto-tabs img { width: 28px; height: 28px }
+  .sto-tabs span { display: flex; flex-direction: column; gap: 3px; min-width: 0; max-width: 100% } .sto-tabs b { font: 700 14px/1 var(--f-body); color: var(--txt) } .sto-tabs small { font: 600 12.5px/1 var(--f-body); white-space: nowrap; font-variant-numeric: tabular-nums } .sto-tabs button[aria-pressed="true"] { background: color-mix(in srgb, var(--c) 20%, #140b1d); box-shadow: inset 0 0 0 2px var(--c) } .sto-tabs button[aria-pressed="true"] small { color: var(--c) }
+  .sto-shelf { display: block; margin-top: 14px } .sto-shelf::before { display: none } .sto-item { display: none; grid-template-rows: auto } .sto-item[data-sel] { display: grid }
+  .sto-item .sto-toy { max-width: none; animation-duration: .7s; animation-delay: 0ms !important } .sto .sto-toy__card { min-height: 0; padding: 36px 11px 11px } .sto .sto-toy__name { font-size: 36px !important; margin-bottom: 9px } .sto-toy__peek { display: none } .sto-toy[data-toy="founder"] .sto-toy__no { min-height: 118px }
+  .sto-pack li { min-height: 36px; font-size: 15.5px; gap: 11px; padding: 0 8px } .sto-plate { font-size: 18px } .sto-label { display: none } .sto-buy[data-act] { display: none } .sto-item .sto-buy { max-width: none; margin-top: 18px } .sto-toy__fox { width: 92px; right: -8px; bottom: -10px }
+  .sto .pv-tile[data-badges] { order: -1; flex-basis: min(306px, 82vw) } .pv-plates { gap: 12px !important } .pv-plates .sto-plate { min-height: 64px } .pv-plates .sto-plate__pic { display: none } .pv-plates .sto-plate { padding-left: 14px }
+  .sto-trust { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 26px !important } .sto-trust li { flex-direction: column; justify-content: flex-start; gap: 7px; font-size: 13px; text-align: center } .sto-trust b { display: block; font-size: 14px }
   .sto-rest { gap: 72px; padding-top: 32px; padding-bottom: 60px }
   .pv-grid { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; scroll-padding-left: 16px; margin: 0 -16px; padding: 0 16px 14px } .pv-tile { flex: 0 0 262px; scroll-snap-align: start } .pv-tile__stage { min-height: 300px } .pv-tile[data-big] .pv-tile__stage > div { zoom: .74 } .pv-chips button { min-height: 38px }
-  .sto-fd { grid-template-columns: 1fr; margin: 0 -16px; padding: 0 16px 36px; border-radius: 0 } .sto-fd__art { min-height: 292px; gap: 18px; padding-top: 20px } .sto-fd__crown { width: 160px; height: 160px } .sto-fd h2 { font-size: 40px } .sto-fd__buy { max-width: none } .sto-fd__feed { padding: 36px 0 0 }
+  .sto-fd { grid-template-columns: 1fr; margin: 0 -16px; padding: 0 16px 36px; border-radius: 0 } .sto-fd__art { min-height: 168px; padding-top: 16px } .sto-fd__no, .sto-fd .sto-perks { display: none } .sto-fd__crown { width: 128px; height: 128px } .sto-fd__txt { display: contents } .sto-fd h2, .sto-fd__lead { position: relative; text-align: center } .sto-fd__feed { order: 1 } .sto-fd__buy { order: 2; position: relative } .sto-fd h2 { font-size: 40px } .sto-fd__buy { max-width: none } .sto-fd__feed { padding: 24px 0 0 }
   .sto-cmp { font-size: 14.5px } .sto-cmp thead th { font-size: 14px; padding: 12px 2px } .sto-cmp td { width: 68px; padding: 13px 2px }
   .sto-gift__fox { right: 24px } .sto-gift__px { left: 22px; top: -24px; margin: 0 } .sto .pp-gift { padding: 74px 22px 26px } .sto .pp-gift__main { flex-direction: column; align-items: stretch; padding: 0 } .sto .pp-gift h2 { font-size: 26px } .sto .pp-gift .sh-btn--xmas { width: 100% } .sto .pp-gift__mine { margin-left: 0 }
   .sto-end { grid-template-columns: 1fr; gap: 60px; padding-top: 24px } .sto-safe { padding: 0 20px 26px }
-  .sto-bar { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; display: block; padding: 12px 14px calc(16px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); animation: sto-up 200ms ease-out } @keyframes sto-up { from { transform: translateY(100%) } }
+  .sto-topbuy { display: none }
+  .sto-bar { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; display: block; padding: 11px 14px calc(10px + env(safe-area-inset-bottom)); background: #1c1129; border-top: 2px solid var(--c); animation: sto-up 200ms ease-out }
+  .sto-bar__row { display: flex; align-items: center; gap: 14px } .sto-bar__price { position: relative; flex: none; display: flex; align-items: center; gap: 7px; white-space: nowrap } .sto-bar__price b { font: 400 29px/1 var(--f-store); letter-spacing: -.03em } .sto-bar__price span { display: flex; flex-direction: column; gap: 3px; font: 600 11.5px/1 var(--f-body); color: var(--mut) } .sto-bar__price i { font: 800 12px/1 var(--f-body); color: var(--txt) } .sto-bar__price s { position: absolute; left: 1px; top: -13px; font: 700 12.5px/1 var(--f-body); color: var(--mut); text-decoration-color: #ff5b68; text-decoration-thickness: 2px } .sto-bar__price:has(s) { margin-top: 12px }
+  .sto-bar .sto-btn { flex: 1; min-width: 0; min-height: 54px; padding: 6px 8px } .sto-bar .sto-btn span { font-size: 16.5px; text-wrap: balance } .sto-bar__fine { margin-top: 10px !important; font: 500 12.5px/1.3 var(--f-body); color: var(--mut); text-align: center } @keyframes sto-up { from { transform: translateY(100%) } }
   .sto[data-has-bar] .sto-foot { padding-bottom: calc(120px + env(safe-area-inset-bottom)) }
 }
-@media (max-width: 400px) { .sto-brand { font-size: 15.5px } .sto-brand b { font-size: 15.5px } .sto-top__r { gap: 8px } .sto-top .sto-link { font-size: 13.5px } .sto-head h1 { font-size: 33px } }
-@media (prefers-reduced-motion: reduce) { .sto-toy, .sto-rays, .pv-pop, .sto-bar { animation: none !important } .sto-toy__in { transform: scale(var(--k)); transition: none } }
+@media (max-width: 400px) { .sto-brand { font-size: 15.5px } .sto-brand b { font-size: 15.5px } .sto-top__r { gap: 8px } .sto-top .sto-link { font-size: 13.5px } }
+@media (prefers-reduced-motion: reduce) { .sto-toy, .sto-rays, .pv-pop, .sto-bar { animation: none !important } .sto-toy__in { transform: none; transition: none } }
