@@ -42,7 +42,7 @@ const pic = (w: number, h: number, a: string, b: string, word = "") => `data:ima
   `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="100%" height="100%" fill="${a}"/><circle cx="${w * 0.62}" cy="${h * 0.42}" r="${Math.min(w, h) * 0.3}" fill="${b}"/><text x="${w * 0.06}" y="${h * 0.93}" font-family="Impact,sans-serif" font-size="${Math.min(w, h) * 0.17}" fill="#fff">${word}</text></svg>`)}`;
 const face = (a: string, b: string) => pic(80, 80, a, b);
 const who = (handle: string, x: Partial<PostAuthor> = {}): PostAuthor => ({ ...unknownAuthor(`u-${handle}`), handle, name: handle, ...x });
-const F = (n: string) => `/dev-feed/${n}.png`;
+const F = (n: string) => /^https:/.test(n) ? n : `/dev-feed/${n}.png`;
 const P = {
   pato: who("pato.ok", { photo: F("av-limon"), bg: "#1c1c1c" }), nico: who("nico.t", { photo: F("av-compu"), bg: "#1c1c1c" }), lauti: who("lauti", { photo: F("av-gato"), bg: "#1c1c1c" }),
   mili: who("mili", { photo: F("av-mochi"), bg: "#1c1c1c" }), caro: who("caro", { photo: F("av-tarde"), bg: "#1c1c1c" }), fran: who("fran", { photo: F("av-mate"), bg: "#1c1c1c" }), agus: who("agus", { photo: F("av-perro"), bg: "#1c1c1c" }),

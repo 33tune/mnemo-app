@@ -90,7 +90,7 @@ export function PieceWriter({ look: raw, style, me, ink: wallInk, text, marks = 
   const deco = look.deco && <div className="pst-pad"><DecoRow deco={look.deco} live /></div>;
   const pic = attach && (
         <div className="pstw__pic">
-          <img src={fragSrc(attach.src, 720)} alt="" draggable={false} />
+          <img key={attach.src} src={fragSrc(attach.src, 720)} alt="" draggable={false} />
           <button type="button" className="pstw__x" onClick={onDropAttach} aria-label="Quitar la imagen">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" aria-hidden><path d="M18 6 6 18M6 6l12 12" /></svg>
           </button>

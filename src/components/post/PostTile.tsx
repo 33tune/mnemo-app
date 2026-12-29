@@ -240,7 +240,7 @@ export function PostTile(p: PostViewProps & {
   const from = a?.kind === "image" && !a.gone && a.ownerHandle && a.ownerId !== post.author.id && <span className="pst-from">Foto de <span data-no-i18n="">@{a.ownerHandle}</span></span>;
   const inside = over ? (
     <div className="pst-over" style={{ minHeight: Math.round(inner * mediaRatio(ratioOf(a!.src), "image", p.big)) }}>
-      <TileMedia a={a!} width={inner} big={p.big} ink={ink} framed={false}>{chip}</TileMedia>
+      <TileMedia key={a!.src} a={a!} width={inner} big={p.big} ink={ink} framed={false}>{chip}</TileMedia>
       <div className="pst-over__in">
         {words}
         {look.deco && <div className="pst-pad"><DecoRow deco={look.deco} live={live} /></div>}
@@ -252,7 +252,7 @@ export function PostTile(p: PostViewProps & {
       {p.whole && cover && words && !bubble && <><div className="pst-words pst-words--t">{words}</div>{foot}</>}
       {a && (p.whole
         ? <div className={edged ? "pst-whole pst-whole--edge" : "pst-whole"}><AttachView a={a} authorId={post.author.id} ink={ink} onOpen={p.onOpenAttach ? () => p.onOpenAttach!(a) : undefined} /></div>
-        : <TileMedia a={a} width={edged ? inner - PHOTO_EDGE * 2 : inner} big={p.big && !photo} ink={ink} framed={framed} edged={edged}>{from}{chip}</TileMedia>)}
+        : <TileMedia key={a.src} a={a} width={edged ? inner - PHOTO_EDGE * 2 : inner} big={p.big && !photo} ink={ink} framed={framed} edged={edged}>{from}{chip}</TileMedia>)}
       {look.deco?.place === "above" && <div className="pst-pad"><DecoRow deco={look.deco} live={live} /></div>}
       {words && (bubble
         ? <PostBox box={look.box} base={{ display: "flex", flexDirection: "column", flex: "1 0 auto", borderRadius: 8, background: st.bg, color: st.color }} inner={{ display: "block" }}>{words}{more}</PostBox>
@@ -410,7 +410,7 @@ function PhotoImg({ a, big, onShape }: { a: PostAttach; big?: boolean; onShape?:
     if (!ratios.has(a.src)) ratios.set(a.src, r);
     onShape?.(r);
   };
-  return <img className="pst-photo__img" src={fragSrc(a.src, big ? 720 : 400)} alt="" loading="lazy" decoding="async" draggable={false}
+  return <img key={a.src} className="pst-photo__img" src={fragSrc(a.src, big ? 720 : 400)} alt="" loading="lazy" decoding="async" draggable={false}
     onError={e => { const i = e.currentTarget, at = i.getAttribute("src") ?? ""; if (at !== a.src && postImageWhole(at) === a.src) i.src = a.src; }}
     onLoad={e => shaped(e.currentTarget)} />;
 }
@@ -418,13 +418,17 @@ function PhotoImg({ a, big, onShape }: { a: PostAttach; big?: boolean; onShape?:
 /** The picture of a post in the grid, whole and in its own shape. */
 function TileMedia({ a, width, big, ink, framed, edged, children }: { a: PostAttach; width: number; big?: boolean; ink: string; framed: boolean; /** Inside its box, with air around it. */ edged?: boolean; children?: React.ReactNode }) {
   const [broken, setBroken] = useState(false);
+  /** The light copy already failed and the original was asked for. */
+  const fell = useRef(false);
+  const asked = fragSrc(a.src, big && width > 420 ? 720 : 400);
   if (a.gone || broken) return <div className="pst-pad"><Gone ink={ink} height={90} /></div>;
   const r = ratioOf(a.src), sticker = a.kind === "sticker";
   return (
     <div className={`pst-media${sticker ? " pst-media--sticker" : ""}${framed ? " pst-media--in" : edged ? " pst-media--edge" : ""}`} style={{ aspectRatio: `1 / ${mediaRatio(r, a.kind, big)}` }}>
-      <img src={fragSrc(a.src, big && width > 420 ? 720 : 400)} alt="" loading="lazy" decoding="async" draggable={false}
-        // The light copy failing asks for the original (ThumbFallback); the original failing = there is no picture.
-        onError={e => { const i = e.currentTarget, at = i.getAttribute("src") ?? ""; if (at === a.src) setBroken(true); else if (postImageWhole(at) === a.src) i.src = a.src; }}
+      <img src={asked} alt="" loading="lazy" decoding="async" draggable={false}
+        // The light copy failing (not made yet: it takes a moment after an upload) asks for the original; the original failing = there is
+        // no picture. ThumbFallback hears the error first and has already put the original in `src`: what failed is told by `fell`, not by `src`.
+        onError={e => { const i = e.currentTarget; if (asked === a.src || fell.current) { setBroken(true); return; } fell.current = true; if (i.getAttribute("src") !== a.src) i.src = a.src; }}
         onLoad={e => { const i = e.currentTarget; if (i.naturalWidth && !ratios.has(a.src)) ratios.set(a.src, i.naturalHeight / i.naturalWidth); }} />
       {children}
     </div>

@@ -522,6 +522,8 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   Letras, colores y efectos Premium siguen abriendo su paywall al tocarlos. Lo último usado queda en el navegador (`postWorn.ts`): NO en `pro_members.prefs`, que viaja con cada autor (egress).
 - **Subir desde ahí (2026-12-27, pedido del usuario)**: Imagen › «Subir una imagen» (`AttachPicker` con `onLocked`, `addToBoard` en `myBoard.ts`): Pro sube, queda en su board (el abierto, o el último que usó con lugar, o uno nuevo «Mis posts»)
   y va al post. Sin Pro abre el paywall `myboard`. Un board lleno nunca descarta una imagen vieja: puede estar en un post. MyBoard abierto en otro lado se entera (`onBoardAdd`) para no pisarla al guardar.
+- **«Imagen borrada» en una foto recién subida (arreglado el 2026-12-29)**: la copia a400 tarda ~1,5 s en existir y algunas fotos no la tienen (78 de 646 posts en 7 días). `ThumbFallback` pone la original en `src` ANTES de que llegue el `onError` de React:
+  un `onError` que mira `src` cree que falló la original. Contar los fallos (`fell` en `TileMedia`) y dar `key` con la dirección a toda imagen que pueda cambiar.
 - **Ancho del post al escribir**: en iPhone el texto se salía y se arrastraba de costado (globo dentro de una caja vieja). Lo de adentro nunca decide el ancho (`.pstw__in`: `width: 100%`, `contain: inline-size`);
   nada de `field-sizing`; la altura la pone `PieceWriter`. Prueba en el banco: `?v=publicar&box=3&fx=1&text=…`.
 - **Palabras marcadas** (más grande, color, resaltado; hasta 12 por post, para todos): seleccionar, o Color › «Pintar o agrandar una palabra». `style.m` del post (`postMarks.ts`, `MarkField.tsx` = la caja editable,
