@@ -8,7 +8,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { bootAppInstall, isStandalone, currentPlatform, canPromptInstall, promptInstall } from "@/lib/appInstall";
 
-const SKIP = /^\/(app|admin|terminos|privacidad|reembolsos|login|auth|reset-password|setup|crear|visita|dev|pro)(\/|$)/;
+const SKIP = /^\/(app|admin|terminos|privacidad|reembolsos|login|auth|reset-password|setup|crear|visita|dev|pro|store)(\/|$)/;
 
 export default function AppInstallBoot() {
   const path = usePathname() || "/";
