@@ -65,8 +65,8 @@ test("ProfileCard: data-role on every part wrapper it already renders (composed 
   assert.ok(CARD.includes("{...partProps(elemKey as PartRole)}"), "free layout wrappers");
   // The hit-stack is unchanged: text lines are NOT marked hot (only the
   // existing photo / links / logo / chrome markers, plus the link buttons,
-  // which hold real <a>s exactly like the links row).
-  assert.equal((CARD.match(/data-canvas-hot=""/g) ?? []).length, 4);
+  // which hold real <a>s exactly like the links row, and the badges row (2026-12-29)).
+  assert.equal((CARD.match(/data-canvas-hot=""/g) ?? []).length, 5);
 });
 
 test("D5: the outline is editor-only (menuOpen = inspector open AND canInteract) and the memo compares activePart", () => {

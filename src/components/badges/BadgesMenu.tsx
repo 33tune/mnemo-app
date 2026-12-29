@@ -60,7 +60,7 @@ function Tile({ b, on, toggle, onAct }: { b: BadgeState; on: boolean; toggle: ()
     <div className="bdg" data-on={on || undefined} data-got={b.got || undefined}>
       <BadgeIcon art={b.art} size={32} glow={b.got} />
       <span className="bdg__txt">
-        <b>{b.name}{!!b.level && <em>Nivel {b.level}</em>}</b><small>{b.desc}</small>
+        <b>{b.name}{!!b.level && <em>Nivel {b.level}</em>}</b><small>{b.review ? "Estamos revisando tu nivel nuevo" : b.desc}</small>
         {b.steps && <>
           <span className="bdg__bar"><s><i style={{ width: `${b.next ? Math.min(100, (b.value! / b.next) * 100) : 100}%`, background: b.tint }} /></s><u>{b.value!.toLocaleString("es")}{b.next ? ` / ${b.next.toLocaleString("es", { useGrouping: "always" } as never)}` : ""}</u></span>
           <span className="bdg__lv" role="img" aria-label={`Nivel ${b.level} de ${b.steps.length}`}>{b.steps.map((_, i) => <span key={i} data-s={i + 1 < b.level! ? "past" : i + 1 === b.level ? "now" : "next"}><BadgeIcon art={`${b.id}-${i + 1}`} size={16} /></span>)}</span>

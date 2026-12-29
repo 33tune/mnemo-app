@@ -6,18 +6,17 @@ import { copyText } from "@/components/os/shellLogic";
 import { shellToast } from "@/components/os/ShellToast";
 import { INVITE_BGS, INVITE_MSG_MAX, INVITE_STICKERS, inviteUrl, type InviteLook } from "@/lib/invite";
 import { badgeStates, NO_STATS } from "@/lib/badges";
+import type { Invited } from "@/lib/badgesClient";
 import { BadgeIcon } from "./BadgeIcon";
 import { InviteForm, InviteScene } from "./InviteScene";
 
-/** `ok` = ya cuenta (verificó su correo y armó su card). */
-export interface Invited { handle: string; photo: string | null; when: string; ok: boolean }
 export type InviteTab = "msg" | "bg" | "sticker" | "people";
 const TABS: readonly [InviteTab, string][] = [["msg", "Mensaje"], ["bg", "Fondo"], ["sticker", "Sticker"], ["people", "Invitados"]];
 const G = ({ d, s = 16 }: { d: string; s?: number }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
 
-export function InviteStudio({ mode, handle, look, onLook, room, card, people, count, premium, onPaywall, onClose, tab: tab0 = "msg", device: device0 = "phone", saved }: {
+export function InviteStudio({ mode, handle, look, onLook, room, card, people, count, top, premium, onPaywall, onClose, tab: tab0 = "msg", device: device0 = "phone", saved }: {
   mode: "phone" | "desk"; handle: string; look: InviteLook; onLook: (l: InviteLook) => void; room: string; card: (wide: boolean) => React.ReactNode;
-  people: Invited[]; /** Los que cuentan. */ count: number; premium: boolean; onPaywall: () => void; onClose: () => void; tab?: InviteTab; device?: "phone" | "desk"; saved?: boolean;
+  people: Invited[]; /** Los que cuentan. */ count: number; /** Hasta dónde vale para el nivel (20, 50 y 100 se revisan). */ top?: number; premium: boolean; onPaywall: () => void; onClose: () => void; tab?: InviteTab; device?: "phone" | "desk"; saved?: boolean;
 }) {
   const [tab, setTab] = useState<InviteTab>(tab0), [device, setDevice] = useState(device0), desk = mode === "desk", wide = desk && device === "desk";
   const url = inviteUrl(handle), full = `https://www.${url}`;
@@ -51,22 +50,23 @@ export function InviteStudio({ mode, handle, look, onLook, room, card, people, c
               {INVITE_STICKERS.map(p => <button key={p} type="button" aria-label="Sticker" aria-pressed={look.sticker === p} onClick={() => onLook({ ...look, sticker: p })}><i style={{ background: `url(/mascot/${p}.webp) center/80% no-repeat, var(--ml-well)` }} /></button>)}
               <button type="button" aria-pressed={!look.sticker} onClick={() => onLook({ ...look, sticker: null })}><i><G d="M5.6 5.6l12.8 12.8M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" s={22} /></i><span>Sin sticker</span></button>
             </div>
-          ) : <People people={people} count={count} />}
+          ) : <People people={people} count={count} top={top} />}
         </div>
       </div>
     </div>
   );
 }
 
-function People({ people, count }: { people: Invited[]; count: number }) {
-  const f = badgeStates({ ...NO_STATS, invites: count })[0], left = f.next ? f.next - count : 0;
+const TAG = { wait: "Falta", no: "No suma" } as const;
+function People({ people, count, top }: { people: Invited[]; count: number; top?: number }) {
+  const f = badgeStates({ ...NO_STATS, invites: count, invitesTop: top })[0], left = f.next ? f.next - count : 0;
   return (
     <div className="inv__people">
       <div className="inv__lvl"><BadgeIcon art={f.art} size={48} glow={f.got} />
         <span><b>{count === 0 ? "Todavía nadie usó tu link" : count === 1 ? "1 persona se unió" : `${count} personas se unieron`}</b>
-          <small>{f.next ? (left === 1 ? "Falta 1 para el nivel siguiente" : `Faltan ${left} para el nivel siguiente`) : "Llegaste al último nivel"}</small>
+          <small>{f.review ? "Estamos revisando tu nivel nuevo" : f.next ? (left === 1 ? "Falta 1 para el nivel siguiente" : `Faltan ${left} para el nivel siguiente`) : "Llegaste al último nivel"}</small>
           <span className="bdg__lv">{f.steps!.map((n, i) => <span key={n} data-s={i + 1 < f.level! ? "past" : i + 1 === f.level ? "now" : "next"}><BadgeIcon art={`flame-${i + 1}`} size={16} /><small>{n}</small></span>)}</span></span></div>
-      {people.map(p => <div key={p.handle} className="inv__who"><i style={p.photo ? { backgroundImage: `url("${p.photo}")` } : undefined} /><span><b data-no-i18n="">@{p.handle}</b><small>{p.ok ? `Se unió ${p.when}` : "Suma cuando verifique su correo y arme su card"}</small></span>{!p.ok && <em>Falta</em>}</div>)}
+      {people.map(p => <div key={p.handle} className="inv__who"><i style={p.photo ? { backgroundImage: `url("${p.photo}")` } : undefined} /><span><b data-no-i18n="">@{p.handle}</b><small>{p.state === "wait" ? "Suma cuando arme su card con foto" : `Se unió ${p.when}`}</small></span>{p.state !== "ok" && <em data-s={p.state}>{TAG[p.state]}</em>}</div>)}
     </div>
   );
 }

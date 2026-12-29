@@ -23,6 +23,7 @@ const ES = (
         ? <li><b>Pagos:</b> si compras Premium o Pro, Creem (o Paddle, si compraste antes con Paddle) nos dice tu plan, el estado de la suscripción, las fechas y un identificador de cliente. <b>Nunca vemos ni guardamos los datos de tu tarjeta</b>: los maneja quien te cobra.</li>
         : <li><b>Pagos:</b> si te haces Pro, Paddle nos dice tu plan, el estado de la suscripción y las fechas. <b>Nunca vemos ni guardamos los datos de tu tarjeta</b>: los maneja Paddle.</li>}
       <li><b>Datos técnicos:</b> tipo de dispositivo y navegador, y errores de la app, para que todo funcione.</li>
+      <li><b>Invitaciones:</b> quién te invitó, si llegaste por un link de visita. Para saber si dos cuentas son de la misma persona guardamos una marca de tu navegador y tu conexión, cifradas: nadie puede ver tu dirección IP. Las dos se borran a los 90 días.</li>
     </ul>
     <h2>Para qué los usamos</h2>
     <ul>
@@ -83,6 +84,7 @@ const EN = (
         ? <li><b>Payments:</b> if you buy Premium or Pro, Creem (or Paddle, if you bought earlier with Paddle) tells us your plan, the subscription status, its dates and a customer ID. <b>We never see or store your card details</b>: whoever charges you handles them.</li>
         : <li><b>Payments:</b> if you go Pro, Paddle tells us your plan, the subscription status and its dates. <b>We never see or store your card details</b>: Paddle handles them.</li>}
       <li><b>Technical data:</b> device and browser type, and app errors, so everything works.</li>
+      <li><b>Invitations:</b> who invited you, if you came through a visit link. To tell whether two accounts belong to the same person we keep a mark of your browser and your connection, encrypted: nobody can see your IP address. Both are deleted after 90 days.</li>
     </ul>
     <h2>What we use it for</h2>
     <ul>

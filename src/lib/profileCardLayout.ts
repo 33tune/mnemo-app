@@ -26,6 +26,7 @@ import {
 } from "./cardSolver";
 import { anchorToRect, rectToAnchor } from "./blockConstraints";
 import { getCardPadding, getFreeformCardBounds, PFP_PHOTO_SIZES, resolvePfpSize } from "./cardGeometry";
+import { badgeRow } from "./badges";
 import { CONTACT_LINK_ICON_SIZE, CONTACT_LINK_GAP } from "./contactLinksBlock";
 import { linkButtonHeight, linkButtonsFitWidth, resolveLinkButtonStyle } from "./linkButtons";
 import { resolveCardTypography, resolveTypographyMetrics, TYPOGRAPHY_METRICS } from "./cardTypography";
@@ -348,6 +349,9 @@ export function profileBlocks(card: ProfileCardData, o: ProfileLayoutOptions = {
       heightAt: () => buttons.length * bh + (buttons.length - 1) * style.gap,
     };
   }
+  // Insignias (2026-12-29): una fila que baja de renglón si no entra, como los íconos.
+  const badges = badgeRow(card.badges);
+  if (badges) specs.badges = badges;
   return { specs, text, identityRows, identityRoles, pad, avatarSize, align };
 }
 
@@ -363,9 +367,10 @@ export const ANCHOR_FIELDS: Record<BlockKey, AnchorKeys> = {
   about: { x: "aboutAnchorX", y: "aboutAnchorY" },
   links: { x: "linksAnchorX", y: "linksAnchorY" },
   buttons: { x: "buttonsAnchorX", y: "buttonsAnchorY" },
+  badges: { x: "badgesAnchorX", y: "badgesAnchorY" },
   wall: { x: "wallAnchorX", y: "wallAnchorY" },
 };
-const STACK: BlockKey[] = ["pfp", "identity", "location", "views", "about", "links", "buttons"];
+const STACK: BlockKey[] = ["pfp", "identity", "badges", "location", "views", "about", "links", "buttons"];
 
 function anchorOf(card: ProfileCardData, key: BlockKey): { x: number; y: number } | undefined {
   const f = ANCHOR_FIELDS[key];

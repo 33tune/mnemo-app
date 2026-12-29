@@ -41,7 +41,7 @@ import { WidgetBoundary } from "@/components/error/WidgetBoundary";
 import { trackRender } from "@/lib/perfDebug";
 import EditorTour, { TOUR_KEY, type TourStep } from "./EditorTour";
 import NewsDialog, { CatchUpSkip, proAdCounted, proAdDue, premiumCatchUpDue, premiumCatchUpSeen } from "./NewsDialog";
-import DiscordNews, { discordNewsDue } from "./DiscordNews";
+import DiscordNews, { DISCORD_URL, discordNewsDue } from "./DiscordNews";
 import UpdateNews, { updateNewsDue } from "./UpdateNews";
 import { StudioTopBar } from "@/components/os/studio/StudioTopBar";
 import { StudioDock } from "@/components/os/studio/StudioDock";
@@ -141,6 +141,9 @@ import { socialFromQuery, stripSocialQuery } from "@/lib/socialRoute";
 import type { ExploreTab } from "@/lib/explore";
 import { HomeActions, copyMyLink } from "@/components/os/HomeActions";
 import { ShellToasts, shellToast } from "@/components/os/ShellToast";
+import { BADGES_ON, BADGES, shownBadges, type BadgeAct, type BadgeLook } from "@/lib/badges";
+import { claimInvite, joinDiscordBadge, newArts, seeArts, useMyBadges } from "@/lib/badgesClient";
+import { BadgesHost, badgesSheetH, badgesWinW, roomCss, useArtsSync, useWon, WonDialog, type BadgesOpen } from "@/components/badges/BadgesHost";
 import { SavedHost } from "@/components/social/SavedHost";
 import { onOpenWall, showWall } from "@/lib/socialTabs";
 import { useShellShortcuts } from "@/components/os/useShellShortcuts";
@@ -198,7 +201,7 @@ const MOBILE_CANVAS_W = 390;
 const PHONE_BAR_H = 56;
 const PHONE_TIP_KEY = "mnemo_phone_tip_v1";
 /** Editor de celular: a block dragged with the finger opens its part. */
-const BLOCK_PART: Record<string, string> = { pfp: "photo", identity: "name", location: "location", views: "views", about: "about", links: "links", buttons: "buttons", wall: "wallButton" };
+const BLOCK_PART: Record<string, string> = { pfp: "photo", identity: "name", location: "location", views: "views", about: "about", links: "links", buttons: "buttons", wall: "wallButton", badges: "" };
 
 function isSpaceCanvas(mode: CanvasMode): boolean {
   return mode === "space" || mode === "space_mobile";
@@ -786,6 +789,9 @@ export default function CanvasBoard({
   // MyLand OS (Etapa 3a) — el Estudio: el espacio elegido arriba (Card · Muro · Sala), la ventana abierta (null = el
   // Dock) y la parte tocada una vez (su pastilla). «Ajustes finos ⤢» sigue siendo la hoja completa (phoneSheetOpen).
   const [studioScope, setStudioScope] = useState<StudioScope>("card");
+  /** Insignias e Invitar (2026-12-29): qué ventana está abierta. */
+  const [badgesOpen, setBadgesOpen] = useState<BadgesOpen>(null);
+  const [badgesTall, setBadgesTall] = useState(false);
   const [studioWin, setStudioWin] = useState<StudioWin | null>(null);
   const [studioSel, setStudioSel] = useState<ObjectId | null>(null);
   const studioSelRef = useRef<ObjectId | null>(null);
@@ -856,7 +862,7 @@ export default function CanvasBoard({
   const [phoneZoom, setPhoneZoom] = useState<{ cx: number; cy: number; k: number } | null>(null);
   const phoneFitRef = useRef<{ s: number; areaH: number; vw: number } | null>(null);
   const phoneScreenH = viewerScreen?.h ?? viewportH;
-  const phoneSheetH = !phoneEdit ? 0 : phonePreview ? PHONE_DOCK_H + 70 : phoneSheetOpen ? Math.round(Math.max(240, Math.min(phoneScreenH * 0.52, phoneScreenH - phoneBarH - 230))) : studioWin ? studioWinHeight(!!studioWin.tall, phoneScreenH) : STUDIO_DOCK_H;
+  const phoneSheetH = !phoneEdit ? 0 : badgesOpen === "badges" ? badgesSheetH(badgesTall, phoneScreenH) : phonePreview ? PHONE_DOCK_H + 70 : phoneSheetOpen ? Math.round(Math.max(240, Math.min(phoneScreenH * 0.52, phoneScreenH - phoneBarH - 230))) : studioWin ? studioWinHeight(!!studioWin.tall, phoneScreenH) : STUDIO_DOCK_H;
   const viewFit = phoneEdit ? (() => {
     // Editor de celular: the card (and its stickers) fitted between the top
     // bar and the sheet — the same geometry the phone profile uses.
@@ -1185,7 +1191,9 @@ export default function CanvasBoard({
   // canvas never slides under a pressed pointer (shouldFreezeOnPointerDown).
   const inspView = freezeViewOffset(appliedViewRef.current ?? computedView, computedView, viewGesture);
   appliedViewRef.current = inspView;
-  const viewDx = inspView.dx;
+  // Insignias / Invitar (compu): la card se corre al centro de lo que queda libre, como con el inspector.
+  const badgesW = badgesWinW(badgesOpen, viewportW, (elements.find(e => e.elementType === "profile") as ProfileCardData | undefined)?.w ?? 340);
+  const viewDx = inspView.dx || (badgesOpen && !phoneEdit ? Math.round((badgesW + 20) / 2) : 0);
   const viewDy = inspView.dy;
   const inspectorCollapsed = !!inspectorBox && sheetMode
     && (inspectorCollapseReq === "focus" || (inspectorCollapseReq === "card" && inspView.covered));
@@ -1458,6 +1466,8 @@ export default function CanvasBoard({
   useEffect(() => {
     sessionUser(createClient()).then(user => {
       if (user) loadMyPro();
+      // Quién me invitó: en la primera entrada de la cuenta (mail o Google). La base decide si vale.
+      if (user && canEdit) void claimInvite();
       setCurrentUserId(user?.id ?? undefined);
       setAuthResolved(true);
       // Maintenance cleanup ("Product closeout" follow-up): the deleted
@@ -2123,7 +2133,7 @@ export default function CanvasBoard({
   const [shellLang, setShellLang] = useLang();
   const deskPanelTop = deskHome || railShown ? MENU_BAR_H + 12 : sheetMode ? UIT.ui.size.editorTopbarH + UIT.ui.size.dockMargin : UIT.ui.size.dockMargin;
   const deskPanelBottom = deskHome ? DESK_DOCK_H + 18 : UIT.ui.size.dockMargin;
-  const closeDeskPanels = () => { setExploreOpen(false); setFeedOpen(false); setProOpen(false); setWidgetsOpen(false); setVosOpen(false); setNoticesOn(false); };
+  const closeDeskPanels = () => { setExploreOpen(false); setFeedOpen(false); setProOpen(false); setWidgetsOpen(false); setVosOpen(false); setNoticesOn(false); setBadgesOpen(null); };
   type DeskPanel = "feed" | "explorar" | "pro" | "widgets" | "vos";
   const deskPanelOpen: Record<DeskPanel, boolean> = { feed: feedOpen, explorar: exploreOpen, pro: proOpen, widgets: widgetsOpen, vos: !!vosOpen };
   const toggleDeskPanel = (k: DeskPanel, force?: boolean) => {
@@ -2136,10 +2146,10 @@ export default function CanvasBoard({
   deskPanelRef.current = deskShell ? toggleDeskPanel : null;
   // The back of the card floats over everything (WallPanel's z-index): any panel or window that opens turns the card
   // back to its front, so the Feed, Explorar, Post… are on top and the card is as it was.
-  const openPanels = Object.entries({ feedOpen, exploreOpen, proOpen, widgetsOpen, vosOpen: !!vosOpen, noticesOn, composeOpen, shareOpen, discordOpen, bugOpen,
+  const openPanels = Object.entries({ feedOpen, exploreOpen, proOpen, widgetsOpen, vosOpen: !!vosOpen, noticesOn, composeOpen, shareOpen, discordOpen, bugOpen, badges: !!badgesOpen,
     phoneTab: !!phoneEdit && (phoneTab === "social" || phoneTab === "pro") }).filter(([, on]) => on).map(([k]) => k).join();
   // The timed paywall waits while something else is on screen (a window, a panel, the guide, another notice).
-  paywallBusyRef.current = composeOpen || shareOpen || discordOpen || bugOpen || updateOpen || newsOpen || plansOpen || tourOn || readyOpen
+  paywallBusyRef.current = composeOpen || shareOpen || discordOpen || bugOpen || !!badgesOpen || updateOpen || newsOpen || plansOpen || tourOn || readyOpen
     || !!lockedRow || firstPostOpen;
   const panelsBefore = useRef(openPanels);
   useEffect(() => {
@@ -2209,7 +2219,46 @@ export default function CanvasBoard({
     setTourStep("card");
   };
   const proLabel = myPro ? (myPro.tier === "founder" ? (myPro.serial ? `Fundador #${String(myPro.serial).padStart(4, "0")}` : "Fundador") : "Pro") : "Gratis";
+  // ── Insignias e Invitar (2026-12-29) ──
+  const badgeCard = visProfiles[0] as ProfileCardData | undefined;
+  const { stats: badgeStatsNow, reload: reloadBadges } = useMyBadges(canEdit ? currentUserId : undefined);
+  const badgesOn = BADGES_ON && canEdit && !!badgeStatsNow && !!badgeCard;
+  const setBadgeLook = (l: BadgeLook) => { if (badgeCard && badgeStatsNow) updateProfile(badgeCard.id, { badges: { ...l, arts: shownBadges(l, badgeStatsNow) } }); };
+  // Subió de nivel (o terminó un plan): el dibujo de la card cambia solo, sin paso de historia ni paywall.
+  useArtsSync(badgesOn ? badgeCard : undefined, badgeStatsNow, (id, badges) => enqueueOp({ type: "update_profile", id, patch: { badges } }, { record: false, system: true }));
+  const openBadges = (o: BadgesOpen) => {
+    setPhoneZoom(null); setStudioWin(null); setStudioSel(null); setPhoneSheetOpen(false); setBadgesTall(false);
+    if (!phoneEdit) { closeDeskPanels(); closeInspector(); setMenuOpen(false); }
+    if (wallOpen) setWallClosing(true);
+    setBadgesOpen(o);
+  };
+  const openBadgesRef = useRef(openBadges); openBadgesRef.current = openBadges;
+  const badgesPart = useMemo(() => (badgesOn && !phonePreview ? { onOpen: () => openBadgesRef.current("badges"), active: badgesOpen === "badges" } : undefined), [badgesOn, phonePreview, badgesOpen]);
+  // Una ventana a la vez: abrir el inspector (compu) u otra del Estudio (celular) cierra la de insignias.
+  const otherWin = phoneEdit ? !!studioWin || phoneSheetOpen : inspectorShown;
+  useEffect(() => { if (otherWin) setBadgesOpen(null); }, [otherWin]);
+  const onBadgeAct = (a: BadgeAct) => {
+    if (a === "invite") openBadges("invite");
+    else if (a === "premium") openPaywall("badge");
+    else if (a === "gift") openPaywall("gift");
+    else if (a === "bug") setBugOpen(true);
+    else if (a === "discord") { window.open(DISCORD_URL, "_blank", "noopener"); void joinDiscordBadge().then(reloadBadges); }
+    else window.location.href = `/pro?from=badge&plan=${a === "founder" ? "founder" : "pro"}`;
+  };
+  // «Ganaste una insignia»: una vez por insignia, cuando no hay otra ventana. A una cuenta de hoy no le sale por las que ya trae.
+  const [wonSeen, setWonSeen] = useState(0);
+  const won = useMemo(() => {
+    if (!badgesOn || !currentUserId || !badgeStatsNow) return null;
+    const all = shownBadges({ on: BADGES.map(b => b.id) }, badgeStatsNow), got = newArts(currentUserId, all);
+    if (got.first && Date.now() - Date.parse(myCreatedAtNow() ?? "") < 86_400_000) { seeArts(currentUserId, all); return null; }
+    if (got.first && !got.arts.length) seeArts(currentUserId, []);
+    return got.arts.length ? got : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [badgesOn, currentUserId, badgeStatsNow, wonSeen]);
+  const wonShown = useWon(!!won, paywallBusyRef.current || xmasAd || wallOpen || feedOpen || exploreOpen || proOpen || widgetsOpen || !!vosOpen || isLoading);
+  const closeWon = useCallback(() => { if (won && currentUserId) seeArts(currentUserId, won.arts); setWonSeen(n => n + 1); }, [won, currentUserId]);
   const vosProps = {
+    ...(badgesOn ? { onBadges: () => { if (phoneEdit) goPhoneTab("inicio"); openBadges("badges"); }, onInvite: () => openBadges("invite"), invited: badgeStatsNow?.invites } : null),
     handle: myHandle, name: visProfiles[0]?.name, avatarUrl: visProfiles[0]?.photo || null, unread: unreadActivity, proLabel,
     onNotices: openNotices, onCompose: () => setComposeOpen(true), onPro: openPro, onGuide: openGuide,
     onNews: (_w: "discord") => setDiscordOpen(true),
@@ -2228,6 +2277,8 @@ export default function CanvasBoard({
       case "muro": if (wallOpen) setWallClosing(true); else openWall("wall"); break;
       case "avisos": openNotices(); break;
       case "widgets": toggleDeskPanel("widgets"); break;
+      case "insignias": if (badgesOpen === "badges") setBadgesOpen(null); else openBadges("badges"); break;
+      case "invitar": if (badgesOpen === "invite") setBadgesOpen(null); else openBadges("invite"); break;
     }
   };
   const runShortcut = (k: "editor" | "copyLink" | "compose" | "social" | "notices" | "closeAll") => {
@@ -4571,6 +4622,7 @@ export default function CanvasBoard({
     openStudioWin({ app: "stickers", tab: "stickers" });
   }
   function onStudioApp(a: StudioApp) {
+    if (a.id === "badges") { openBadgesRef.current("badges"); return; }
     if (studioWin?.app === a.id) { setStudioWin(null); return; }
     if (a.sala === "room") { setStudioWin(null); setStudioSel(null); setPhoneSheetOpen(true); openRoom(); return; }
     // Celular: «Widgets» = el dorso en Editar › Widgets (no hay widgets de sala en el celular).
@@ -4601,6 +4653,8 @@ export default function CanvasBoard({
   }
   function deskStudioApp(a: StudioApp) {
     setMenuOpen(false);
+    if (a.id === "badges") { openBadgesRef.current(badgesOpen ? null : "badges"); return; }
+    setBadgesOpen(null);
     if (a.id === "files") {
       if (deskFilesPinned) { setDeskFilesHidden(true); return; }
       if (deskFilesHidden && deskFilesSpace(viewportW) > 0) { setDeskFilesHidden(false); return; }
@@ -5274,8 +5328,8 @@ export default function CanvasBoard({
       })()}
       {/* MyLand OS (Etapa 2): Inicio's three glass actions (Copiar link · Compartir · Nota). The notices bell moved to
           Social's bar, the Dock's number and Vos › Avisos. */}
-      {phoneEdit && phoneTab === "inicio" && !shareOpen && !wallOpen && !isLoading && (
-        <HomeActions handle={userHandle} bottom={PHONE_DOCK_H} onShareStory={visProfiles.length ? openShare : undefined} onNote={() => setComposeOpen(true)}
+      {phoneEdit && phoneTab === "inicio" && !shareOpen && !wallOpen && !isLoading && !badgesOpen && (
+        <HomeActions onBadges={badgesOn ? () => openBadges("badges") : undefined} onInvite={badgesOn ? () => openBadges("invite") : undefined} handle={userHandle} bottom={PHONE_DOCK_H} onShareStory={visProfiles.length ? openShare : undefined} onNote={() => setComposeOpen(true)}
           live={publishState ? publishState !== "pending" : undefined} />
       )}
       {phoneEdit && phoneTab === "inicio" && !shareOpen && !wallOpen && !isLoading && (
@@ -5290,10 +5344,10 @@ export default function CanvasBoard({
         <VosPanel mode="screen" bottom={PHONE_DOCK_H} {...vosProps} />
       )}
       {phoneEdit && phoneTab === "pro" && (
-        <ProPanel mode="screen" bottom={PHONE_DOCK_H} initialTab={proTab} player={visProfiles[0]?.proPlayer} widgetsOn={!!uiFlags?.widgets} presets={{ save: saveRoomPreset, apply: applyRoomPreset }}
+        <ProPanel mode="screen" badgesOn={badgesOn} bottom={PHONE_DOCK_H} initialTab={proTab} player={visProfiles[0]?.proPlayer} widgetsOn={!!uiFlags?.widgets} presets={{ save: saveRoomPreset, apply: applyRoomPreset }}
           onPlayer={next => { if (visProfiles[0]) updateProfile(visProfiles[0].id, { proPlayer: next }); }} onUploadSong={uploadSong} />
       )}
-      {phoneEdit && phoneTab !== "editar" && !shareOpen && !isLoading && !wallOpen && (
+      {phoneEdit && phoneTab !== "editar" && !shareOpen && !isLoading && !wallOpen && badgesOpen !== "badges" && (
         <PhoneDock active={phoneTab === "pro" ? "vos" : phoneTab} unread={unreadActivity} avatarUrl={visProfiles[0]?.photo || null}
           onGo={t => { setPhoneZoom(null); setProTab(undefined); if (t !== "editar") setWallOpen(false); if (t !== "social") setNoticesOn(false); goPhoneTab(t); }}
           quick={{
@@ -5341,8 +5395,8 @@ export default function CanvasBoard({
           publishState={publishState} onPublish={publishSpace} />
       )}
       {/* MyLand OS (Etapa 3a): el Dock del Estudio (se guarda con una ventana o la hoja completa abierta). */}
-      {phoneEdit && !phonePreview && !phoneSheetOpen && !studioWin && !isLoading && !shareOpen && !readyOpen && visProfiles[0] && (
-        <StudioDock apps={studioApps(studioScope, !!uiFlags?.widgets)} open={null} onApp={onStudioApp} />
+      {phoneEdit && !phonePreview && !phoneSheetOpen && !studioWin && !badgesOpen && !isLoading && !shareOpen && !readyOpen && visProfiles[0] && (
+        <StudioDock apps={studioApps(studioScope, !!uiFlags?.widgets, badgesOn)} open={null} onApp={onStudioApp} />
       )}
       {studioPillShown && studioSel && studioSelRect && (
         <StudioPill rect={studioSelRect} label={chipLabel(inspectorObject(studioSel))} actions={studioPill(studioSel)}
@@ -5398,10 +5452,11 @@ export default function CanvasBoard({
         const card = visProfiles[0] as ProfileCardData | undefined;
         const object = editorSel.target?.kind === "profile" ? editorSel.target.objectId : null;
         const dockLeft = viewportW / 2;
-        const apps = deskDockApps(studioScope, !!uiFlags?.widgets);
+        const apps = deskDockApps(studioScope, !!uiFlags?.widgets, badgesOn);
         const openApps: Partial<Record<StudioAppId, boolean>> = {};
         for (const a of apps) {
           if (a.id === "files") openApps.files = deskFilesPinned || deskFilesOpen;
+          else if (a.id === "badges") openApps.badges = badgesOpen === "badges";
           else if (a.sala === "room") openApps[a.id] = roomOpen && a.id === "roomBg";
           else if (object && a.tabs.some(t => t.object === object)) openApps[a.id] = true;
         }
@@ -5456,7 +5511,7 @@ export default function CanvasBoard({
                 top={MENU_BAR_H + 10} bottom={deskFilesPinned && !deskClashL ? 12 : DESK_STUDIO_DOCK_H + 16}
                 floating={!deskFilesPinned} onClose={() => { if (deskFilesPinned) setDeskFilesHidden(true); else setDeskFilesOpen(false); }} searchRef={deskFilesSearchRef} />
             )}
-            <DeskStudioDock apps={apps} open={openApps} onApp={deskStudioApp} keyOf={id => deskDockKey(studioScope, !!uiFlags?.widgets, id)}
+            <DeskStudioDock apps={apps} open={openApps} onApp={deskStudioApp} keyOf={id => deskDockKey(studioScope, !!uiFlags?.widgets, id, badgesOn)}
               addOpen={menuOpen} onAdd={() => setMenuOpen(m => !m)} left={dockLeft}
               onHome={tourOn ? undefined : goDeskHome} homeKeys={isMacUi ? "⌘E" : "Ctrl+E"} />
             {deskCtx && <DeskContextMenu x={deskCtx.x} y={deskCtx.y} title={deskCtx.title} items={deskCtx.items} onPick={deskCtx.run} onClose={() => setDeskCtx(null)} />}
@@ -5790,8 +5845,10 @@ export default function CanvasBoard({
           activePart={inspectorEnabled && inspectorCardId===prof.id && editorSel.target?.kind==="profile" ? editorSel.target.objectId : undefined}
           phoneEditor={phoneEdit && !phonePreview}
           wallButton={i === 0 ? wallButtonProp : undefined}
+          badgesPart={i === 0 ? badgesPart : undefined}
           onPartMoved={phoneEdit ? (key => {
             closePhoneTip("done");
+            if (key === "badges") return;
             const role = BLOCK_PART[key] as PartRole;
             // Estudio: dragging a part selects it (pastilla); with a window open, the window follows it.
             if (studioWinRef.current && !document.documentElement.hasAttribute("data-arrange")) openStudioPart(role);
@@ -6154,8 +6211,8 @@ export default function CanvasBoard({
           <MenuBar menus={deskMenus} unread={unreadActivity} onBell={openNotices}
             status={publishState === "pending" || publishState === "publishing" ? { label: "Guardando…", tone: "busy" } : { label: "En vivo", tone: "live" }}
             avatarUrl={visProfiles[0]?.photo || null} avatarOpen={!!vosOpen} onAvatar={() => toggleDeskPanel("vos")} />
-          <DeskDock unread={unreadActivity} widgets={!!uiFlags?.widgets} mac={isMacUi} onRun={runDeskDock}
-            open={{ inicio: !feedOpen && !exploreOpen && !proOpen && !widgetsOpen && !vosOpen && !wallOpen, social: feedOpen || exploreOpen,
+          <DeskDock unread={unreadActivity} widgets={!!uiFlags?.widgets} badges={badgesOn} mac={isMacUi} onRun={runDeskDock}
+            open={{ inicio: !feedOpen && !exploreOpen && !proOpen && !widgetsOpen && !vosOpen && !wallOpen && !badgesOpen, insignias: badgesOpen === "badges", invitar: badgesOpen === "invite", social: feedOpen || exploreOpen,
               feed: feedOpen, explorar: exploreOpen, muro: wallOpen, avisos: noticesOn && (feedOpen || exploreOpen), widgets: widgetsOpen }} />
           {!wallOpen && <VerifyPill style={{ top: MENU_BAR_H + 12, left: 14, zIndex: 2147481100 }} />}
         </>
@@ -6174,7 +6231,7 @@ export default function CanvasBoard({
           initialPage={typeof vosOpen === "string" ? vosOpen : undefined} onClose={() => setVosOpen(false)} {...vosProps} />
       )}
       {(railShown || deskHome) && !tourOn && proOpen && (
-        <ProPanel mode="dock" top={deskPanelTop} bottom={deskPanelBottom} initialTab={proTab} onClose={() => { setProOpen(false); setProTab(undefined); }}
+        <ProPanel mode="dock" badgesOn={badgesOn} top={deskPanelTop} bottom={deskPanelBottom} initialTab={proTab} onClose={() => { setProOpen(false); setProTab(undefined); }}
           widgetsOn={!!uiFlags?.widgets} presets={{ save: saveRoomPreset, apply: applyRoomPreset }}
           player={visProfiles[0]?.proPlayer} onPlayer={next => { if (visProfiles[0]) updateProfile(visProfiles[0].id, { proPlayer: next }); }} onUploadSong={uploadSong} />
       )}
@@ -6490,6 +6547,15 @@ export default function CanvasBoard({
       )}
       {!canEdit && <ShellToasts bottom={mobileFit ? (currentUserId ? PHONE_DOCK_H + 8 : 84) : currentUserId ? DESK_DOCK_H + 18 : 84} />}
       <SavedHost />
+      {badgesOn && badgesOpen && badgeCard && badgeStatsNow && !shareOpen && !tourOn && (
+        <BadgesHost open={badgesOpen} onOpen={o => (o ? openBadges(o) : setBadgesOpen(null))} phone={!!phoneEdit} card={badgeCard} ownerId={currentUserId} handle={myHandle} room={roomCss(wallpaper, bgColor)}
+          stats={badgeStatsNow} premium={badgeStatsNow.premium || badgeStatsNow.pro} onLook={setBadgeLook} onAct={onBadgeAct} onPaywall={() => openPaywall("premium")}
+          top={deskPanelTop} bottom={deskHome ? deskPanelBottom : DESK_STUDIO_DOCK_H + 16} width={badgesW} tall={badgesTall} onTall={() => setBadgesTall(t => !t)} screenH={phoneScreenH} />
+      )}
+      {won && wonShown && badgeStatsNow && !badgesOpen && (
+        <WonDialog arts={won.arts} first={won.first} stats={badgeStatsNow} look={badgeCard?.badges} handle={myHandle} phone={!!phoneEdit} onLook={setBadgeLook} onClose={closeWon}
+          onSee={() => { closeWon(); openBadges("badges"); }} />
+      )}
       {canEdit && (phoneEdit || deskShell) && <ShellToasts bottom={phoneEdit ? undefined : deskHome ? DESK_DOCK_H + 18 : 24} />}
 
       {/* ── First-visit tour (only where the editor's rail is: computers) ── */}

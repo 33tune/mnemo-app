@@ -6,11 +6,14 @@
  */
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { checkHandle, siteAuth } from "./siteAuth";
 import "./site.css";
 import { BetaBanner } from "@/components/beta/BetaBits";
 import { track, trackOnce } from "@/lib/track";
+import { BADGES_ON } from "@/lib/badges";
+import { rememberedInvite, rememberInvite, useInviter } from "@/lib/badgesClient";
+import { inviteCode } from "@/lib/invite";
 
 const LandingPage = dynamic(() => import("./LandingPage"), { ssr: false });
 const AuthPage = dynamic(() => import("./AuthPage"), { ssr: false });
@@ -62,10 +65,14 @@ export function AuthClient({ initialError }: { initialError?: string }) {
   const router = useRouter();
   usePageChrome("#0E0C12");
   useEffect(() => { trackOnce("login_view"); }, []);
+  // «¿Te invitó alguien?»: si llegó por un link de visita, ya viene puesto.
+  const [code, setCode] = useState(""), inviter = useInviter(code);
+  useEffect(() => { setCode(rememberedInvite() ?? ""); }, []);
   return (
     <>
       <Fonts />
       <AuthPage checkHandle={checkHandle} auth={siteAuth} initialError={initialError}
+        invite={BADGES_ON ? { value: code, onChange: (v: string) => { setCode(v); rememberInvite(inviteCode(v)); }, ...inviter } : undefined}
         navigate={(url: string) => { router.push(url); router.refresh(); }} />
       <BetaBanner top={12} />
     </>

@@ -650,15 +650,18 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Si la base rechazaba un guardado del editor, se reintentaba sin pausa: una compu (reloj atrasado, por lo que se ve: la sesión vencida le parecía buena) mandó 24.790 pedidos rechazados (401) en una hora. Ahora cada intento espera más, hasta 1 minuto, y con un 401 se renueva la
   sesión (`src/lib/saveRetry.ts`, usado en `flushOps` y `publishSpace`). Un guardado nuevo que reintente solo tiene que usar `saveWait`.
 
-## Insignias e Invitar (2026-12-29, rama `claude/trusting-mayer-3vids3`; escrito y APAGADO: `BADGES_ON = false`)
+## Insignias e Invitar (2026-12-29, rama `claude/trusting-mayer-3vids3`; conectado, falta aplicar la migración)
+- **Orden**: primero `20261229120000_badges_invites.sql` (**SIN APLICAR**, pide OK), después `main`. Sin ella `useMyBadges` queda en null y el editor no muestra nada, pero el registro ya pide el código.
 - 15 insignias en píxeles (`public/insignias/`, cada una también en blanco `-w`; un dibujo por nivel). Datos y reglas en `src/lib/badges.ts`: Invitados 1/5/10/20/50/100, Vistas 100/300/500/1.000, Favoritos 10/50/100/1.000.
-  Componentes en `src/components/badges/`, CSS `badges.css`. En la card, las que quiera; al lado del @ en el Feed, las 3 primeras (`author.badges`, reemplaza el ícono de Premium/Pro).
-- Compu: «Insignias» e «Invitar» en el Dock (`deskDockItems({ badges })`). Celular: 4 botones en Inicio (Insignias · Invitar · Compartir · Nota; «Copiar link» sigue arriba y en Compartir), y también en Vos y en Editar.
-  La pestaña «Insignia» de Estudio Pro se va; Fundador conserva «Nombre y foto» (`badgesOn`).
-- Link `myland.lol/visita/<@>` personalizable (mensaje, fondo, sticker; `src/lib/invite.ts`) con el registro adentro; el código es el @ y también se puede escribir en el registro de siempre (`InviteField`).
-- Banco: `/dev/insignias` (vistas en su encabezado) y `/dev/feed?v=nuevo&real=1&badges=1`. No lee ni escribe la base.
-- **Falta, con OK del usuario**: conectar a CanvasBoard; bloque `badges` en el motor de la card; ruta `/visita/[handle]` (y reservar ese @); migración de invitados e insignias (mostrarla antes); inglés de los textos nuevos.
-  Más adelante: Store, insignia propia paga y nombre personalizado en el Feed (tocan Creem).
+  Componentes en `src/components/badges/`, CSS `badges.css`. Solas: OG (primeras 1.000 cuentas), Navidad (entró entre el 24/12 y el 6/1), Discord (tocó «Unirme»), Regalador (`premium_gifts`). A mano desde el admin: Staff, Ganador, Ayudante, Creador, Cazador de bugs.
+- **Qué se ganó lo dice la base** (`badge_stats.arts`, por `author_rooms.badges`), nunca la card: `realArts` pisa `card.badges.arts` en el perfil público (`src/server/publicProfile.ts`), el Feed (`wallAuthors`) y el link. En el editor, `useArtsSync` corrige el dibujo guardado.
+- En la card, bloque `badges` del motor (`badgeRow`; sin insignias ganadas no existe y la card queda igual), se arrastra como los demás. Al lado del @, las 3 primeras (`feedArts`; quien paga y no eligió muestra la de su plan).
+- Ventanas: `BadgesHost.tsx` (compu a la derecha, la card se corre por `viewDx`; celular hoja). «Ganaste…» una vez por insignia y navegador (`ml_badges_seen:<id>`). La pestaña «Insignia» de Estudio Pro se va; Fundador conserva «Nombre y foto».
+- **Link `/visita/<@>`** (`VisitClient.tsx`, ISR 60 s; sirve también el @ viejo), con el registro adentro; el código es el @ y se puede escribir en `/login` (`InviteField`). Queda en `ml_invited_by` 7 días y `invite_claim` lo reclama en la primera entrada (mail o Google).
+- **Anti-trampa**: suma si es otro navegador (`ml_dev`), otra conexión (hasta 2 por conexión, contando la de quien invita) y card terminada con foto. 20, 50 y 100 esperan el OK en Admin › Invitados. Marcas cifradas, se borran a los 90 días (cron `invite-gc`); dicho en `/privacidad`.
+  Quien hace trampa ve «No suma», sin el motivo. «Verificada» NO es una condición (hoy es solo un botón).
+- Pruebas: `supabase/tests/badges_invites/run.sh`, `badges.test.ts`, `badgesReal.test.ts`. Banco: `/dev/insignias` y `/dev/feed?v=nuevo&real=1&badges=1`.
+- Más adelante: Store, insignia propia paga y nombre personalizado en el Feed (tocan Creem); captcha.
 
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).

@@ -36,12 +36,12 @@ export function deskAppObject(app: StudioApp): ObjectId | null {
 }
 
 /** Apps del Dock de la compu: las del celular. «Mi card» abre / cierra el panel de la izquierda. */
-export function deskDockApps(scope: StudioScope, widgets: boolean): readonly StudioApp[] {
-  return studioApps(scope, widgets);
+export function deskDockApps(scope: StudioScope, widgets: boolean, badges = false): readonly StudioApp[] {
+  return studioApps(scope, widgets, badges);
 }
 /** Atajo de cada app del Dock: su número (1–7), con el foco en el lienzo (⌥1 / ⌥2 ya son Social y Avisos). */
-export function deskDockKey(scope: StudioScope, widgets: boolean, id: StudioAppId): string | undefined {
-  const i = deskDockApps(scope, widgets).findIndex(a => a.id === id);
+export function deskDockKey(scope: StudioScope, widgets: boolean, id: StudioAppId, badges = false): string | undefined {
+  const i = deskDockApps(scope, widgets, badges).findIndex(a => a.id === id);
   return i >= 0 && i < 9 ? String(i + 1) : undefined;
 }
 

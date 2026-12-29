@@ -42,6 +42,7 @@ export async function activityApi(supabase: SupabaseClient): Promise<ApiResult> 
       const body = r.kind === "rcomment" ? r.body.slice(sp + 1) : r.kind === "rlike" ? "le gustó tu recurso" : "reposteó tu recurso";
       return [{ ...base, body, src }];
     }
+    if (r.kind === "invite") return [{ ...base, wallHandle: base.actor.handle, body: "se unió con tu link" }];
     if (r.kind === "repost") return [{ ...base, body: r.body }];
     return [{ ...base, body: r.kind === "favorite" ? "te agregó a favoritos" : r.body, ...(r.kind === "favorite" ? { mutual: mine.has(r.actor) } : {}) }];
   });

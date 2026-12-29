@@ -58,7 +58,7 @@ export interface PostAttach { ownerId: string; key: string; src: string; ownerHa
 /** Where a post sits in its wall's order (a repost: when it was reposted). */
 export const postSortAt = (p: WallPost): string => p.repost?.at ?? p.createdAt;
 export interface ActivityItem {
-  kind: "wall" | "reply" | "mention" | "like" | "favorite" | "repost" | "rcomment" | "rlike"; postId: string; wallHandle: string; body: string; at: string; actor: PostAuthor;
+  kind: "wall" | "reply" | "mention" | "like" | "favorite" | "repost" | "rcomment" | "rlike" | "invite"; postId: string; wallHandle: string; body: string; at: string; actor: PostAuthor;
   /** "favorite" (2026-11-26): I already gave them a favorite back. */
   mutual?: boolean;
   /** repost of a resource / comment or like on a resource: its picture. */

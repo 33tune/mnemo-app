@@ -1,10 +1,8 @@
 "use client";
 /** Una insignia (dibujo de 16×16) y las filas chicas donde sale: la card y al lado del @. Todo en píxeles del dibujo (--p). */
 import React from "react";
-import { BADGE_PX, FEED_BADGES, badgeDef, type BadgeId, type BadgeLook } from "@/lib/badges";
+import { BADGE_PX, FEED_BADGES, badgeDef, badgeW, type BadgeId, type BadgeLook } from "@/lib/badges";
 
-/** Dos dibujos son más anchos que 16. */
-const WIDE: Record<string, number> = { "flame-6": 18, "heart-3": 20 };
 const TINT: Record<string, string> = { "flame-1": "#FF8A3D", "flame-2": "#FF8A3D", "flame-3": "#FF4A3D", "flame-4": "#4DB4FF", "flame-5": "#DCE6FF", "flame-6": "#FFC93D", plus: "#fff" };
 /** Las de los planes brillan y sueltan chispas; las ganadas, solo resplandor. */
 const PAID = ["gem", "star", "crown"];
@@ -12,7 +10,7 @@ const idOf = (art: string) => art.split("-")[0] as BadgeId;
 
 /** `art` = el dibujo: «gem», «flame-3»… */
 export function BadgeIcon({ art, size = 16, white, glow, label }: { art: string; size?: number; white?: boolean; glow?: boolean; label?: boolean }) {
-  const w = (size * (WIDE[art] ?? 16)) / 16, src = `/insignias/${art}${white ? "-w" : ""}.png`, fx = glow && PAID.includes(art);
+  const w = badgeW(art, size), src = `/insignias/${art}${white ? "-w" : ""}.png`, fx = glow && PAID.includes(art);
   const def = art === "plus" ? undefined : badgeDef(idOf(art)), alt = label && def ? def.name : "";
   return (
     <span className="bfx" data-glow={glow || undefined} title={alt || undefined}

@@ -20,12 +20,12 @@ export const INVITE_BGS: readonly { id: string; name: string; css: string; premi
 export const INVITE_STICKERS = ["fox-point", "fox-music", "fox-boba", "fox-peek", "fox-sleep", "fox-dizzy"] as const;
 export const inviteBg = (id: string, room: string) => INVITE_BGS.find(b => b.id === id)?.css || room;
 
-/** Lo guardado puede ser viejo o ajeno: solo pasa lo que existe. */
-export function cleanInvite(raw: unknown): InviteLook {
+/** Lo guardado puede ser viejo o ajeno: solo pasa lo que existe. `premium` = false: un fondo Premium vuelve al de su sala. */
+export function cleanInvite(raw: unknown, premium = true): InviteLook {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   return {
     msg: typeof r.msg === "string" ? r.msg.replace(/[<>\n\r\t]+/g, " ").trim().slice(0, INVITE_MSG_MAX) : "",
-    bg: INVITE_BGS.some(b => b.id === r.bg) ? (r.bg as string) : "room",
+    bg: INVITE_BGS.some(b => b.id === r.bg && (premium || !b.premium)) ? (r.bg as string) : "room",
     sticker: (INVITE_STICKERS as readonly unknown[]).includes(r.sticker) ? (r.sticker as string) : r.sticker === null ? null : INVITE_STICKERS[0],
   };
 }

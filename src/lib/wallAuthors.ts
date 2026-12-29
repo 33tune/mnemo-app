@@ -6,6 +6,7 @@ import type { CanvasState, ProfileCardData } from "@/types";
 import type { PostAuthor } from "@/lib/wall";
 import { proOf } from "@/lib/proCore";
 import { avatarSrc } from "@/lib/thumbImages";
+import { BADGES_ON, feedArts } from "@/lib/badges";
 
 // 2026-12-11 (Supabase: author_rooms was ~110k calls a day): in the browser, each author is remembered for 3 minutes,
 // so the Feed, walls, replies and rooms opened one after another do not ask again for the same people.
@@ -25,7 +26,7 @@ export async function wallAuthors(supabase: SupabaseClient, ids: string[]): Prom
   if (!uniq.length) return out;
   // 2026-11-30: author_rooms = only the published card list + room color / wallpaper of each one (same RLS as reading
   // the tables), not the whole room: the browser can ask it directly.
-  type Row = { user_id: string; handle: string | null; display_name: string | null; room: unknown; pro?: unknown; premium?: boolean };
+  type Row = { user_id: string; handle: string | null; display_name: string | null; room: unknown; pro?: unknown; premium?: boolean; badges?: string[] | null };
   const rows: Row[] = [];
   for (let i = 0; i < uniq.length; i += 300) {
     const { data } = await supabase.rpc("author_rooms", { p_ids: uniq.slice(i, i + 300) });
@@ -46,6 +47,8 @@ export async function wallAuthors(supabase: SupabaseClient, ids: string[]): Prom
       ...pro(p.pro, card),
       ...(p.premium ? { premium: true } : {}),
     };
+    // Insignias (2026-12-29): lo que eligió, solo si la base dice que las tiene. Sin la columna (base sin migrar), como siempre.
+    if (BADGES_ON && p.badges !== undefined) a.badges = feedArts(card?.badges, p.badges, { premium: a.premium, pro: !!a.pro, founder: a.pro?.tier === "founder" });
     out.set(a.id, a);
     if (browser) cache.set(a.id, { at: now, a });
   }

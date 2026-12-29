@@ -20,6 +20,7 @@ import { useBlocks } from "@/lib/blocks";
 import { NoticePost, type NoticeDemo } from "@/components/post/NoticePost";
 import { isVerifyError, requestVerify } from "@/lib/verify";
 import SideScroll from "@/components/ui/SideScroll";
+import { SHELL_ICON } from "./shellLogic";
 
 export type NoticeFilter = "todo" | "muro" | "likes" | "favs";
 export const NOTICE_FILTERS: [NoticeFilter, string][] = [["todo", "Todo"], ["muro", "Muro y respuestas"], ["likes", "Likes"], ["favs", "Favoritos"]];
@@ -30,7 +31,7 @@ export function noticeMatches(kind: ActivityItem["kind"], f: NoticeFilter): bool
   if (f === "todo") return true;
   if (f === "favs") return kind === "favorite";
   if (f === "likes") return LIKES.has(kind);
-  return kind !== "favorite" && !LIKES.has(kind);
+  return kind !== "favorite" && kind !== "invite" && !LIKES.has(kind);
 }
 
 /** «Agregar» back: I give a favorite to who gave me one. */
@@ -50,7 +51,7 @@ function FavBack({ userId, mutual }: { userId: string; mutual?: boolean }) {
   );
 }
 
-const kindIcon = (k: string) => (k === "like" || k === "favorite" || k === "rlike" ? <HeartIcon size={11} filled /> : k === "mention" ? <b style={{ fontSize: 11, lineHeight: 1 }}>@</b> : k === "reply" ? <ReplyArrow size={11} /> : k === "repost" ? <RepostIcon size={11} /> : <CommentIcon size={11} />);
+const kindIcon = (k: string) => (k === "like" || k === "favorite" || k === "rlike" ? <HeartIcon size={11} filled /> : k === "invite" ? <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={SHELL_ICON.invite} /></svg> : k === "mention" ? <b style={{ fontSize: 11, lineHeight: 1 }}>@</b> : k === "reply" ? <ReplyArrow size={11} /> : k === "repost" ? <RepostIcon size={11} /> : <CommentIcon size={11} />);
 const hot = (k: string) => k === "like" || k === "favorite" || k === "rlike" || k === "repost";
 
 export function SocialNotices({ unread, newTab, onResources, screen, demo, demoPost }: {
@@ -91,11 +92,11 @@ export function SocialNotices({ unread, newTab, onResources, screen, demo, demoP
         {a.loaded && items.length === 0 && <div className="ml-avisos__empty"><BellIcon size={30} /></div>}
         {items.map(({ it, isNew }, i) => (
           <a key={`${it.postId}-${it.kind}-${i}`} className={`ml-aviso${isNew ? " ml-aviso--new" : ""}`}
-            href={it.kind === "favorite" ? (it.actor.handle ? `/${it.actor.handle}` : undefined) : it.src ? (it.wallHandle ? `/${it.wallHandle}?muro=recursos` : undefined) : it.wallHandle ? `/${it.wallHandle}?muro=1` : undefined}
+            href={it.kind === "favorite" || it.kind === "invite" ? (it.actor.handle ? `/${it.actor.handle}` : undefined) : it.src ? (it.wallHandle ? `/${it.wallHandle}?muro=recursos` : undefined) : it.wallHandle ? `/${it.wallHandle}?muro=1` : undefined}
             target={newTab && !it.src ? "_blank" : undefined} rel="noreferrer"
             onClick={it.src ? e => { e.preventDefault(); onResources(); }
               // Here, with its conversation; with ⌘ / the middle button, its wall in another tab.
-              : it.postId && it.kind !== "favorite" ? e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); setPost(it.postId); } : undefined}
+              : it.postId && it.kind !== "favorite" && it.kind !== "invite" ? e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); setPost(it.postId); } : undefined}
             aria-label={`${it.actor.handle ? "@" + it.actor.handle : "alguien"} · ${it.body}`}>
             <span className="ml-aviso__av">
               <Avatar a={it.actor} size={40} />
@@ -104,7 +105,7 @@ export function SocialNotices({ unread, newTab, onResources, screen, demo, demoP
             <span className="ml-aviso__txt">
               <b>@{it.actor.handle || "?"}</b>{" "}
               {it.kind === "mention" && <><span>te mencionó</span>{": "}</>}
-              <span data-no-i18n={it.kind === "favorite" || it.kind === "rlike" || (it.kind === "repost" && it.src) ? undefined : ""}>{it.kind === "repost" && !it.src ? `reposteó: ${it.body}` : it.body}</span>
+              <span data-no-i18n={it.kind === "favorite" || it.kind === "invite" || it.kind === "rlike" || (it.kind === "repost" && it.src) ? undefined : ""}>{it.kind === "repost" && !it.src ? `reposteó: ${it.body}` : it.body}</span>
             </span>
             {it.src && <img src={thumbOf(it.src, 96)} alt="" width={36} height={36} draggable={false} className="ml-aviso__pic" />}
             {it.kind === "favorite" ? <FavBack userId={it.actor.id} mutual={it.mutual} /> : <span className="ml-aviso__at">{timeAgo(it.at)}</span>}

@@ -12,6 +12,7 @@ import { C, FONT, STEP_LABEL, EVENT_LABEL, fmtN, fmtB, fmtD, ago, Box, Stat, gri
 import { Live, Feed, Relations, Space, UserDetail } from "./AdminInsights";
 import Retention from "./AdminRetention";
 import AdminCommunity from "./AdminCommunity";
+import AdminInvites from "./AdminInvites";
 import AdminPayments from "./AdminPayments";
 import SideScroll from "@/components/ui/SideScroll";
 
@@ -48,8 +49,8 @@ const ERR: Record<string, string> = {
 };
 const errText = (m: string) => Object.entries(ERR).find(([k]) => m.includes(k))?.[1] ?? m;
 
-type Tab = "resumen" | "pagos" | "retencion" | "comunidad" | "vivo" | "actividad" | "usuarios" | "muros" | "relaciones" | "espacio" | "reportes" | "historial";
-const TABS: [Tab, string][] = [["resumen", "Resumen"], ["pagos", "Pagos"], ["retencion", "Retención"], ["comunidad", "Comunidad"], ["vivo", "En vivo"], ["actividad", "Actividad"], ["usuarios", "Usuarios"], ["muros", "Muros"],
+type Tab = "resumen" | "pagos" | "invitados" | "retencion" | "comunidad" | "vivo" | "actividad" | "usuarios" | "muros" | "relaciones" | "espacio" | "reportes" | "historial";
+const TABS: [Tab, string][] = [["resumen", "Resumen"], ["pagos", "Pagos"], ["invitados", "Invitados"], ["retencion", "Retención"], ["comunidad", "Comunidad"], ["vivo", "En vivo"], ["actividad", "Actividad"], ["usuarios", "Usuarios"], ["muros", "Muros"],
   ["relaciones", "Favoritos y visitas"], ["espacio", "Espacio"], ["reportes", "Reportes"], ["historial", "Historial"]];
 
 /** The section in the URL (#usuarios), so a reload keeps it. */
@@ -132,6 +133,7 @@ export default function AdminPanel() {
           <div>
             {tab === "resumen" && <Summary />}
             {tab === "pagos" && <AdminPayments />}
+            {tab === "invitados" && <AdminInvites />}
             {tab === "retencion" && <Retention />}
             {tab === "comunidad" && <AdminCommunity />}
             {tab === "vivo" && <Live />}

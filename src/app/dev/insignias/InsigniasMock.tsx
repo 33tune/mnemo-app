@@ -28,7 +28,8 @@ import { cleanInvite, inviteCode, type InviteLook } from "@/lib/invite";
 import { _devSetMyPlan } from "@/lib/pro";
 import { BadgeIcon, CardBadges } from "@/components/badges/BadgeIcon";
 import { BadgesMenu } from "@/components/badges/BadgesMenu";
-import { InviteStudio, type Invited, type InviteTab } from "@/components/badges/InviteStudio";
+import type { Invited } from "@/lib/badgesClient";
+import { InviteStudio, type InviteTab } from "@/components/badges/InviteStudio";
 import { InviteForm, InviteScene } from "@/components/badges/InviteScene";
 
 const AuthPage = dynamic(() => import("@/components/site/AuthPage"), { ssr: false });
@@ -36,7 +37,7 @@ const noop = () => {};
 const F = (n: string) => `/dev-feed/${n}.png`;
 
 const STATS: BadgeStats = { ...NO_STATS, invites: 12, views: 340, favorites: 62, gifts: 1, premium: true, pro: true, christmas: true, og: true };
-const PEOPLE: Invited[] = [["mili", "av-mochi", "hace 2 min", 1], ["lauti", "av-gato", "hace 1 h", 0], ["pato.ok", "av-limon", "ayer", 1], ["fran", "av-mate", "hace 3 días", 1], ["caro", "av-tarde", "hace 5 días", 1]].map(([h, p, w, ok]) => ({ handle: h as string, photo: F(p as string), when: w as string, ok: !!ok }));
+const PEOPLE: Invited[] = [["mili", "av-mochi", "hace 2 min", 1], ["lauti", "av-gato", "hace 1 h", 0], ["pato.ok", "av-limon", "ayer", 1], ["fran", "av-mate", "hace 3 días", 1], ["caro", "av-tarde", "hace 5 días", 0]].map(([h, p, w, ok]) => ({ handle: h as string, photo: F(p as string), when: w as string, state: ok ? "ok" : h === "lauti" ? "wait" : "no" }));
 const ROOM = "url(/dev-feed/tarde.png)";
 const BACK = `linear-gradient(180deg, rgba(14,8,26,.25), rgba(14,8,26,.6)), ${ROOM} center/cover`;
 
@@ -129,7 +130,7 @@ function Notices() {
   return (
     <section className="ml ml-vos" data-mode="screen"><header className="ml-vos__head"><span /><h2 className="ml-vos__title">Avisos</h2><span /></header><div className="ml-vos__scroll">
       <N av="av-mochi" t="Hace 2 min" b="flame-3"><b>@mili</b> creó su myLand con tu link. <b>Invitados</b> subió al nivel 3</N>
-      <N av="av-gato" t="Hace 1 h"><b>@lauti</b> se registró con tu link. Suma cuando verifique su correo</N>
+      <N av="av-gato" t="Hace 1 h"><b>@lauti</b> se registró con tu link. Suma cuando arme su card</N>
       <N av="av-cuervo" t="Ayer" b="eye-2">Tu perfil llegó a 300 vistas. <b>Vistas</b> subió al nivel 2</N>
       <N av="av-limon" t="Ayer"><b>@pato.ok</b> te agregó a favoritos</N>
       <N av="av-cuervo" t="Hace 2 días" b="heart-2">50 personas te tienen en favoritos. <b>Favoritos</b> subió al nivel 2</N>

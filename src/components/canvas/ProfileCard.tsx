@@ -19,6 +19,7 @@ import { isEventFromNode } from "@/lib/editorGuards";
 import { resolveOpenerSpot } from "@/lib/openerPlacement";
 import { CanvasChromeButton } from "./CanvasChromeButton";
 import FlipControl from "@/components/wall/FlipControl";
+import { CardBadges } from "@/components/badges/BadgeIcon";
 import CardLayers from "./CardLayers";
 import { profileEditButtonId, profileInspectorId } from "@/lib/editorSelection";
 import type { ProfileEditorFacts } from "./EditorHost";
@@ -250,6 +251,8 @@ interface Props {
    * block of the free engine, drawn inside the card's layers (it tilts and
    * floats with it); dragged like the other blocks in the editor. */
   wallButton?:       { onFlip: () => void; active?: boolean };
+  /** Insignias (2026-12-29): tocar la fila en el editor abre su ventana; `active` = está abierta (se marca la fila). */
+  badgesPart?:       { onOpen: () => void; active?: boolean };
 }
 
 // ── Free-mode position state ──────────────────────────────────────────────────
@@ -278,7 +281,7 @@ function ProfileCard({
   card: savedCard, isSel, draggingId, parallaxTransform,
   onMouseDown, onClick, onResizeMD, updateProfile, onRoomShift, canInteract,
   currentUserId, ownerUserId, entryAnimStyle = {}, viewportW, viewportH, isResizing = false,
-  inspectorOpen = false, onEditActivate, onEditorFacts, activePart, phoneEditor = false, onPartMoved, wallButton,
+  inspectorOpen = false, onEditActivate, onEditorFacts, activePart, phoneEditor = false, onPartMoved, wallButton, badgesPart,
 }: Props) {
   if (process.env.NODE_ENV !== "production") trackRender("ProfileCard");
   // "Probar antes de elegir": the option under the pointer in the editor, live (cardPreview.ts).
@@ -384,6 +387,7 @@ function ProfileCard({
   const buttonsDidDragRef = useRef(false);
   /** The wall button was just dragged: its closing click is not a tap. */
   const wallDidDragRef = useRef(false);
+  const badgesDidDragRef = useRef(false);
 
   // ── Variant / effects ──
   const variant: ProfileCardVariant = (card.variant as ProfileCardVariant) ?? "classic";
@@ -731,6 +735,7 @@ function ProfileCard({
     let snap: SnapState = {};
     linksDidDragRef.current = false;
     buttonsDidDragRef.current = false;
+    badgesDidDragRef.current = false;
 
     const onMove = (ev: MouseEvent) => {
       const dx = (ev.clientX - sx) / k, dy = (ev.clientY - sy) / k;
@@ -741,6 +746,7 @@ function ProfileCard({
         if (key === "links") linksDidDragRef.current = true;
         if (key === "buttons") buttonsDidDragRef.current = true;
         if (key === "wall") wallDidDragRef.current = true;
+        if (key === "badges") badgesDidDragRef.current = true;
       }
       const pad = l.blocks.pad;
       const x = Math.max(pad, Math.min(card.w - pad - start.w, start.x + dx));
@@ -1279,6 +1285,17 @@ function ProfileCard({
               didDragRef={isAnchorDraggable ? buttonsDidDragRef : undefined} />
           </div>
         )}
+        {/* Insignias (2026-12-29): se arrastra como los demás bloques; un clic (card ya elegida) abre su ventana. */}
+        {rects.badges && !!card.badges?.arts?.length && (
+          <div
+            data-canvas-hot=""
+            style={{ ...box(rects.badges), display: "grid", transition: motion("badges"), cursor: grab, ...dragOutline("badges") }}
+            {...down("badges")}
+            onClick={badgesPart && (phoneEditor || isSel) ? e => { if (badgesDidDragRef.current) return; e.stopPropagation(); badgesPart.onOpen(); } : undefined}
+          >
+            <CardBadges arts={card.badges.arts} look={card.badges} selected={badgesPart?.active} />
+          </div>
+        )}
         {/* Magnet guides — editor only, while dragging. */}
         {drag && drag.lineX != null && (
           <div aria-hidden style={{ position: "absolute", left: drag.lineX - 0.5, top: 0, bottom: 0, width: 1, background: withOpacity(baseColor, 0.4), pointerEvents: "none" }} />
@@ -1437,7 +1454,8 @@ function areProfilePropsEqual(prev: Props, next: Props): boolean {
     // Phase H: the active part's editor outline.
     prev.activePart        === next.activePart &&
     prev.phoneEditor       === next.phoneEditor &&
-    prev.wallButton        === next.wallButton
+    prev.wallButton        === next.wallButton &&
+    prev.badgesPart        === next.badgesPart
   );
 }
 export default memo(ProfileCard, areProfilePropsEqual);

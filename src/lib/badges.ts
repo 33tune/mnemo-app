@@ -3,14 +3,14 @@
  * Las que evolucionan (Invitados, Vistas, Favoritos) cambian de dibujo en cada nivel. Dibujos: public/insignias/.
  */
 
-/** Apagadas hasta que el usuario apruebe las capturas y estén los datos en la base. */
-export const BADGES_ON = false;
+/** Prendidas: igual no se ve nada hasta que la base tenga `20261229120000_badges_invites.sql` (`useMyBadges` queda en null). */
+export const BADGES_ON = true;
 
 export type BadgeId = "flame" | "eye" | "heart" | "gem" | "star" | "crown" | "gift" | "flake" | "card" | "pad" | "bug" | "trophy" | "potion" | "mic" | "swords";
 
 /** Lo que se sabe de alguien. `hand` = las que se dan a mano (Staff, Ganador, Creador, Ayudante, Cazador de bugs). */
 export interface BadgeStats {
-  invites: number; views: number; favorites: number; gifts: number;
+  invites: number; /** Hasta dónde vale para el nivel: 20, 50 y 100 esperan el OK de un admin. Sin él, todos. */ invitesTop?: number; views: number; favorites: number; gifts: number;
   premium: boolean; pro: boolean; founder: number | null;
   christmas: boolean; og: boolean; discord: boolean; hand: BadgeId[];
 }
@@ -48,6 +48,8 @@ export interface BadgeState extends BadgeDef {
   art: string;
   /** Solo las que evolucionan. `next` = null en el último nivel. */
   level?: number; value?: number; next?: number | null;
+  /** Llegó al número y falta que un admin lo mire (Invitados). */
+  review?: boolean;
 }
 
 export function badgeStates(s: BadgeStats): BadgeState[] {
@@ -58,8 +60,8 @@ export function badgeStates(s: BadgeStats): BadgeState[] {
   };
   return BADGES.map(b => {
     if (b.steps) {
-      const v = value[b.id] ?? 0, level = levelOf(b.steps, v);
-      return { ...b, got: level > 0, art: `${b.id}-${Math.max(1, level)}`, level, value: v, next: b.steps[level] ?? null };
+      const v = value[b.id] ?? 0, level = levelOf(b.steps, b.id === "flame" ? Math.min(v, s.invitesTop ?? v) : v);
+      return { ...b, ...(level < levelOf(b.steps, v) ? { review: true } : null), got: level > 0, art: `${b.id}-${Math.max(1, level)}`, level, value: v, next: b.steps[level] ?? null };
     }
     const desc = b.id === "gift" && s.gifts > 0 ? (s.gifts === 1 ? "Regalaste Premium a 1 persona" : `Regalaste Premium a ${s.gifts} personas`)
       : b.id === "crown" && s.founder ? `Fundador #${String(s.founder).padStart(4, "0")}` : b.desc;
@@ -68,8 +70,35 @@ export function badgeStates(s: BadgeStats): BadgeState[] {
 }
 
 /** Cómo se muestran en la card (`card.badges`). Sin el campo, la card queda como siempre. */
-export interface BadgeLook { on: BadgeId[]; white?: boolean; noGlow?: boolean; noPill?: boolean; size?: "s" | "m" | "l" }
+export interface BadgeLook {
+  on: BadgeId[]; white?: boolean; noGlow?: boolean; noPill?: boolean; size?: "s" | "m" | "l";
+  /** Los dibujos de `on` que de verdad tiene. En el editor se guardan; en un perfil público los pone la base (`realArts`). */
+  arts?: string[];
+}
 export const BADGE_PX = { s: 16, m: 24, l: 32 } as const;
+/** Dos dibujos son más anchos que 16 celdas. */
+const WIDE: Record<string, number> = { "flame-6": 18, "heart-3": 20 };
+export const badgeW = (art: string, size: number) => (size * (WIDE[art] ?? 16)) / 16;
+/** Separación y aire de la fila (los mismos de `.bdgcard` en badges.css). */
+export function badgeGaps(look: Pick<BadgeLook, "size" | "noPill"> | undefined) {
+  const size = look?.size ?? "s";
+  return { gap: size === "s" ? 8 : 11, px: look?.noPill ? 0 : size === "l" ? 15 : 11, py: look?.noPill ? 0 : size === "l" ? 9 : 6 };
+}
+/** El bloque del motor de la card: su ancho entero, el mínimo y cuánto mide de alto con cada ancho. */
+export function badgeRow(look: BadgeLook | undefined): { natW: number; minW: number; heightAt: (w: number) => number } | null {
+  const arts = look?.arts ?? [];
+  if (!arts.length) return null;
+  const size = BADGE_PX[look?.size ?? "s"], { gap, px, py } = badgeGaps(look), ws = arts.map(a => badgeW(a, size));
+  return {
+    natW: ws.reduce((n, w) => n + w, 0) + gap * (ws.length - 1) + 2 * px,
+    minW: Math.max(...ws) + 2 * px,
+    heightAt: w => {
+      let rows = 1, x = 0;
+      for (const b of ws) { if (x && x + gap + b > w - 2 * px + 0.5) { rows++; x = b; } else x += (x ? gap : 0) + b; }
+      return rows * size + (rows - 1) * gap + 2 * py;
+    },
+  };
+}
 /** Las primeras 3 salen al lado del @ en el Feed. */
 export const FEED_BADGES = 3;
 
@@ -78,6 +107,24 @@ export const shownBadges = (look: Pick<BadgeLook, "on"> | undefined, s: BadgeSta
   const have = new Map(badgeStates(s).filter(b => b.got).map(b => [b.id, b.art]));
   return [...new Set(look?.on ?? [])].flatMap(id => have.get(id) ?? []);
 };
+/** Lo mismo con lo que dice la base de otra persona: `arts` = los dibujos ganados; los planes, aparte. */
+export function realArts(on: unknown, arts: readonly string[] | null | undefined, plan: { premium?: boolean; pro?: boolean; founder?: boolean }): string[] {
+  const have = new Map((arts ?? []).map(a => [a.split("-")[0], a]));
+  if (plan.premium || plan.pro || plan.founder) have.set("gem", "gem");
+  if (plan.pro || plan.founder) have.set("star", "star");
+  if (plan.founder) have.set("crown", "crown");
+  return [...new Set(Array.isArray(on) ? on : [])].flatMap(id => (typeof id === "string" && DEF.has(id as BadgeId) && have.get(id)) || []);
+}
+/** Al lado del @: las 3 primeras que eligió. Quien paga y todavía no eligió nada muestra la de su plan, como hasta ahora. */
+export function feedArts(look: { on?: unknown } | undefined, arts: readonly string[] | null | undefined, plan: { premium?: boolean; pro?: boolean; founder?: boolean }): string[] {
+  return realArts(look ? look.on : [plan.founder ? "crown" : plan.pro ? "star" : "gem"], arts, plan).slice(0, FEED_BADGES);
+}
+/** Los números que manda la base (`my_badges`). */
+export function statsOf(raw: unknown, plan: Pick<BadgeStats, "premium" | "pro" | "founder">): BadgeStats {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>, n = (k: string) => Number(r[k] ?? 0) || 0;
+  const got = (Array.isArray(r.got) ? r.got : []).filter(b => DEF.has(b)) as BadgeId[];
+  return { ...plan, invites: n("invites"), invitesTop: n("invitesTop"), views: n("views"), favorites: n("favorites"), gifts: n("gifts"), og: r.og === true, christmas: got.includes("flake"), discord: got.includes("pad"), hand: got };
+}
 /** Mover una insignia dentro de la fila. */
 export function moveBadge<T>(list: readonly T[], from: number, to: number): T[] {
   const out = [...list], [x] = out.splice(from, 1);

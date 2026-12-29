@@ -154,6 +154,12 @@ export const PROFILE_CARD_CAPS: Record<ProfileFieldPath, Capability> = {
   identityAnchorX: BLOCK_DRAG("identity"), identityAnchorY: BLOCK_DRAG("identity"),
   locationAnchorX: BLOCK_DRAG("location"), locationAnchorY: BLOCK_DRAG("location"),
   viewsAnchorX: BLOCK_DRAG("views"), viewsAnchorY: BLOCK_DRAG("views"),
+  // Insignias (2026-12-29): su propia ventana (BadgesMenu), no el inspector de la card.
+  badgesAnchorX: BLOCK_DRAG("badges"), badgesAnchorY: BLOCK_DRAG("badges"),
+  "badges.on": system("ventana Insignias › Activar y ordenar"), "badges.white": system("ventana Insignias › Color"),
+  "badges.noGlow": system("ventana Insignias › Brillo"), "badges.noPill": system("ventana Insignias › Fondo"),
+  "badges.size": system("ventana Insignias › Tamaño"), "badges.arts": system("los dibujos de las que tiene: los pone la base"),
+  "blockWidths.badges": system("width the engine gave a block to fit (positionsPatch)"),
   linksAnchorX: BLOCK_DRAG("links"), linksAnchorY: BLOCK_DRAG("links"),
   contactLinks: links(`${LINKS}`, "linksCtl.add(url)", "linksCtl.remove(id)"),
   linksIconSize: links(`${LINKS} › Íconos › Tamaño`, "linksCtl.setIconSize(v)"),

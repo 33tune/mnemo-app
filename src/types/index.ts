@@ -1,3 +1,4 @@
+import type { BadgeLook } from "@/lib/badges";
 export type CanvasMode = 'home' | 'space' | 'space_mobile';
 
 // ── ProfileCard block style overrides (Stage FASE 1 — Personalization Core) ──
@@ -441,6 +442,11 @@ export type ProfileCardData = {
   buttonsAnchorX?:  number;
   buttonsAnchorY?:  number;
   /** Muro v3 (2026-11-26): the wall button is a block of the free engine too. */
+  /** Insignias (2026-12-29, lib/badges.ts): cuáles muestra y cómo. `arts` = los dibujos ya resueltos; a una visita se los
+   * da siempre la base (nunca lo guardado). Sin el campo, no hay bloque. */
+  badges?:          BadgeLook;
+  badgesAnchorX?:   number;
+  badgesAnchorY?:   number;
   wallAnchorX?:     number;
   wallAnchorY?:     number;
   /** Muro v3: the back's OWN background and effects (same shape as `effects`),
@@ -451,7 +457,7 @@ export type ProfileCardData = {
    * Absent: the starting arrangement (profileCardLayout.ts). */
   blockLayout?:     2;
   /** Width of a block the engine made narrower to fit (its texts wrap). */
-  blockWidths?:     Partial<Record<"identity" | "location" | "views" | "links" | "buttons" | "about", number>>;
+  blockWidths?:     Partial<Record<"identity" | "location" | "views" | "links" | "buttons" | "about" | "badges", number>>;
   // DEPRECATED — Music left ProfileCard's internal composition (it's now an
   // independent canvas element, MusicCardData/MusicCardWidget.tsx, with its
   // own audioUrl/title/artist/volume). These 4 fields are kept ONLY for
