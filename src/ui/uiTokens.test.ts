@@ -87,7 +87,7 @@ test("layout.tsx: theme boot script BEFORE the tokens, dark default on <html>, n
   for (const f of ["Bricolage_Grotesque", "Geist", "Geist_Mono", "Instrument_Serif"]) assert.ok(layout.includes(f), f);
   // r2 (Regression-1): never preloaded on every route (the public page doesn't use them).
   // + Inter for the Grafito panels (2026-11-28), not preloaded either.
-  // + Grandstander and Caveat for the sales sheet (paywalls and /pro, 2026-12-19), not preloaded either.
+  // + Grandstander and Caveat for the sales sheet (paywalls and /store, 2026-12-19), not preloaded either.
   // + the 12 letters of the posts (2026-12-26), not preloaded either.
   assert.equal((layout.match(/preload: false/g) ?? []).length, 19, "the 4 editor families + Grafito's Inter + the 2 sales fonts + the 12 of the posts must not be preloaded");
   assert.ok(!/preload: true/.test(layout), "no family is preloaded on every route");

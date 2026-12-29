@@ -112,7 +112,7 @@ function Phone({ q }: { q: Q }) {
 }
 
 function Vos() {
-  return <VosPanel mode="screen" bottom={PHONE_DOCK_H} handle="luna" name="luna" avatarUrl={F("av-cuervo")} unread={3} proLabel="Pro" onNotices={noop} onCompose={noop} onPro={noop} onGuide={noop} onNews={noop} onBug={noop} onLogout={noop} onCopyLink={noop} onShare={noop} onBadges={noop} onInvite={noop} invited={12} />;
+  return <VosPanel mode="screen" bottom={PHONE_DOCK_H} handle="luna" name="luna" avatarUrl={F("av-cuervo")} unread={3} proLabel="Pro" onNotices={noop} onCompose={noop} onPro={noop} onStore={noop} onGuide={noop} onNews={noop} onBug={noop} onLogout={noop} onCopyLink={noop} onShare={noop} onBadges={noop} onInvite={noop} invited={12} />;
 }
 function Visit({ q, vp }: { q: Q; vp: { w: number; h: number } }) {
   const d = useDemo(q), [step, setStep] = useState<1 | 2>(q.get("step") === "2" ? 2 : 1), [name, setName] = useState(q.get("step") === "2" ? "mili" : "");

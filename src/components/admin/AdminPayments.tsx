@@ -1,6 +1,6 @@
 "use client";
 /**
- * Pagos (2026-12-16): admin_payments(). Embudo por día en personas (vio un paywall → entró a /pro → abrió el checkout →
+ * Pagos (2026-12-16): admin_payments(). Embudo por día en personas (vio un paywall → entró a /store → abrió el checkout →
  * terminó el checkout → Creem cobró), USD cobrados por Creem (con impuestos), cancelaciones, y la lista de quienes
  * tienen Premium o Pro ahora, con @ y correo (solo admins).
  */
@@ -11,7 +11,7 @@ import { C, Box, Stat, Loading, Profile, grid, th, td, chip, fmtD, fmtN } from "
 type Day = { day: string; paywall: number; pro_page: number; checkout: number; done: number; paid: number; usd: number; cancels: number };
 type Member = {
   user_id: string; handle: string | null; email: string | null; premium: string | null; premium_since: string | null;
-  pro: "pro" | "founder" | null; pro_source: string | null; pro_until: string | null; serial: number | null;
+  pro: "pro" | "founder" | null; pro_source: string | null; pro_until: string | null; serial: number | null; founder?: number | null; founder_since?: string | null;
   creem: string | null; creem_canceled: string | null; creem_until: string | null; bridge: string | null; bridge_until: string | null; since: string | null;
 };
 type Data = { creem_from: string | null; days: Day[]; members: Member[] };
@@ -61,7 +61,7 @@ export default function AdminPayments() {
       </div>
       <div style={grid(150)}>
         <Stat label="Vieron un paywall" value={tot.paywall} hint="personas por día, sumadas" />
-        <Stat label="Entraron a /pro" value={tot.pro_page} />
+        <Stat label="Entraron a la Store" value={tot.pro_page} />
         <Stat label="Abrieron el checkout" value={tot.checkout} hint={`${pct(tot.checkout, tot.paywall)} de los del paywall`} />
         <Stat label="Pagaron (Creem)" value={tot.paid} hint={`${pct(tot.paid, tot.checkout)} de los que abrieron el checkout`} />
         <Stat label="Cobrado por Creem" value={usd(tot.usd)} hint="con impuestos" />
@@ -72,7 +72,7 @@ export default function AdminPayments() {
         <div style={{ overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
             <thead><tr style={{ color: C.dim }}>
-              <th style={th}>Día</th><th style={th}>Paywall</th><th style={th}>/pro</th><th style={th}>Checkout</th>
+              <th style={th}>Día</th><th style={th}>Paywall</th><th style={th}>Store</th><th style={th}>Checkout</th>
               <th style={th}>Terminó</th><th style={th}>Pagó</th><th style={th}>Conversión</th><th style={th}>Cobrado</th><th style={th}>Cancelaron</th>
             </tr></thead>
             <tbody>{d.days.map(x => (
@@ -109,9 +109,9 @@ export default function AdminPayments() {
                 <td style={td}><Profile handle={m.handle} /></td>
                 <td style={{ ...td, color: C.dim, userSelect: "all" }}>{m.email ?? "—"}</td>
                 <td style={td}>{m.premium ? <>{SRC[m.premium] ?? m.premium}<div style={{ color: C.dim, fontSize: 11.5 }}>{fmtD(m.premium_since)}</div></> : "—"}</td>
-                <td style={td}>{m.pro ? <>
+                <td style={td}>{m.founder ? <div style={{ color: C.amber }}>Fundador #{String(m.founder).padStart(4, "0")}<div style={{ color: C.dim, fontSize: 11.5 }}>{fmtD(m.founder_since ?? null)}</div></div> : null}{m.pro ? <>
                   {m.pro === "founder" ? `Fundador${m.serial ? ` #${String(m.serial).padStart(4, "0")}` : ""}` : "Pro"} · {SRC[m.pro_source ?? ""] ?? m.pro_source ?? "—"}
-                  <div style={{ color: C.dim, fontSize: 11.5 }}>{m.pro_until ? `hasta ${fmtD(m.pro_until)}` : "sin fecha de fin"}</div></> : "—"}</td>
+                  <div style={{ color: C.dim, fontSize: 11.5 }}>{m.pro_until ? `hasta ${fmtD(m.pro_until)}` : "sin fecha de fin"}</div></> : m.founder ? null : "—"}</td>
                 <td style={td}>{m.creem ? <>
                   <span style={{ color: m.creem_canceled ? C.red : m.creem === "past_due" ? C.amber : C.green }}>{m.creem_canceled ? "cancelada" : CREEM[m.creem] ?? m.creem}</span>
                   <div style={{ color: C.dim, fontSize: 11.5 }}>{m.creem_canceled ? `canceló ${fmtD(m.creem_canceled)}` : m.creem_until ? `hasta ${fmtD(m.creem_until)}` : ""}</div></> : "—"}</td>

@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { FOUNDER_PRODUCT } from "./creemCore";
 import { creemConfigFor, CREEM_LIVE_API, CREEM_TEST_API } from "./creemServer";
 
 const TEST_ENV = { CREEM_API_KEY: "creem_test_abc", CREEM_TEST_PRODUCT_PREMIUM: "prod_tp", CREEM_TEST_PRODUCT_PRO: "prod_tpro",
@@ -25,7 +26,7 @@ test("real: API real, tablas reales, variables propias", () => {
   assert.equal(c?.env, "live");
   assert.equal(c?.api, CREEM_LIVE_API);
   assert.equal(c?.key, "creem_live123");
-  assert.deepEqual(c?.products, { premium: "prod_lp", pro: "prod_lpro", bundle: "prod_lb", bundleDiscount: "LB2" });
+  assert.deepEqual(c?.products, { premium: "prod_lp", pro: "prod_lpro", bundle: "prod_lb", bundleDiscount: "LB2", founder: FOUNDER_PRODUCT || null });
   assert.deepEqual(c?.rpc, { status: "creem_status", customer: "creem_my_customer" });
 });
 

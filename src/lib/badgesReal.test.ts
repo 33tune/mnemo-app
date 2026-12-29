@@ -1,7 +1,7 @@
 /** Insignias de verdad: el bloque de la card, lo que manda la base y el link de visita. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { badgeRow, badgeSize, badgeStates, badgeTip, fireLevel, frameOf, withLight, feedArts, NO_STATS, realArts, shownBadges, statsOf } from "./badges";
+import { badgeRow, badgeSize, badgeStates, badgeTip, fireLevel, frameOf, withLight, feedArts, founderIn, NO_STATS, realArts, shownBadges, statsOf } from "./badges";
 import { cleanInvite } from "./invite";
 import { invitePageOf } from "./inviteData";
 
@@ -67,4 +67,13 @@ test("un Fundador lleva su número, siempre primero", () => {
   assert.deepEqual(feedArts({ on: ["flame", "gem", "star", "crown"] }, ["flame-3"], plan), ["fd:7", "flame-3", "gem"]);
   assert.deepEqual(feedArts({ on: ["flame"] }, ["flame-3"], plan), ["flame-3"]); // Apagó la de Fundador: no sale.
   assert.deepEqual(feedArts({ on: ["crown"] }, [], { serial: 7 }), []); // El número solo no alcanza: lo dice el plan.
+});
+test("quien compró Fundador: lo dice la base entre los dibujos, y no trae Premium ni Pro", () => {
+  assert.deepEqual(feedArts(undefined, ["flame-2", "fd:6"], {}), ["fd:6"]);
+  assert.deepEqual(feedArts({ on: ["gem", "star", "crown", "flame"] }, ["flame-2", "fd:6"], {}), ["fd:6", "flame-2"]);
+  assert.deepEqual(feedArts(undefined, ["fd:6"], { pro: true, premium: true }), ["fd:6"]);
+  assert.deepEqual(realArts(["crown"], ["fd:6"], {}), ["crown"]); // En la card, la corona de siempre.
+  assert.equal(founderIn(["fd:nada"]), null);
+  assert.equal(statsOf({ founder: 6 }, { premium: false, pro: false, founder: null }).founder, 6);
+  assert.equal(statsOf({ founder: null }, { premium: false, pro: false, founder: null }).founder, null);
 });

@@ -21,7 +21,7 @@ import type { SaleReason } from "@/components/sales/salesCopy";
 export type PaywallReason = "images" | "stickers" | "music" | "effects" | "notes" | "pets" | "themes" | "myboard" | "roomWidgets"
   | "premium" | "cardFx" | "postDesign" | "badge" | "publish" | "gift" | "pocket" | "pocketStickers" | "views" | "share";
 const PREMIUM_REASONS = new Set<PaywallReason>(["premium", "cardFx", "postDesign", "badge", "publish", "effects", "pocket", "pocketStickers", "views", "share"]);
-/** Somebody is there to show it (a public profile has no paywall of its own: go to /pro instead). */
+/** Somebody is there to show it (a public profile has no paywall of its own: go to /store instead). */
 export const paywallHere = () => hosts > 0;
 export type ProSegment = "poster" | "decorator" | "general";
 const EVT = "mnemo:paywall";

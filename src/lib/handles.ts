@@ -17,6 +17,8 @@ export const RESERVED_HANDLES = new Set([
   "regalo", "premium",
   // Insignias e Invitar (2026-12-29): /visita/:handle es el link de invitación.
   "visita",
+  // La tienda (2026-12-29; antes /pro, que sigue reservada y lleva acá).
+  "store", "tienda",
 ]);
 
 export function isClaimableHandle(h: string): boolean {

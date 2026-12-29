@@ -49,7 +49,10 @@ export function toIso(v: unknown): string | null {
 }
 
 /** bundle (2026-12-16): Premium + 30 días de Pro en un checkout (suscripción con prueba paga). Vacío = no hay. */
-export interface Products { premium: string; pro: string; bundle?: string }
+export interface Products { premium: string; pro: string; bundle?: string; founder?: string }
+
+/** Fundador (2026-12-29, 10 USD una vez): el mismo id que FOUNDER_PRODUCT en src/lib/creemCore.ts. Vacío = todavía no se vende. */
+export const FOUNDER_PRODUCT = "";
 
 /** Lo que se cobró en una transacción (centavos). amount_paid incluye impuestos; tax_amount es la parte de impuestos. */
 export interface TxAmounts { amount_paid: number | null; tax_amount: number | null; currency: string | null }
@@ -62,7 +65,7 @@ export interface Normalized {
   created_at: string;
   object_id: string | null;
   user_id: string | null;           // de la metadata (la base prefiere el dueño que ya conoce)
-  kind: "premium" | "pro" | "bundle" | "gift" | null;   // por el producto, no por la metadata (gift = producto Premium comprado para regalar)
+  kind: "premium" | "pro" | "bundle" | "gift" | "founder" | null;   // por el producto, no por la metadata (gift = producto Premium comprado para regalar)
   /** Solo en un regalo: para quién (sin to = link), el mensaje y la referencia del checkout. */
   gift?: { to: string | null; message: string | null; ref: string | null };
   customer_id: string | null;
@@ -80,6 +83,7 @@ function kindOf(productId: string | null, p: Products): Normalized["kind"] {
   if (productId === p.premium) return "premium";
   if (productId === p.pro) return "pro";
   if (p.bundle && productId === p.bundle) return "bundle";
+  if (p.founder && productId === p.founder) return "founder";
   return null;
 }
 const uuidOf = (v: unknown) => { const s = str(v); return s && UUID.test(s) ? s.toLowerCase() : null; };

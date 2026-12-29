@@ -1,7 +1,7 @@
 "use client";
 /**
  * MyLand OS — Vos (Etapa 2): tu cuenta y la app (nunca contenido). Lista agrupada:
- * Actividad [Avisos, Escribir en mi muro] · myLand Pro · Ajustes [Apariencia, Idioma, Cuenta] ·
+ * Actividad [Avisos, Escribir en mi muro] · Store · Ajustes [Apariencia, Idioma, Cuenta] ·
  * Ayuda [Guía, Novedades, Reportar un error, Términos y privacidad] · Salir (en rojo).
  * Un solo nivel adentro, con «‹ Vos» para volver. En el celular es una pantalla; en la compu, un panel al costado.
  */
@@ -31,7 +31,9 @@ export type VosPanelProps = {
   proLabel: string;
   onNotices: () => void;
   onCompose: () => void;
-  onPro: () => void;
+  /** Estudio Pro: solo a quien es Pro. La Store, a todos. */
+  onPro?: () => void;
+  onStore: () => void;
   onGuide: () => void;
   onNews: (which: "discord") => void;
   onBug: () => void;
@@ -132,8 +134,9 @@ export function VosPanel(p: VosPanelProps) {
         <Row icon="badge" label="Mis insignias" run={p.onBadges} />
         <Row icon="invite" label="Invitar" value={p.invited ? String(p.invited) : undefined} run={p.onInvite} />
       </Group>}
-      <Group title="MYLAND PRO">
-        <Row icon="star" label="myLand Pro" value={p.proLabel} run={p.onPro} />
+      <Group title="TU PLAN">
+        <Row icon="store" label="Store" value={p.proLabel} run={p.onStore} />
+        {p.onPro && <Row icon="star" label="Estudio Pro" run={p.onPro} />}
       </Group>
       <Group title="AJUSTES">
         <Row icon="sun" label="Apariencia" value={gf === "dark" ? "Oscuro" : "Claro"} run={() => setPage("look")} />

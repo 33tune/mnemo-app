@@ -3,9 +3,9 @@
  *  - saleCopy: el título corto de cada paywall (qué quiso hacer la persona), una línea de apoyo, qué beneficio resaltar
  *    y qué pose del zorrito va.
  *  - premiumPerks / proPerks: los beneficios de cada plan (la lista corta del paywall sale de acá: los 3 primeros, con el
- *    resaltado primero; /pro muestra la lista entera).
+ *    resaltado primero; /store muestra la lista entera).
  *  - pickOffer: qué puede comprar esta cuenta ahora (sale del estado real de la cuenta).
- *  - proHref: a dónde lleva el botón de un paywall (/pro con el motivo, el plan y la vuelta).
+ *  - proHref: a dónde lleva el botón de un paywall (/store con el motivo, el plan y la vuelta).
  * Precios, días y límites salen de las constantes (CREEM_USD, LIMITS, PREMIUM_PUBLISH): no se escriben a mano.
  */
 import type { Lang } from "@/lib/i18n/lang";
@@ -138,7 +138,7 @@ export function pickOffer(plan: SalePlan, s: { open: boolean; premium: boolean; 
   return s.bundle ? "bundle" : "proNeedsPremium";
 }
 
-/** El botón de un paywall y el precio a la vista (cifra, período y una nota a mano), antes de ir a /pro. */
+/** El botón de un paywall y el precio a la vista (cifra, período y una nota a mano), antes de ir a /store. */
 export interface PaywallPrice { cta: string; amount: string; per: string; note: string; was?: string }
 export function paywallCta(o: SaleOffer, lang: Lang, p: { premium: string; pro: string; days: number; was?: string }): PaywallPrice {
   const es = lang === "es";
@@ -159,7 +159,7 @@ export function paywallCta(o: SaleOffer, lang: Lang, p: { premium: string; pro: 
 
 /**
  * Paywall con doble salida (2026-12-21): el botón principal abre el pago (Creem) directo y debajo va la aclaración
- * honesta de lo que se cobra y si se renueva; un link discreto lleva a /pro a comparar. null = no hay nada que comprar.
+ * honesta de lo que se cobra y si se renueva; un link discreto lleva a /store a comparar. null = no hay nada que comprar.
  */
 export interface DirectCta { plan: SalePlan; label: string; fine: string }
 
@@ -187,21 +187,24 @@ export function directCta(o: SaleOffer, lang: Lang, p: { premium: string; pro: s
   }
 }
 
-/** /pro con el motivo, el plan que se destaca y a dónde volver (solo rutas propias). */
+/** La tienda (o su dirección de antes): nunca es un lugar al que volver. */
+const SHOP = /^\/(store|pro)(?=[?#/]|$)/;
+
+/** /store con el motivo, el plan que se destaca y a dónde volver (solo rutas propias). */
 export function proHref(from: string, plan: SalePlan, back?: string): string {
   const q = new URLSearchParams({ from: from.slice(0, 32), plan });
-  if (back && back.startsWith("/") && !back.startsWith("//") && !back.startsWith("/pro")) q.set("back", back.slice(0, 200));
-  return `/pro?${q.toString()}`;
+  if (back && back.startsWith("/") && !back.startsWith("//") && !SHOP.test(back)) q.set("back", back.slice(0, 200));
+  return `/store?${q.toString()}`;
 }
 
-/** La ruta actual, para volver después de /pro. */
+/** La ruta actual, para volver después de /store. */
 export function hereForBack(): string | undefined {
   if (typeof window === "undefined") return undefined;
   return window.location.pathname + window.location.search;
 }
 
-/** `back` de la URL de /pro, solo si es una ruta propia. */
+/** `back` de la URL de /store, solo si es una ruta propia. */
 export function safeBack(raw: string | null | undefined): string | null {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/pro") || raw.includes("\\")) return null;
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || SHOP.test(raw) || raw.includes("\\")) return null;
   return raw.slice(0, 200);
 }

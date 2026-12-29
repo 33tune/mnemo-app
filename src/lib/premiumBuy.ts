@@ -1,6 +1,6 @@
 "use client";
 /**
- * Buying myLand Premium (2026-12-10): opens Paddle's checkout straight from the paywall (no detour through /pro) and
+ * Buying myLand Premium (2026-12-10): opens Paddle's checkout straight from the paywall (no detour through /store) and
  * waits until the webhook wrote it — premium_members for my own Premium, gift_codes for a gift.
  */
 import { createClient } from "@/lib/supabase/client";
@@ -22,7 +22,7 @@ export const premiumOpen = () => CREEM_ON || !!PADDLE_TOKEN;
 /** Can this person still get the 30 free days of Pro? Only once: never had a Pro subscription (any status) and
  * isn't Pro right now. Without the trial price in Paddle, nobody can. */
 export async function proTrialFor(uid: string): Promise<boolean> {
-  if (!PRO_TRIAL_ON || CREEM_ON) return false;   // con Creem la prueba se ofrece en /pro después de pagar Premium
+  if (!PRO_TRIAL_ON || CREEM_ON) return false;   // con Creem la prueba se ofrece en /store después de pagar Premium
   const sb = createClient();
   const [subs, pro] = await Promise.all([
     sb.from("paddle_subscriptions").select("id", { count: "exact", head: true }).eq("user_id", uid),
@@ -75,11 +75,11 @@ export async function buyPremium(opts: { from: string; lang?: "es" | "en"; gift?
   const sb = createClient();
   const user = await sessionUser(sb).catch(() => null);
   if (!user) {
-    const next = typeof window !== "undefined" ? window.location.pathname + window.location.search : "/pro";
+    const next = typeof window !== "undefined" ? window.location.pathname + window.location.search : "/store";
     window.location.href = `/login?mode=login&next=${encodeURIComponent(next)}`;
     return { kind: "login" };
   }
-  // 2026-12-15, Creem test: la página de pago es de Creem (redirige); al volver, /pro?creem=premium espera el Premium
+  // 2026-12-15, Creem test: la página de pago es de Creem (redirige); al volver, /store?creem=premium espera el Premium
   // y ofrece los 30 días de Pro. Regalos: todavía no (solo Paddle).
   if (CREEM_ON) {
     if (opts.gift) return { kind: "failed" };

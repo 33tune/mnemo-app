@@ -2,7 +2,7 @@
 /**
  * Planes en la landing (2026-12-21, pedido del usuario): una sección compacta Gratis / Premium / Pro, al final del
  * tutorial y antes del cierre «¿No te gustaría crear la tuya?» (LandingPage la recibe por la prop `plans`). No toca el
- * diseño ni el registro de arriba: «Crear mi card» sube al campo del @ del hero; Premium y Pro llevan a /pro.
+ * diseño ni el registro de arriba: «Crear mi card» sube al campo del @ del hero; Premium y Pro llevan a /store.
  * Textos en español traducidos por el diccionario (src/lib/i18n/en.ts); los precios salen de las constantes, con el
  * formato del idioma (data-no-i18n).
  */
@@ -19,9 +19,9 @@ type PlanId = "free" | "premium" | "pro";
 const PLANS: { id: PlanId; name: string; per: string; perks: string[]; cta: string; href?: string }[] = [
   { id: "free", name: "Gratis", per: "siempre", cta: "Crear mi card gratis",
     perks: ["Card completa con tus links", "Feed, likes y muro", "Explorar y comunidad"] },
-  { id: "premium", name: "Premium", per: "pago único", cta: "Ver Premium", href: "/pro?from=landing&plan=premium",
+  { id: "premium", name: "Premium", per: "pago único", cta: "Ver Premium", href: "/store?from=landing&plan=premium",
     perks: ["Insignia verificada", "Efectos: holo, glitter y aura", "3 fotos y 3 stickers propios", "Contador de visitas", "Posts con tu estilo"] },
-  { id: "pro", name: "Pro", per: "al mes", cta: "Ver Pro", href: "/pro?from=landing&plan=pro",
+  { id: "pro", name: "Pro", per: "al mes", cta: "Ver Pro", href: "/store?from=landing&plan=pro",
     perks: ["15 fotos y 15 stickers", "150 MB de espacio", "Música con reproductor", "Mascotas en tu sala y posts", "Tus posts más arriba en el Feed"] },
 ];
 

@@ -1,14 +1,15 @@
 /**
- * POST /api/creem/checkout { plan: "premium" | "pro" } → { url } (Creem test o real, según NEXT_PUBLIC_PAYMENTS).
+ * POST /api/creem/checkout { plan: "premium" | "pro" | "founder" } → { url } (Creem test o real, según NEXT_PUBLIC_PAYMENTS).
  * El checkout se arma acá, en el servidor: sesión verificada con Supabase, cuenta en la lista de permitidos, Premium
  * antes que Pro (creem_test_status() / creem_status(); en el real, sin Pro vigente de Paddle ni del puente). "premium" es el bundle (Premium + 30 días de Pro, con el código de descuento)
  * si la cuenta nunca tuvo prueba ni suscripción y el producto bundle en Creem tiene la prueba paga de 4,99 USD por 30 días
- * (se lee en cada checkout); si no, Premium solo. El navegador solo recibe la URL.
+ * (se lee en cada checkout); si no, Premium solo. "founder" (2026-12-29) = la insignia de Fundador, pago único: una por cuenta (founder_status()) y
+ * solo si el producto de Creem cobra 10 USD una vez. El navegador solo recibe la URL.
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { creemConfig, creemGet, creemPost } from "@/lib/creemServer";
-import { bundleProductOk, checkoutBody, isCreemPlan, planBlock, readStatus, safeOrigin, wantsBundle } from "@/lib/creemCore";
+import { bundleProductOk, checkoutBody, founderProductOk, isCreemPlan, planBlock, readFounder, readStatus, safeOrigin, wantsBundle } from "@/lib/creemCore";
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status, headers: NO_STORE });
@@ -34,6 +35,19 @@ export async function POST(req: NextRequest) {
 
   const origin = safeOrigin(req.nextUrl.origin);
   if (!origin) return fail("origin", 400);
+
+  if (plan === "founder") {
+    if (!cfg.products.founder) return fail("not_ready", 409);
+    // Si la base todavía no sabe de Fundadores, no se cobra algo que no se puede dar.
+    const f = await sb.rpc("founder_status");
+    if (f.error || readFounder(f.data).next === null) return fail("status", 502);
+    if (readFounder(f.data).mine !== null) return fail("already_founder", 409);
+    const p = await creemGet(cfg, `/v1/products/${encodeURIComponent(cfg.products.founder)}`).catch(() => null);
+    if (!p?.ok || !founderProductOk(p.data)) {
+      console.error("creem fundador no verificado", p?.status ?? "fetch", p?.data?.price ?? null, p?.data?.billing_type ?? null);
+      return fail("creem", 502);
+    }
+  }
 
   // 2026-12-16: antes del bundle, el producto en Creem tiene que cobrar 4,99 al empezar la prueba de 30 días. Si no
   // (prueba Free, otro precio o Creem no responde), Premium solo.

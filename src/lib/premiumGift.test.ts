@@ -13,6 +13,6 @@ test("only a one-time product at the price shown opens a checkout", () => {
 });
 test("the checkout says who gives, to whom, and comes back to its gift", () => {
   const b = giftCheckoutBody({ product: "prod_x", userId: "u", email: null, to: null, message: "", origin: "https://x.co", ref: "r" });
-  assert.equal(b.success_url, "https://x.co/pro?gift=r"); assert.deepEqual(b.metadata, { user_id: "u", kind: "gift", env: "live", gift_ref: "r" }); assert.ok(!("customer" in b));
+  assert.equal(b.success_url, "https://x.co/store?gift=r"); assert.deepEqual(b.metadata, { user_id: "u", kind: "gift", env: "live", gift_ref: "r" }); assert.ok(!("customer" in b));
   assert.equal(cleanGiftHandle(" @Luna "), "luna"); assert.equal(cleanGiftMsg("  hola\n\nfeliz  "), "hola feliz"); assert.equal(cleanGiftMsg("x".repeat(300)).length, 140);
 });

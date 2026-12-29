@@ -35,7 +35,7 @@ export function ShellDemo() {
 const noop = (what: string) => () => shellToast(`(prueba) ${what}`);
 const vosDemo = {
   handle: "nico", name: "LuxetVeritas", avatarUrl: "/logo.webp", unread: 3, proLabel: "Gratis",
-  onNotices: noop("Avisos"), onCompose: noop("Escribir en mi muro"), onPro: noop("myLand Pro"), onGuide: noop("Guía"),
+  onNotices: noop("Avisos"), onCompose: noop("Escribir en mi muro"), onPro: noop("Estudio Pro"), onStore: noop("Store"), onGuide: noop("Guía"),
   onNews: (w: "discord") => shellToast(`(prueba) Novedades: ${w}`), onBug: noop("Reportar un error"),
   onLogout: noop("Salir"), onCopyLink: noop("Copiar link"), onShare: noop("Compartir como historia"),
 };

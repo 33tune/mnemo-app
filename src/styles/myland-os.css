@@ -358,6 +358,7 @@ html[data-editor-theme="light"], html[data-editor-theme="limeLight"], html[data-
 [data-tile="bell"] { --ml-tile: linear-gradient(180deg, #FF8A8A, #D9201F); }
 [data-tile="wall"] { --ml-tile: linear-gradient(180deg, #C9C2B3, #7C7462); }
 [data-tile="star"] { --ml-tile: linear-gradient(180deg, #FFE7A0, #C8961A); }
+[data-tile="store"] { --ml-tile: linear-gradient(180deg, #FF8FC0, #E0307C); }
 [data-tile="sun"], [data-tile="out"] { --ml-tile: linear-gradient(180deg, #5B5962, #2C2A31); }
 [data-tile="globe"], [data-tile="share"], [data-tile="mail"] { --ml-tile: linear-gradient(180deg, #8FD3FF, #2A7FD1); }
 [data-tile="user"], [data-tile="copy"] { --ml-tile: linear-gradient(180deg, #9AA3B5, #4D5566); }

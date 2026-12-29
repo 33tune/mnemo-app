@@ -1,6 +1,6 @@
 "use client";
 /**
- * /pro: Premium (pago único, de por vida) y Pro (mensual), en español e inglés.
+ * /store (2026-12-29, antes /pro): la tienda. Premium (pago único, de por vida) y Pro (mensual), en español e inglés.
  * 2026-11-30 Pro/Fundador (Paddle) · 2026-12-10 Premium · 2026-12-16 Creem (bundle: 4,99 hoy = Premium + 30 días de Pro).
  * 2026-12-19 (v4, «tabla de planes» como las hojas de comisiones de los artistas): a donde llevan todos los
  * paywalls (?from=motivo&plan=premium|pro&back=ruta).
@@ -14,6 +14,7 @@
  *  - 2026-12-21: arriba de los planes, la vitrina (PlanShowcase) para probar efectos, insignia, contador, reproductor y
  *    mascotas con un toque. Al volver de Creem, «Volver» lleva a donde se abrió el pago (PAY_BACK_KEY).
  *  - Sellos de garantía, «la letra chica» (comparativa) y preguntas.
+ *  - 2026-12-29: Fundador (FounderCard), 10 USD una vez, solo la insignia con su número. ?plan=fundador|founder baja hasta ahí.
  * La compra no cambió: el webhook da el plan; esta página abre el checkout y espera a que la base lo diga.
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -22,7 +23,7 @@ import { createClient } from "@/lib/supabase/client";
 import { sessionUser } from "@/lib/supabase/sessionUser";
 import { PRO_BADGE, FOUNDER_BADGE, LIMITS, serialLabel, type ProTier } from "@/lib/proCore";
 import { PREMIUM_PUBLISH } from "@/lib/premiumCore";
-import { PADDLE_TOKEN, PRO_TRIAL_ON, priceLabel, loadPaddle, openCheckout } from "@/lib/paddle";
+import { PADDLE_TOKEN, PRO_TRIAL_ON, loadPaddle, openCheckout } from "@/lib/paddle";
 import { buyPremium, proTrialFor, type BuyResult } from "@/lib/premiumBuy";
 import { loadMyPro } from "@/lib/pro";
 import { track } from "@/lib/track";
@@ -31,8 +32,8 @@ import { setLang, type Lang } from "@/lib/i18n/lang";
 import { LegalLinks } from "@/components/site/LegalPage";
 import { GiftDialog } from "@/components/premium/PremiumPaywall";
 import { PremiumBadge } from "@/components/premium/PremiumBits";
-import { CREEM_LIVE, CREEM_ON } from "@/lib/payProvider";
-import { creemCheckout, creemPortal, creemStatus } from "@/lib/creemBuy";
+import { CREEM_LIVE, CREEM_ON, FOUNDER_ON } from "@/lib/payProvider";
+import { creemCheckout, creemPortal, creemStatus, founderStatus } from "@/lib/creemBuy";
 import { CloseGlyph, PAY_BACK_KEY, saleNums, salePrices } from "@/components/sales/SaleWindow";
 import { PlanShowcase } from "@/components/pro/PlanShowcase";
 import { pickOffer, plainTitle, premiumPerks, proPerks, safeBack, saleCopy, type Perk, type PerkKey, type SalePlan } from "@/components/sales/salesCopy";
@@ -40,7 +41,8 @@ import { Fox, HandArrow, HandCheck, PerkIcon, Sparkle, type FoxPose } from "@/co
 import { HandPrice, Marked } from "@/components/sales/SaleWindow";
 import { GiftSection } from "@/components/sales/PremiumGift";
 import { GIFT_ON } from "@/lib/premiumGift";
-import { isXmas } from "@/lib/creemCore";
+import { isXmas, type FounderStatus } from "@/lib/creemCore";
+import { FounderCard } from "@/components/pro/FounderCard";
 
 type Me = { tier: ProTier; serial: number | null; until: string | null; source: string } | null;
 type SubRow = { tier: ProTier; status: string; period_end: string | null; cancel_at: string | null; cancel_url: string | null; update_url: string | null };
@@ -54,8 +56,10 @@ const creemRow = (c: CreemSubRow): SubRow => ({
   cancel_url: null, update_url: null,
 });
 
+type Msg = "" | "slow" | "failed" | "premDone" | "proDone" | "founderDone";
+
 /** Estado forzado para la vista previa (/dev/ventas): la misma página sin leer la base. */
-export interface ProPagePreview { signedIn: boolean; premium: boolean; pro: boolean; bundle: boolean; from?: string; plan?: SalePlan; msg?: "" | "slow" | "failed" | "premDone" | "proDone"; gift?: boolean }
+export interface ProPagePreview { signedIn: boolean; premium: boolean; pro: boolean; bundle: boolean; from?: string; plan?: SalePlan; msg?: Msg; gift?: boolean; founder?: FounderStatus; founderOpen?: boolean; wantFounder?: boolean }
 
 const PROVIDER = CREEM_ON ? "Creem" : "Paddle";
 
@@ -65,9 +69,9 @@ function txt(lang: Lang) {
   const usd = (x: string) => (es ? `${x} USD` : `$${x}`);
   return {
     usd,
-    here: es ? "Planes" : "Plans",
+    jump: ["Premium", "Pro", es ? "Fundador" : "Founder"],
     enter: es ? "Entrar" : "Log in", myCard: es ? "Ir a mi card" : "Go to my card", back: es ? "Volver" : "Back",
-    heroTitle: es ? "Tabla de *planes*" : "Plan *menu*",
+    heroTitle: "myLand *Store*",
     heroSub: es ? "Tu card y la comunidad son gratis, siempre. Esto es para cuando quieras más brillo." : "Your card and the community are free, always. This is for when you want more shine.",
     heroNote: es ? "elige cuánto quieres brillar" : "pick how much you want to shine",
     cameFor: es ? "Venías por:" : "You came for:",
@@ -103,13 +107,13 @@ function txt(lang: Lang) {
     activating: es ? "¡Gracias! Activando tu plan…" : "Thank you! Activating your plan…",
     premDone: [es ? "¡Ya eres *Premium*!" : "You're *Premium*!", es ? "Tu insignia y tus efectos ya se ven en tu card." : "Your badge and effects already show on your card."],
     proDone: [es ? "¡Ya eres *Pro*!" : "You're *Pro*!", es ? "Música, mascotas y más lugar ya están desbloqueados." : "Music, pets and more room are unlocked."],
+    founderDone: (n: number | null) => [es ? `¡Eres *Fundador${n ? ` ${serialLabel(n)}` : ""}*!` : `You're *Founder${n ? ` ${serialLabel(n)}` : ""}*!`, es ? "Tu número ya sale al lado de tu @ y tus posts tienen borde de oro." : "Your number now shows next to your @ and your posts have a gold border."],
     slow: es ? "El pago salió bien. Tu plan puede tardar unos minutos en activarse: recarga esta página en un rato." : "Your payment went through. Your plan can take a few minutes to activate: reload this page in a bit.",
     failed: es ? "No se pudo abrir el pago. Revisa tu conexión (o el bloqueador de anuncios) y prueba de nuevo." : "Couldn't open the checkout. Check your connection (or ad blocker) and try again.",
     opening: es ? `Abriendo ${PROVIDER}…` : `Opening ${PROVIDER}…`,
     closed: es ? "Los pagos vuelven muy pronto." : "Payments are back very soon.",
     startFree: es ? "Empezar gratis" : "Start for free",
     gift: es ? "Regalar Premium" : "Gift Premium",
-    founder: es ? `Fundador · ${usd(priceLabel("founder", lang))}/mes` : `Founder · ${usd(priceLabel("founder", lang))}/mo`,
     trust: [
       ["shield", es ? "pago seguro" : "secure payment", PROVIDER],
       ["refund", es ? "14 días" : "14 days", es ? "de garantía" : "guarantee"],
@@ -120,12 +124,14 @@ function txt(lang: Lang) {
     faqs: (es ? [
       ["¿Premium se paga una sola vez?", `Sí. Es un pago único de ${usd(p.premium)} y no se renueva: la insignia, los efectos y lo demás quedan para siempre en tu cuenta.`],
       ["¿Cuál es la diferencia entre Premium y Pro?", "Premium es para tu card: insignia, efectos, stickers y posts con estilo, para siempre. Pro es mensual y suma lo que te hace destacar: más lugar, música, mascotas y tus posts más arriba en el Feed."],
+      ["¿Qué es Fundador?", "Una insignia con tu número, que nadie más va a tener, y borde de oro en tus posts. Son 10 USD una sola vez. No incluye Premium ni Pro: es solo para mostrar que apoyaste a myLand desde el principio."],
       ["¿Cómo cancelo Pro?", "Desde esta página, con «Administrar». No se te vuelve a cobrar y Premium queda. Si cancelas dentro de los 30 días incluidos, Pro termina en el momento; si ya pagaste un mes de Pro, sigue hasta que termine."],
       ["¿Cómo pago?", `En la página segura de ${PROVIDER}, con los medios de pago de tu país. Si tu banco rechaza la tarjeta, revisa que tenga habilitadas las compras internacionales.`],
       ["¿Hay reembolso?", "Sí: 14 días de garantía. Escríbenos y te devolvemos el pago."],
     ] : [
       ["Is Premium a one-time payment?", `Yes. It's a single payment of ${usd(p.premium)} and it never renews: the badge, the effects and the rest stay on your account forever.`],
       ["What's the difference between Premium and Pro?", "Premium is for your card: badge, effects, stickers and styled posts, forever. Pro is monthly and adds what makes you stand out: more room, music, pets and your posts higher in the Feed."],
+      ["What is Founder?", "A badge with your number, which nobody else will ever have, and a gold border on your posts. It's $10, one time. It doesn't include Premium or Pro: it's only to show you backed myLand from the start."],
       ["How do I cancel Pro?", "From this page, with «Manage». You won't be charged again and Premium stays. If you cancel within the 30 included days, Pro ends right away; if you already paid for a month of Pro, it lasts until that month ends."],
       ["How do I pay?", `On ${PROVIDER}'s secure page, with your country's payment methods. If your bank declines the card, check that international purchases are enabled.`],
       ["Is there a refund?", "Yes: a 14-day guarantee. Write to us and we'll refund the payment."],
@@ -219,10 +225,13 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
   const [subs, setSubs] = useState<SubRow[]>([]);
   const [busy, setBusy] = useState<ProTier | "premium" | null>(null);
   const [waiting, setWaiting] = useState(false);
-  const [msg, setMsg] = useState<"" | "slow" | "failed" | "premDone" | "proDone">(preview?.msg ?? "");
+  const [msg, setMsg] = useState<Msg>(preview?.msg ?? "");
   const [gifting, setGifting] = useState(false);
   const [trialOk, setTrialOk] = useState(!!preview?.bundle);
   const [q, setQ] = useState<{ from: string; plan: SalePlan | null; back: string | null }>({ from: preview?.from ?? "pro_page", plan: preview?.plan ?? null, back: null });
+  const [founder, setFounder] = useState<FounderStatus>(preview?.founder ?? { mine: null, next: null });
+  const [wantFounder, setWantFounder] = useState(!!preview?.wantFounder);
+  const [who, setWho] = useState<string | null>(preview?.signedIn ? "luna" : null);
   const from = useRef(q.from);
   from.current = q.from;
 
@@ -251,11 +260,30 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
     try {
       const sp = new URLSearchParams(window.location.search);
       const plan = sp.get("plan");
+      if (plan === "founder" || plan === "fundador") setWantFounder(true);
       setQ({ from: sp.get("from")?.slice(0, 32) || "pro_page", plan: plan === "pro" || plan === "premium" ? plan : null, back: safeBack(sp.get("back")) });
     } catch { /* sin URL */ }
     sessionUser(sb).then(u => { if (!alive) return; setUser(u); if (u) void refresh(u); }).catch(() => { if (alive) setUser(null); });
     return () => { alive = false; };
   }, [sb, refresh, preview]);
+
+  // Fundador: mi número o el próximo libre, y mi @ para verlo puesto.
+  useEffect(() => {
+    if (preview || user === undefined) return;
+    let alive = true;
+    void founderStatus().then(f => { if (alive) setFounder(f); });
+    if (user) sb.from("profiles").select("handle").eq("user_id", user.id).maybeSingle().then(({ data }) => {
+      const h = (data as { handle?: string } | null)?.handle;
+      if (alive && h && !h.startsWith("temp_")) setWho(h);
+    }, () => {});
+    return () => { alive = false; };
+  }, [sb, user, preview]);
+  // Vino por Fundador: la página baja hasta ahí.
+  useEffect(() => {
+    if (!wantFounder) return;
+    const t = window.setTimeout(() => document.getElementById("fundador")?.scrollIntoView({ block: "center" }), 350);
+    return () => window.clearTimeout(t);
+  }, [wantFounder]);
 
   // Creem: back from Creem's payment page (?creem=premium|pro). Wait for the webhook.
   useEffect(() => {
@@ -275,12 +303,15 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
       setWaiting(true);
       for (let i = 0; i < 30 && alive; i++) {
         await new Promise(r => setTimeout(r, 2000));
-        const st = await creemStatus();
-        if (back === "premium" ? st.premium : st.pro) {
+        const f = back === "founder" ? await founderStatus() : null;
+        const st = f ? null : await creemStatus();
+        if (f ? f.mine !== null : back === "premium" ? st!.premium : st!.pro) {
           await refresh(user).catch(() => null);
           if (!alive) return;
           setWaiting(false);
-          setMsg(back === "premium" ? "premDone" : "proDone");
+          if (f) setFounder(f);
+          setMsg(f ? "founderDone" : back === "premium" ? "premDone" : "proDone");
+          if (f) window.scrollTo({ top: 0 });
           void loadMyPro(true);
           track("checkout_done", { plan: back, from: from.current, provider: CREEM_LIVE ? "creem" : "creem_test" });
           return;
@@ -314,13 +345,13 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
     else if (r.kind === "slow" || r.kind === "failed") setMsg(r.kind);
   };
 
-  // Pro (ya es Premium) y, con Paddle, Fundador. Con Creem abre su checkout de Pro.
+  // Pro (ya es Premium) o Fundador, que se compra sin ningún plan. Con Creem abre su checkout.
   const buy = async (tier: ProTier) => {
     if (preview) return;
     if (!user) { login(); return; }
     setMsg(""); setBusy(tier);
     if (CREEM_ON) {
-      const r = await creemCheckout("pro", from.current);
+      const r = await creemCheckout(tier, from.current);
       if (!r.ok) { setBusy(null); setMsg("failed"); }
       return;
     }
@@ -358,7 +389,7 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
   const hl = fromCopy?.hl;
   // El plan destacado: el que pide la URL o el motivo; si no, el que esta cuenta puede comprar ahora.
   const featured: SalePlan = isPrem ? "pro" : (q.plan ?? fromCopy?.plan ?? "premium");
-  const heroFox: FoxPose = msg === "premDone" || msg === "proDone" ? "boba" : msg === "failed" ? "dizzy" : offer === "closed" ? "sleep" : xmas ? "navidad" : fromCopy ? (fromCopy.fox === "peek" ? "point" : fromCopy.fox) : "point";
+  const heroFox: FoxPose = msg === "premDone" || msg === "proDone" || msg === "founderDone" ? "boba" : msg === "failed" ? "dizzy" : offer === "closed" ? "sleep" : xmas ? "navidad" : fromCopy ? (fromCopy.fox === "peek" ? "point" : fromCopy.fox) : "point";
 
   // Botón de cada plan según el estado real de la cuenta.
   const premAction: Action | null = !isPrem && open ? { kind: "premium", label: t.ctaPremium, sub: t.ctaPremiumSub(offer === "bundle"), run: () => { void buyPrem(); } } : null;
@@ -369,7 +400,7 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
   const mainAction = featured === "pro" ? (proAction ?? premAction) : (premAction ?? proAction);
 
   const premCard = (
-    <article className="pp-plan pp-plan--premium" data-featured={featured === "premium" ? "" : undefined} aria-labelledby="pp-prem">
+    <article id="premium" className="pp-plan pp-plan--premium" data-featured={featured === "premium" ? "" : undefined} aria-labelledby="pp-prem">
       <header className="pp-plan__band">
         <div className="pp-plan__name">
           <span className="pp-plan__badge"><PremiumBadge size={26} title={null} /></span>
@@ -393,7 +424,7 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
   );
 
   const proCard = (
-    <article className="pp-plan pp-plan--pro" data-featured={featured === "pro" ? "" : undefined} aria-labelledby="pp-pro">
+    <article id="pro" className="pp-plan pp-plan--pro" data-featured={featured === "pro" ? "" : undefined} aria-labelledby="pp-pro">
       {offer === "bundle" && <span className="pp-tape">{t.trialRibbon(prices.days)}</span>}
       <header className="pp-plan__band">
         <div className="pp-plan__name">
@@ -419,15 +450,17 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
     </article>
   );
 
-  const done = msg === "premDone" || msg === "proDone" ? t[msg] : null;
+  const done = msg === "founderDone" ? t.founderDone(founder.mine) : msg === "premDone" || msg === "proDone" ? t[msg] : null;
 
   // Celular: la barra fija con la compra sale solo cuando el botón del plan destacado no está en pantalla.
   const [footSeen, setFootSeen] = useState(false);
   useEffect(() => {
-    const el = document.querySelector(".pp-plan[data-featured] .pp-plan__foot");
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(([e]) => setFootSeen(e.isIntersecting), { threshold: 0.6 });
-    io.observe(el);
+    // Tampoco sale sobre Fundador: taparía su botón con el de otro plan.
+    const els = document.querySelectorAll(".pp-plan[data-featured] .pp-plan__foot, .pf-body");
+    if (!els.length || typeof IntersectionObserver === "undefined") return;
+    const seen = new Set<Element>();
+    const io = new IntersectionObserver(list => { for (const e of list) { if (e.isIntersecting) seen.add(e.target); else seen.delete(e.target); } setFootSeen(seen.size > 0); }, { threshold: 0.25 });
+    els.forEach(el => io.observe(el));
     return () => io.disconnect();
   }, [featured, isPrem, isPro]);
 
@@ -481,6 +514,7 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
                 <p className="pp-hand">{t.heroNote}</p>
               </>
             )}
+            {!done && <nav className="pp-jump" aria-label="Store"><a href="#premium">{t.jump[0]}</a><a href="#pro">{t.jump[1]}</a><a href="#fundador" data-gold="">{t.jump[2]}</a></nav>}
           </div>
           {!done && !me && fromCopy && (
             <aside className="pp-postit" data-plan={featured}>
@@ -503,6 +537,9 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
           {proCard}
         </div>
 
+        <FounderCard lang={lang} handle={who ?? (es ? "tu" : "you")} mine={founder.mine} next={founder.next} open={preview ? !!preview.founderOpen : FOUNDER_ON} wanted={wantFounder}
+          busy={busy === "founder" || waiting ? busyLabel : null} disabled={loading} onBuy={() => { void buy("founder"); }} />
+
         <ul className="pp-stamps">
           {t.trust.map(([k, a1, a2]) => <li key={k}><PerkIcon k={k} size={20} /><b>{a1}</b><span>{a2}</span></li>)}
         </ul>
@@ -510,7 +547,6 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
         {!CREEM_ON && open && !me && (
           <div className="pp-extra">
             <button type="button" className="pp-btn" onClick={() => { if (!user) { login(); return; } track("paywall_open", { plan: "premium", from: "pro_gift" }); setGifting(true); }}>{t.gift}</button>
-            {!live && isPrem && <button type="button" className="pp-btn" onClick={() => { void buy("founder"); }}>{t.founder}</button>}
           </div>
         )}
 

@@ -68,7 +68,7 @@ export function MisSalas({ actions, locked }: { actions?: PresetActions; locked?
         <div className="gf-group" style={{ padding: 14, marginBottom: 12 }}>
           <b style={{ display: "block", font: `700 15px ${font}`, color: "var(--gf-ink)" }}>Hazte Pro para usarlas</b>
           <p style={{ margin: "4px 0 10px", font: `500 12.5px/1.45 ${font}`, color: "var(--gf-ink2)" }}>{items.length ? "Tus salas siguen guardadas. Vuelves a usarlas cuando vuelvas a Pro." : (CREEM_ON ? "Con Pro guardas hasta 3 salas." : "Con Pro guardas hasta 3 salas (5 con Fundador).")}</p>
-          <a href="/pro?from=mis_salas" className="gf-btn gf-btn--lima" style={{ display: "flex", justifyContent: "center", height: 40, borderRadius: 999, textDecoration: "none" }}>Hazte Pro</a>
+          <a href="/store?from=mis_salas" className="gf-btn gf-btn--lima" style={{ display: "flex", justifyContent: "center", height: 40, borderRadius: 999, textDecoration: "none" }}>Hazte Pro</a>
         </div>
       )}
       <div className="gf-group" style={{ display: "grid" }}>

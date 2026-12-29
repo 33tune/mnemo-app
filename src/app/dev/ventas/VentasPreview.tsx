@@ -4,7 +4,7 @@
  *  ?r=<motivo>&s=bundle|premium|pro|needs|owned[&phone=1]   paywall
  *  ?kept=free|premium|exPro[&s=…]                            «Guardamos tus cosas»
  *  ?nudge=<motivo>                                            recordatorio
- *  ?page=pro&s=out|bundle|premium|pro|owned[&from=<motivo>&plan=premium|pro&msg=premDone|proDone|failed|slow]  /pro
+ *  ?page=pro&s=out|bundle|premium|pro|owned[&from=<motivo>&plan=premium|pro&msg=premDone|proDone|failed|slow]  /store
  *  ?xmas=ad|form|paid|got|done[&phone=1]                    Navidad: regalar Premium (y ?page=pro&gift=1)
  *  ?share=1                                                   «¡Tu card está lista!» + aviso al copiar el link (cuenta gratis)
  */
@@ -41,7 +41,8 @@ export default function VentasPreview() {
   if (q.get("page") === "pro") {
     const plan = q.get("plan");
     return <ProPricing preview={{ ...(PAGE[q.get("s") ?? "out"] ?? PAGE.out), from: q.get("from") ?? undefined,
-      plan: plan === "pro" || plan === "premium" ? plan : undefined, gift: q.get("gift") === "1", msg: (q.get("msg") ?? "") as ProPagePreview["msg"] }} />;
+      plan: plan === "pro" || plan === "premium" ? plan : undefined, gift: q.get("gift") === "1", founder: q.get("f") === "mine" || q.get("msg") === "founderDone" ? { mine: 6, next: 6 } : { mine: null, next: Number(q.get("f") ?? 6) || null },
+      founderOpen: q.get("soon") !== "1", wantFounder: plan === "founder", msg: (q.get("msg") ?? "") as ProPagePreview["msg"] }} />;
   }
   if (q.get("share") === "1") {
     return <div style={{ position: "fixed", inset: 0, background: "#0E0C12" }}><CardReadySheet handle="luna" onClose={() => {}} /><PaywallHost /></div>;

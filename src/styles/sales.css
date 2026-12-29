@@ -392,3 +392,28 @@
 .xg-second { margin-top: 12px; background: var(--paper-2); color: var(--ink) }
 /* Con el precio tachado: todo en una línea. */
 .sh-card .sh-price[data-sale] { gap: 10px 12px } .sh-card .sh-price[data-sale] .sh-price__amt { font-size: 27px; padding: 5px 10px } .sh-card .sh-price[data-sale] .sh-price__side { max-width: 96px }
+
+/* ── Store (2026-12-29): accesos y Fundador ─────────────────────────────── */
+.pp-jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0 }
+.pp-jump a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 2.5px solid var(--ink); border-radius: 999px; background: var(--paper-2); color: var(--ink); font: 800 14px/1 var(--f-display); text-decoration: none }
+.pp-jump a:hover { background: var(--lime) } .pp-jump a[data-gold]:hover { background: #FFD84D }
+.pp-plan, .pf-card { scroll-margin-top: 78px }
+.pf-card { position: relative; display: grid; grid-template-columns: 1.05fr 1fr; margin: 44px 0 0; border: 3px solid var(--ink); border-radius: 24px; overflow: hidden; background: var(--paper-2); box-shadow: 7px 7px 0 #D99A12 }
+.pf-card[data-wanted] { box-shadow: 10px 10px 0 #D99A12 }
+.pf-show { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 34px 24px; background: #0B0A0C; color: #F5F5F7; border-right: 3px solid var(--ink) }
+.pf-no { position: relative; overflow: hidden; padding: 20px 22px; color: #3A2300; background: linear-gradient(170deg, #FFF6C9 0%, #FFD84D 28%, #D99A12 62%, #FFE27A 100%); box-shadow: inset 0 0 0 3px #8A5A00, inset 0 0 0 6px rgba(255,255,255,.55) }
+.pf-no svg { max-width: 100%; height: auto }
+.pf-no::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 40%, rgba(255,255,255,.9) 50%, transparent 60%) 130% 0 / 260% 100% no-repeat; animation: stg-shine 4.5s ease-in-out infinite }
+.pf-hand { margin: -4px 0 6px; font: 700 23px/1 var(--f-hand); color: #FFD84D; text-align: center }
+.pf-post { position: relative; width: 100%; max-width: 330px; padding: 20px 18px 15px; background: #000 }
+.pf-post p { margin: 0 0 18px; font: 700 21px/1.25 var(--f-body); color: #F5F5F7 }
+.pf-post span:not(.stg) { display: flex; align-items: center; gap: 7px } .pf-post span > i { width: 22px; height: 22px; flex: none; border-radius: 50%; background: #3A3340 center/cover }
+.pf-post b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 14px/1.2 var(--f-body); color: #FFD84D }
+.pf-body { min-width: 0; padding: 24px 24px 24px } .pf-body h2 { margin: 0 0 6px; font: 850 40px/.95 var(--f-display); letter-spacing: -.03em }
+.pf-pitch { margin: 0; font: 600 15px/1.4 var(--f-body); color: var(--ink-2); text-wrap: pretty }
+.pf-price { display: flex; align-items: baseline; gap: 10px; margin: 16px 0 18px } .pf-price b { font: 850 36px/1 var(--f-display) } .pf-price span { font: 700 21px/1 var(--f-hand); color: var(--ink-2) }
+.pf-list .pp-list__check { color: #A86E00 }
+.pf-left { margin: 16px 0 0; font: 600 13.5px/1.4 var(--f-body); color: var(--ink-2) } .pf-left b { color: #8A5A00 }
+.pf-foot { margin-top: 18px } .pf-btn { color: #2A1A00; background: #FFD84D } .pf-btn:hover { background: #FFE27A } .pf-owned { background: #FFF1BF } .pf-soon { text-align: center }
+@media (max-width: 760px) { .pf-card { grid-template-columns: 1fr } .pf-show { padding: 28px 18px 24px; border-right: 0; border-bottom: 3px solid var(--ink) } .pf-body { padding: 18px 16px } .pf-body h2 { font-size: 36px } .pp-jump { justify-content: center } }
+@media (prefers-reduced-motion: reduce) { .pf-no::after { animation: none } }

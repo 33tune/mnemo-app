@@ -33,7 +33,7 @@ export const BADGES: readonly BadgeDef[] = [
   { id: "heart", name: "Favoritos", desc: "Personas que te tienen en favoritos", tint: "#FF5C7A", steps: [10, 50, 100, 1000] },
   { id: "gem", name: "Premium", desc: "Tienes myLand Premium", tint: "#B57BFF", act: { id: "premium", label: "Ver Premium" } },
   { id: "star", name: "Pro", desc: "Tienes myLand Pro", tint: "#B8F230", act: { id: "pro", label: "Ver Pro" } },
-  { id: "crown", name: "Fundador", desc: "Plan Fundador, con tu número", tint: "#FFC93D", act: { id: "founder", label: "Ver plan" } },
+  { id: "crown", name: "Fundador", desc: "Tu número en myLand, para siempre", tint: "#FFC93D", act: { id: "founder", label: "Conseguir" } },
   { id: "gift", name: "Regalador", desc: "Regala Premium a alguien", tint: "#FFB02E", act: { id: "gift", label: "Regalar" } },
   { id: "flake", name: "Navidad 2026", desc: "Estuviste en Navidad", tint: "#9FE8FF" },
   { id: "card", name: "OG", desc: "Llegaste antes que casi todos", tint: "#9AA7C7" },
@@ -65,7 +65,7 @@ export interface BadgeState extends BadgeDef {
 export function badgeStates(s: BadgeStats, open = OPEN_BADGES): BadgeState[] {
   const value: Partial<Record<BadgeId, number>> = { flame: s.invites, eye: s.views, heart: s.favorites };
   const got: Partial<Record<BadgeId, boolean>> = {
-    gem: s.premium || s.pro || s.founder !== null, star: s.pro, crown: s.founder !== null, gift: s.gifts > 0,
+    gem: s.premium || s.pro, star: s.pro, crown: s.founder !== null, gift: s.gifts > 0,
     flake: s.christmas, card: s.og, pad: s.discord,
   };
   return BADGES.map(b => {
@@ -124,12 +124,14 @@ export const shownBadges = (look: Pick<BadgeLook, "on"> | undefined, s: BadgeSta
   const have = new Map(badgeStates(s, open).filter(b => b.got).map(b => [b.id, b.art]));
   return [...new Set(look?.on ?? [])].flatMap(id => have.get(id) ?? []);
 };
+/** El número de Fundador que dice la base entre los dibujos de alguien («fd:7»: quien lo compró, 2026-12-29). */
+export const founderIn = (arts: readonly string[] | null | undefined): number | null => Number(/^fd:(\d+)$/.exec((arts ?? []).find(a => a.startsWith("fd:")) ?? "")?.[1] ?? 0) || null;
 /** Lo mismo con lo que dice la base de otra persona: `arts` = los dibujos ganados; los planes, aparte. */
 export function realArts(on: unknown, arts: readonly string[] | null | undefined, plan: { premium?: boolean; pro?: boolean; founder?: boolean }, open = OPEN_BADGES): string[] {
   const have = new Map((arts ?? []).filter(a => isOpen(a.split("-")[0], open)).map(a => [a.split("-")[0], a]));
-  if (plan.premium || plan.pro || plan.founder) have.set("gem", "gem");
-  if (plan.pro || plan.founder) have.set("star", "star");
-  if (plan.founder) have.set("crown", "crown");
+  if (plan.premium || plan.pro) have.set("gem", "gem");
+  if (plan.pro) have.set("star", "star");
+  if (plan.founder || founderIn(arts)) have.set("crown", "crown");
   return [...new Set(Array.isArray(on) ? on : [])].flatMap(id => (typeof id === "string" && DEF.has(id as BadgeId) && have.get(id)) || []);
 }
 /** El nivel de Invitados que dice la base («flame-3» → 3). */
@@ -148,7 +150,8 @@ export function withLight(fx: CardEffects, look: Pick<BadgeLook, "light" | "fire
 export const withPlate = (arts: readonly string[], serial: number | null | undefined): string[] => (serial && arts.includes("crown") ? [`fd:${serial}`, ...arts.filter(a => a !== "crown")] : [...arts]);
 /** Al lado del @: las 3 primeras que eligió. Quien paga y todavía no eligió nada muestra la de su plan, como hasta ahora. */
 export function feedArts(look: { on?: unknown } | undefined, arts: readonly string[] | null | undefined, plan: { premium?: boolean; pro?: boolean; founder?: boolean; serial?: number | null }, open = OPEN_BADGES): string[] {
-  return withPlate(realArts(look ? look.on : [plan.founder ? "crown" : plan.pro ? "star" : "gem"], arts, plan, open), plan.serial).slice(0, FEED_BADGES);
+  const bought = founderIn(arts);
+  return withPlate(realArts(look ? look.on : [plan.founder || bought ? "crown" : plan.pro ? "star" : "gem"], arts, plan, open), bought ?? plan.serial).slice(0, FEED_BADGES);
 }
 /** Mi nivel de Invitados ahora. */
 export const fireNow = (s: BadgeStats): number => badgeStates(s).find(b => b.id === "flame")?.level ?? 0;
@@ -158,7 +161,7 @@ export const badgeTip = (art: string): string => { const [id, lv] = art.split("-
 export function statsOf(raw: unknown, plan: Pick<BadgeStats, "premium" | "pro" | "founder">): BadgeStats {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>, n = (k: string) => Number(r[k] ?? 0) || 0;
   const got = (Array.isArray(r.got) ? r.got : []).filter(b => DEF.has(b)) as BadgeId[];
-  return { ...plan, invites: n("invites"), invitesTop: n("invitesTop"), views: n("views"), favorites: n("favorites"), gifts: n("gifts"), og: r.og === true, christmas: got.includes("flake"), discord: got.includes("pad"), hand: got };
+  return { ...plan, founder: plan.founder ?? (n("founder") || null), invites: n("invites"), invitesTop: n("invitesTop"), views: n("views"), favorites: n("favorites"), gifts: n("gifts"), og: r.og === true, christmas: got.includes("flake"), discord: got.includes("pad"), hand: got };
 }
 /** Mover una insignia dentro de la fila. */
 export function moveBadge<T>(list: readonly T[], from: number, to: number): T[] {

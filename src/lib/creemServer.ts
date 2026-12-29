@@ -18,7 +18,7 @@
  *   CREEM_BUNDLE_DISCOUNT           código live del descuento permanente de 2 USD
  */
 import { PAY_MODE, type PayMode } from "./payProvider";
-import type { CreemProducts } from "./creemCore";
+import { FOUNDER_PRODUCT, type CreemProducts } from "./creemCore";
 
 export const CREEM_TEST_API = "https://test-api.creem.io";
 export const CREEM_LIVE_API = "https://api.creem.io";
@@ -55,7 +55,7 @@ export function creemConfigFor(mode: PayMode, env: Env): CreemConfig | null {
     if (!key.startsWith("creem_") || key.startsWith("creem_test_") || !premium || !pro) return null;
     return {
       env: "live", api: CREEM_LIVE_API, key,
-      products: { premium, pro, bundle: env.CREEM_PRODUCT_BUNDLE || null, bundleDiscount: env.CREEM_BUNDLE_DISCOUNT || null },
+      products: { premium, pro, bundle: env.CREEM_PRODUCT_BUNDLE || null, bundleDiscount: env.CREEM_BUNDLE_DISCOUNT || null, founder: FOUNDER_PRODUCT || null },
       rpc: { status: "creem_status", customer: "creem_my_customer" },
     };
   }

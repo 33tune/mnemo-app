@@ -14,9 +14,9 @@ test("los niveles suben justo en su número y el último no pide más", () => {
   assert.equal(of("flame", { invites: 100 }).next, null);
   assert.equal(of("eye").got, false);
 });
-test("Pro y Fundador también tienen la de Premium; quien regaló tiene la suya", () => {
+test("Pro también tiene la de Premium, Fundador no; quien regaló tiene la suya", () => {
   assert.equal(of("gem", { pro: true }).got, true);
-  assert.equal(of("gem", { founder: 4 }).got, true);
+  assert.equal(of("gem", { founder: 4 }).got, false);
   assert.equal(of("crown", { founder: 4 }).desc, "Fundador #0004");
   assert.equal(of("gift").got, false);
   assert.equal(of("gift", { gifts: 1 }).desc, "Regalaste Premium a 1 persona");

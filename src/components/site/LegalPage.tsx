@@ -24,8 +24,8 @@ export function LangSwitch({ lang }: { lang: Lang }) {
 }
 
 const LINKS: Record<Lang, [string, string][]> = {
-  es: [["/pro", "myLand Pro"], ["/terminos", "Términos"], ["/privacidad", "Privacidad"], ["/reembolsos", "Reembolsos"]],
-  en: [["/pro", "myLand Pro"], ["/terminos", "Terms"], ["/privacidad", "Privacy"], ["/reembolsos", "Refunds"]],
+  es: [["/store", "Store"], ["/terminos", "Términos"], ["/privacidad", "Privacidad"], ["/reembolsos", "Reembolsos"]],
+  en: [["/store", "Store"], ["/terminos", "Terms"], ["/privacidad", "Privacy"], ["/reembolsos", "Refunds"]],
 };
 
 export function LegalLinks({ lang = "es" }: { lang?: Lang }) {

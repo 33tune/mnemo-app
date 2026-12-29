@@ -5,15 +5,15 @@
  *    borde de arriba (la pose según el motivo; asomado, con las patitas colgando del borde), un sello con el plan, el
  *    título con una palabra resaltada con marcador, 3 cosas tildadas a mano, el precio encerrado en un círculo con una
  *    nota a mano y un botón gordo.
- *  - 2026-12-23 (v6): el botón principal vuelve a llevar a /pro (?from=motivo&plan=premium|pro&back=la ruta actual),
+ *  - 2026-12-23 (v6): el botón principal vuelve a llevar a /store (?from=motivo&plan=premium|pro&back=la ruta actual),
  *    con el precio a la vista, como la v4. Con el pago directo como botón principal (21–23/12) se abrían el doble de
  *    pagos pero se terminaban ~3% (v4: ~12%): llegaba a Creem gente sin decidir. El pago directo queda como link
  *    secundario, con «+ impuestos» y la aclaración de renovación, SOLO en los paywalls de alta intención
- *    (directPayOk: la persona tocó algo concreto; no en Pocket ni en los anuncios). Si no abre, va a /pro. El editor
+ *    (directPayOk: la persona tocó algo concreto; no en Pocket ni en los anuncios). Si no abre, va a /store. El editor
  *    guarda lo pendiente al salir (sendBeacon); la ruta para volver queda en sessionStorage (PAY_BACK_KEY).
  *  - El plan sale del estado real de la cuenta (pickOffer): sin Premium → Premium (con 30 días de Pro si hay bundle);
  *    con Premium → Pro.
- *  - Mide la apertura (paywall_open) y el cierre (paywall_close, con cómo y cuánto tardó; ir a /pro = how "buy",
+ *  - Mide la apertura (paywall_open) y el cierre (paywall_close, con cómo y cuánto tardó; ir a /store = how "buy",
  *    to "pro_page") y lo recuerda en el navegador (paywallMemory) para no insistir.
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -66,7 +66,7 @@ export function useBundle(skip: boolean): boolean | null {
   return CREEM_ON ? v : paddleTrial;
 }
 
-/** La ruta desde donde se abrió el pago (la lee /pro al volver de Creem). */
+/** La ruta desde donde se abrió el pago (la lee /store al volver de Creem). */
 export const PAY_BACK_KEY = "ml_pay_back";
 
 export interface SalePreview { premium: boolean; pro: boolean; bundle: boolean; open?: boolean; phone?: boolean; nums?: Partial<SaleNums> }
@@ -168,7 +168,7 @@ export function SaleWindow({ reason, onClose, ask, preview, onBought }: {
   const detailsPlan: SalePlan = offer === "pro" || offer === "proNeedsPremium" ? "pro" : copy.plan;
   const detailsHref = proHref(reason, detailsPlan, hereForBack());
 
-  // Salida principal: /pro, con el detalle y la compra (no es un rechazo).
+  // Salida principal: /store, con el detalle y la compra (no es un rechazo).
   const go = () => {
     if (preview || going) return;
     closedRef.current = true;
@@ -177,7 +177,7 @@ export function SaleWindow({ reason, onClose, ask, preview, onBought }: {
     window.location.href = detailsHref;
   };
 
-  // Salida secundaria: el pago directo. Si no se puede abrir, /pro (ahí está la compra y el porqué).
+  // Salida secundaria: el pago directo. Si no se puede abrir, /store (ahí está la compra y el porqué).
   const pay = async () => {
     if (preview || !cta || going) return;
     closedRef.current = true;
@@ -190,7 +190,7 @@ export function SaleWindow({ reason, onClose, ask, preview, onBought }: {
       if (!r.ok) toPro();
       return;
     }
-    // Paddle: Premium abre su ventana acá mismo; Pro se compra en /pro.
+    // Paddle: Premium abre su ventana acá mismo; Pro se compra en /store.
     if (cta.plan === "premium") {
       const r = await buyPremium({ from: reason, lang });
       setGoing(false);

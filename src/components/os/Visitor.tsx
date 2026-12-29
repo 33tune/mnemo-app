@@ -32,6 +32,8 @@ import { shellToast } from "./ShellToast";
 function useOwnerMarks(ownerId?: string) {
   const [verified, setVerified] = useState(false);
   const [pro, setPro] = useState<ProInfo | null>(null);
+  /** Su número, si compró Fundador (2026-12-29). */
+  const [no, setNo] = useState<number | null>(null);
   useEffect(() => {
     if (!ownerId) return;
     let alive = true;
@@ -43,9 +45,10 @@ function useOwnerMarks(ownerId?: string) {
         const until = (data as { until?: string | null } | null)?.until;
         if (alive) setPro(data && (!until || Date.parse(until) > Date.now()) ? proOf(data) : null);
       }, () => {});
+    if (BADGES_ON) sb.from("founders").select("serial").eq("user_id", ownerId).maybeSingle().then(({ data }) => { if (alive) setNo((data as { serial?: number } | null)?.serial ?? null); }, () => {});
     return () => { alive = false; };
   }, [ownerId]);
-  return { verified, pro };
+  return { verified, pro, no };
 }
 
 const Chevron = ({ d = "m15 18-6-6 6-6" }: { d?: string }) => (
@@ -65,9 +68,9 @@ export function VisitorBar({ handle, ownerId, viewerId, phone, badges, onShare, 
 }) {
   const router = useRouter();
   const h = handle.replace(/^@/, "");
-  const { verified, pro } = useOwnerMarks(ownerId);
+  const { verified, pro, no } = useOwnerMarks(ownerId);
   // Insignias (2026-12-29): las mismas 3 que en el Feed; quien no eligió ninguna y tiene un plan, la de su plan.
-  const marks = !BADGES_ON ? null : badges ? withPlate(badges.arts ?? [], pro?.serial).slice(0, 3) : pro?.prefs.badgeHidden ? [] : feedArts(undefined, [], { premium: verified, pro: !!pro, founder: pro?.tier === "founder", serial: pro?.serial });
+  const marks = !BADGES_ON ? null : badges ? withPlate(badges.arts ?? [], no ?? pro?.serial).slice(0, 3) : pro?.prefs.badgeHidden && !no ? [] : feedArts(undefined, no ? [`fd:${no}`] : [], { premium: verified, pro: !!pro, founder: pro?.tier === "founder", serial: pro?.serial });
   const [menu, setMenu] = useState(false);
   const [next, setNext] = useState<string | null>(null);
   useEffect(() => { setNext(nextCardHandle(loadExplore<{ handle?: string }>()?.items, h)); }, [h]);

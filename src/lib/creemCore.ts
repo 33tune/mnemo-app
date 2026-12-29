@@ -1,6 +1,6 @@
 /**
  * Creem (MODO TEST, rama creem-test). Lógica pura, sin red ni env: la usan la ruta del servidor (/api/creem/checkout),
- * /pro y los tests.
+ * /store y los tests.
  *
  * Interruptor: NEXT_PUBLIC_PAYMENTS (payMode, abajo). Sin él todo sigue con Paddle.
  *
@@ -17,12 +17,17 @@ export function payMode(v: string | undefined | null): PayMode {
   return "paddle";
 }
 
-export type CreemPlan = "premium" | "pro";
-export const CREEM_PLANS: readonly CreemPlan[] = ["premium", "pro"];
+export type CreemPlan = "premium" | "pro" | "founder";
+export const CREEM_PLANS: readonly CreemPlan[] = ["premium", "pro", "founder"];
 export const isCreemPlan = (v: unknown): v is CreemPlan => typeof v === "string" && (CREEM_PLANS as readonly string[]).includes(v);
 
 /** Precios en USD que se muestran con Creem (los cobra Creem según el producto; si cambian allá, cambiarlos acá). */
-export const CREEM_USD = { premium: 4.99, pro: 3.49 } as const;
+export const CREEM_USD = { premium: 4.99, pro: 3.49, founder: 10 } as const;
+/**
+ * Fundador (2026-12-29): pago único, solo la insignia con su número (nada de Pro ni de Premium). El producto de Creem va acá y, igual, en
+ * supabase/functions/creem-webhook/core.ts (un test los compara). Vacío = la Store lo muestra como «Muy pronto» y nadie puede pagarlo.
+ */
+export const FOUNDER_PRODUCT = "";
 /** Navidad 2026: Premium (solo, con los 30 días de Pro, o de regalo) a 2,99 hasta el 31 de diciembre inclusive (medianoche en
  * la costa oeste de EE. UU.). Al terminar, lo que se muestra vuelve solo a 4,99; en Creem los dos precios se cambian a mano. */
 export const XMAS_USD = 2.99;
@@ -45,6 +50,8 @@ export function readStatus(v: unknown): CreemStatus {
 /** ¿Puede abrir ese checkout? null = sí; si no, el motivo (lo devuelve la ruta). */
 export function planBlock(plan: CreemPlan, s: CreemStatus): string | null {
   if (!s.allowed) return "not_allowed";
+  // Fundador no pide ningún plan; si ya tiene su número lo dice founder_status() (la ruta).
+  if (plan === "founder") return null;
   if (plan === "premium") return s.premium ? "already_premium" : null;
   // Pro solo se suma a Premium (sin Premium, se compra el bundle desde "Comprar Premium").
   if (!s.premium) return "needs_premium";
@@ -54,7 +61,7 @@ export function planBlock(plan: CreemPlan, s: CreemStatus): string | null {
   return null;
 }
 
-export interface CreemProducts { premium: string; pro: string; bundle: string | null; bundleDiscount: string | null }
+export interface CreemProducts { premium: string; pro: string; bundle: string | null; bundleDiscount: string | null; founder?: string | null }
 
 export interface CheckoutInput {
   plan: CreemPlan;
@@ -104,16 +111,30 @@ export function checkoutBody(i: CheckoutInput): Record<string, unknown> {
   const bundle = usesBundle(i);
   const kind = bundle ? "bundle" : i.plan;
   const body: Record<string, unknown> = {
-    product_id: bundle ? i.products.bundle : i.plan === "premium" ? i.products.premium : i.products.pro,
+    product_id: bundle ? i.products.bundle : i.plan === "premium" ? i.products.premium : i.plan === "founder" ? i.products.founder : i.products.pro,
     request_id: i.requestId,
     units: 1,
-    success_url: `${i.origin}/pro?creem=${i.plan}`,
+    success_url: `${i.origin}/store?creem=${i.plan}`,
     metadata: { user_id: i.userId, kind, plan: i.plan, env: i.env },
   };
   // El descuento permanente (5,49 → 3,49) lo pone el servidor; la persona no escribe ningún código.
   if (bundle) body.discount_code = i.products.bundleDiscount;
   if (i.email) body.customer = { email: i.email };
   return body;
+}
+
+/** ¿El producto Fundador de Creem es un pago único de 10 USD? Si no, no se abre el pago. */
+export function founderProductOk(p: unknown): boolean {
+  if (!p || typeof p !== "object") return false;
+  const o = p as Record<string, unknown>;
+  return o.billing_type !== "recurring" && o.price === CREEM_USD.founder * 100 && typeof o.currency === "string" && o.currency.toUpperCase() === "USD";
+}
+
+/** Lo que dice founder_status(): mi número (null = no soy Fundador) y el próximo libre. */
+export interface FounderStatus { mine: number | null; next: number | null }
+export function readFounder(v: unknown): FounderStatus {
+  const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {}, n = (x: unknown) => (typeof x === "number" && x > 0 ? x : null);
+  return { mine: n(o.mine), next: n(o.next) };
 }
 
 /** El origen que va en success_url: solo https (o localhost) y sin ruta. */

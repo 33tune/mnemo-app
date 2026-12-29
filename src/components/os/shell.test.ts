@@ -76,8 +76,8 @@ test("reubicación: lo que salió del «Más» del celular, de las píldoras y d
   const vos = read("src/components/os/VosPanel.tsx");
   const home = read("src/components/os/HomeActions.tsx");
   const social = read("src/components/os/PhoneSocial.tsx");
-  // Vos: avisos, escribir en el muro, Pro, apariencia (los 5 temas), idioma, cuenta, guía, novedades, reportar, legales, salir.
-  for (const t of ["Avisos", "Escribir en mi muro", "myLand Pro", "Apariencia", "Idioma", "Cuenta", "Guía", "Novedades",
+  // Vos: avisos, escribir en el muro, la Store y Estudio Pro, apariencia (los 5 temas), idioma, cuenta, guía, novedades, reportar, legales, salir.
+  for (const t of ["Avisos", "Escribir en mi muro", "Store", "Estudio Pro", "Apariencia", "Idioma", "Cuenta", "Guía", "Novedades",
     "Reportar un error", "Términos y privacidad", "Salir", "EDITOR_THEMES", "/terminos", "/privacidad", "/reembolsos", "/reset-password"]) {
     assert.ok(vos.includes(t), `Vos: falta ${t}`);
   }

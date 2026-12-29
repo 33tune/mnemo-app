@@ -65,7 +65,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   - Precio mostrado en `src/lib/paddle.ts` › `PRICE_USD`: si cambia en Paddle, cambiarlo ahí también.
 - Pagos en vivo (2026-12-01: @toto pagó Pro). Pro a mano (`source = 'manual'`): @nico #0001, @esqueletomatero #0002,
   @theodoro #0003 (Fundador); @geral, @drakovin (Pro).
-- `/pro` con el look Grafito (ventanas Mac OS X, gel lima), 2 planes lado a lado también en celular. Anuncio
+- `/pro` (hoy `/store`) con el look Grafito (ventanas Mac OS X, gel lima), 2 planes lado a lado también en celular. Anuncio
   "MYLAND PRO" (`NewsDialog.tsx`) solo para no-Pro: 1.ª entrada y cada 3 (`proAdDue`). El botón/pestaña PRO de un
   no-Pro va directo a `/pro`.
 - Visibilidad: `boost_unseen` = arriba del Feed lo no visto: posts de @nico (3 días, hasta 8) + Pro/Fundador
@@ -668,10 +668,13 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   La luz es el efecto `borderRun` de siempre, puesto al dibujar (`withLight`). Las llamas se dibujan con `docs/insignias/fuego.py`. Banco: `/dev/insignias?v=premios`, `?open=invite&n=6`, `/dev/feed?v=nuevo&real=1&badges=1&fire=1`.
   **Premium es siempre pago (2026-12-29, pedido del usuario)**: nunca se regala como premio, ni por invitar ni por otra cosa.
 - Falta (el usuario lo quiere más adelante): sumar las de Fundador a la pestaña Pro.
-- **Estatus (2026-12-29, propuesta en maqueta, SIN CONECTAR)**: decidido por el usuario: Fundador pasa a ser **solo la insignia con su número, US$10 una sola vez y sin tope de cantidad** (nada de Pro adentro), y dos pestañas nuevas en Social: ranking de los que más invitan y
-  Fundadores. Orden de estatus: Fundador > invitar > insignia propia (US$10, más adelante). Maqueta: `/dev/insignias?v=estatus&s=feed|ranking|fundadores` (`Estatus.tsx`); piezas en `StatusTag.tsx` (`fd:7`, `top:1`, `inv:12` y el borde de oro). **El ranking no lo convenció: queda para después, no conectarlo sin que lo pida.** Fundador: diseño aprobado y conectado al lado del @ (Feed, muros y barra del perfil) y en el borde de sus posts sin tema (`withPlate` en `badges.ts`, siempre primero); lee el número de `pro_members`.
-  **Falta**: que Fundador exista aparte de Pro en la base, el producto de pago único en Creem, y pasar `/pro` a `/store` (dejando `/pro` andando). La insignia propia, después, cuando se abran todas.
-- Más adelante: Store, insignia propia paga y nombre personalizado en el Feed (tocan Creem); captcha.
+- **Store (2026-12-29, antes `/pro`)**: `src/app/store` (`ProPricing.tsx`). `/pro` redirige con sus parámetros (`next.config.ts`; las imágenes `/pro/badge…` siguen ahí). En los menús: «Store» para todos y «Estudio Pro» solo para quien es Pro. Handles `store` y `tienda` reservados.
+- **Fundador = solo la insignia con su número, US$10 una sola vez, sin tope** (pedido del usuario): no da Premium ni Pro. `FounderCard.tsx` (`/store?plan=founder` baja hasta ahí), placa al lado del @ y borde de oro (`StatusTag.tsx`, `withPlate`); el brillo de la placa, solo los primeros 100.
+  Tabla `founders`, `founder_status()`, `creem_founder_apply()`: migración `20261229160000_founders.sql`, **SIN APLICAR** (pruebas: `supabase/tests/founders/run.sh`). Un número nunca se repite, ni con la cuenta borrada ni con el pago devuelto. Los 5 de antes (`pro_members`, tier `founder`) quedan como están.
+  La base lo manda como `fd:<n>` entre `author_rooms.badges` (`founderIn`). Reembolso = la insignia se va sola.
+  **Para abrir la venta, en este orden**: aplicar la migración → poner el `prod_…` de Creem en `FOUNDER_PRODUCT` (`src/lib/creemCore.ts` y `supabase/functions/creem-webhook/core.ts`, un test los compara) → publicar `creem-webhook` → subir el código. Vacío = «Muy pronto». Banco: `/dev/ventas?page=pro&plan=founder` (`&f=mine`, `&soon=1`, `&msg=founderDone`).
+- Orden de estatus: Fundador > invitar > insignia propia. Ranking de los que más invitan y pestaña de Fundadores en Social: solo maqueta (`/dev/insignias?v=estatus`), **no conectarlo sin que el usuario lo pida**.
+- Más adelante: insignia propia paga (US$10, cuando se abran todas) y nombre personalizado en el Feed (tocan Creem); captcha.
 
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).

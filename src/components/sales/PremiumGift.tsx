@@ -3,7 +3,7 @@
  * Regalar Premium (Navidad, 2026-12-24), en la hoja de planes de siempre (SaleShell, sales.css) con rojo y pino:
  *  - XmasAd: el anuncio, cada vez que entra a su sala hasta que termina la promo → GiftForm.
  *  - GiftForm: la etiqueta del regalo ES el formulario (Para / De / mensaje). A un @ o por link. Paga en Creem.
- *  - GiftPaid: al volver de pagar (/pro?gift=ref): listo + link para compartir.
+ *  - GiftPaid: al volver de pagar (/store?gift=ref): listo + link para compartir.
  *  - PremiumGiftOpen: quien lo recibe (aviso al entrar, o /regalo/<código>) lo abre: Premium de por vida.
  * Textos en los dos idiomas acá mismo (como el resto de las pantallas de venta).
  */
@@ -124,7 +124,7 @@ function GiftFormBody({ from, preview }: { from: string; preview?: GiftPreview }
     try {
       const r = await fetch("/api/creem/gift", { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ to: handle, message: msg }) });
       const j = await r.json().catch(() => ({})) as { url?: string; error?: string };
-      if (r.status === 401) { window.location.href = `/login?mode=login&next=${encodeURIComponent("/pro?regalar=1")}`; return; }
+      if (r.status === 401) { window.location.href = `/login?mode=login&next=${encodeURIComponent("/store?regalar=1")}`; return; }
       if (!r.ok || !j.url) { setErr(t.err[j.error ?? ""] ?? t.failed); setBad(!!t.err[j.error ?? ""]); setBusy(false); return; }
       track("checkout_open", { plan: "gift", from, provider: "creem" });
       window.location.href = j.url;
@@ -181,7 +181,7 @@ export function XmasAd({ onClose, preview }: { onClose: () => void; preview?: Gi
         <ul className="sh-list">{(prem ? t.perks : t.myPerks).map(x => <li key={x}><HandCheck className="sh-list__check" /><span><b>{x}</b></span></li>)}</ul>
         <HandPrice amount={price(lang)} per={t.once} note={t.note} was={was(lang)} />
         {prem ? <button type="button" className="sh-btn sh-btn--xmas" onClick={() => setForm(true)}><Sparkle className="sh-btn__spark" />{t.pick}</button> : <>
-          <button type="button" className="sh-btn sh-btn--xmas" onClick={() => { if (preview) return; track("paywall_close", { plan: "premium", from: "xmas", how: "buy", to: "pro_page" }); window.location.href = "/pro?from=premium&plan=premium&back=%2Fdashboard"; }}><Sparkle className="sh-btn__spark" />{t.forMe}</button>
+          <button type="button" className="sh-btn sh-btn--xmas" onClick={() => { if (preview) return; track("paywall_close", { plan: "premium", from: "xmas", how: "buy", to: "pro_page" }); window.location.href = "/store?from=premium&plan=premium&back=%2Fdashboard"; }}><Sparkle className="sh-btn__spark" />{t.forMe}</button>
           <button type="button" className="sh-btn xg-second" onClick={() => setForm(true)}>{t.giveIt}</button>
         </>}
         <button type="button" className="sh-later" onClick={close}>{t.later}</button>
@@ -228,7 +228,7 @@ export function GiftPaid({ giftRef, onClose, preview }: { giftRef: string; onClo
   );
 }
 
-/** La sección de /pro: regalar + los regalos que ya hizo (con su link, para no perderlo). */
+/** La sección de /store: regalar + los regalos que ya hizo (con su link, para no perderlo). */
 export function GiftSection({ signedIn, preview, xmas }: { signedIn: boolean; preview?: GiftPreview; xmas: boolean }) {
   const lang = useLang(), t = txt(lang);
   const [form, setForm] = useState(false);
@@ -256,7 +256,7 @@ export function GiftSection({ signedIn, preview, xmas }: { signedIn: boolean; pr
     return () => { alive = false; };
   }, [signedIn, preview, ref]);
   const start = () => {
-    if (!preview && !signedIn) { window.location.href = `/login?mode=login&next=${encodeURIComponent("/pro?regalar=1")}`; return; }
+    if (!preview && !signedIn) { window.location.href = `/login?mode=login&next=${encodeURIComponent("/store?regalar=1")}`; return; }
     if (!preview) track("paywall_open", { plan: "gift", from: "pro_page", v: 6 });
     setForm(true);
   };

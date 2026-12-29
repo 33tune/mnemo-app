@@ -50,8 +50,8 @@ const fontMono = Geist_Mono({ subsets: ["latin"], preload: false, variable: "--f
 // Grafito panels (Feed, Explorar…): Inter, loaded only when that text renders.
 const fontGf = Inter({ subsets: ["latin"], preload: false, variable: "--font-gf", display: "swap" });
 const fontSerif = Instrument_Serif({ subsets: ["latin"], preload: false, weight: "400", style: ["normal", "italic"], variable: "--font-serif", display: "swap" });
-// 2026-12-19, ventas v4 «hoja de planes» (paywalls y /pro, sales.css): Grandstander (títulos y precios) y Caveat (notas a
-// mano). Solo se descargan cuando se abre un paywall o /pro.
+// 2026-12-19, ventas v4 «hoja de planes» (paywalls y /store, sales.css): Grandstander (títulos y precios) y Caveat (notas a
+// mano). Solo se descargan cuando se abre un paywall o /store.
 const fontSaleDisplay = Grandstander({ subsets: ["latin", "latin-ext"], preload: false, variable: "--sale-display", display: "swap" });
 const fontSaleHand = Caveat({ subsets: ["latin", "latin-ext"], preload: false, variable: "--sale-hand", display: "swap" });
 // Las letras de los posts (2026-12-26, lib/postFonts.ts): solo las leen los posts, y cada archivo baja cuando un post la usa.

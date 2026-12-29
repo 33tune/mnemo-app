@@ -5,7 +5,7 @@
  *  - free: cuenta gratis con cosas de más.
  *  - premium: terminó su Pro y sigue siendo Premium.
  *  - exPro: terminó su Pro y no tiene Premium.
- * Misma ventana que los paywalls; el botón lleva a /pro con el plan Pro destacado.
+ * Misma ventana que los paywalls; el botón lleva a /store con el plan Pro destacado.
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useLang } from "@/lib/i18n/useLang";

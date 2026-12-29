@@ -26,7 +26,7 @@ export function giftProductOk(p: unknown, now = Date.now()): boolean {
 /** Body de POST /v1/checkouts de un regalo. */
 export function giftCheckoutBody(i: { product: string; userId: string; email: string | null; to: string | null; message: string; origin: string; ref: string }): Record<string, unknown> {
   return {
-    product_id: i.product, request_id: i.ref, units: 1, success_url: `${i.origin}/pro?gift=${i.ref}`,
+    product_id: i.product, request_id: i.ref, units: 1, success_url: `${i.origin}/store?gift=${i.ref}`,
     metadata: { user_id: i.userId, kind: "gift", env: "live", gift_ref: i.ref, ...(i.to ? { gift_to: i.to } : {}), ...(i.message ? { message: i.message } : {}) },
     ...(i.email ? { customer: { email: i.email } } : {}),
   };

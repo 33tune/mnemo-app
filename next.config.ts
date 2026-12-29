@@ -25,6 +25,8 @@ const nextConfig: NextConfig = {
   // here costs no function; the query (?tab=…, a private room's ?k=…) goes along.
   async redirects() {
     return [
+      // 2026-12-29: la tienda se llamaba /pro. Los links de antes (mails, bios, un pago a medio hacer) siguen llegando, con sus parámetros.
+      { source: "/pro", destination: "/store", permanent: false },
       { source: "/social", destination: "/dashboard?social=feed", permanent: false },
       { source: "/social/explorar", destination: "/dashboard?social=explorar", permanent: false },
       { source: "/social/salas", destination: "/dashboard?social=feed", permanent: false },

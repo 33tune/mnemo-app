@@ -2203,8 +2203,10 @@ export default function CanvasBoard({
     if (phoneEdit) goPhoneTab("inicio"); else closeDeskPanels();
     openWall("resources");
   };
+  // La tienda (2026-12-29, antes «myLand Pro»): su página, con la vuelta a la sala.
+  const openStore = () => { window.location.href = "/store?from=menu"; };
   const openPro = () => {
-    if (myPro === null && !uiFlags?.widgets) { window.location.href = "/pro"; return; }
+    if (myPro === null && !uiFlags?.widgets) { openStore(); return; }
     if (phoneEdit) goPhoneTab("pro"); else toggleDeskPanel("pro", true);
   };
   const openGuide = () => {
@@ -2243,7 +2245,7 @@ export default function CanvasBoard({
     else if (a === "gift") openPaywall("gift");
     else if (a === "bug") setBugOpen(true);
     else if (a === "discord") { window.open(DISCORD_URL, "_blank", "noopener"); void joinDiscordBadge().then(reloadBadges); }
-    else window.location.href = `/pro?from=badge&plan=${a === "founder" ? "founder" : "pro"}`;
+    else window.location.href = `/store?from=badge&plan=${a === "founder" ? "founder" : "pro"}`;
   };
   // «Ganaste una insignia»: una vez por insignia, cuando no hay otra ventana. A una cuenta de hoy no le sale por las que ya trae.
   const [wonSeen, setWonSeen] = useState(0);
@@ -2257,10 +2259,14 @@ export default function CanvasBoard({
   }, [badgesOn, currentUserId, badgeStatsNow, wonSeen]);
   const wonShown = useWon(!!won, paywallBusyRef.current || xmasAd || wallOpen || feedOpen || exploreOpen || proOpen || widgetsOpen || !!vosOpen || isLoading);
   const closeWon = useCallback(() => { if (won && currentUserId) seeArts(currentUserId, won.arts); setWonSeen(n => n + 1); }, [won, currentUserId]);
+  // Recién compró Fundador y ya había elegido insignias: la suya se pone sola, primera. Una vez; si después la saca, queda sacada.
+  const plateFor = won && !won.first && won.arts.includes("crown") && badgeCard?.badges && !badgeCard.badges.on.includes("crown") ? badgeCard.badges : null;
+  useEffect(() => { if (plateFor) setBadgeLook({ ...plateFor, on: ["crown", ...plateFor.on] }); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plateFor]);
   const vosProps = {
     ...(badgesOn ? { onBadges: () => { if (phoneEdit) goPhoneTab("inicio"); openBadges("badges"); }, onInvite: () => openBadges("invite"), invited: badgeStatsNow?.invites } : null),
     handle: myHandle, name: visProfiles[0]?.name, avatarUrl: visProfiles[0]?.photo || null, unread: unreadActivity, proLabel,
-    onNotices: openNotices, onCompose: () => setComposeOpen(true), onPro: openPro, onGuide: openGuide,
+    onNotices: openNotices, onCompose: () => setComposeOpen(true), onPro: myPro ? openPro : undefined, onStore: openStore, onGuide: openGuide,
     onNews: (_w: "discord") => setDiscordOpen(true),
     onBug: () => setBugOpen(true), onLogout: () => { void handleLogout(); }, onCopyLink: () => { void copyMyLink(myHandle); },
     onShare: visProfiles.length ? openShare : undefined,
@@ -2295,7 +2301,8 @@ export default function CanvasBoard({
     { label: "myLand", logo: true, items: [
       { label: "Acerca de myLand", run: () => shellToast("myLand · tu rincón de internet") },
       { label: "Novedades", run: () => { closeDeskPanels(); setVosOpen("news"); } },
-      { label: "myLand Pro…", run: openPro },
+      { label: "Store…", run: openStore },
+      ...(myPro ? [{ label: "Estudio Pro…", run: openPro }] : []),
       "sep",
       { label: "Salir", run: () => { void handleLogout(); } },
     ] },
@@ -4688,7 +4695,8 @@ export default function CanvasBoard({
       { label: "myLand", logo: true, items: [
         { label: "Acerca de myLand", run: () => shellToast("myLand · tu rincón de internet") },
         { label: "Novedades", run: () => { closeDeskPanels(); setVosOpen("news"); } },
-        { label: "myLand Pro…", run: openPro },
+        { label: "Store…", run: openStore },
+      ...(myPro ? [{ label: "Estudio Pro…", run: openPro }] : []),
         "sep",
         { label: "Volver a Inicio", keys: k("⌘E", "Ctrl+E"), run: goDeskHome },
         { label: "Salir", run: () => { void handleLogout(); } },

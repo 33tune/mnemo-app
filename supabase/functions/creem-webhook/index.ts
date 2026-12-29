@@ -12,7 +12,7 @@
 // Solo acepta mode = prod (rechaza test / sandbox / local). La base (creem_apply) hace el resto en una transacción:
 // idempotencia por evento, orden, transacción y reembolso, eventos desordenados, Pro y Premium (sin lista de permitidos).
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { normalize, verifySignature } from "./core.ts";
+import { FOUNDER_PRODUCT, normalize, verifySignature } from "./core.ts";
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("method", { status: 405 });
@@ -21,6 +21,7 @@ Deno.serve(async (req) => {
     premium: Deno.env.get("CREEM_PRODUCT_PREMIUM") ?? "",
     pro: Deno.env.get("CREEM_PRODUCT_PRO") ?? "",
     bundle: Deno.env.get("CREEM_PRODUCT_BUNDLE") ?? "",
+    founder: FOUNDER_PRODUCT,
   };
   if (!secret || !products.premium || !products.pro || !products.bundle) return new Response("not configured", { status: 500 });
 
@@ -44,6 +45,12 @@ Deno.serve(async (req) => {
     const g = await sb.rpc("creem_gift_apply", { p_n: parsed.n, p_payload: raw });
     if (g.error) { console.error("creem_gift_apply", g.error.message); return new Response("db error", { status: 500 }); }
     if (g.data !== "not_gift") { console.log("creem-webhook", parsed.n.type, g.data); return Response.json({ ok: true, result: g.data }); }
+  }
+  // Fundador (2026-12-29): su compra y su reembolso, igual que los regalos, en su propia función.
+  if (parsed.n.kind === "founder" || parsed.n.refund) {
+    const f = await sb.rpc("creem_founder_apply", { p_n: parsed.n, p_payload: raw });
+    if (f.error) { console.error("creem_founder_apply", f.error.message); return new Response("db error", { status: 500 }); }
+    if (f.data !== "not_founder") { console.log("creem-webhook", parsed.n.type, f.data); return Response.json({ ok: true, result: f.data }); }
   }
   const { data, error } = await sb.rpc("creem_apply", { p_n: parsed.n, p_payload: raw });
   // Error de la base → 500 para que Creem reintente.

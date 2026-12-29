@@ -24,7 +24,7 @@ export function PremiumBadge({ size = 15, title = "Cuenta verificada", style }: 
   );
 }
 
-/** Lime check in a soft circle (the lists of the paywall and /pro). */
+/** Lime check in a soft circle (the lists of the paywall and /store). */
 export function OkIcon({ size = 18 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 18 18" aria-hidden style={{ flex: "none" }}>
@@ -75,7 +75,7 @@ export function LockIcon({ size = 16 }: { size?: number }) {
 }
 
 /** 2026-12-10, pedido del usuario: que se sepa que el pago es seguro. Paddle's window (an iframe of paddle.com over
- * myLand) is where people type their card: say so before they open it. `full` = the longer version (/pro). */
+ * myLand) is where people type their card: say so before they open it. `full` = the longer version (/store). */
 export function SecurePay({ full = false, lang = "es" }: { full?: boolean; lang?: "es" | "en" }) {
   // 2026-12-15: with the Creem test flag the payment page is Creem's (test mode, no real charge).
   const t = CREEM_LIVE

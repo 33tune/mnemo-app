@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bundleProductOk, checkoutBody, isCreemPlan, wantsBundle, payMode, planBlock, readStatus, safeOrigin, usdLabel, usesBundle, creemPremiumUsd, NO_STATUS, XMAS_END } from "./creemCore";
+import { readFileSync } from "node:fs";
+import { bundleProductOk, checkoutBody, founderProductOk, readFounder, FOUNDER_PRODUCT, isCreemPlan, wantsBundle, payMode, planBlock, readStatus, safeOrigin, usdLabel, usesBundle, creemPremiumUsd, NO_STATUS, XMAS_END } from "./creemCore";
 
 const products = { premium: "prod_prem", pro: "prod_pro", bundle: "prod_bundle", bundleDiscount: "BUNDLE2" };
 const ok = { allowed: true, premium: false, pro: false, customer: false, bundle_ok: false, paddle_pro: false };
@@ -11,7 +12,7 @@ test("planes válidos", () => {
   assert.equal(isCreemPlan("pro"), true);
   assert.equal(isCreemPlan("pro_trial"), false, "la prueba aparte ya no existe: viene en el bundle");
   assert.equal(isCreemPlan("bundle"), false, "el bundle lo decide el servidor, no el navegador");
-  assert.equal(isCreemPlan("founder"), false, "Fundador no existe en Creem");
+  assert.equal(isCreemPlan("founder"), true);
   assert.equal(isCreemPlan(undefined), false);
 });
 
@@ -33,7 +34,7 @@ test("quién puede abrir cada checkout", () => {
 
 test("Comprar Premium sin prueba ni suscripción antes: bundle con el código del servidor", () => {
   assert.deepEqual(checkoutBody({ ...base, plan: "premium", status: { ...ok, bundle_ok: true } }), {
-    product_id: "prod_bundle", request_id: "req_1", units: 1, success_url: "https://x.vercel.app/pro?creem=premium",
+    product_id: "prod_bundle", request_id: "req_1", units: 1, success_url: "https://x.vercel.app/store?creem=premium",
     metadata: { user_id: "u1", kind: "bundle", plan: "premium", env: "test" }, discount_code: "BUNDLE2", customer: { email: "a@b.c" },
   });
 });
@@ -129,4 +130,18 @@ test("bundle sin verificar: Comprar Premium abre Premium solo", () => {
   assert.equal(b.discount_code, undefined);
   assert.equal((b.metadata as Record<string, unknown>).kind, "premium");
   assert.equal(checkoutBody({ ...base, env: "live", plan: "premium", status: st }).product_id, products.bundle);
+});
+
+test("Fundador: su producto, sin pedir ningún plan y sin descuentos", () => {
+  const p = { ...products, founder: "prod_f" };
+  const b = checkoutBody({ ...base, products: p, env: "live", plan: "founder", status: { ...ok, premium: false, bundle_ok: true } });
+  assert.equal(b.product_id, "prod_f"); assert.equal(b.success_url, "https://x.vercel.app/store?creem=founder"); assert.ok(!("discount_code" in b));
+  assert.equal((b.metadata as { kind: string }).kind, "founder");
+  assert.equal(planBlock("founder", { ...ok, premium: false }), null);
+  assert.equal(founderProductOk({ price: 1000, currency: "USD", billing_type: "onetime" }), true);
+  for (const bad of [null, { price: 999, currency: "USD" }, { price: 1000, currency: "EUR" }, { price: 1000, currency: "USD", billing_type: "recurring" }]) assert.equal(founderProductOk(bad), false);
+  assert.deepEqual(readFounder({ mine: null, next: 6 }), { mine: null, next: 6 }); assert.deepEqual(readFounder(null), { mine: null, next: null });
+});
+test("el producto Fundador es el mismo en la app y en el webhook", () => {
+  assert.equal(/FOUNDER_PRODUCT = "([^"]*)"/.exec(readFileSync("supabase/functions/creem-webhook/core.ts", "utf8"))?.[1], FOUNDER_PRODUCT);
 });

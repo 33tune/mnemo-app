@@ -115,7 +115,7 @@ export function usePostWriter({ onSend, attachFor, start, titles = TITLES_ON }: 
   const offer = (why: "themes" | "myboard" = "themes") => {
     if (why === "themes") try { localStorage.setItem(DESIGN_DRAFT_KEY, JSON.stringify({ look, style, at: Date.now() })); } catch { /* sin almacenamiento */ }
     if (attachFor) keepPostDraft({ title: titled ? title : "", text, marks });
-    if (paywallHere()) openPaywall(why); else window.location.href = `/pro?from=${why}&plan=pro`;
+    if (paywallHere()) openPaywall(why); else window.location.href = `/store?from=${why}&plan=pro`;
   };
   const pick = (id: ArtId, v = 0) => wear(artLook(id, v).frame, artBox(id)!.font);
   /** Letter, colors, size and animation, with what each account can use. */

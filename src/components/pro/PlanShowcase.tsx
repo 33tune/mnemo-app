@@ -1,6 +1,6 @@
 "use client";
 /**
- * Vitrina de /pro (2026-12-21, estilo guns.lol; PlanShowcase, no confundir con ProShowcase del panel Pro): 5 cuadros que se prueban con un toque, hechos con los componentes
+ * Vitrina de /store (2026-12-21, estilo guns.lol; PlanShowcase, no confundir con ProShowcase del panel Pro): 5 cuadros que se prueban con un toque, hechos con los componentes
  * reales — la card (ProfileCard) con sus efectos, la insignia, el reproductor (RetroPlayer, con una canción generada en
  * el navegador), las mascotas (PetWalk) y el contador de visitas (StatsRow). Va arriba de los planes y la tabla.
  * Nada pide a Supabase: la foto de muestra es un archivo propio de /landing.

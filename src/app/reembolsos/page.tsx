@@ -12,9 +12,9 @@ const paddleNet = <a href="https://paddle.net" target="_blank" rel="noopener nor
 const CREEM_ES = (
   <>
     <p>
-      Queremos que pagues solo si myLand te sirve. Esta política aplica a myLand Premium y myLand Pro. Las compras nuevas
+      Queremos que pagues solo si myLand te sirve. Esta política aplica a myLand Premium, myLand Pro y myLand Fundador. Las compras nuevas
       las procesa <b>Creem</b>, nuestro revendedor oficial (Merchant of Record), que es quien hace las devoluciones. Las
-      compras hechas antes con <b>Paddle.com</b> (incluido myLand Fundador) siguen con Paddle: su reembolso se pide desde
+      compras hechas antes con <b>Paddle.com</b> (incluido el plan mensual Fundador de antes) siguen con Paddle: su reembolso se pide desde
       el correo de Paddle o en {paddleNet}.
     </p>
     <h2>Garantía de 14 días</h2>
@@ -29,6 +29,8 @@ const CREEM_ES = (
       Pro se renueva solo a 3,49 USD al mes; si se te cobró ese primer mes y no lo querías, también lo reembolsamos dentro
       de los 14 días desde ese cobro, y conservas Premium.
     </p>
+    <h2>Fundador (10 USD, pago único)</h2>
+    <p>Dentro de los 14 días se devuelve completo. Al reembolsarse, tu insignia de Fundador y el borde dorado dejan de verse.</p>
     <h2>Renovaciones de Pro</h2>
     <p>
       Cada renovación mensual también se puede reembolsar si la pides dentro de los 14 días desde ese cobro y no usaste el
@@ -42,7 +44,7 @@ const CREEM_ES = (
     <p>El reembolso vuelve al mismo medio de pago. Según el banco puede tardar entre 5 y 10 días hábiles en verse.</p>
     <h2>Cancelar sin reembolso</h2>
     <p>
-      Cancelas cuando quieras desde <a href="/pro">{LEGAL.site}/pro</a> (botón «Administrar», portal de Creem) o desde el
+      Cancelas cuando quieras desde <a href="/store">{LEGAL.site}/store</a> (botón «Administrar», portal de Creem) o desde el
       link del correo de Creem. No se te vuelve a cobrar y Premium no se pierde. Si cancelas dentro de los 30 días de Pro
       incluidos con Premium, Pro termina en el momento. Si ya pagaste un mes de Pro, lo conservas hasta que ese mes termine.
     </p>
@@ -59,9 +61,9 @@ const CREEM_ES = (
 const CREEM_EN = (
   <>
     <p>
-      We want you to pay only if myLand is useful to you. This policy applies to myLand Premium and myLand Pro. New
+      We want you to pay only if myLand is useful to you. This policy applies to myLand Premium, myLand Pro and myLand Founder. New
       purchases are processed by <b>Creem</b>, our official reseller (Merchant of Record), which issues the refunds.
-      Purchases made earlier with <b>Paddle.com</b> (including myLand Founder) stay with Paddle: request their refund from
+      Purchases made earlier with <b>Paddle.com</b> (including the earlier monthly Founder plan) stay with Paddle: request their refund from
       Paddle&apos;s email or at {paddleNet}.
     </p>
     <h2>14-day guarantee</h2>
@@ -73,6 +75,8 @@ const CREEM_EN = (
       end, Pro renews automatically at 3.49 USD a month; if you were charged that first month and didn&apos;t want it, we
       also refund it within 14 days of that charge, and you keep Premium.
     </p>
+    <h2>Founder (10 USD, one-time payment)</h2>
+    <p>Fully refunded within 14 days. Once refunded, your Founder badge and the gold border stop showing.</p>
     <h2>Pro renewals</h2>
     <p>
       Each monthly renewal can also be refunded if you request it within 14 days of that charge and haven&apos;t used the
@@ -86,7 +90,7 @@ const CREEM_EN = (
     <p>The refund goes back to the same payment method. Depending on your bank it may take 5 to 10 business days to show.</p>
     <h2>Cancel without a refund</h2>
     <p>
-      Cancel anytime from <a href="/pro">{LEGAL.site}/pro</a> (the «Manage» button, Creem&apos;s portal) or from the link
+      Cancel anytime from <a href="/store">{LEGAL.site}/store</a> (the «Manage» button, Creem&apos;s portal) or from the link
       in Creem&apos;s email. You won&apos;t be charged again and you keep Premium. If you cancel within the 30 days of
       Pro included with Premium, Pro ends right away. If you already paid for a month of Pro, you keep it until that month
       ends.
@@ -136,7 +140,7 @@ const ES = (
     </p>
     <h2>Cancelar sin reembolso</h2>
     <p>
-      Puedes cancelar cuando quieras desde <a href="/pro">{LEGAL.site}/pro</a>. No se te vuelve a cobrar y conservas Pro
+      Puedes cancelar cuando quieras desde <a href="/store">{LEGAL.site}/store</a>. No se te vuelve a cobrar y conservas Pro
       hasta el final del mes que ya pagaste.
     </p>
     <h2>Tus derechos</h2>
@@ -179,7 +183,7 @@ const EN = (
     </p>
     <h2>Cancel without a refund</h2>
     <p>
-      You can cancel at any time from <a href="/pro">{LEGAL.site}/pro</a>. You won&apos;t be charged again and you keep Pro
+      You can cancel at any time from <a href="/store">{LEGAL.site}/store</a>. You won&apos;t be charged again and you keep Pro
       until the end of the month you already paid for.
     </p>
     <h2>Your rights</h2>

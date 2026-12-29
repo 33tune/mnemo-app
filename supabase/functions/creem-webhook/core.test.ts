@@ -69,3 +69,16 @@ test("a Premium gift: the Premium product with our gift metadata, and who it is 
   const pro = ev(P.pro, { user_id: u, kind: "gift" });
   assert.ok(pro.ok); assert.equal(pro.n.kind, "pro");
 });
+
+test("Fundador: por su producto, aunque la metadata diga otra cosa", () => {
+  const u = "11111111-2222-3333-4444-555555555555";
+  const ev = (product: string, meta: object, p = { ...P, founder: "prod_f" }) => normalize(JSON.stringify({ id: "evt_f", eventType: "checkout.completed", created_at: 1766600000000, object: {
+    id: "ch_1", mode: "prod", product: { id: product }, order: { id: "ord_1", product, status: "paid", type: "onetime", amount_paid: 1000, currency: "USD", transaction: "tran_1" }, metadata: meta } }), p);
+  const f = ev("prod_f", { user_id: u, kind: "founder" });
+  assert.ok(f.ok); assert.equal(f.n.kind, "founder"); assert.equal(f.n.order?.amount_paid, 1000); assert.equal(f.n.user_id, u);
+  const other = ev(P.premium, { user_id: u, kind: "founder" });
+  assert.ok(other.ok); assert.equal(other.n.kind, "premium");
+  // Sin producto puesto, nadie es Fundador.
+  const off = ev("prod_f", { user_id: u }, { ...P, founder: "" });
+  assert.ok(off.ok); assert.equal(off.n.kind, null);
+});

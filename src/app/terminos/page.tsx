@@ -14,8 +14,13 @@ const CREEM_ES = (
   <>
     <li>
       myLand Pro es una suscripción mensual que da funciones extra (más espacio, posts más largos, insignias y herramientas
-      de diseño). El detalle y los precios están en <a href="/pro">{LEGAL.site}/pro</a>. myLand Fundador ya no se vende;
-      quien lo tiene lo conserva en Paddle.
+      de diseño). El detalle y los precios están en <a href="/store">{LEGAL.site}/store</a>. Quien tiene el
+      plan mensual Fundador de antes lo conserva en Paddle.
+    </li>
+    <li>
+      myLand Fundador es un pago único de 10 USD (+ impuestos; no se renueva) que da una insignia con un número propio y un borde dorado en
+      los posts, mientras exista myLand. Es solo decorativo: no incluye Premium ni Pro. Hay uno por cuenta y no se puede
+      transferir ni revender. El número se asigna al confirmarse el pago.
     </li>
     <li>
       myLand Premium es un pago único (no se renueva) que da, mientras exista myLand, la insignia verificada, los efectos
@@ -36,7 +41,7 @@ const CREEM_ES = (
     </li>
     <li>La suscripción a Pro se renueva sola cada mes hasta que la canceles. Los precios no incluyen impuestos, que se suman según tu país.</li>
     <li>
-      Cancelas cuando quieras desde {LEGAL.site}/pro (botón «Administrar», que abre el portal de Creem) o desde el link del
+      Cancelas cuando quieras desde {LEGAL.site}/store (botón «Administrar», que abre el portal de Creem) o desde el link del
       correo de Creem. No se te vuelve a cobrar. Si cancelas dentro de los 30 días de Pro incluidos con Premium,
       Pro termina en el momento; si ya pagaste un mes de Pro, lo conservas hasta que ese mes termine.
     </li>
@@ -44,7 +49,7 @@ const CREEM_ES = (
       Si empiezas una compra y no la terminas, Creem puede mandarte un correo para recordártelo. Lo puedes ignorar: no se
       cobra nada si no completas el pago.
     </li>
-    <li>Por ahora, con Creem no se puede regalar Premium.</li>
+    <li>También puedes regalar Premium: se activa en la cuenta de quien lo recibe, por su @ o con un link de regalo.</li>
     <li>Los reembolsos se rigen por nuestra <a href="/reembolsos">política de reembolsos</a>.</li>
     <li>Si cambiamos el precio, te avisamos antes de que se aplique a tu próxima renovación.</li>
   </>
@@ -54,8 +59,13 @@ const CREEM_EN = (
   <>
     <li>
       myLand Pro is a monthly subscription that unlocks extra features (more storage, longer posts, badges and design
-      tools). Details and prices are at <a href="/pro">{LEGAL.site}/pro</a>. myLand Founder is no longer sold; whoever has
-      it keeps it with Paddle.
+      tools). Details and prices are at <a href="/store">{LEGAL.site}/store</a>. Whoever has the
+      earlier monthly Founder plan keeps it with Paddle.
+    </li>
+    <li>
+      myLand Founder is a one-time payment of 10 USD (+ taxes; it doesn&apos;t renew) that gives a badge with your own number and a gold
+      border on your posts for as long as myLand exists. It&apos;s decorative only: it doesn&apos;t include Premium or Pro.
+      There&apos;s one per account and it can&apos;t be transferred or resold. The number is assigned once the payment is confirmed.
     </li>
     <li>
       myLand Premium is a one-time payment (it does not renew) that gives, for as long as myLand exists, the verified badge,
@@ -75,7 +85,7 @@ const CREEM_EN = (
     </li>
     <li>The Pro subscription renews automatically every month until you cancel it. Prices exclude taxes, which are added according to your country.</li>
     <li>
-      Cancel anytime from {LEGAL.site}/pro (the «Manage» button, which opens Creem&apos;s portal) or from the link in
+      Cancel anytime from {LEGAL.site}/store (the «Manage» button, which opens Creem&apos;s portal) or from the link in
       Creem&apos;s email. You won&apos;t be charged again. If you cancel within the 30 days of Pro included with Premium,
       Pro ends right away; if you already paid for a month of Pro, you keep it until that month ends.
     </li>
@@ -83,7 +93,7 @@ const CREEM_EN = (
       If you start a purchase and don&apos;t finish it, Creem may send you an email to remind you. You can ignore it:
       nothing is charged unless you complete the payment.
     </li>
-    <li>For now, Premium can&apos;t be gifted with Creem.</li>
+    <li>You can also gift Premium: it&apos;s activated on the recipient&apos;s account, by their @ or with a gift link.</li>
     <li>Refunds are governed by our <a href="/reembolsos">refund policy</a>.</li>
     <li>If we change the price, we will tell you before it applies to your next renewal.</li>
   </>
@@ -130,7 +140,7 @@ const ES = (
       {CREEM_LIVE ? CREEM_ES : (<>
       <li>
         myLand Pro y myLand Fundador son suscripciones mensuales que dan funciones extra (más espacio, posts más largos,
-        insignias y herramientas de diseño). El detalle y los precios están en <a href="/pro">{LEGAL.site}/pro</a>.
+        insignias y herramientas de diseño). El detalle y los precios están en <a href="/store">{LEGAL.site}/store</a>.
       </li>
       <li>
         myLand Premium es un pago único (no se renueva) que da, mientras exista myLand, la insignia verificada, los efectos
@@ -138,7 +148,7 @@ const ES = (
         (con su @ o con un link de regalo que se usa una sola vez). Pro y Fundador se contratan sobre Premium. Comprar Premium
         para uno incluye una prueba gratis de 30 días de Pro, una sola vez por cuenta: es una suscripción a Pro que, si no
         la cancelas antes de que termine la prueba, se renueva sola al precio de Pro (3,49 USD al mes + impuestos). La
-        cancelas cuando quieras desde {LEGAL.site}/pro o desde el correo de Paddle; Premium no se pierde al cancelarla.
+        cancelas cuando quieras desde {LEGAL.site}/store o desde el correo de Paddle; Premium no se pierde al cancelarla.
       </li>
       <li>
         Nuestro proceso de pedidos lo realiza nuestro revendedor en línea <b>Paddle.com</b>. Paddle.com es el comerciante
@@ -147,7 +157,7 @@ const ES = (
         <a href={paddleTerms} target="_blank" rel="noopener noreferrer">términos de compra de Paddle</a>.
       </li>
       <li>La suscripción se renueva sola cada mes hasta que la canceles. Los precios no incluyen impuestos, que se suman según tu país.</li>
-      <li>Puedes cancelar cuando quieras desde {LEGAL.site}/pro o desde el link del mail de Paddle. Conservas Pro hasta el final del período ya pagado.</li>
+      <li>Puedes cancelar cuando quieras desde {LEGAL.site}/store o desde el link del mail de Paddle. Conservas Pro hasta el final del período ya pagado.</li>
       <li>Los reembolsos se rigen por nuestra <a href="/reembolsos">política de reembolsos</a>.</li>
       <li>Si cambiamos el precio, te avisamos antes de que se aplique a tu próxima renovación.</li>
       </>)}
@@ -213,7 +223,7 @@ const EN = (
       {CREEM_LIVE ? CREEM_EN : (<>
       <li>
         myLand Pro and myLand Founder are monthly subscriptions that unlock extra features (more storage, longer posts,
-        badges and design tools). Details and prices are at <a href="/pro">{LEGAL.site}/pro</a>.
+        badges and design tools). Details and prices are at <a href="/store">{LEGAL.site}/store</a>.
       </li>
       <li>
         myLand Premium is a one-time payment (it does not renew) that gives, for as long as myLand exists, the verified
@@ -221,7 +231,7 @@ const EN = (
         another account (by its @ or with a single-use gift link). Pro and Founder are added on top of Premium. Buying
         Premium for yourself includes a 30-day free trial of Pro, once per account: it is a Pro subscription that, unless
         you cancel it before the trial ends, renews automatically at the Pro price (3.49 USD a month + taxes). You can
-        cancel it anytime from {LEGAL.site}/pro or from Paddle's email; canceling it doesn't take away Premium.
+        cancel it anytime from {LEGAL.site}/store or from Paddle's email; canceling it doesn't take away Premium.
       </li>
       <li>
         Our order process is conducted by our online reseller <b>Paddle.com</b>. Paddle.com is the Merchant of Record for
@@ -229,7 +239,7 @@ const EN = (
         <a href={paddleTerms} target="_blank" rel="noopener noreferrer">Paddle&apos;s buyer terms</a>.
       </li>
       <li>The subscription renews automatically every month until you cancel it. Prices exclude taxes, which are added according to your country.</li>
-      <li>You can cancel at any time from {LEGAL.site}/pro or from the link in Paddle&apos;s email. You keep Pro until the end of the period already paid.</li>
+      <li>You can cancel at any time from {LEGAL.site}/store or from the link in Paddle&apos;s email. You keep Pro until the end of the period already paid.</li>
       <li>Refunds are governed by our <a href="/reembolsos">refund policy</a>.</li>
       <li>If we change the price, we will tell you before it applies to your next renewal.</li>
       </>)}

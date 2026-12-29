@@ -1,5 +1,5 @@
 /**
- * Paddle checkout (2026-11-30). Paddle.js loads only on /pro. Prices and the client-side token are public (Paddle
+ * Paddle checkout (2026-11-30). Paddle.js loads only on /store. Prices and the client-side token are public (Paddle
  * designs them to be in the page); the webhook secret never is (it lives in the Supabase Edge secrets).
  *
  * Vercel env:

@@ -1,4 +1,4 @@
-/** Who sells and how to reach us (legal pages, /pro). The name must match the Paddle / Creem account (Vercel: NEXT_PUBLIC_LEGAL_NAME). */
+/** Who sells and how to reach us (legal pages, /store). The name must match the Paddle / Creem account (Vercel: NEXT_PUBLIC_LEGAL_NAME). */
 import { CREEM_LIVE } from "./payProvider";
 
 export const LEGAL = {

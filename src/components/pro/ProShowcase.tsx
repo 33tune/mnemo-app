@@ -1,7 +1,7 @@
 "use client";
 /**
  * What Pro looks like, drawn with the real pieces (2026-12-01): sample posts in boxes with blinkies and the fox, the
- * badges. Used by /pro, the "MYLAND PRO" announcement and the Pro menu for people who are not Pro yet.
+ * badges. Used by /store, the "MYLAND PRO" announcement and the Pro menu for people who are not Pro yet.
  */
 import React from "react";
 import type { PostLook } from "@/lib/proCore";

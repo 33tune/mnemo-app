@@ -1,16 +1,22 @@
 "use client";
 /**
  * Creem (test o real, según NEXT_PUBLIC_PAYMENTS) en el navegador. Pide el checkout a /api/creem/checkout y lleva a
- * la página de pago de Creem; al volver, /pro (?creem=…) espera a que el webhook lo escriba en la base.
+ * la página de pago de Creem; al volver, /store (?creem=…) espera a que el webhook lo escriba en la base.
  */
 import { createClient } from "@/lib/supabase/client";
-import { NO_STATUS, readStatus, type CreemPlan, type CreemStatus } from "./creemCore";
+import { NO_STATUS, readFounder, readStatus, type FounderStatus, type CreemPlan, type CreemStatus } from "./creemCore";
 import { CREEM_LIVE } from "./payProvider";
 import { track } from "./track";
 
 export async function creemStatus(): Promise<CreemStatus> {
   const { data, error } = await createClient().rpc(CREEM_LIVE ? "creem_status" : "creem_test_status");
   return error ? NO_STATUS : readStatus(data);
+}
+
+/** Mi número de Fundador y el próximo libre. Sin la función en la base, ninguno. */
+export async function founderStatus(): Promise<FounderStatus> {
+  const { data, error } = await createClient().rpc("founder_status");
+  return readFounder(error ? null : data);
 }
 
 /** Abre el checkout (redirige). Devuelve el motivo si no se pudo. */
