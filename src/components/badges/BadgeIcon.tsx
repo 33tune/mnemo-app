@@ -1,6 +1,7 @@
 "use client";
 /** Una insignia (dibujo de 16×16) y las filas chicas donde sale: la card y al lado del @. Todo en píxeles del dibujo (--p). */
 import React from "react";
+import { StatusTag, isTag } from "./StatusTag";
 import { FEED_BADGES, badgeDef, badgeGaps, badgeSize, badgeTip, badgeW, type BadgeId, type BadgeLook } from "@/lib/badges";
 
 const TINT: Record<string, string> = { "flame-1": "#FF8A3D", "flame-2": "#FF8A3D", "flame-3": "#FF4A3D", "flame-4": "#4DB4FF", "flame-5": "#DCE6FF", "flame-6": "#FFC93D", plus: "#fff" };
@@ -35,5 +36,5 @@ export function CardBadges({ arts, look, selected }: { arts: readonly string[]; 
 
 /** Al lado del @ (Feed, muros, respuestas): hasta 3. */
 export function NameBadges({ arts, size = 16, down }: { arts: readonly string[]; size?: number; /** El nombre sale abajo (una barra pegada arriba). */ down?: boolean }) {
-  return arts.length ? <span className="bdgname">{arts.slice(0, FEED_BADGES).map(a => <BadgeIcon key={a} art={a} size={size} label={down ? "down" : true} />)}</span> : null;
+  return arts.length ? <span className="bdgname">{arts.slice(0, FEED_BADGES).map(a => isTag(a) ? <StatusTag key={a} tag={a} /> : <BadgeIcon key={a} art={a} size={size} label={down ? "down" : true} />)}</span> : null;
 }

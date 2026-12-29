@@ -31,6 +31,7 @@ import { BIG, cleanMarks } from "@/lib/postMarks";
 import { isOfficial } from "@/lib/official";
 import { LIGHT_FROM } from "@/lib/badges";
 import { FireFlames, FireRing } from "@/components/badges/Rewards";
+import { GoldRing, founderNo, isTag, tagW } from "@/components/badges/StatusTag";
 import { MAX_LINES, PHOTO_EDGE, PRO_ROOM, fillFont, fillLines, firstLines, fitFont, isThin, mediaRatio, postRank, type GridItem } from "@/lib/postGrid";
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -62,8 +63,9 @@ export function photoOf(post: WallPost, look: PostLook): "full" | "in" | undefin
 }
 
 /** El marco por invitar: solo en una pieza sin caja, tema ni diseño propio (eso gana). Con llamas, si abajo hay lugar: no va sobre una foto. */
+const plainPiece = (look: PostLook) => !(look.frame || look.theme || look.card || look.box);
 const fireOf = (post: WallPost, look: PostLook): { lv: number; flames: boolean } | null =>
-  (!post.author.fire || look.frame || look.theme || look.card || look.box ? null : { lv: post.author.fire, flames: post.author.fire >= LIGHT_FROM && !coverOver(post, look) && photoOf(post, look) !== "full" });
+  (!post.author.fire || !plainPiece(look) ? null : { lv: post.author.fire, flames: post.author.fire >= LIGHT_FROM && !coverOver(post, look) && photoOf(post, look) !== "full" });
 
 const TURNS = 5;
 /** What the grid needs to know about a post. */
@@ -97,7 +99,7 @@ export function PostTile(p: PostViewProps & {
   const st = resolvePostStyle(post.style, light && !look.box?.bg);
   useEffect(() => { if (isGothic(st.font)) ensureFont(st.font); }, [st.font]);
   const root = useRef<HTMLElement>(null);
-  const pets = postPetsOf(look), fire = fireOf(post, look);
+  const pets = postPetsOf(look), fire = fireOf(post, look), gold = !!founderNo(post.author.badges) && plainPiece(look);
   const live = useBoxAnim(root, pets.some(x => (x.mode ?? "roam") === "roam") || !!look.deco?.items.some(b => b.anim !== "none") || artMoves(look.frame?.art) || !!fire?.flames);
 
   const over = !p.whole && coverOver(post, look);
@@ -268,7 +270,7 @@ export function PostTile(p: PostViewProps & {
   const [zoom, setZoom] = useState(false);
   if (alone) {
     const img = <PhotoImg a={a!} big={p.whole || width > 420} onShape={setShape} />, tall = Math.max(0.2, Math.min(3, shape ?? 1));
-    const who = `${post.author.handle ? `@${post.author.handle}` : "alguien"}: imagen`, cls = `pst pst--photo${framed ? " pst--framed" : ""}`, tier = framed || fire ? undefined : post.author.pro!.tier;
+    const who = `${post.author.handle ? `@${post.author.handle}` : "alguien"}: imagen`, cls = `pst pst--photo${framed ? " pst--framed" : ""}`, tier = framed || fire || gold ? undefined : post.author.pro!.tier;
     const box = (inner: React.ReactNode, min?: number) => framed
       ? <LookFrame look={look} handle={post.author.handle ?? "post"} live={live} photo={img}><div className="pst-photo" style={{ minHeight: min }}>{inner}</div></LookFrame>
       : <div className="pst-photo" style={{ minHeight: min }}>{img}{pets.map((x, i) => <PetRoam key={x.kind + i} pet={x} live={live} i={i} />)}{inner}</div>;
@@ -278,7 +280,7 @@ export function PostTile(p: PostViewProps & {
     if (p.whole) return (
       <>
         <article ref={root} className={`${cls} pst--whole`} data-tier={tier} aria-label={who} style={{ ["--pst-ink" as string]: under, width: `min(100%, 70vh / ${tall})`, aspectRatio: `1 / ${tall}`, alignSelf: "center", cursor: "zoom-in" }}
-          onClick={e => { if (!(e.target as Element).closest("a,button")) setZoom(true); }}>{fire && <FireRing lv={fire.lv} />}{box(null)}</article>
+          onClick={e => { if (!(e.target as Element).closest("a,button")) setZoom(true); }}>{gold ? <GoldRing /> : fire && <FireRing lv={fire.lv} />}{box(null)}</article>
         {deco && <div className="pst-pad">{deco}</div>}
         <div className="pst pst--whole" style={{ flex: "none" }}><Foot {...p} ink={under} room={width - 18} /></div>
         <PostActions {...p} ink={under} onThread={undefined} onReply={undefined} bar />
@@ -288,7 +290,7 @@ export function PostTile(p: PostViewProps & {
     return (
       <article ref={root} className={cls} data-tier={tier} aria-label={who} style={{ ["--pst-ink" as string]: "#ffffff" }} onClick={e => { if (!(e.target as Element).closest("a,button,[role=menu]")) p.onOpen?.(); }}>
         {p.meta}
-        {fire && <FireRing lv={fire.lv} />}
+        {gold ? <GoldRing /> : fire && <FireRing lv={fire.lv} />}
         {box(<>
           {chip}
           <div className="pst-photo__foot" style={{ padding: `0 ${at.x}px ${at.b}px` }}>{from}{deco}<Foot {...p} ink="#ffffff" room={width - at.x * 2 - 14} /></div>
@@ -300,7 +302,7 @@ export function PostTile(p: PostViewProps & {
     if ((e.target as Element).closest("a,button,[role=menu]") || window.getSelection()?.toString()) return;
     p.onOpen?.();
   };
-  const tier = fire ? undefined : post.author.pro?.tier ?? (post.author.premium ? "premium" : undefined);
+  const tier = fire || gold ? undefined : post.author.pro?.tier ?? (post.author.premium ? "premium" : undefined);
   const cls = ["pst", framed && "pst--framed", p.big && "pst--big", p.whole && "pst--whole", onlyPic && "pst--pic", cover && "pst--titled", over && "pst--over"].filter(Boolean).join(" ");
   return (
     <>
@@ -308,12 +310,12 @@ export function PostTile(p: PostViewProps & {
       style={{ ["--pst-ink" as string]: ink }}>
       {p.meta}
       {/* Antes de la caja: las reglas de la pieza cuentan con que la caja sea lo último. */}
-      {fire && <FireRing lv={fire.lv} />}
+      {gold ? <GoldRing /> : fire && <FireRing lv={fire.lv} />}
       {framed
         ? <LookFrame look={look} handle={post.author.handle ?? "post"} live={live}>{inside}</LookFrame>
         : <PostBox box={look.box} defaultShape="square" inner={{ display: "flex" }}
             under={pets.length ? <>{pets.map((x, i) => <PetRoam key={x.kind + i} pet={x} live={live} i={i} />)}</> : undefined}
-            base={{ display: "flex", background: st.bg, color: ink, boxShadow: !tier && !fire && (edged || bubbleNeedsEdge(st.bg, p.wallBg)) ? `inset 0 0 0 1px ${hexAlpha(ink, edged ? 0.34 : 0.14)}` : undefined }}>
+            base={{ display: "flex", background: st.bg, color: ink, boxShadow: !tier && !fire && !gold && (edged || bubbleNeedsEdge(st.bg, p.wallBg)) ? `inset 0 0 0 1px ${hexAlpha(ink, edged ? 0.34 : 0.14)}` : undefined }}>
             {inside}
           </PostBox>}
     </article>
@@ -346,8 +348,8 @@ function Foot(p: PostViewProps & { room: number; big?: boolean; whole?: boolean;
   };
   const name = 12 + ((a.handle?.length ?? 7) + 1) * 7.6 + (a.badges ? 0 : a.pro || a.premium ? 24 : 0) + (p.opId && a.id === p.opId ? 46 : 0);
   // Insignias: las que entran en el renglón del nombre (hasta 3), nunca a costa del @.
-  const line = Math.min(name, 170) + agoW(post.createdAt) + (pin ? 18 : 0), badges = Math.max(0, Math.min(a.badges?.length ?? 0, 3, Math.floor((room - 26 - line) / 21)));
-  const who = line + badges * 21;
+  const line = Math.min(name, 170) + agoW(post.createdAt) + (pin ? 18 : 0), fits = (a.badges ?? []).slice(0, 3).reduce<number[]>((w, b) => [...w, (w[w.length - 1] ?? 0) + (isTag(b) ? tagW(b) + 4 : 21)], []).filter(w => w <= room - 26 - line), badges = fits.length;
+  const who = line + (fits[badges - 1] ?? 0);
   const rows = 26 + 12 + who + wide(BIG_ICONS) > room;
   const z = rows && wide(BIG_ICONS) > room ? SMALL_ICONS : BIG_ICONS, tight = z === SMALL_ICONS && wide(z) > room, talk = says && !(tight && wide(z, true) + (post.likes > 0 ? 5 + String(formatViewCount(post.likes)).length * 8.4 : 0) > room + 4);
   // Next to the time the name would be left in two letters.

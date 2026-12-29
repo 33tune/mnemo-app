@@ -3,7 +3,7 @@
  * /dev/insignias (solo dev y Preview): Insignias e Invitar con la card, las ventanas y los Docks de verdad y datos de prueba. Nada se
  * lee ni se guarda: en la app siguen apagadas (BADGES_ON en lib/badges.ts).
  * ?v=inicio (compu y celular; &open=badges|invite, &on=none, &white=1, &tab=msg|bg|sticker|people, &dev=desk) · editor (el Dock de
- * Editar) · vos · visita (&step=2) · registro (&code=luna) · ganada · avisos · pro · niveles · premios (los marcos y la luz, con posts y una card) · barra (la de un perfil).
+ * Editar) · vos · visita (&step=2) · registro (&code=luna) · ganada · avisos · pro · niveles · premios (los marcos y la luz, con posts y una card) · barra (la de un perfil) · estatus (propuesta: &s=feed|ranking|fundadores).
  */
 import React, { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
@@ -38,6 +38,7 @@ import { PostGrid } from "@/components/post/PostGrid";
 import { VisitorBar } from "@/components/os/Visitor";
 import { unknownAuthor } from "@/lib/wallAuthors";
 import type { WallPost } from "@/lib/wall";
+import { Estatus } from "./Estatus";
 
 const noop = () => {};
 const F = (n: string) => `/dev-feed/${n}.png`;
@@ -177,6 +178,6 @@ export default function InsigniasMock() {
   const wide = vp.w >= 900, v = q?.get("v") ?? "inicio";
   const page = useMemo(() => !q ? null
     : v === "vos" ? <Vos /> : v === "visita" ? <Visit q={q} vp={vp} /> : v === "registro" ? <Register q={q} /> : v === "ganada" ? <Won />
-    : v === "avisos" ? <Notices /> : v === "pro" ? <Pro q={q} wide={wide} /> : v === "premios" ? <Prizes q={q} wide={wide} /> : v === "barra" ? <Bar q={q} wide={wide} /> : v === "niveles" ? <Levels /> : wide ? <Desk q={q} vw={vp.w} /> : <Phone q={q} />, [q, v, vp, wide]);
+    : v === "avisos" ? <Notices /> : v === "pro" ? <Pro q={q} wide={wide} /> : v === "premios" ? <Prizes q={q} wide={wide} /> : v === "barra" ? <Bar q={q} wide={wide} /> : v === "niveles" ? <Levels /> : v === "estatus" ? <Estatus q={q} wide={wide} /> : wide ? <Desk q={q} vw={vp.w} /> : <Phone q={q} />, [q, v, vp, wide]);
   return page;
 }

@@ -668,6 +668,8 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   La luz es el efecto `borderRun` de siempre, puesto al dibujar (`withLight`). Las llamas se dibujan con `docs/insignias/fuego.py`. Banco: `/dev/insignias?v=premios`, `?open=invite&n=6`, `/dev/feed?v=nuevo&real=1&badges=1&fire=1`.
   **Premium es siempre pago (2026-12-29, pedido del usuario)**: nunca se regala como premio, ni por invitar ni por otra cosa.
 - Falta (el usuario lo quiere más adelante): sumar las de Fundador a la pestaña Pro.
+- **Estatus (2026-12-29, propuesta en maqueta, SIN CONECTAR)**: decidido por el usuario: Fundador pasa a ser **solo la insignia con su número, US$10 una sola vez y sin tope de cantidad** (nada de Pro adentro), y dos pestañas nuevas en Social: ranking de los que más invitan y
+  Fundadores. Orden de estatus: Fundador > invitar > insignia propia (US$10, más adelante). Maqueta: `/dev/insignias?v=estatus&s=feed|ranking|fundadores` (`Estatus.tsx`); piezas en `StatusTag.tsx` (`fd:7`, `top:1`, `inv:12` y el borde de oro). Falta su OK, la base y el cobro.
 - Más adelante: Store, insignia propia paga y nombre personalizado en el Feed (tocan Creem); captcha.
 
 ## Pendientes conocidos (no arrancar sin OK)
