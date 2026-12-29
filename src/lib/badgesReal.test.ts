@@ -60,3 +60,11 @@ test("un fondo Premium vuelve al de la sala si ya no lo es", () => {
   assert.equal(invitePageOf(null), null);
   assert.equal(invitePageOf({ id: "a", handle: "luna", premium: false, look: { bg: "discs", msg: "<b>hola" } })!.look.msg, "b hola");
 });
+
+test("un Fundador lleva su número, siempre primero", () => {
+  const plan = { pro: true, founder: true, serial: 7 };
+  assert.deepEqual(feedArts(undefined, [], plan), ["fd:7"]);
+  assert.deepEqual(feedArts({ on: ["flame", "gem", "star", "crown"] }, ["flame-3"], plan), ["fd:7", "flame-3", "gem"]);
+  assert.deepEqual(feedArts({ on: ["flame"] }, ["flame-3"], plan), ["flame-3"]); // Apagó la de Fundador: no sale.
+  assert.deepEqual(feedArts({ on: ["crown"] }, [], { serial: 7 }), []); // El número solo no alcanza: lo dice el plan.
+});

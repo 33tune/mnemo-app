@@ -50,7 +50,7 @@ export async function wallAuthors(supabase: SupabaseClient, ids: string[]): Prom
     // Insignias (2026-12-29): lo que eligió, solo si la base dice que las tiene. Sin la columna (base sin migrar), como siempre.
     const fire = BADGES_ON ? frameOf(card?.badges, p.badges) : undefined;
     if (fire) a.fire = fire;
-    if (BADGES_ON && p.badges !== undefined) a.badges = feedArts(card?.badges, p.badges, { premium: a.premium, pro: !!a.pro, founder: a.pro?.tier === "founder" });
+    if (BADGES_ON && p.badges !== undefined) a.badges = feedArts(card?.badges, p.badges, { premium: a.premium, pro: !!a.pro, founder: a.pro?.tier === "founder", serial: a.pro?.serial });
     out.set(a.id, a);
     if (browser) cache.set(a.id, { at: now, a });
   }

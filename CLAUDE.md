@@ -669,7 +669,8 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   **Premium es siempre pago (2026-12-29, pedido del usuario)**: nunca se regala como premio, ni por invitar ni por otra cosa.
 - Falta (el usuario lo quiere más adelante): sumar las de Fundador a la pestaña Pro.
 - **Estatus (2026-12-29, propuesta en maqueta, SIN CONECTAR)**: decidido por el usuario: Fundador pasa a ser **solo la insignia con su número, US$10 una sola vez y sin tope de cantidad** (nada de Pro adentro), y dos pestañas nuevas en Social: ranking de los que más invitan y
-  Fundadores. Orden de estatus: Fundador > invitar > insignia propia (US$10, más adelante). Maqueta: `/dev/insignias?v=estatus&s=feed|ranking|fundadores` (`Estatus.tsx`); piezas en `StatusTag.tsx` (`fd:7`, `top:1`, `inv:12` y el borde de oro). **El ranking no lo convenció: queda para después, no conectarlo sin que lo pida.** Fundador: falta su OK del diseño, la base y el cobro.
+  Fundadores. Orden de estatus: Fundador > invitar > insignia propia (US$10, más adelante). Maqueta: `/dev/insignias?v=estatus&s=feed|ranking|fundadores` (`Estatus.tsx`); piezas en `StatusTag.tsx` (`fd:7`, `top:1`, `inv:12` y el borde de oro). **El ranking no lo convenció: queda para después, no conectarlo sin que lo pida.** Fundador: diseño aprobado y conectado al lado del @ (Feed, muros y barra del perfil) y en el borde de sus posts sin tema (`withPlate` en `badges.ts`, siempre primero); lee el número de `pro_members`.
+  **Falta**: que Fundador exista aparte de Pro en la base, el producto de pago único en Creem, y pasar `/pro` a `/store` (dejando `/pro` andando). La insignia propia, después, cuando se abran todas.
 - Más adelante: Store, insignia propia paga y nombre personalizado en el Feed (tocan Creem); captcha.
 
 ## Pendientes conocidos (no arrancar sin OK)

@@ -144,9 +144,11 @@ export function withLight(fx: CardEffects, look: Pick<BadgeLook, "light" | "fire
   const c = look?.light && (look.fire ?? 0) >= LIGHT_FROM ? FIRE[look.fire!] : undefined;
   return c ? { ...fx, motion: { ...fx.motion, borderRun: { enabled: true, speed: 1, width: 3, palette: "custom", colors: [c[1], c[0]] } } } : fx;
 }
+/** Un Fundador lleva su número en vez de la corona, y siempre primero («fd:7», StatusTag.tsx). Solo al lado del @: en la card sigue la corona. */
+export const withPlate = (arts: readonly string[], serial: number | null | undefined): string[] => (serial && arts.includes("crown") ? [`fd:${serial}`, ...arts.filter(a => a !== "crown")] : [...arts]);
 /** Al lado del @: las 3 primeras que eligió. Quien paga y todavía no eligió nada muestra la de su plan, como hasta ahora. */
-export function feedArts(look: { on?: unknown } | undefined, arts: readonly string[] | null | undefined, plan: { premium?: boolean; pro?: boolean; founder?: boolean }, open = OPEN_BADGES): string[] {
-  return realArts(look ? look.on : [plan.founder ? "crown" : plan.pro ? "star" : "gem"], arts, plan, open).slice(0, FEED_BADGES);
+export function feedArts(look: { on?: unknown } | undefined, arts: readonly string[] | null | undefined, plan: { premium?: boolean; pro?: boolean; founder?: boolean; serial?: number | null }, open = OPEN_BADGES): string[] {
+  return withPlate(realArts(look ? look.on : [plan.founder ? "crown" : plan.pro ? "star" : "gem"], arts, plan, open), plan.serial).slice(0, FEED_BADGES);
 }
 /** Mi nivel de Invitados ahora. */
 export const fireNow = (s: BadgeStats): number => badgeStates(s).find(b => b.id === "flame")?.level ?? 0;
