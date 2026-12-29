@@ -128,3 +128,11 @@
 @keyframes gold-shine { 0%, 55% { background-position: 130% 0, 0 0; } 100% { background-position: -40% 0, 0 0; } }
 @keyframes stg-shine { 0%, 62% { background-position: 130% 0; } 100% { background-position: -40% 0; } }
 @media (prefers-reduced-motion: reduce) { .goldname, .fdw__plate::after, .gold__ring { animation: none; } }
+
+/* «Lo nuevo» (UpdateNews.tsx): la ventana de «Ganaste…», con los nombres de ejemplo y la lista. */
+.upn .won__box { position: relative; max-height: calc(100dvh - 24px); overflow-y: auto; } .won.upn[data-desk] .won__box { width: 430px; } .upn .won__box > p { margin-bottom: 4px; } .upn .won__box > * { flex-shrink: 0; }
+.upn__x { position: absolute; right: 10px; top: 10px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--ml-ink-2); cursor: pointer; }
+.upn__names { display: flex; flex-direction: column; gap: 8px; max-width: calc(100% - 72px); } .upn__names > span { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; padding: 9px 16px; border-radius: 14px; background: #0b0a0e; color: #fff; }
+.upn__names b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 18px/1.3 var(--ml-font); }
+.upn__list { list-style: none; width: 100%; margin: 0 0 10px; padding: 0; text-align: left; } .upn__list li { display: grid; grid-template-columns: 40px 1fr; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid rgba(128, 128, 140, .22); } .upn__list li:first-child { border-top: 0; } .upn__list .bfx { justify-self: center; }
+.upn__list b { display: block; font: 700 15px/1.3 var(--ml-font); } .upn__list small { display: block; margin-top: 2px; font: 500 13.5px/1.4 var(--ml-font); color: var(--ml-ink-2); }

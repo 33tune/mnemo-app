@@ -28,7 +28,7 @@ export default function PocketReal() {
   const w = useWall(OWNER, true, false);
   if (!q) return null;
   // ?news=desk|phone: el aviso de novedades (no guarda que se vio: el cierre solo lo oculta en el banco).
-  if (q.get("news")) return <div style={{ minHeight: "100vh", background: "#3a3d44" }}><UpdateNews phone={q.get("news") === "phone"} onClose={() => {}} onOpenBack={() => {}} /></div>;
+  if (q.get("news")) return <div style={{ minHeight: "100vh", background: "#3a3d44" }}><UpdateNews phone={q.get("news") === "phone"} handle={q.get("h") ?? "nico"} founder onClose={() => {}} onInvite={() => {}} onStore={() => {}} /></div>;
   const l = q.get("l") ?? "dock";
   const bg = q.get("bg"), ink = q.get("ink");
   const os = l === "dock" ? undefined : { [l]: { ...(q.get("dark") ? { dark: q.get("dark") === "1" } : {}), ...(q.get("c") ? { c: q.get("c") } : {}), ...(q.get("wp") ? { wp: +q.get("wp")! } : {}) } };

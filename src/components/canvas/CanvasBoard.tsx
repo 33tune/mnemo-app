@@ -1245,6 +1245,8 @@ export default function CanvasBoard({
   const [discordOpen, setDiscordOpen] = useState(false);
   // Novedades de Pocket OS 2 (2026-12-21): once per browser, own room, someone who already used myLand; instead of the Pro ad.
   const [updateOpen, setUpdateOpen] = useState(false);
+  /** Salió «Lo nuevo» en esta entrada: «Tienes N insignias» espera a la próxima (dos ventanas seguidas cansan). */
+  const updateShownRef = useRef(false);
   // Navidad (2026-12-24): mientras dura, en la sala propia el único anuncio es el de regalar Premium. Un regalo recibido va antes.
   const [xmasAd, setXmasAd] = useState(false);
   const [gotGift, setGotGift] = useState<GotGift | null>(null);
@@ -1530,8 +1532,8 @@ export default function CanvasBoard({
       // Anuncio Pro (2026-12-01): first entry and every third one after, only for non-Pro (render gate below);
       // it waits while the tour runs.
       // Novedades (2026-12-21): to everyone who enters their own room, whatever else; the Pro ad waits for another visit.
-      if (xmasTurn()) { /* regalar Premium */ }
-      else if (updateNewsDue()) setUpdateOpen(true);
+      if (updateNewsDue()) setUpdateOpen(true);
+      else if (xmasTurn()) { /* regalar Premium */ }
       else if (discordNewsDue()) { /* the Discord invitation shows instead */ }
       else if (proAdDue() || premiumCatchUpDue()) setNewsOpen(true);
     } catch { /* storage blocked: no tour, no news */ }
@@ -1652,8 +1654,8 @@ export default function CanvasBoard({
     const finished = cardIsFinished(visProfiles[0], { images, texts, wallpaper } as unknown as CanvasState);
     if (!wantsEditor() && finished) setPhoneTab("inicio");
     // Anuncio Pro: on phones too (every third entry).
-    if (xmasTurn()) { /* regalar Premium */ }
-    else if (updateNewsDue()) setUpdateOpen(true);
+    if (updateNewsDue()) setUpdateOpen(true);
+    else if (xmasTurn()) { /* regalar Premium */ }
     else if (discordNewsDue()) { /* the Discord invitation shows instead */ }
     else if (proAdDue() || premiumCatchUpDue()) setNewsOpen(true);
   }, [phoneEdit, isLoading, visProfiles, images, texts, wallpaper]);
@@ -2257,7 +2259,7 @@ export default function CanvasBoard({
     return got.arts.length ? got : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [badgesOn, currentUserId, badgeStatsNow, wonSeen]);
-  const wonShown = useWon(!!won, paywallBusyRef.current || xmasAd || wallOpen || feedOpen || exploreOpen || proOpen || widgetsOpen || !!vosOpen || isLoading);
+  const wonShown = useWon(!!won, paywallBusyRef.current || updateShownRef.current || xmasAd || wallOpen || feedOpen || exploreOpen || proOpen || widgetsOpen || !!vosOpen || isLoading);
   const closeWon = useCallback(() => { if (won && currentUserId) seeArts(currentUserId, won.arts); setWonSeen(n => n + 1); }, [won, currentUserId]);
   // Recién compró Fundador y ya había elegido insignias: la suya se pone sola, primera. Una vez; si después la saca, queda sacada.
   const plateFor = won && !won.first && won.arts.includes("crown") && badgeCard?.badges && !badgeCard.badges.on.includes("crown") ? badgeCard.badges : null;
@@ -6577,8 +6579,8 @@ export default function CanvasBoard({
       {canEdit && !tourOn && !(phoneEdit && isLoading) && !shareOpen && (gotGift
         ? <PremiumGiftOpen gift={gotGift} onClose={() => { setGotGift(null); setXmasAd(false); }} />
         : xmasAd && <XmasAd onClose={() => setXmasAd(false)} />)}
-      {updateOpen && canEdit && !discordOpen && !tourOn && !(phoneEdit && isLoading) && !shareOpen && (
-        <UpdateNews phone={!!phoneEdit} onClose={() => setUpdateOpen(false)} onOpenBack={visProfiles[0] && wallOn ? () => openWall("settings") : undefined} />
+      {updateOpen && canEdit && !gotGift && !discordOpen && !tourOn && !(phoneEdit && isLoading) && !shareOpen && (
+        <UpdateNews phone={!!phoneEdit} handle={myHandle} onClose={() => { updateShownRef.current = true; setUpdateOpen(false); }} onInvite={BADGES_ON && badgeCard ? () => openBadges("invite") : undefined} onStore={openStore} />
       )}
       {newsOpen && myPro === null && !lockedRow && (railShown || deskHome || (phoneEdit && !isLoading)) && !tourOn && (
         // Cuenta nueva sin Premium: el paywall de Premium (2026-12-16). Las demás: el anuncio Pro de siempre, solo si

@@ -682,6 +682,8 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   La base lo manda como `fd:<n>` entre `author_rooms.badges` (`founderIn`). Reembolso = la insignia se va sola.
   El producto de Creem (`prod_6VEnpQXiU11cvtohDnbCG5`, SaaS, impuestos aparte) ya está en `FOUNDER_PRODUCT` (`src/lib/creemCore.ts` y `supabase/functions/creem-webhook/core.ts`, un test los compara). **Falta, en este orden**: aplicar la migración → publicar `creem-webhook` → subir el código. Para apagar la venta: vacío = «Muy pronto». Banco: `/dev/ventas?page=pro&plan=founder` (`&f=mine`, `&soon=1`, `&msg=founderDone`).
 - Orden de estatus: Fundador > invitar > insignia propia. Ranking de los que más invitan y pestaña de Fundadores en Social: solo maqueta (`/dev/insignias?v=estatus`), **no conectarlo sin que el usuario lo pida**.
+- **Aviso «Llegaron las insignias»** (`UpdateNews.tsx`, reemplaza al de Pocket OS 2): una vez por navegador (`mnemo_news_2026_12_29_badges`), a quien entra a su sala: premios por invitar, Fundador y la Store. Sale ANTES que el anuncio de
+  Navidad, que vuelve en la entrada siguiente (si no, nadie lo vería hasta el 1/1); en esa entrada «Tienes N insignias» espera a la próxima. Banco: `/dev/pocket-real?news=desk|phone`.
 - Más adelante: insignia propia paga (US$10, cuando se abran todas) y nombre personalizado en el Feed (tocan Creem); captcha.
 
 ## Pendientes conocidos (no arrancar sin OK)
