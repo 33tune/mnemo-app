@@ -673,6 +673,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   reproductor achicados: no volver a eso (se prueban más abajo, en `PlanShowcase`). Estilos en `src/styles/store.css` (`.sto`, letra Dela Gothic One); los paywalls siguen en papel (`sales.css`).
   Celular: pestañas con los tres planes y su precio, un paquete a la vez (se cambia tocando o con el dedo) y la compra **siempre fija abajo**. Compu: un solo botón lleno (el plan destacado: el que pidió la URL o el paywall) y,
   al bajar, el mismo botón arriba. Junto a TODO botón de compra: los impuestos y, si vienen los 30 días, cuánto sale después. La cuenta regresiva es la de verdad (`XMAS_END`). Nunca inventar «más vendido», reseñas ni cupos.
+  **Regalar Premium va pegado debajo de los planes** (al final de la página nadie lo encontraba) y `openPaywall("gift")` (botón de la insignia Regalador) abre el formulario de regalo.
   Banco: `/dev/ventas?page=pro&gift=1&s=out|bundle|pro|owned` (`&plan=pro&from=music`, `&card=1`, `&msg=founderDone`). La página corre dentro de `<body>` (no de la ventana).
 - **Medido antes de publicar la Store nueva (22 al 29/12, personas)**: paywall 1.677 → `/pro` 226 → abrió el pago 172 → pagó 37. Solo celular: 1.274 → 147 → 127 → 19; solo compu: 259 → 26 → 15 → 3. La página casi no pierde gente: se pierde
   antes (paywall) y sobre todo **en la pantalla de Creem** (paga 1 de cada 5). A la mitad le cobran 2,99 y al resto más, por impuestos (3,47 lo más común): por eso se avisa antes. Repetir la cuenta después de publicar.

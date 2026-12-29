@@ -13,6 +13,8 @@ import type { LockedRow } from "@/lib/proLocked";
 import { GiftDialog, PremiumPaywall, type PremiumReason } from "@/components/premium/PremiumPaywall";
 import { CREEM_ON } from "@/lib/payProvider";
 import { SaleWindow } from "@/components/sales/SaleWindow";
+import { GiftForm } from "@/components/sales/PremiumGift";
+import { GIFT_ON } from "@/lib/premiumGift";
 import { KeptNotice } from "@/components/sales/KeptNotice";
 import type { SaleReason } from "@/components/sales/salesCopy";
 
@@ -60,7 +62,8 @@ export function PaywallHost() {
   }, []);
   if (!reason) return null;
   const close = () => { setReason(null); window.setTimeout(() => window.dispatchEvent(new Event(EVT_CLOSED)), 0); };
-  // Regalos: solo con Paddle. Con Creem el pedido de regalar abre el Premium propio.
+  // Regalar Premium: el formulario de Creem (o el viejo, con Paddle). Nunca la venta de Premium para uno mismo.
+  if (reason === "gift" && GIFT_ON) return <GiftForm from="badge" onClose={close} />;
   if (reason === "gift" && !CREEM_ON) return <GiftDialog onClose={close} />;
   // Efectos de texto para alguien que ya es Premium (no debería pasar): la ventana de Premium dice que ya lo tiene.
   if (PREMIUM_REASONS.has(reason) && !(reason === "effects" && myPremiumNow())) return <PremiumPaywall reason={reason as PremiumReason} onClose={close} />;

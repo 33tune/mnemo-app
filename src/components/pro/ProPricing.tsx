@@ -508,6 +508,8 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
 
       {!done && (
         <div className="sto-in sto-rest">
+          {/* Pegado a los planes: al final de la página nadie lo encontraba (y en el celular no hay menú que lleve). */}
+          {giftOn && <div id="regalar" className="sto-gift"><Fox pose="boba" width={138} className="sto-gift__fox" /><Px n="gift" s={80} className="sto-gift__px" /><GiftSection signedIn={!!user} xmas={xmas} preview={preview ? { me: "luna" } : undefined} /></div>}
           <PlanShowcase lang={lang} own={own} handle={at} no={fdNo} />
 
           <FounderCard lang={lang} handle={at} mine={founder.mine} next={founder.next} open={fdOpen} busy={wait("founder")} disabled={loading} onBuy={buyFounder} />
@@ -517,7 +519,6 @@ export function ProPricing({ preview }: { preview?: ProPagePreview } = {}) {
             <Compare lang={lang} />
           </section>
 
-          {giftOn && <div id="regalar" className="sto-gift"><Fox pose="boba" width={138} className="sto-gift__fox" /><Px n="gift" s={80} className="sto-gift__px" /><GiftSection signedIn={!!user} xmas={xmas} preview={preview ? { me: "luna" } : undefined} /></div>}
           {!CREEM_ON && open && !me && <button type="button" className="sto-small" onClick={() => { if (!user) { login(); return; } track("paywall_open", { plan: "premium", from: "pro_gift" }); setGifting(true); }}>{t.gift}</button>}
 
           <div className="sto-end">
