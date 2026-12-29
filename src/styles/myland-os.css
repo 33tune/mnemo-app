@@ -1004,6 +1004,7 @@ html[data-editor-theme="light"], html[data-editor-theme="limeLight"], html[data-
 .ml-vbar--phone .ml-vbar__who { flex: 1; }
 .ml-vbar__handle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ml-vbar__presence { margin-left: 4px; font-weight: 500; }
+.ml-vbar__serial { font: 800 11px system-ui, sans-serif; color: #d9a821; letter-spacing: .02em; }
 .ml-vbar__acts { display: flex; align-items: center; gap: 4px; flex: none; }
 .ml-vbar__acts > button[aria-pressed] { border: none !important; background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 .ml-vbar__next {

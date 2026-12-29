@@ -10,8 +10,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { proOf, type ProInfo } from "@/lib/proCore";
+import { proOf, serialLabel, type ProInfo } from "@/lib/proCore";
 import { ProBadge } from "@/components/pro/ProBits";
+import { BADGES_ON, feedArts } from "@/lib/badges";
+import { NameBadges } from "@/components/badges/BadgeIcon";
 import { PremiumBadge } from "@/components/premium/PremiumBits";
 import { premiumList } from "@/lib/pro";
 import { PresenceLabel } from "@/components/presence/Presence";
@@ -50,8 +52,10 @@ const Chevron = ({ d = "m15 18-6-6 6-6" }: { d?: string }) => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>
 );
 
-export function VisitorBar({ handle, ownerId, viewerId, phone, onShare, onWall }: {
+export function VisitorBar({ handle, ownerId, viewerId, phone, badges, onShare, onWall }: {
   handle: string;
+  /** Las que eligió en su card (`card.badges`; los dibujos ya vienen de la base). */
+  badges?: { on: string[]; arts?: string[] };
   ownerId?: string;
   /** null = signed out; undefined = still loading. */
   viewerId: string | null | undefined;
@@ -62,6 +66,8 @@ export function VisitorBar({ handle, ownerId, viewerId, phone, onShare, onWall }
   const router = useRouter();
   const h = handle.replace(/^@/, "");
   const { verified, pro } = useOwnerMarks(ownerId);
+  // Insignias (2026-12-29): las mismas 3 que en el Feed; quien no eligió ninguna y tiene un plan, la de su plan.
+  const marks = !BADGES_ON ? null : badges ? (badges.arts ?? []).slice(0, 3) : pro?.prefs.badgeHidden ? [] : feedArts(undefined, [], { premium: verified, pro: !!pro, founder: pro?.tier === "founder" });
   const [menu, setMenu] = useState(false);
   const [next, setNext] = useState<string | null>(null);
   useEffect(() => { setNext(nextCardHandle(loadExplore<{ handle?: string }>()?.items, h)); }, [h]);
@@ -91,8 +97,13 @@ export function VisitorBar({ handle, ownerId, viewerId, phone, onShare, onWall }
       {!phone && <img src="/logo.webp" alt="" width={28} height={28} draggable={false} className="ml-vbar__logo" />}
       <span className="ml-vbar__who">
         <span data-no-i18n="" className="ml-vbar__handle">@{h}</span>
-        {verified && !pro && <PremiumBadge size={15} />}
-        <ProBadge pro={pro} size={18} serial={!phone} />
+        {marks ? <>
+          <NameBadges arts={marks} size={phone ? 14 : 16} down />
+          {!phone && pro?.tier === "founder" && pro.serial && !pro.prefs.badgeHidden ? <span className="ml-vbar__serial" data-no-i18n="">{serialLabel(pro.serial)}</span> : null}
+        </> : <>
+          {verified && !pro && <PremiumBadge size={15} />}
+          <ProBadge pro={pro} size={18} serial={!phone} />
+        </>}
         {!phone && ownerId && <span className="ml-vbar__presence"><PresenceLabel userId={ownerId} /></span>}
       </span>
       <span className="ml-vbar__acts">

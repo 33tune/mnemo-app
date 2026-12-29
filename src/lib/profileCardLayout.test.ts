@@ -232,11 +232,11 @@ test("views counter format", () => {
 test("insignias: sin ellas, la card es la de siempre; con ellas, un bloque más que no pisa a nadie y se puede mover", () => {
   assert.deepEqual(profileLayout({ ...CARD, badges: { on: ["eye"] } } as ProfileCardData).rects, profileLayout(CARD).rects, "elegidas pero no ganadas: nada");
   const arts = ["flame-3", "eye-2", "heart-3", "gem", "card"];
-  for (const size of ["s", "m", "l"] as const) {
+  for (const size of [8, 13, 20]) {
     const c = { ...CARD, badges: { on: [], arts, size } } as ProfileCardData, l = profileLayout(c);
-    assert.ok(l.rects.badges, size);
+    assert.ok(l.rects.badges, String(size));
     assertClean(l.rects, c.w, Math.max(c.h, l.neededH), 20, `insignias ${size}`);
   }
-  const many = { ...CARD, w: 240, badges: { on: [], arts: Array.from({ length: 15 }, (_, i) => `x${i}`), size: "l" } } as ProfileCardData, m = profileLayout(many);
-  assert.ok(m.rects.badges!.h > 60, "muchas en una card angosta: varios renglones");
+  const many = { ...CARD, w: 240, badges: { on: [], arts: Array.from({ length: 15 }, (_, i) => `x${i}`), size: 20 } } as ProfileCardData, m = profileLayout(many);
+  assert.ok(m.rects.badges!.h > 45, "muchas en una card angosta: varios renglones");
 });

@@ -22,8 +22,8 @@ test("Pro y Fundador también tienen la de Premium; quien regaló tiene la suya"
   assert.equal(of("gift", { gifts: 1 }).desc, "Regalaste Premium a 1 persona");
 });
 test("solo se muestran las que tiene, sin repetir y en su orden", () => {
-  assert.deepEqual(shownBadges({ on: ["star", "heart", "heart", "swords"] }, { ...NO_STATS, favorites: 62 }), ["heart-2"]);
-  assert.deepEqual(shownBadges({ on: ["swords", "eye"] }, { ...NO_STATS, views: 100, hand: ["swords"] }), ["swords", "eye-1"]);
+  assert.deepEqual(shownBadges({ on: ["star", "heart", "heart", "swords"] }, { ...NO_STATS, favorites: 62 }, null), ["heart-2"]);
+  assert.deepEqual(shownBadges({ on: ["swords", "eye"] }, { ...NO_STATS, views: 100, hand: ["swords"] }, null), ["swords", "eye-1"]);
   assert.deepEqual(shownBadges(undefined, NO_STATS), []);
 });
 test("cambiar el orden", () => {

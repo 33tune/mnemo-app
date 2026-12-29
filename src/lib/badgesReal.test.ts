@@ -1,7 +1,7 @@
 /** Insignias de verdad: el bloque de la card, lo que manda la base y el link de visita. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { badgeRow, badgeStates, feedArts, NO_STATS, realArts, shownBadges, statsOf } from "./badges";
+import { badgeRow, badgeSize, badgeStates, badgeTip, feedArts, NO_STATS, realArts, shownBadges, statsOf } from "./badges";
 import { cleanInvite } from "./invite";
 import { invitePageOf } from "./inviteData";
 
@@ -12,7 +12,7 @@ test("la base decide qué se muestra: lo guardado en la card no alcanza", () => 
   assert.deepEqual(realArts(["flame", "flame"], ["flame-1"], {}), ["flame-1"]);
 });
 test("al lado del @: 3 como mucho; quien paga y no eligió muestra la de su plan", () => {
-  assert.deepEqual(feedArts({ on: ["eye", "heart", "flame", "card"] }, ["eye-1", "heart-1", "flame-1", "card"], {}), ["eye-1", "heart-1", "flame-1"]);
+  assert.deepEqual(feedArts({ on: ["eye", "heart", "flame", "card"] }, ["eye-1", "heart-1", "flame-1", "card"], {}, null), ["eye-1", "heart-1", "flame-1"]);
   assert.deepEqual(feedArts(undefined, [], { premium: true }), ["gem"]);
   assert.deepEqual(feedArts(undefined, [], { pro: true, premium: true }), ["star"]);
   assert.deepEqual(feedArts(undefined, null, {}), []);
@@ -26,12 +26,24 @@ test("20, 50 y 100 esperan el OK: el dibujo no sube y avisa que se revisa", () =
 test("statsOf aguanta cualquier cosa", () => {
   assert.equal(statsOf(null, { premium: false, pro: false, founder: null }).invites, 0);
   const s = statsOf({ invites: 5, invitesTop: 19, got: ["pad", "nada", "bug"], og: true }, { premium: true, pro: false, founder: null });
-  assert.deepEqual(shownBadges({ on: ["pad", "bug", "card", "gem", "flame", "crown"] }, s), ["pad", "bug", "card", "gem", "flame-2"]);
+  assert.deepEqual(shownBadges({ on: ["pad", "bug", "card", "gem", "flame", "crown"] }, s, null), ["pad", "bug", "card", "gem", "flame-2"]);
 });
 test("el bloque: sin insignias no existe; angosto, baja a otro renglón", () => {
   assert.equal(badgeRow(undefined), null); assert.equal(badgeRow({ on: ["eye"] }), null);
   const b = badgeRow({ on: [], arts: ["eye-1", "heart-1", "gem", "star"] })!;
-  assert.equal(b.heightAt(b.natW), 16 + 12); assert.ok(b.heightAt(b.minW) > b.heightAt(b.natW) * 2);
+  assert.equal(b.heightAt(b.natW), 13 + 10); assert.ok(b.heightAt(b.minW) > b.heightAt(b.natW) * 2);
+});
+test("por etapas: lo que todavía no salió no se ve en ningún lado, aunque la base diga que lo ganó", () => {
+  const s = statsOf({ invites: 5, views: 900, got: ["bug"], og: true }, { premium: true, pro: false, founder: null }), all = badgeStates(s);
+  assert.deepEqual(all.filter(b => !b.soon).map(b => b.id).sort(), ["crown", "flame", "gem", "gift", "star"]);
+  assert.ok(all.filter(b => b.soon).every(b => !b.got));
+  assert.deepEqual(shownBadges({ on: ["eye", "bug", "card", "gem"] }, s), ["gem"]);
+  assert.deepEqual(realArts(["eye", "card", "flame"], ["eye-3", "card", "flame-2"], {}), ["flame-2"]);
+  assert.deepEqual(feedArts({ on: ["eye", "flame"] }, ["eye-3", "flame-2"], {}), ["flame-2"]);
+});
+test("el tamaño: un número con tope; lo raro o lo viejo queda en el de siempre", () => {
+  assert.deepEqual([undefined, { size: "l" }, { size: 2 }, { size: 99 }, { size: 11 }].map(badgeSize), [13, 13, 8, 20, 11]);
+  assert.equal(badgeTip("flame-3"), "Invitados · nivel 3"); assert.equal(badgeTip("gem"), "Premium"); assert.equal(badgeTip("nada"), "");
 });
 test("un fondo Premium vuelve al de la sala si ya no lo es", () => {
   assert.equal(cleanInvite({ bg: "stars" }, false).bg, "room"); assert.equal(cleanInvite({ bg: "stars" }).bg, "stars"); assert.equal(cleanInvite({ bg: "night" }, false).bg, "night");

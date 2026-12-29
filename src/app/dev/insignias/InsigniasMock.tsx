@@ -3,7 +3,7 @@
  * /dev/insignias (solo dev y Preview): Insignias e Invitar con la card, las ventanas y los Docks de verdad y datos de prueba. Nada se
  * lee ni se guarda: en la app siguen apagadas (BADGES_ON en lib/badges.ts).
  * ?v=inicio (compu y celular; &open=badges|invite, &on=none, &white=1, &tab=msg|bg|sticker|people, &dev=desk) · editor (el Dock de
- * Editar) · vos · visita (&step=2) · registro (&code=luna) · ganada · avisos · pro · niveles.
+ * Editar) · vos · visita (&step=2) · registro (&code=luna) · ganada · avisos · pro · niveles · premios (los marcos y la luz, con posts y una card) · barra (la de un perfil).
  */
 import React, { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
@@ -33,6 +33,12 @@ import { InviteStudio, type InviteTab } from "@/components/badges/InviteStudio";
 import { InviteForm, InviteScene } from "@/components/badges/InviteScene";
 
 const AuthPage = dynamic(() => import("@/components/site/AuthPage"), { ssr: false });
+import { FireFrame, FireLight, type FireLevel } from "@/components/badges/Rewards";
+import { PostTile } from "@/components/post/PostTile";
+import { VisitorBar } from "@/components/os/Visitor";
+import { unknownAuthor } from "@/lib/wallAuthors";
+import type { WallPost } from "@/lib/wall";
+
 const noop = () => {};
 const F = (n: string) => `/dev-feed/${n}.png`;
 
@@ -64,12 +70,12 @@ function Card({ scale = 1, look, selected }: { scale?: number; look: BadgeLook; 
 type Q = URLSearchParams;
 const FIRST: BadgeId[] = ["star", "flame", "heart", "eye", "gem"];
 function useDemo(q: Q) {
-  const [look, setLook] = useState<BadgeLook>({ on: q.get("on") === "none" ? [] : ((q.get("on")?.split(",") as BadgeId[]) ?? FIRST), ...(q.get("white") ? { white: true } : null), ...(q.get("size") ? { size: q.get("size") as "m" } : null) });
+  const [look, setLook] = useState<BadgeLook>({ on: q.get("on") === "none" ? [] : ((q.get("on")?.split(",") as BadgeId[]) ?? FIRST), ...(q.get("white") ? { white: true } : null), ...(q.get("size") ? { size: +q.get("size")! } : null) });
   const [inv, setInv] = useState<InviteLook>(() => cleanInvite({ msg: "Estoy armando mi rincón de internet. Falta el tuyo", bg: q.get("bg") ?? "room", sticker: q.get("sticker") ?? undefined }));
   const card = (wide: boolean) => <Card scale={wide ? 1.2 : 0.8} look={look} />;
   return { look, setLook, inv, setInv, card };
 }
-const inviteProps = (q: Q, d: ReturnType<typeof useDemo>, close: () => void) => ({ handle: "luna", look: d.inv, onLook: d.setInv, room: ROOM, card: d.card, people: PEOPLE, count: 12, premium: !q.get("free"), onPaywall: noop, onClose: close, tab: (q.get("tab") as InviteTab) ?? "msg", device: (q.get("dev") === "desk" ? "desk" : "phone") as "phone" | "desk", saved: true });
+const inviteProps = (q: Q, d: ReturnType<typeof useDemo>, close: () => void) => ({ handle: "luna", look: d.inv, onLook: d.setInv, room: ROOM, card: d.card, people: PEOPLE, rewards: true, count: 12, premium: !q.get("free"), onPaywall: noop, onClose: close, tab: (q.get("tab") as InviteTab) ?? "msg", device: (q.get("dev") === "desk" ? "desk" : "phone") as "phone" | "desk", saved: true });
 
 function Desk({ q, vw }: { q: Q; vw: number }) {
   const d = useDemo(q), [open, setOpen] = useState(q.get("open"));
@@ -148,6 +154,21 @@ function Levels() {
     <p>@luna {b.steps!.map((n, i) => <BadgeIcon key={n} art={`${b.id}-${i + 1}`} size={16} />)}</p></section>)}</div>;
 }
 
+const post = (h: string, av: string, body: string, badges: string[], n: number, src?: string) => ({ id: h, wallOwner: h, wallHandle: h, parentId: null, body, createdAt: new Date(Date.now() - n * 9e5).toISOString(), author: { ...unknownAuthor(`u-${h}`), handle: h, name: h, photo: F(av), bg: "#1c1c1c", badges },
+  likes: n * 3, replies: n, liked: n === 2, reposts: 1, style: null, ...(src ? { attach: { key: "x", src: F(src), kind: "image" } } : null) }) as unknown as WallPost;
+const SHOW: [FireLevel | 0, WallPost][] = [[2, post("mili", "av-mochi", "alguien más ordena los libros por color o soy la única rara", ["flame-2"], 2)], [0, post("fran", "av-mate", "mates y a dormir", [], 1)],
+  [3, post("luna", "av-cuervo", "junté 12 personas y ahora mis posts están en llamas literalmente", ["flame-3", "gem"], 3)], [4, post("lauti", "av-gato", "20 amigos después: fuego azul", ["flame-4", "star"], 4)], [5, post("caro", "av-tarde", "subo playlist nueva a la noche, pidan canciones", ["flame-5"], 5)], [6, post("vale.exe", "av-murci", "cien. CIEN personas", ["flame-6", "gem"], 6)]];
+function Prizes({ q, wide }: { q: Q; wide: boolean }) {
+  const d = useDemo(q), w = wide ? 300 : 171, tile = ([lv, p]: (typeof SHOW)[number]) => { const t = <PostTile post={p} ink="#f5f5f7" accent="#fff" wallBg="#000000" viewer="u-yo" onLike={noop} onRepost={noop} onReport={noop} width={w} />; return <div key={p.id} style={{ width: w }}>{lv ? <FireFrame lv={lv}>{t}</FireFrame> : t}</div>; };
+  const cards = ([3, 4] as FireLevel[]).map(lv => <FireLight key={lv} lv={lv} radius={24 * (wide ? 1.05 : 0.56)}><Card look={d.look} scale={wide ? 1.05 : 0.56} /></FireLight>);
+  return <div className="ml pstf-black prz" data-wide={wide || undefined}><div className="prz__feed">{[0, 1, 2].slice(0, wide ? 3 : 2).map(c => <div key={c}>{SHOW.filter((_, i) => i % (wide ? 3 : 2) === c).map(tile)}</div>)}</div><div className="prz__cards">{wide ? cards.slice(0, 1) : cards}</div></div>;
+}
+function Bar({ q, wide }: { q: Q; wide: boolean }) {
+  const d = useDemo(q);
+  return <div style={{ position: "fixed", inset: 0, background: BACK }}><VisitorBar handle="nico" viewerId={null} phone={!wide} badges={{ on: d.look.on, arts: shownBadges(d.look, STATS) }} onShare={noop} onWall={noop} />
+    <div style={{ position: "absolute", left: "50%", top: wide ? 130 : 92, transform: "translateX(-50%)" }}><Card scale={wide ? 1.4 : 1.16} look={d.look} /></div></div>;
+}
+
 export default function InsigniasMock() {
   const [q, setQ] = useState<Q | null>(null);
   const [vp, setVp] = useState({ w: 390, h: 844 });
@@ -155,6 +176,6 @@ export default function InsigniasMock() {
   const wide = vp.w >= 900, v = q?.get("v") ?? "inicio";
   const page = useMemo(() => !q ? null
     : v === "vos" ? <Vos /> : v === "visita" ? <Visit q={q} vp={vp} /> : v === "registro" ? <Register q={q} /> : v === "ganada" ? <Won />
-    : v === "avisos" ? <Notices /> : v === "pro" ? <Pro q={q} wide={wide} /> : v === "niveles" ? <Levels /> : wide ? <Desk q={q} vw={vp.w} /> : <Phone q={q} />, [q, v, vp, wide]);
+    : v === "avisos" ? <Notices /> : v === "pro" ? <Pro q={q} wide={wide} /> : v === "premios" ? <Prizes q={q} wide={wide} /> : v === "barra" ? <Bar q={q} wide={wide} /> : v === "niveles" ? <Levels /> : wide ? <Desk q={q} vw={vp.w} /> : <Phone q={q} />, [q, v, vp, wide]);
   return page;
 }

@@ -5309,7 +5309,7 @@ export default function CanvasBoard({
       {/* MyLand OS (Etapa 5): someone else's profile — a floating bar on top (volver · @ · ♥ · Compartir · ⋯ · Siguiente
           card); replaces the brand pill (computer), the presence pill (phone) and the ♥ / Compartir of the bottom right. */}
       {!canEdit && !shareOpen && !(mobileFit && (exploreOpen || feedOpen)) && (
-        <VisitorBar handle={userHandle || ""} ownerId={ownerUserId} viewerId={authResolved ? (currentUserId ?? null) : undefined} phone={!!mobileFit}
+        <VisitorBar handle={userHandle || ""} ownerId={ownerUserId} viewerId={authResolved ? (currentUserId ?? null) : undefined} phone={!!mobileFit} badges={visProfiles[0]?.badges}
           onShare={visProfiles.length ? openShare : undefined} onWall={t => openWall(t)} />
       )}
       {/* myLand Pro (2026-11-30): the pet walking along the bottom, and the player's compact bar on phones. */}

@@ -2,7 +2,7 @@
 /** Menú de insignias (compu y celular): la fila que se ve, cómo se ve y la grilla para activarlas. */
 import React, { useRef } from "react";
 import { MlSegmented } from "@/ui/os";
-import { FEED_BADGES, badgeStates, moveBadge, type BadgeAct, type BadgeId, type BadgeLook, type BadgeState, type BadgeStats } from "@/lib/badges";
+import { BADGE_SIZE, FEED_BADGES, badgeSize, badgeStates, moveBadge, type BadgeAct, type BadgeId, type BadgeLook, type BadgeState, type BadgeStats } from "@/lib/badges";
 import { BadgeIcon } from "./BadgeIcon";
 
 const Switch = ({ on, set, label }: { on: boolean; set: () => void; label: string }) => (
@@ -10,21 +10,25 @@ const Switch = ({ on, set, label }: { on: boolean; set: () => void; label: strin
 );
 
 export function BadgesMenu({ stats, look, onLook, onAct }: { stats: BadgeStats; look: BadgeLook; onLook: (l: BadgeLook) => void; onAct: (a: BadgeAct) => void }) {
-  const all = badgeStates(stats), have = new Map(all.filter(b => b.got).map(b => [b.id, b])), on = look.on.filter(id => have.has(id));
+  const every = badgeStates(stats), all = every.filter(b => !b.soon), soon = every.filter(b => b.soon), have = new Map(all.filter(b => b.got).map(b => [b.id, b])), on = look.on.filter(id => have.has(id));
   const toggle = (id: BadgeId) => onLook({ ...look, on: on.includes(id) ? on.filter(x => x !== id) : [...on, id] });
   return (
     <div className="bdgs">
       <Strip on={on} have={have} look={look} onOrder={o => onLook({ ...look, on: o })} />
       <div className="bdgs__opts">
         <MlSegmented aria-label="Color" value={look.white ? "white" : "color"} onChange={v => onLook({ ...look, white: v === "white" || undefined })} options={[{ value: "color", label: "En color" }, { value: "white", label: "Blancas" }]} />
-        <MlSegmented aria-label="Tamaño" value={look.size ?? "s"} onChange={v => onLook({ ...look, size: v === "s" ? undefined : v })} options={[{ value: "s", label: "S" }, { value: "m", label: "M" }, { value: "l", label: "L" }]} />
+        <label className="bdgs__size"><BadgeIcon art="flame-3" size={BADGE_SIZE.min + 2} /><input type="range" min={BADGE_SIZE.min} max={BADGE_SIZE.max} step={1} value={badgeSize(look)} aria-label="Tamaño" aria-valuetext={`${badgeSize(look)} px`}
+          style={{ "--v": `${((badgeSize(look) - BADGE_SIZE.min) / (BADGE_SIZE.max - BADGE_SIZE.min)) * 100}%` } as React.CSSProperties} onChange={e => onLook({ ...look, size: +e.target.value === BADGE_SIZE.auto ? undefined : +e.target.value })} /><BadgeIcon art="flame-3" size={BADGE_SIZE.max} /></label>
         <Switch label="Brillo" on={!look.noGlow} set={() => onLook({ ...look, noGlow: !look.noGlow || undefined })} />
         <Switch label="Fondo" on={!look.noPill} set={() => onLook({ ...look, noPill: !look.noPill || undefined })} />
       </div>
       <div className="bdgs__grid">
         {[...all].sort((a, b) => Number(b.got) - Number(a.got)).map(b => <Tile key={b.id} b={b} on={on.includes(b.id)} toggle={() => toggle(b.id)} onAct={onAct} />)}
-        <div className="bdg bdg--own"><BadgeIcon art="plus" size={32} /><span className="bdg__txt"><b>Tu propia insignia</b><small>Con tu ícono y tu nombre</small></span><button type="button" className="bdg__btn" disabled>Muy pronto</button></div>
       </div>
+      <section className="bdgs__soon" aria-label="Muy pronto"><b>Muy pronto</b><div>
+        {soon.map(b => <span key={b.id}><BadgeIcon art={b.art} size={24} white /><small>{b.name}</small></span>)}
+        <span><BadgeIcon art="plus" size={24} white /><small>Tu propia insignia</small></span>
+      </div></section>
     </div>
   );
 }
@@ -60,7 +64,7 @@ function Tile({ b, on, toggle, onAct }: { b: BadgeState; on: boolean; toggle: ()
     <div className="bdg" data-on={on || undefined} data-got={b.got || undefined}>
       <BadgeIcon art={b.art} size={32} glow={b.got} />
       <span className="bdg__txt">
-        <b>{b.name}{!!b.level && <em>Nivel {b.level}</em>}</b><small>{b.review ? "Estamos revisando tu nivel nuevo" : b.desc}</small>
+        <b>{b.name}{!!b.level && <em>{`Nivel ${b.level}`}</em>}</b><small>{b.review ? "Estamos revisando tu nivel nuevo" : b.desc}</small>
         {b.steps && <>
           <span className="bdg__bar"><s><i style={{ width: `${b.next ? Math.min(100, (b.value! / b.next) * 100) : 100}%`, background: b.tint }} /></s><u>{b.value!.toLocaleString("es")}{b.next ? ` / ${b.next.toLocaleString("es", { useGrouping: "always" } as never)}` : ""}</u></span>
           <span className="bdg__lv" role="img" aria-label={`Nivel ${b.level} de ${b.steps.length}`}>{b.steps.map((_, i) => <span key={i} data-s={i + 1 < b.level! ? "past" : i + 1 === b.level ? "now" : "next"}><BadgeIcon art={`${b.id}-${i + 1}`} size={16} /></span>)}</span>

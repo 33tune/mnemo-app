@@ -2,6 +2,7 @@
 /** Menú «Invitar»: tu link y tu código, cómo se ve la página de visita y quiénes se unieron. Compu = adentro de una ventana; celular = pantalla. */
 import React, { useState } from "react";
 import { MlSegmented } from "@/ui/os";
+import SideScroll from "@/components/ui/SideScroll";
 import { copyText } from "@/components/os/shellLogic";
 import { shellToast } from "@/components/os/ShellToast";
 import { INVITE_BGS, INVITE_MSG_MAX, INVITE_STICKERS, inviteUrl, type InviteLook } from "@/lib/invite";
@@ -9,14 +10,16 @@ import { badgeStates, NO_STATS } from "@/lib/badges";
 import type { Invited } from "@/lib/badgesClient";
 import { BadgeIcon } from "./BadgeIcon";
 import { InviteForm, InviteScene } from "./InviteScene";
+import { REWARDS_ON, RewardsList } from "./Rewards";
 
-export type InviteTab = "msg" | "bg" | "sticker" | "people";
+export type InviteTab = "msg" | "bg" | "sticker" | "people" | "gifts";
 const TABS: readonly [InviteTab, string][] = [["msg", "Mensaje"], ["bg", "Fondo"], ["sticker", "Sticker"], ["people", "Invitados"]];
+const GIFTS: readonly [InviteTab, string][] = [["gifts", "Premios"], ...TABS];
 const G = ({ d, s = 16 }: { d: string; s?: number }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
 
-export function InviteStudio({ mode, handle, look, onLook, room, card, people, count, top, premium, onPaywall, onClose, tab: tab0 = "msg", device: device0 = "phone", saved }: {
+export function InviteStudio({ mode, handle, look, onLook, room, card, people, count, top, premium, onPaywall, onClose, tab: tab0 = "msg", device: device0 = "phone", saved, rewards = REWARDS_ON }: {
   mode: "phone" | "desk"; handle: string; look: InviteLook; onLook: (l: InviteLook) => void; room: string; card: (wide: boolean) => React.ReactNode;
-  people: Invited[]; /** Los que cuentan. */ count: number; /** Hasta dónde vale para el nivel (20, 50 y 100 se revisan). */ top?: number; premium: boolean; onPaywall: () => void; onClose: () => void; tab?: InviteTab; device?: "phone" | "desk"; saved?: boolean;
+  people: Invited[]; /** Los que cuentan. */ count: number; /** Hasta dónde vale para el nivel (20, 50 y 100 se revisan). */ top?: number; premium: boolean; onPaywall: () => void; onClose: () => void; tab?: InviteTab; device?: "phone" | "desk"; rewards?: boolean; saved?: boolean;
 }) {
   const [tab, setTab] = useState<InviteTab>(tab0), [device, setDevice] = useState(device0), desk = mode === "desk", wide = desk && device === "desk";
   const url = inviteUrl(handle), full = `https://www.${url}`;
@@ -37,9 +40,9 @@ export function InviteStudio({ mode, handle, look, onLook, room, card, people, c
           {!desk && <button type="button" className="ml-btn ml-btn--secondary ml-btn--sm" onClick={share}>Enviar</button>}
           <span className="inv__code">Tu código es <b data-no-i18n="">{handle}</b>. Sirve si alguien se registra sin abrir tu link.</span>
         </div>
-        <div className="ml-swin__tabs" role="tablist" aria-label="Personalizar">{TABS.map(([id, l]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className="ml-swin__tab" onClick={() => setTab(id)}>{l}{id === "people" && count > 0 ? ` ${count}` : ""}</button>)}</div>
+        <SideScroll wrapClass="ml-swin__tabswrap" active={tab} className="ml-swin__tabs" role="tablist" aria-label="Personalizar">{(rewards ? GIFTS : TABS).map(([id, l]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className="ml-swin__tab" onClick={() => setTab(id)}>{l}{id === "people" && count > 0 && !rewards ? ` ${count}` : ""}</button>)}</SideScroll>
         <div className="inv__body" role="tabpanel">
-          {tab === "msg" ? <>
+          {tab === "gifts" ? <RewardsList count={count} /> : tab === "msg" ? <>
             <textarea className="inv__msg" maxLength={INVITE_MSG_MAX} value={look.msg} placeholder="Escribe algo para quien abra tu link" onChange={e => onLook({ ...look, msg: e.target.value.replace(/\n/g, " ") })} aria-label="Mensaje" />
             <span className="inv__count">{look.msg.length} / {INVITE_MSG_MAX}</span>
           </> : tab === "bg" ? (

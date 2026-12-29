@@ -17,6 +17,13 @@ export interface BadgeStats {
 export const NO_STATS: BadgeStats = { invites: 0, views: 0, favorites: 0, gifts: 0, premium: false, pro: false, founder: null, christmas: false, og: false, discord: false, hand: [] };
 
 export type BadgeAct = "invite" | "premium" | "pro" | "founder" | "gift" | "discord" | "bug";
+/**
+ * Las que ya salieron (2026-12-29, pedido del usuario): primero solo Invitados y las de los planes; el resto dice «Muy pronto». La base las sigue
+ * juntando: al abrirlas (`null` = todas) cada quien encuentra las que ya ganó.
+ */
+export const OPEN_BADGES: readonly BadgeId[] | null = ["flame", "gem", "star", "crown", "gift"];
+const isOpen = (id: string, open: readonly BadgeId[] | null) => !open || (open as readonly string[]).includes(id);
+
 interface BadgeDef { id: BadgeId; name: string; desc: string; tint: string; steps?: readonly number[]; act?: { id: BadgeAct; label: string } }
 
 export const BADGES: readonly BadgeDef[] = [
@@ -50,15 +57,18 @@ export interface BadgeState extends BadgeDef {
   level?: number; value?: number; next?: number | null;
   /** Llegó al número y falta que un admin lo mire (Invitados). */
   review?: boolean;
+  /** Todavía no salió: nadie la tiene. */
+  soon?: boolean;
 }
 
-export function badgeStates(s: BadgeStats): BadgeState[] {
+export function badgeStates(s: BadgeStats, open = OPEN_BADGES): BadgeState[] {
   const value: Partial<Record<BadgeId, number>> = { flame: s.invites, eye: s.views, heart: s.favorites };
   const got: Partial<Record<BadgeId, boolean>> = {
     gem: s.premium || s.pro || s.founder !== null, star: s.pro, crown: s.founder !== null, gift: s.gifts > 0,
     flake: s.christmas, card: s.og, pad: s.discord,
   };
   return BADGES.map(b => {
+    if (!isOpen(b.id, open)) return { ...b, got: false, soon: true, art: b.steps ? `${b.id}-1` : b.id };
     if (b.steps) {
       const v = value[b.id] ?? 0, level = levelOf(b.steps, b.id === "flame" ? Math.min(v, s.invitesTop ?? v) : v);
       return { ...b, ...(level < levelOf(b.steps, v) ? { review: true } : null), got: level > 0, art: `${b.id}-${Math.max(1, level)}`, level, value: v, next: b.steps[level] ?? null };
@@ -71,24 +81,26 @@ export function badgeStates(s: BadgeStats): BadgeState[] {
 
 /** Cómo se muestran en la card (`card.badges`). Sin el campo, la card queda como siempre. */
 export interface BadgeLook {
-  on: BadgeId[]; white?: boolean; noGlow?: boolean; noPill?: boolean; size?: "s" | "m" | "l";
+  on: BadgeId[]; white?: boolean; noGlow?: boolean; noPill?: boolean; /** Alto de cada dibujo en px (`BADGE_SIZE`). */ size?: number;
   /** Los dibujos de `on` que de verdad tiene. En el editor se guardan; en un perfil público los pone la base (`realArts`). */
   arts?: string[];
 }
-export const BADGE_PX = { s: 16, m: 24, l: 32 } as const;
+/** La barra de tamaño. */
+export const BADGE_SIZE = { min: 8, max: 20, auto: 13 } as const;
+export const badgeSize = (look: { size?: unknown } | undefined) => (typeof look?.size === "number" && look.size > 0 ? Math.min(BADGE_SIZE.max, Math.max(BADGE_SIZE.min, look.size)) : BADGE_SIZE.auto);
 /** Dos dibujos son más anchos que 16 celdas. */
 const WIDE: Record<string, number> = { "flame-6": 18, "heart-3": 20 };
 export const badgeW = (art: string, size: number) => (size * (WIDE[art] ?? 16)) / 16;
-/** Separación y aire de la fila (los mismos de `.bdgcard` en badges.css). */
+/** Separación y aire de la fila: acompañan al tamaño. `.bdgcard` usa estos mismos. */
 export function badgeGaps(look: Pick<BadgeLook, "size" | "noPill"> | undefined) {
-  const size = look?.size ?? "s";
-  return { gap: size === "s" ? 8 : 11, px: look?.noPill ? 0 : size === "l" ? 15 : 11, py: look?.noPill ? 0 : size === "l" ? 9 : 6 };
+  const size = badgeSize(look);
+  return { gap: Math.round(size * 0.48), px: look?.noPill ? 0 : Math.round(size * 0.7), py: look?.noPill ? 0 : Math.round(size * 0.38) };
 }
 /** El bloque del motor de la card: su ancho entero, el mínimo y cuánto mide de alto con cada ancho. */
 export function badgeRow(look: BadgeLook | undefined): { natW: number; minW: number; heightAt: (w: number) => number } | null {
   const arts = look?.arts ?? [];
   if (!arts.length) return null;
-  const size = BADGE_PX[look?.size ?? "s"], { gap, px, py } = badgeGaps(look), ws = arts.map(a => badgeW(a, size));
+  const size = badgeSize(look), { gap, px, py } = badgeGaps(look), ws = arts.map(a => badgeW(a, size));
   return {
     natW: ws.reduce((n, w) => n + w, 0) + gap * (ws.length - 1) + 2 * px,
     minW: Math.max(...ws) + 2 * px,
@@ -103,22 +115,24 @@ export function badgeRow(look: BadgeLook | undefined): { natW: number; minW: num
 export const FEED_BADGES = 3;
 
 /** Solo las que tiene y sin repetir: lo guardado nunca decide qué se ganó. */
-export const shownBadges = (look: Pick<BadgeLook, "on"> | undefined, s: BadgeStats): string[] => {
-  const have = new Map(badgeStates(s).filter(b => b.got).map(b => [b.id, b.art]));
+export const shownBadges = (look: Pick<BadgeLook, "on"> | undefined, s: BadgeStats, open = OPEN_BADGES): string[] => {
+  const have = new Map(badgeStates(s, open).filter(b => b.got).map(b => [b.id, b.art]));
   return [...new Set(look?.on ?? [])].flatMap(id => have.get(id) ?? []);
 };
 /** Lo mismo con lo que dice la base de otra persona: `arts` = los dibujos ganados; los planes, aparte. */
-export function realArts(on: unknown, arts: readonly string[] | null | undefined, plan: { premium?: boolean; pro?: boolean; founder?: boolean }): string[] {
-  const have = new Map((arts ?? []).map(a => [a.split("-")[0], a]));
+export function realArts(on: unknown, arts: readonly string[] | null | undefined, plan: { premium?: boolean; pro?: boolean; founder?: boolean }, open = OPEN_BADGES): string[] {
+  const have = new Map((arts ?? []).filter(a => isOpen(a.split("-")[0], open)).map(a => [a.split("-")[0], a]));
   if (plan.premium || plan.pro || plan.founder) have.set("gem", "gem");
   if (plan.pro || plan.founder) have.set("star", "star");
   if (plan.founder) have.set("crown", "crown");
   return [...new Set(Array.isArray(on) ? on : [])].flatMap(id => (typeof id === "string" && DEF.has(id as BadgeId) && have.get(id)) || []);
 }
 /** Al lado del @: las 3 primeras que eligió. Quien paga y todavía no eligió nada muestra la de su plan, como hasta ahora. */
-export function feedArts(look: { on?: unknown } | undefined, arts: readonly string[] | null | undefined, plan: { premium?: boolean; pro?: boolean; founder?: boolean }): string[] {
-  return realArts(look ? look.on : [plan.founder ? "crown" : plan.pro ? "star" : "gem"], arts, plan).slice(0, FEED_BADGES);
+export function feedArts(look: { on?: unknown } | undefined, arts: readonly string[] | null | undefined, plan: { premium?: boolean; pro?: boolean; founder?: boolean }, open = OPEN_BADGES): string[] {
+  return realArts(look ? look.on : [plan.founder ? "crown" : plan.pro ? "star" : "gem"], arts, plan, open).slice(0, FEED_BADGES);
 }
+/** «Invitados · nivel 3»: lo que dice al pasar el mouse. */
+export const badgeTip = (art: string): string => { const [id, lv] = art.split("-"), d = DEF.get(id as BadgeId); return d ? (lv ? `${d.name} · nivel ${lv}` : d.name) : ""; };
 /** Los números que manda la base (`my_badges`). */
 export function statsOf(raw: unknown, plan: Pick<BadgeStats, "premium" | "pro" | "founder">): BadgeStats {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>, n = (k: string) => Number(r[k] ?? 0) || 0;
