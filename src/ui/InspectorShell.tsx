@@ -49,6 +49,8 @@ interface InspectorShellProps {
   /** Dock: distance from the top of the viewport (Phase D: the editor
    * topbar + the floating margin). */
   top:       number;
+  /** Dock mode: where it ends, when something lives below it (the Dock). */
+  bottom?:   number;
   width:     number;
   /** Phase B: "dock" (right edge) or "sheet" (narrow viewport: bottom
    * sheet below the selected element, 44px targets). */
@@ -79,7 +81,7 @@ interface InspectorShellProps {
 // Rendered through a portal to <body> by its owner — never inside the
 // canvas wrapper, whose view-offset transform would re-anchor a fixed box.
 export function InspectorShell({
-  title, path, aside, meta, headerExtra, icon, search, footer, children, onClose, returnFocusTo, top, width, mode = "dock", height = 0, collapsed, onExpand, bodyRef, onBodyScroll, id,
+  title, path, aside, meta, headerExtra, icon, search, footer, children, onClose, returnFocusTo, top, bottom, width, mode = "dock", height = 0, collapsed, onExpand, bodyRef, onBodyScroll, id,
 }: InspectorShellProps) {
   const sheet = mode === "sheet";
   // Review B-UX-5: a full-width sheet on a ~900px window would stretch the
@@ -122,7 +124,7 @@ export function InspectorShell({
   const box: CSSProperties = sheet
     ? { left: 0, right: 0, bottom: 0, height: collapsed ? INSPECTOR_SHEET_COLLAPSED_H : height }
     // Phase D: a FLOATING dock — dockMargin from the right / bottom edges.
-    : { top, right: T.ui.size.dockMargin, bottom: T.ui.size.dockMargin, width: collapsed ? INSPECTOR_COLLAPSED_W : width };
+    : { top, right: T.ui.size.dockMargin, bottom: bottom ?? T.ui.size.dockMargin, width: collapsed ? INSPECTOR_COLLAPSED_W : width };
   const base: CSSProperties = {
     position:  "fixed",
     ...box,

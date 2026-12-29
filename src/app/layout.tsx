@@ -15,6 +15,7 @@ import "@/styles/myland-os.css";
 import "@/styles/premium.css";
 import "@/styles/sales.css";
 import "@/styles/os-reskin.css";
+import "@/styles/badges.css";
 import { uiCssVarsStylesheet } from "@/ui/tokens";
 import { DEFAULT_EDITOR_THEME, editorThemeBootScript, gfThemeBootScript } from "@/lib/editorTheme";
 import { AppErrorBoundary } from "@/components/error/AppErrorBoundary";

@@ -31,6 +31,8 @@ export const SHELL_ICON = {
   fav: "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z",
   mail: "M3 6h18v12H3zM3 7l9 6 9-6",
   post: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4M14 20h6",
+  badge: "M8 3l4 6 4-6M12 21a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM12 12.5l.9 1.7 1.9.3-1.4 1.3.3 1.9-1.7-.9-1.7.9.3-1.9-1.4-1.3 1.9-.3z",
+  invite: "M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 21c.8-4 3.5-6 7-6s6.2 2 7 6M18.5 7.5v6M15.5 10.5h6",
 } as const;
 export type ShellIcon = keyof typeof SHELL_ICON;
 
@@ -53,9 +55,9 @@ export const LONG_PRESS_MS = 450;
 export const LONG_PRESS_SLOP = 10;
 
 /** Dock de la compu: 3 principales | accesos directos. */
-export type DeskDockId = "inicio" | "social" | "editar" | "post" | "feed" | "explorar" | "muro" | "favoritos" | "avisos" | "widgets";
+export type DeskDockId = "inicio" | "social" | "editar" | "post" | "feed" | "explorar" | "muro" | "favoritos" | "avisos" | "widgets" | "insignias" | "invitar";
 export type DeskDockItem = { id: DeskDockId; label: string; icon: ShellIcon; tip: string; main: boolean };
-export function deskDockItems(opts: { widgets: boolean; mac: boolean }): DeskDockItem[] {
+export function deskDockItems(opts: { widgets: boolean; mac: boolean; badges?: boolean }): DeskDockItem[] {
   const k = (mac: string, pc: string) => (opts.mac ? mac : pc);
   const all: (DeskDockItem & { when?: boolean })[] = [
     { id: "inicio", label: "Inicio", icon: "home", tip: "Inicio · tu sala", main: true },
@@ -68,6 +70,8 @@ export function deskDockItems(opts: { widgets: boolean; mac: boolean }): DeskDoc
     { id: "favoritos", label: "Favoritos", icon: "fav", tip: "Tus favoritos", main: false },
     { id: "avisos", label: "Avisos", icon: "bell", tip: `Avisos · ${k("⌥2", "Alt+2")}`, main: false },
     { id: "widgets", label: "Widgets", icon: "widgets", tip: "Widgets de tu sala", main: false, when: opts.widgets },
+    { id: "insignias", label: "Insignias", icon: "badge", tip: "Tus insignias", main: false, when: !!opts.badges },
+    { id: "invitar", label: "Invitar", icon: "invite", tip: "Tu link de visita", main: false, when: !!opts.badges },
   ];
   return all.filter(i => i.when !== false).map(({ when: _w, ...i }) => i);
 }

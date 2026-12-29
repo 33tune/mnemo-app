@@ -10,6 +10,7 @@ import { usePostLight } from "@/components/post/PostLight";
 import { PxIcon } from "@/components/post/PxIcon";
 import { ProBadge, PostBox, RingAvatar, ProName, useBoxAnim } from "@/components/pro/ProBits";
 import { PremiumBadge } from "@/components/premium/PremiumBits";
+import { NameBadges } from "@/components/badges/BadgeIcon";
 import { LookFrame, DecoRow, lookInk } from "@/components/pro/Look";
 import { Popover } from "@/components/pro/DesignPicker";
 import QuickPost from "@/components/post/QuickPost";
@@ -111,7 +112,7 @@ export interface PostViewProps {
 }
 
 /** @ + badges, the same everywhere a post shows (2026-12-26): the Feed's pieces, an open post, the replies. */
-export function PostName({ post, ink, size = 16, newTab, opId }: { post: WallPost; ink: string; size?: number; newTab?: boolean; opId?: string }) {
+export function PostName({ post, ink, size = 16, newTab, opId, badges = 3 }: { post: WallPost; ink: string; size?: number; newTab?: boolean; opId?: string; /** Cuántas insignias entran. */ badges?: number }) {
   const a = post.author, pro = a.pro;
   const who = a.handle ? `@${a.handle}` : "alguien";
   return (
@@ -120,8 +121,10 @@ export function PostName({ post, ink, size = 16, newTab, opId }: { post: WallPos
         style={{ color: ink, fontWeight: 650, textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>
         {pro?.tier === "founder" && pro.prefs.nameFx ? <ProName text={who} look={a.nameStyle} fallback={{ color: ink }} /> : who}
       </a>
-      {!pro && a.premium && <PremiumBadge size={size} />}
-      <ProBadge pro={pro} size={size + (size > 14 ? 4 : 3)} />
+      {a.badges ? <NameBadges arts={a.badges.slice(0, badges)} /> : <>
+        {!pro && a.premium && <PremiumBadge size={size} />}
+        <ProBadge pro={pro} size={size + (size > 14 ? 4 : 3)} />
+      </>}
       {isOfficial(a.handle) && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src="/logo.webp" alt="myLand" title="myLand" width={15} height={15} draggable={false} style={{ flex: "none", display: "block", borderRadius: 4 }} />

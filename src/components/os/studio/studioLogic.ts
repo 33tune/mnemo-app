@@ -32,6 +32,7 @@ export const STUDIO_ICON = {
   widgets: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   pet: "M5 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9.5 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM14.5 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM19 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM12 11c-3 0-6 4-6 7a2 2 0 0 0 2 2c1.5 0 2.5-1 4-1s2.5 1 4 1a2 2 0 0 0 2-2c0-3-3-7-6-7z",
   versions: "M4 8h12v12H4zM8 4h12v12",
+  badge: "M8 3l4 6 4-6M12 21a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM12 12.5l.9 1.7 1.9.3-1.4 1.3.3 1.9-1.7-.9-1.7.9.3-1.9-1.4-1.3 1.9-.3z",
 } as const;
 export type StudioIcon = keyof typeof STUDIO_ICON;
 
@@ -42,6 +43,8 @@ export interface StudioTab { id: string; label: string; object?: ObjectId; tool?
 export type StudioAppId =
   | "files" | "texts" | "photo" | "links" | "stickers" | "design" | "fx"
   | "wallButton"
+  /** Insignias (2026-12-28). */
+  | "badges"
   /** Muro (2026-12-14): the back is Pocket OS; this opens its Personalizar (the card turns around). */
   | "pocket"
   | "roomBg" | "roomMusic" | "roomPets" | "roomVersions"
@@ -109,8 +112,10 @@ export const STUDIO_APPS: Record<StudioScope, readonly StudioApp[]> = {
   ],
 };
 
-export function studioApps(scope: StudioScope, widgets: boolean): readonly StudioApp[] {
-  return STUDIO_APPS[scope].filter(a => !a.needsWidgets || widgets);
+const BADGES_APP: StudioApp = { id: "badges", label: "Insignias", icon: "badge", title: "Insignias", tabs: [{ id: "badges", label: "Insignias" }] };
+
+export function studioApps(scope: StudioScope, widgets: boolean, badges = false): readonly StudioApp[] {
+  return STUDIO_APPS[scope].filter(a => !a.needsWidgets || widgets).flatMap(a => (badges && a.id === "stickers" ? [a, BADGES_APP] : [a]));
 }
 
 export function studioApp(id: StudioAppId): StudioApp | undefined {

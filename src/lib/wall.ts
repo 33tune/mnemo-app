@@ -24,6 +24,8 @@ export interface PostAuthor {
   nameStyle?: { font?: string; colors?: string[]; color?: string };
   /** myLand Premium (2026-12-10): the lime verified badge (Pro / Fundador show their own). */
   premium?: boolean;
+  /** Insignias (2026-12-28): los dibujos que eligió, en orden (lib/badges). Con esto, las de Premium y Pro de antes no salen. */
+  badges?: string[];
 }
 export interface WallPost {
   id: string;

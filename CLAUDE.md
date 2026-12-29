@@ -650,6 +650,16 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Si la base rechazaba un guardado del editor, se reintentaba sin pausa: una compu (reloj atrasado, por lo que se ve: la sesión vencida le parecía buena) mandó 24.790 pedidos rechazados (401) en una hora. Ahora cada intento espera más, hasta 1 minuto, y con un 401 se renueva la
   sesión (`src/lib/saveRetry.ts`, usado en `flushOps` y `publishSpace`). Un guardado nuevo que reintente solo tiene que usar `saveWait`.
 
+## Insignias e Invitar (2026-12-29, rama `claude/trusting-mayer-3vids3`; escrito y APAGADO: `BADGES_ON = false`)
+- 15 insignias en píxeles (`public/insignias/`, cada una también en blanco `-w`; un dibujo por nivel). Datos y reglas en `src/lib/badges.ts`: Invitados 1/5/10/20/50/100, Vistas 100/300/500/1.000, Favoritos 10/50/100/1.000.
+  Componentes en `src/components/badges/`, CSS `badges.css`. En la card, las que quiera; al lado del @ en el Feed, las 3 primeras (`author.badges`, reemplaza el ícono de Premium/Pro).
+- Compu: «Insignias» e «Invitar» en el Dock (`deskDockItems({ badges })`). Celular: 4 botones en Inicio (Insignias · Invitar · Compartir · Nota; «Copiar link» sigue arriba y en Compartir), y también en Vos y en Editar.
+  La pestaña «Insignia» de Estudio Pro se va; Fundador conserva «Nombre y foto» (`badgesOn`).
+- Link `myland.lol/visita/<@>` personalizable (mensaje, fondo, sticker; `src/lib/invite.ts`) con el registro adentro; el código es el @ y también se puede escribir en el registro de siempre (`InviteField`).
+- Banco: `/dev/insignias` (vistas en su encabezado) y `/dev/feed?v=nuevo&real=1&badges=1`. No lee ni escribe la base.
+- **Falta, con OK del usuario**: conectar a CanvasBoard; bloque `badges` en el motor de la card; ruta `/visita/[handle]` (y reservar ese @); migración de invitados e insignias (mostrarla antes); inglés de los textos nuevos.
+  Más adelante: Store, insignia propia paga y nombre personalizado en el Feed (tocan Creem).
+
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).
 - Fuentes de Google que no cargan (`@import` perdido en `globals.css`): arreglarlo cambia el aspecto de muchas cards.

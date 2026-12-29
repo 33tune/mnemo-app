@@ -38,6 +38,10 @@ export type VosPanelProps = {
   onLogout: () => void;
   onCopyLink: () => void;
   onShare?: () => void;
+  /** Insignias e Invitar (2026-12-28). */
+  onBadges?: () => void;
+  onInvite?: () => void;
+  invited?: number;
   /** Compu: cerrar el panel. */
   onClose?: () => void;
   /** Celular: lo que ocupa el Dock abajo. */
@@ -124,6 +128,10 @@ export function VosPanel(p: VosPanelProps) {
         <Row icon="bell" label="Avisos" badge={p.unread} run={p.onNotices} />
         <Row icon="wall" label="Escribir en mi muro" run={p.onCompose} />
       </Group>
+      {p.onBadges && p.onInvite && <Group title="INSIGNIAS">
+        <Row icon="badge" label="Mis insignias" run={p.onBadges} />
+        <Row icon="invite" label="Invitar" value={p.invited ? String(p.invited) : undefined} run={p.onInvite} />
+      </Group>}
       <Group title="MYLAND PRO">
         <Row icon="star" label="myLand Pro" value={p.proLabel} run={p.onPro} />
       </Group>

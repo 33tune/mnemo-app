@@ -334,8 +334,10 @@ function Foot(p: PostViewProps & { room: number; big?: boolean; whole?: boolean;
     const one = (icon: number, v: number) => icon + z.pad * 2 + 2 + (v > 0 && !bare ? 5 + String(formatViewCount(v)).length * 8.4 : 0);
     return (says ? one(8 * z.msg, post.replies) : 0) + one(7 * z.heart, post.likes) + one(8 * z.rep, reposts) + (more ? one(7 * z.dots, 0) : 0);
   };
-  const name = 12 + ((a.handle?.length ?? 7) + 1) * 7.6 + (a.pro || a.premium ? 24 : 0) + (p.opId && a.id === p.opId ? 46 : 0);
-  const who = Math.min(name, 170) + agoW(post.createdAt) + (pin ? 18 : 0);
+  const name = 12 + ((a.handle?.length ?? 7) + 1) * 7.6 + (a.badges ? 0 : a.pro || a.premium ? 24 : 0) + (p.opId && a.id === p.opId ? 46 : 0);
+  // Insignias: las que entran en el renglón del nombre (hasta 3), nunca a costa del @.
+  const line = Math.min(name, 170) + agoW(post.createdAt) + (pin ? 18 : 0), badges = Math.max(0, Math.min(a.badges?.length ?? 0, 3, Math.floor((room - 26 - line) / 21)));
+  const who = line + badges * 21;
   const rows = 26 + 12 + who + wide(BIG_ICONS) > room;
   const z = rows && wide(BIG_ICONS) > room ? SMALL_ICONS : BIG_ICONS, tight = z === SMALL_ICONS && wide(z) > room, talk = says && !(tight && wide(z, true) + (post.likes > 0 ? 5 + String(formatViewCount(post.likes)).length * 8.4 : 0) > room + 4);
   // Next to the time the name would be left in two letters.
@@ -346,7 +348,7 @@ function Foot(p: PostViewProps & { room: number; big?: boolean; whole?: boolean;
     <div className={`pst-foot pst-foot--t${rows ? " pst-foot--rows" : ""}`} style={{ color: ink }}>
       <span className="pst-by" data-under={under || undefined}>
         {(!rows || 20 + 6 + who <= room) && face(rows ? 20 : 26)}
-        <span className="pst-name"><PostName post={post} ink={ink} size={13} newTab={p.newTab} opId={p.opId} /></span>
+        <span className="pst-name"><PostName post={post} ink={ink} size={13} newTab={p.newTab} opId={p.opId} badges={badges} /></span>
         <PostWhen iso={post.createdAt} />{pin}
       </span>
       <span className="pst-nums">

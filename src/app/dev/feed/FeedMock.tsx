@@ -55,6 +55,10 @@ const P = {
 const frame = (name: string): PostLook => { const { name: _n, ...b } = BOX_TEMPLATES.find(t => t.name === name)!; return { frame: { id: "t", ...b } } as PostLook; };
 const blk = (text: string, a: string) => ({ id: text, kind: "blinkie" as const, text, font: "pixel" as const, ink: "#ffffff", bg: { kind: "solid" as const, a }, border: { style: "solid" as const, color: "#ffffff" }, anim: "blink" as const });
 
+/** &badges=1: las insignias nuevas al lado del @ (cada quien, siempre las mismas). */
+const SETS = [["flame-3", "eye-2", "heart-2"], ["heart-1"], ["card", "flake"], ["eye-3", "heart-3"], [], ["trophy", "flame-1"]];
+const dress = (a: PostAuthor) => { const h = [...a.handle].reduce((t, c) => t + c.charCodeAt(0), 0); a.badges = [...(a.pro ? [a.pro.tier === "founder" ? "crown" : "star"] : a.premium ? ["gem"] : []), ...SETS[h % SETS.length]]; };
+
 let n = 0;
 const post = (author: PostAuthor, body: string, x: Partial<WallPost> & { style?: PostStyle | null; look?: PostLook } = {}): WallPost => {
   const { look, style, ...rest } = x;
@@ -216,6 +220,7 @@ export default function FeedMock() {
   const troll = !!q?.get("troll"), fresh = q?.get("v") === "nuevo", titles = q?.get("v") === "titulos";
   const [, bump] = useState(0);
   const demo = useMemo<FeedDemo>(() => {
+    if (q?.get("badges")) Object.values(P).forEach(dress);
     const item = (p: WallPost): FeedItem => ({ kind: "post", at: p.createdAt, actor: p.author, post: p });
     const page = () => ({ items: (troll ? [...TROLL(), ...make()] : titles ? TITLED() : q?.get("real") ? real() : fresh ? NEW() : make()).map(item), sugg: [] });
     const res = (i: number) => ({ ownerId: "x", ownerHandle: "lunamar", key: `im:${i}`, src: pic(500, 400 + i * 60, ["#8a2be2", "#ff4d00", "#0a7", "#d11", "#222"][i], "#fff") });

@@ -9,15 +9,17 @@ import { SHELL_ICON, badgeText, deskDockItems, type DeskDockId } from "./shellLo
 
 export const DESK_DOCK_H = 86;
 
-export function DeskDock({ open, onRun, unread = 0, widgets, mac }: {
+export function DeskDock({ open, onRun, unread = 0, widgets, mac, badges }: {
   /** Lo que está abierto (punto de luz debajo). */
   open: Partial<Record<DeskDockId, boolean>>;
   onRun: (id: DeskDockId) => void;
   unread?: number;
   widgets: boolean;
   mac: boolean;
+  /** Insignias e Invitar (2026-12-28). */
+  badges?: boolean;
 }) {
-  const items = deskDockItems({ widgets, mac });
+  const items = deskDockItems({ widgets, mac, badges });
   const mainCount = items.filter(i => i.main).length;
   return (
     <nav data-mnemo-ui="" data-export-skip="" aria-label="Dock" className="ml ml-ddock">

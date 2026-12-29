@@ -14,7 +14,7 @@ export async function copyMyLink(handle: string) {
   shellToast(ok ? "¡Copiado!" : "No se pudo copiar el link");
 }
 
-export function HomeActions({ handle, bottom, onShareStory, onNote, live }: {
+export function HomeActions({ handle, bottom, onShareStory, onNote, live, onBadges, onInvite }: {
   handle: string;
   /** Prototipo Etapa 5: arriba a la derecha «En vivo» (publicada) o «Sin publicar». undefined = no se muestra. */
   live?: boolean;
@@ -22,11 +22,14 @@ export function HomeActions({ handle, bottom, onShareStory, onNote, live }: {
   bottom: number;
   onShareStory?: () => void;
   onNote: () => void;
+  /** Insignias e Invitar (2026-12-28): ocupan el lugar de «Copiar link», que ya está arriba y en Compartir. */
+  onBadges?: () => void;
+  onInvite?: () => void;
 }) {
   const [share, setShare] = useState(false);
   const h = handle.replace(/^@/, "");
   const Act = ({ icon, label, run }: { icon: ShellIcon; label: string; run: () => void }) => (
-    <button type="button" className="ml-homeacts__btn" onClick={run}>
+    <button type="button" className="ml-homeacts__btn" data-act={icon} onClick={run}>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={SHELL_ICON[icon]} /></svg>
       {label}
     </button>
@@ -43,8 +46,9 @@ export function HomeActions({ handle, bottom, onShareStory, onNote, live }: {
           <span className="ml-hometop__live" data-live={live || undefined}><i aria-hidden />{live ? "En vivo" : "Sin publicar"}</span>
         )}
       </div>
-      <div data-mnemo-ui="" data-export-skip="" className="ml ml-homeacts" style={{ bottom: `calc(${bottom + 12}px + env(safe-area-inset-bottom, 0px))` }}>
-        {Act({ icon: "copy", label: "Copiar link", run: () => { void copyMyLink(h); } })}
+      <div data-mnemo-ui="" data-export-skip="" className="ml ml-homeacts" data-four={onBadges ? "" : undefined} style={{ bottom: `calc(${bottom + 12}px + env(safe-area-inset-bottom, 0px))` }}>
+        {onBadges && Act({ icon: "badge", label: "Insignias", run: onBadges })}
+        {onInvite ? Act({ icon: "invite", label: "Invitar", run: onInvite }) : Act({ icon: "copy", label: "Copiar link", run: () => { void copyMyLink(h); } })}
         {Act({ icon: "share", label: "Compartir", run: () => setShare(true) })}
         {Act({ icon: "note", label: "Nota", run: onNote })}
       </div>

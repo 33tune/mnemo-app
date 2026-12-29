@@ -24,6 +24,7 @@ import { CREEM_ON } from "@/lib/payProvider";
 import { MisSalas, type PresetActions } from "./MisSalas";
 import { OPEN_POST_DESIGNER } from "@/lib/postDesign";
 import SideScroll from "@/components/ui/SideScroll";
+import { BADGES_ON } from "@/lib/badges";
 
 export const PRO_PANEL_ID = "mnemo-pro-panel";
 export const PRO_DOCK_W = 460;
@@ -47,13 +48,16 @@ export interface ProPanelProps {
   /** Mis salas (2026-12-01): save / put a whole room (editor only). */
   presets?: PresetActions;
   /** MyLand OS (Etapa 3a): the Estudio's Sala opens it on Mascota / Mis salas. */
-  initialTab?: "mascota" | "salas";
+  initialTab?: "mascota" | "salas" | "perfil";
+  /** Insignias (2026-12-28): tienen su propio menú; aquí queda solo lo de Fundador (nombre y anillo de la foto). */
+  badgesOn?: boolean;
 }
 
 type Tab = "posts" | "mascota" | "perfil" | "musica" | "salas";
 
 export default function ProPanel(p: ProPanelProps) {
   const pro = useMyPro();
+  const badgesOn = p.badgesOn ?? BADGES_ON;
   const me = useMe();
   const [prefs, setPrefs] = useState<ProPrefs>(pro?.prefs ?? {});
   const [saved, setSaved] = useState<"idle" | "saving" | "done" | "error">("idle");
@@ -88,7 +92,7 @@ export default function ProPanel(p: ProPanelProps) {
     { id: "posts", label: "Posts" },
     ...(p.widgetsOn ? [] : [{ id: "mascota" as Tab, label: "Mascotas de sala" }]),
     ...(p.widgetsOn ? [{ id: "salas" as Tab, label: "Mis salas" }] : []),
-    { id: "perfil", label: "Insignia" },
+    ...(!badgesOn ? [{ id: "perfil" as Tab, label: "Insignia" }] : pro?.tier === "founder" ? [{ id: "perfil" as Tab, label: "Nombre y foto" }] : []),
     ...(p.onPlayer && !p.widgetsOn ? [{ id: "musica" as Tab, label: "Música" }] : []),
   ];
 
@@ -170,7 +174,7 @@ export default function ProPanel(p: ProPanelProps) {
             </>
           ) : tab === "perfil" ? (
             <>
-              <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+              {!badgesOn && <><div style={{ display: "flex", alignItems: "center", gap: 14 }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={founder ? FOUNDER_BADGE : PRO_BADGE} alt="" width={64} height={64} style={{ flex: "none" }} />
                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -180,7 +184,7 @@ export default function ProPanel(p: ProPanelProps) {
                   </div>
                 </div>
               </div>
-              <Toggle label="Mostrar mi insignia" on={!prefs.badgeHidden} onChange={v => change({ ...prefs, badgeHidden: v ? undefined : true })} />
+              <Toggle label="Mostrar mi insignia" on={!prefs.badgeHidden} onChange={v => change({ ...prefs, badgeHidden: v ? undefined : true })} /></>}
               <div style={{ opacity: founder ? 1 : 0.45, pointerEvents: founder ? undefined : "none", marginTop: 8 }}>
                 <Label>Solo Fundador</Label>
                 <Toggle label="Mi @ con la fuente y los colores del nombre de mi card" on={!!prefs.nameFx} onChange={v => change({ ...prefs, nameFx: v || undefined })} />
