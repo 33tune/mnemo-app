@@ -1,7 +1,7 @@
 "use client";
 /**
  * Premios por invitar (2026-12-29): el marco de los posts y la luz en el borde de la card. Los decide el nivel de Invitados que dice la base
- * (lib/badges.ts: `frameOf`, `withLight`); la persona solo los prende o los apaga acá. El Premium de los 20 lo da el admin al aprobar el nivel.
+ * (lib/badges.ts: `frameOf`, `withLight`); la persona solo los prende o los apaga acá. Nunca se regala Premium ni Pro.
  */
 import React from "react";
 import { badgeDef, FIRE, FRAME_FROM, levelOf, LIGHT_FROM, type BadgeLook } from "@/lib/badges";
@@ -16,7 +16,7 @@ export const FireFlames = ({ lv, live }: { lv: number; live?: boolean }) => (lv 
 const LIST: { at: number; title: string; text: string }[] = [
   { at: 5, title: "Marco para tus posts", text: "Un borde naranja en el Feed" },
   { at: 10, title: "Marco con fuego + luz", text: "La luz recorre el borde de tu card" },
-  { at: 20, title: "Fuego azul + Premium", text: "Marco y luz azules, y Premium de por vida" },
+  { at: 20, title: "Fuego azul", text: "Marco y luz azules" },
   { at: 50, title: "Fuego blanco", text: "Marco y luz blancos" },
   { at: 100, title: "Fuego dorado", text: "Marco y luz dorados" },
 ];

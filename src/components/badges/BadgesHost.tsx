@@ -57,7 +57,7 @@ export function BadgesHost({ open, onOpen, phone, card, ownerId, handle, room, s
   );
 }
 
-const PRIZE: Record<number, string> = { 2: "Te ganaste un marco para tus posts.", 3: "Te ganaste el marco con fuego y la luz para tu card.", 4: "Te ganaste el fuego azul y Premium de por vida.", 5: "Te ganaste el fuego blanco.", 6: "Te ganaste el fuego dorado." };
+const PRIZE: Record<number, string> = { 2: "Te ganaste un marco para tus posts.", 3: "Te ganaste el marco con fuego y la luz para tu card.", 4: "Te ganaste el fuego azul.", 5: "Te ganaste el fuego blanco.", 6: "Te ganaste el fuego dorado." };
 /** «Ganaste…»: una ventana, aunque sean varias. `first` = las que ya tenía cuando esto salió. */
 export function WonDialog({ arts, first, stats, look, handle, phone, onLook, onSee, onClose }: {
   arts: string[]; first: boolean; stats: BadgeStats; look: BadgeLook | undefined; handle: string; phone: boolean; onLook: (l: BadgeLook) => void; onSee: () => void; onClose: () => void;

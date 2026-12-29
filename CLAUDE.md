@@ -663,10 +663,10 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Pruebas: `supabase/tests/badges_invites/run.sh`, `badges.test.ts`, `badgesReal.test.ts`. Banco: `/dev/insignias` y `/dev/feed?v=nuevo&real=1&badges=1`.
 - **Por etapas (2026-12-29, pedido del usuario)**: `OPEN_BADGES` en `badges.ts` = solo Invitados, Premium, Pro, Fundador y Regalador; las demás salen en gris como «Muy pronto» y no se ven en la card, el Feed ni «Ganaste…», aunque la base ya las junte. Para abrirlas todas: `null`.
 - Tamaño en la card = barra de 8 a 20 px (`BADGE_SIZE`, 13 sin elegir; `look.size` es un número). Al pasar el mouse, el nombre (`data-tip`). La barra de arriba de un perfil (`VisitorBar`) muestra las 3 primeras.
-- **Premios por invitar** (`Rewards.tsx`, pestaña «Premios» de Invitar): 5 = marco liso para sus posts; 10 = el marco con llamas + luz en el borde de la card; 20 = azul + Premium de por vida; 50 = blanco; 100 = dorado. Las llamas solo desde los 10 (pedido del usuario:
+- **Premios por invitar** (`Rewards.tsx`, pestaña «Premios» de Invitar): 5 = marco liso para sus posts; 10 = el marco con llamas + luz en el borde de la card; 20 = azul; 50 = blanco; 100 = dorado. Las llamas solo desde los 10 (pedido del usuario:
   que no sea mejor que lo de Pro). No pasan por la base: el nivel sale de `author_rooms.badges` (`frameOf` → `author.fire`; `fire` en el perfil público) y la card guarda solo si los prendió (`badges.frame` / `badges.light`). Un tema, caja o diseño propio gana sobre el marco.
   La luz es el efecto `borderRun` de siempre, puesto al dibujar (`withLight`). Las llamas se dibujan con `docs/insignias/fuego.py`. Banco: `/dev/insignias?v=premios`, `?open=invite&n=6`, `/dev/feed?v=nuevo&real=1&badges=1&fire=1`.
-  **SIN APLICAR**: `20261229150000_invite_premium.sql` (al aprobar el nivel de 20 en el admin se da Premium; al quitarlo se va, sin tocar el que ya tenía por otro lado).
+  **Premium es siempre pago (2026-12-29, pedido del usuario)**: nunca se regala como premio, ni por invitar ni por otra cosa.
 - Falta (el usuario lo quiere más adelante): sumar las de Fundador a la pestaña Pro.
 - Más adelante: Store, insignia propia paga y nombre personalizado en el Feed (tocan Creem); captcha.
 
