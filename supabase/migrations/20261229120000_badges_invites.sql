@@ -1,4 +1,4 @@
--- Insignias e Invitar (2026-12-29). NO toca ninguna tabla que ya exista: suma 7 tablas chicas, sus funciones y un trigger en
+-- Insignias e Invitar (2026-12-29). Aplicada el 2026-12-29. NO toca ninguna tabla que ya exista: suma 7 tablas chicas, sus funciones y un trigger en
 -- explore_cards (cuando alguien termina su card). Se cambian tres funciones, sumándoles algo al final: author_rooms (las
 -- insignias de cada autor), my_activity y my_unread_activity (el aviso «se unió con tu link»).
 --

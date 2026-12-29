@@ -650,8 +650,8 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Si la base rechazaba un guardado del editor, se reintentaba sin pausa: una compu (reloj atrasado, por lo que se ve: la sesión vencida le parecía buena) mandó 24.790 pedidos rechazados (401) en una hora. Ahora cada intento espera más, hasta 1 minuto, y con un 401 se renueva la
   sesión (`src/lib/saveRetry.ts`, usado en `flushOps` y `publishSpace`). Un guardado nuevo que reintente solo tiene que usar `saveWait`.
 
-## Insignias e Invitar (2026-12-29, rama `claude/trusting-mayer-3vids3`; conectado, falta aplicar la migración)
-- **Orden**: primero `20261229120000_badges_invites.sql` (**SIN APLICAR**, pide OK), después `main`. Sin ella `useMyBadges` queda en null y el editor no muestra nada, pero el registro ya pide el código.
+## Insignias e Invitar (2026-12-29, rama `claude/trusting-mayer-3vids3`; base lista, el código NO está en `main`)
+- Migración `20261229120000_badges_invites.sql`: aplicada el 2026-12-29 (con OK del usuario). Falta que el usuario pruebe la vista previa y dé el OK para `main`.
 - 15 insignias en píxeles (`public/insignias/`, cada una también en blanco `-w`; un dibujo por nivel). Datos y reglas en `src/lib/badges.ts`: Invitados 1/5/10/20/50/100, Vistas 100/300/500/1.000, Favoritos 10/50/100/1.000.
   Componentes en `src/components/badges/`, CSS `badges.css`. Solas: OG (primeras 1.000 cuentas), Navidad (entró entre el 24/12 y el 6/1), Discord (tocó «Unirme»), Regalador (`premium_gifts`). A mano desde el admin: Staff, Ganador, Ayudante, Creador, Cazador de bugs.
 - **Qué se ganó lo dice la base** (`badge_stats.arts`, por `author_rooms.badges`), nunca la card: `realArts` pisa `card.badges.arts` en el perfil público (`src/server/publicProfile.ts`), el Feed (`wallAuthors`) y el link. En el editor, `useArtsSync` corrige el dibujo guardado.
