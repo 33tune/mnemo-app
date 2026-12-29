@@ -52,7 +52,7 @@ export function toIso(v: unknown): string | null {
 export interface Products { premium: string; pro: string; bundle?: string; founder?: string }
 
 /** Fundador (2026-12-29, 10 USD una vez): el mismo id que FOUNDER_PRODUCT en src/lib/creemCore.ts. Vacío = todavía no se vende. */
-export const FOUNDER_PRODUCT = "";
+export const FOUNDER_PRODUCT = "prod_6VEnpQXiU11cvtohDnbCG5";
 
 /** Lo que se cobró en una transacción (centavos). amount_paid incluye impuestos; tax_amount es la parte de impuestos. */
 export interface TxAmounts { amount_paid: number | null; tax_amount: number | null; currency: string | null }

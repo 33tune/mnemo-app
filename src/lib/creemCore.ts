@@ -27,7 +27,7 @@ export const CREEM_USD = { premium: 4.99, pro: 3.49, founder: 10 } as const;
  * Fundador (2026-12-29): pago único, solo la insignia con su número (nada de Pro ni de Premium). El producto de Creem va acá y, igual, en
  * supabase/functions/creem-webhook/core.ts (un test los compara). Vacío = la Store lo muestra como «Muy pronto» y nadie puede pagarlo.
  */
-export const FOUNDER_PRODUCT = "";
+export const FOUNDER_PRODUCT = "prod_6VEnpQXiU11cvtohDnbCG5";
 /** Navidad 2026: Premium (solo, con los 30 días de Pro, o de regalo) a 2,99 hasta el 31 de diciembre inclusive (medianoche en
  * la costa oeste de EE. UU.). Al terminar, lo que se muestra vuelve solo a 4,99; en Creem los dos precios se cambian a mano. */
 export const XMAS_USD = 2.99;
