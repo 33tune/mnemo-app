@@ -4934,7 +4934,8 @@ export default function CanvasBoard({
     // Touch screens (2026-11-23): a tap fires a mousemove, and the parallax
     // easing then re-rendered the whole canvas for ~2 s (7 fps on a low-end
     // phone) — no parallax from a finger.
-    if (!isMobile && !phoneEdit) handleMouseMoveParallax(e);
+    // Only over the room itself: moving over the Feed or another window has nothing to move (2026-12-31).
+    if (!isMobile && !phoneEdit && !parallaxNeutral && canvasWrapperRef.current?.contains(e.target as Node)) handleMouseMoveParallax(e, canvasWrapperRef.current);
     if(creatingCard&&drawingRect){const cc=toCanvasCoords(e.clientX,e.clientY);setDrawingRect(p=>p?{...p,currentX:cc.x,currentY:cc.y}:null);return;}
     if(selRect&&!dragging&&!resizing&&!rotating){const sc=toCanvasCoords(e.clientX,e.clientY);setSelRect(p=>p?{...p,currentX:sc.x,currentY:sc.y}:null);return;}
     handleDragMove(e);
@@ -5290,7 +5291,7 @@ export default function CanvasBoard({
     }}
       onMouseMove={onGlobalMouseMove} onMouseUp={onGlobalMouseUp} onClick={onCanvasClick}>
       {/* ── Fixed background layers ── */}
-      <div style={{ position: "fixed", inset: 0, zIndex: 0, backgroundColor: bgColor }}>
+      <div data-room-view="" style={{ position: "fixed", inset: 0, zIndex: 0, backgroundColor: bgColor }}>
         {wallpaper && wallpaperLoaded && (
           <div style={{
             position: "absolute",
@@ -5591,7 +5592,7 @@ export default function CanvasBoard({
           <div role="status" aria-live="polite" aria-atomic="true" className="mn-sr-only">{canvasStatus}</div>
         </>
       )}
-      <div ref={canvasWrapperRef} suppressHydrationWarning
+      <div ref={canvasWrapperRef} suppressHydrationWarning data-room-view=""
         {...(canEdit ? {
           [CANVAS_ATTR]: "",
           tabIndex: 0,

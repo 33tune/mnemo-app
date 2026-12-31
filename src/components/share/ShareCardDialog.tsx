@@ -8,6 +8,7 @@
  * profile's "Compartir" button. Self-styled (it also lives on the public
  * profile, outside the editor).
  */
+import { needRoom } from "@/lib/roomSleep";
 import { track } from "@/lib/track";
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -49,6 +50,8 @@ export default function ShareCardDialog({ onClose, getCard, card, handle, bg, re
   // The story's phone view of the card, its background and the still (a
   // screenshot of that view), once.
   useEffect(() => { track("share_open"); }, []);
+  // Opened over the Feed, the room was asleep: it has to be there for the picture (roomSleep.ts).
+  useEffect(() => needRoom(), []);
   useEffect(() => {
     let alive = true;
     const t = setTimeout(async () => {

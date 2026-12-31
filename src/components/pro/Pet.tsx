@@ -8,6 +8,7 @@
  */
 import React, { useEffect, useRef, useState } from "react";
 import { petById, type PetSheet } from "@/lib/pets";
+import { roomAsleep } from "@/lib/roomSleep";
 
 type Anim = keyof PetSheet["anims"];
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
@@ -46,7 +47,7 @@ export default function Pet({ kind, bottom = 18, scale = 1.5, zIndex = 214748080
     draw();
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     const id = window.setInterval(() => {
-      if (document.visibilityState !== "visible") return;
+      if (document.visibilityState !== "visible" || roomAsleep()) return;
       f = (f + 1) % a.frames;
       // One-shot animations stay on their last frame.
       if (anim === "yawn" && f === 0) { f = a.frames - 1; }
@@ -79,7 +80,7 @@ export default function Pet({ kind, bottom = 18, scale = 1.5, zIndex = 214748080
     window.addEventListener("pointerdown", onAny, { passive: true });
     window.addEventListener("keydown", onAny);
     const step = () => {
-      if (document.visibilityState !== "visible") { later(1500, step); return; }
+      if (document.visibilityState !== "visible" || roomAsleep()) { later(1500, step); return; }
       if (Date.now() < busyUntil.current) { later(busyUntil.current - Date.now() + 50, step); return; }
       if (forced.current) { setAnim(forced.current); forced.current = null; later(2200, step); return; }
       // After a trip up the screen, back down to the floor.

@@ -18,6 +18,7 @@ import type { CardEffects } from "@/types";
 import { glitterSparkles, type GlitterSpark } from "@/lib/cardFoil";
 import { exportActive, onExportFrame } from "@/lib/export/exportClock";
 import { cardLight } from "@/lib/lightLayers";
+import { roomAsleep } from "@/lib/roomSleep";
 
 type Box = { x: number; y: number; w: number; h: number };
 /** Room around the text box so the sparkles on its edge are not cut. */
@@ -31,7 +32,7 @@ let raf = 0, last = 0;
 function loop(now: number) {
   raf = painters.size ? requestAnimationFrame(loop) : 0;
   // A story capture paints each frame itself (onExportFrame below).
-  if (document.hidden || exportActive() || now - last < 1000 / FPS) return;
+  if (document.hidden || roomAsleep() || exportActive() || now - last < 1000 / FPS) return;
   last = now;
   const t = now / 1000;
   painters.forEach(p => p(t));

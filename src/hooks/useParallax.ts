@@ -1,61 +1,54 @@
 "use client";
-import { useState, useRef, useEffect } from "react";
+import { useRef, useEffect } from "react";
 import type { CSSProperties } from "react";
 
 const LAYER_PARALLAX = [0.008, 0.018, 0.032];
 
+/**
+ * El corrimiento con el mouse va en dos variables CSS de cada elemento (--plx / --ply; no se heredan, `@property` en
+ * myland-os.css, así no se recalcula lo que tienen adentro), nunca en el estado de React
+ * (2026-12-31): con estado, cada movimiento del mouse volvía a dibujar todo CanvasBoard (el Feed incluido) en cada
+ * cuadro, y seguía ~3 s después de soltarlo.
+ */
 export function useParallax() {
-  const [parallaxOffset, setParallaxOffset] = useState({ x: 0, y: 0 });
   const parallaxTarget  = useRef({ x: 0, y: 0 });
   const parallaxCurrent = useRef({ x: 0, y: 0 });
+  const moving          = useRef<HTMLElement[]>([]);
   const rafRef          = useRef<number>(0);
-  // scheduleRef holds a function that starts the RAF only when it isn't already running.
-  // Stored in a ref so handleMouseMoveParallax (defined outside the effect) can call it.
-  const scheduleRef     = useRef<(() => void) | null>(null);
 
-  useEffect(() => {
-    const loop = () => {
-      const dx = parallaxTarget.current.x - parallaxCurrent.current.x;
-      const dy = parallaxTarget.current.y - parallaxCurrent.current.y;
-      if (Math.abs(dx) > 0.01 || Math.abs(dy) > 0.01) {
-        parallaxCurrent.current.x += dx * 0.06;
-        parallaxCurrent.current.y += dy * 0.06;
-        setParallaxOffset({ x: parallaxCurrent.current.x, y: parallaxCurrent.current.y });
-        rafRef.current = requestAnimationFrame(loop);
-      } else {
-        // No more movement — stop the loop instead of re-registering at 60fps idle.
-        rafRef.current = 0;
-      }
-    };
-    scheduleRef.current = () => {
-      if (!rafRef.current) rafRef.current = requestAnimationFrame(loop);
-    };
-    return () => {
-      cancelAnimationFrame(rafRef.current);
-      rafRef.current = 0;
-      scheduleRef.current = null;
-    };
-  }, []);
+  useEffect(() => () => { cancelAnimationFrame(rafRef.current); rafRef.current = 0; }, []);
 
-  function handleMouseMoveParallax(e: React.MouseEvent) {
-    const cx = window.innerWidth / 2;
-    const cy = window.innerHeight / 2;
-    parallaxTarget.current = {
-      x: (e.clientX - cx) * 1,
-      y: (e.clientY - cy) * 1,
-    };
-    // Start the loop only when there's actual movement to animate.
-    scheduleRef.current?.();
+  function loop() {
+    const now = parallaxCurrent.current, to = parallaxTarget.current;
+    const dx = to.x - now.x, dy = to.y - now.y;
+    // Lo más que se mueve algo es ×0,032: a menos de 3 px del destino ya no se nota (0,1 px).
+    if (Math.abs(dx) <= 3 && Math.abs(dy) <= 3) { rafRef.current = 0; return; }
+    now.x += dx * 0.06;
+    now.y += dy * 0.06;
+    for (const el of moving.current) {
+      el.style.setProperty("--plx", `${now.x.toFixed(1)}px`);
+      el.style.setProperty("--ply", `${now.y.toFixed(1)}px`);
+    }
+    rafRef.current = requestAnimationFrame(loop);
+  }
+
+  /** `room` = el lienzo. Qué se mueve se busca una vez por movimiento, no en cada cuadro. */
+  function handleMouseMoveParallax(e: React.MouseEvent, room: HTMLElement | null) {
+    if (!room) return;
+    parallaxTarget.current = { x: e.clientX - window.innerWidth / 2, y: e.clientY - window.innerHeight / 2 };
+    if (rafRef.current) return;
+    moving.current = [...room.querySelectorAll<HTMLElement>('[style*="var(--plx"]')];
+    rafRef.current = requestAnimationFrame(loop);
   }
 
   function getParallaxStyle(layer: 0 | 1 | 2, depth: number): CSSProperties {
-    const m = LAYER_PARALLAX[layer] * (0.5 + depth * 0.5);
+    const m = +(LAYER_PARALLAX[layer] * (0.5 + depth * 0.5)).toFixed(5);
     return {
-      transform: `translate(${parallaxOffset.x * m}px, ${parallaxOffset.y * m}px)`,
+      transform: `translate(calc(var(--plx, 0px) * ${m}), calc(var(--ply, 0px) * ${m}))`,
       willChange: "transform",
       transition: "none",
     };
   }
 
-  return { parallaxOffset, handleMouseMoveParallax, getParallaxStyle };
+  return { handleMouseMoveParallax, getParallaxStyle };
 }

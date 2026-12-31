@@ -1,4 +1,5 @@
 "use client";
+import { roomAsleep } from "@/lib/roomSleep";
 import { useRef, useCallback, useEffect, useLayoutEffect } from "react";
 import type { CardEffects } from "@/types";
 import { lightEffectsOn, lightIdleOn, lightGyroOn, LIGHT_REST, idleLight } from "@/lib/cardFoil";
@@ -139,7 +140,7 @@ export function useCardInteractions(
     const t0 = performance.now();
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
-      if (heldRef.current || document.hidden || !onScreen.current || now - last < 33) return; // the target moves at ~30 fps; the easing loop smooths it
+      if (heldRef.current || document.hidden || roomAsleep() || !onScreen.current || now - last < 33) return; // the target moves at ~30 fps; the easing loop smooths it
       last = now;
       const t = (now - t0) / 1000;
       if (exportActive()) return; // the capture drives it (below)

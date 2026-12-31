@@ -1494,3 +1494,12 @@ html[data-desk-studio][data-dock-clash-r] .mn-panel.mn-panel--docked[data-mnemo-
 .ml-dtabs-wrap, .ml-swin__tabswrap, .ml-protabs-wrap { display: flex; flex-direction: column-reverse; }
 :is(.ml-dtabs-wrap, .ml-swin__tabswrap, .ml-protabs-wrap) > .hsc__bar { height: 7px; margin: 0 14px -6px; }
 @media (forced-colors: active) { .hsc__bar i { background: Highlight; opacity: 1; } .hsc .hsc__go { border: 1px solid ButtonText; } }
+
+/* ── La sala descansa cuando nadie la mira (roomSleep.ts, 2026-12-31) ── */
+html[data-room-covered]:not([data-room-needed]) [data-room-view], html[data-room-covered]:not([data-room-needed]) [data-room-view] * { visibility: hidden !important; }
+html:is([data-room-covered], [data-room-rest]):not([data-room-needed]) [data-room-view] *,
+html:is([data-room-covered], [data-room-rest]):not([data-room-needed]) [data-room-view] *::before,
+html:is([data-room-covered], [data-room-rest]):not([data-room-needed]) [data-room-view] *::after { animation-play-state: paused !important; }
+/* El corrimiento con el mouse (useParallax.ts): solo del elemento que se mueve, nunca de lo que tiene adentro. */
+@property --plx { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --ply { syntax: "<length>"; inherits: false; initial-value: 0px; }

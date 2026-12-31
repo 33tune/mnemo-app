@@ -339,7 +339,7 @@ function takeBackdrops(card: HTMLElement, ratio: number, undo: (() => void)[]): 
  * each room element's own transform) at rest: the card and what touches it
  * where the owner placed them, as a phone shows them. Rotation stays. */
 export function withoutParallax(transform: string): string {
-  return transform.replace(/^\s*translate(?:3d)?\([^)]*\)\s*/, "").trim();
+  return transform.replace(/^\s*translate(?:3d)?\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)\s*/, "").trim();
 }
 function neutralParallax(els: HTMLElement[]): () => void {
   const undo: (() => void)[] = [];

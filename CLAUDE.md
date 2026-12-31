@@ -689,6 +689,13 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   Navidad, que vuelve en la entrada siguiente (si no, nadie lo vería hasta el 1/1); en esa entrada «Tienes N insignias» espera a la próxima. Banco: `/dev/pocket-real?news=desk|phone`.
 - Más adelante: insignia propia paga (US$10, cuando se abran todas) y nombre personalizado en el Feed (tocan Creem); captcha.
 
+## Lag en la compu (2026-12-31)
+- **Nunca un estado de React que cambie en cada cuadro en `CanvasBoard`** (el Feed y todo cuelgan de ahí). El corrimiento con el mouse (`useParallax.ts`) lo hacía: cada movimiento, también sobre el Feed, rehacía
+  todo en cada cuadro y seguía ~3 s. Ahora son dos variables CSS (`--plx` / `--ply`, sin herencia) puestas en cada elemento que se mueve.
+- **La sala descansa** (`roomSleep.ts`): escondida y en pausa detrás de Social a pantalla completa (`data-room-covered`), quieta si la ventana no tiene el foco (`data-room-rest`). `needRoom()` = despierta para sacarle una foto.
+  Un bucle nuevo de la sala (rAF o interval) pregunta `roomAsleep()`; una capa nueva de la sala fuera del lienzo lleva `data-room-view`.
+- `/admin` en `middleware.ts` (renueva la sesión) y `adminRpc` (reintenta con un 401). Landing: el lienzo 3D se apaga al bajar.
+
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).
 - Fuentes de Google que no cargan (`@import` perdido en `globals.css`): arreglarlo cambia el aspecto de muchas cards.

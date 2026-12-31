@@ -40,5 +40,6 @@ import { withoutParallax } from "./cardSnapshot";
 test("capture: the mouse parallax goes, the rotation stays", () => {
   assert.equal(withoutParallax("translate(12.4px, -10.9px) rotate(3deg)"), "rotate(3deg)");
   assert.equal(withoutParallax("translate(0px, 0px) rotate(0deg)"), "rotate(0deg)");
+  assert.equal(withoutParallax("translate(calc(var(--plx, 0px) * 0.008), calc(var(--ply, 0px) * 0.008)) rotate(3deg)"), "rotate(3deg)");
   assert.equal(withoutParallax("rotate(5deg)"), "rotate(5deg)");
 });

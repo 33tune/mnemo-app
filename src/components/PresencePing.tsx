@@ -12,6 +12,7 @@ import { createClient } from "@/lib/supabase/client";
 import { deviceKey } from "@/lib/viewer";
 import { startCrashProbe, crumb } from "@/lib/crashProbe";
 import { startFxQuality } from "@/lib/fxQuality";
+import { startRoomRest } from "@/lib/roomSleep";
 import { startVisitTrail } from "@/lib/visitTrail";
 import { trackArrival } from "@/lib/track";
 
@@ -27,6 +28,8 @@ export default function PresencePing() {
   useEffect(() => startCrashProbe(), []);
   // Page-level automatic quality (src/lib/fxQuality.ts).
   useEffect(() => startFxQuality(), []);
+  // The room waits while the window is not the one in use (roomSleep.ts).
+  useEffect(() => startRoomRest(), []);
   // Retención: one summary per visit (visitTrail.ts) and where the device came from.
   useEffect(() => { trackArrival(); return startVisitTrail(); }, []);
   useEffect(() => { crumb(`go:${path.split("/").slice(0, 2).join("/") || "/"}`); }, [path]);

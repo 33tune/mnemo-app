@@ -10,6 +10,7 @@
  * Puentes (Etapa 4b): si uno cambia de vista (una card del Feed), «‹ Feed» en la barra vuelve.
  * Avisos (Pocket OS, 2026-12-14): la campana los abre dentro de la ventana; elegir una vista los cierra.
  */
+import { coverRoom } from "@/lib/roomSleep";
 import React, { useEffect, useState } from "react";
 import ExplorePanel from "@/components/explore/ExplorePanel";
 import FeedPanel from "@/components/feed/FeedPanel";
@@ -95,6 +96,8 @@ export function DeskSocial({ view, onView, unread, onNotices, top, bottom, right
     el.dataset.socialFull = "";
     return () => { delete el.dataset.socialFull; };
   }, [onDock]);
+  // A pantalla completa tapa la sala entera: que no se siga dibujando detrás (roomSleep.ts).
+  useEffect(() => (max ? coverRoom() : undefined), [max]);
   const { tabs, active } = useSocialTabs();
   const wall = notices || (active === MINE && !me) ? null : active;
   // Walls stay as they were left while their tab is open.
