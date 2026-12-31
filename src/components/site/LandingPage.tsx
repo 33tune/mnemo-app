@@ -172,7 +172,8 @@ class LandingPage extends React.Component<any, any> {
       const host = this.rootRef.current && this.rootRef.current.querySelector("[data-three]");
       if (!host || !(this.props.decor ?? true)) { this.threeLoading = false; return; }
       const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
-      renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+      // 2026-12-31 (lag en una MacBook Pro 14): a 2x en toda la pantalla era lo más caro de la landing.
+      renderer.setPixelRatio(Math.min(1.25, devicePixelRatio || 1));
       renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
       renderer.domElement.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
       host.appendChild(renderer.domElement);
@@ -202,9 +203,14 @@ class LandingPage extends React.Component<any, any> {
       const resize = () => { W = host.clientWidth || 1; H = host.clientHeight || 1; renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); halfH = Math.tan(cam.fov * Math.PI / 360) * cam.position.z; halfW = halfH * cam.aspect; };
       resize();
       const t0 = performance.now();
+      let last = 0, shown = true;
       const render = (t, s, tx, ty) => {
-        if (s > 1.3) return;
         const mob = W < 980, k = (t - t0) / 1000;
+        // Fuera de la vista, o en pantallas angostas (ahí no hay figuras): ni dibujar ni componer el canvas.
+        const on = !mob && host.getBoundingClientRect().bottom > 0; // no scrollY: scrollea el body, y scrollY es siempre 0
+        if (on !== shown) { shown = on; renderer.domElement.style.display = on ? "block" : "none"; }
+        if (!on || t - last < 30) return; // ~30 cuadros por segundo: giran despacio
+        last = t;
         objs.forEach((o, i) => {
           const pos = mob ? null : o.d; o.g.visible = !!pos; if (!pos) return;
           const intro = Math.min(1, Math.max(0, (k - .5 - i * .12) / .9)); const e = intro === 1 ? 1 : 1 - Math.pow(2, -10 * intro) * Math.cos(intro * 10.5);

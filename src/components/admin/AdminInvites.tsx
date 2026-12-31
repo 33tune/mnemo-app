@@ -4,7 +4,7 @@
  * insignias que se dan a mano. Solo admins (`admin_invites`, `admin_invited`, `admin_invite_level`, `admin_invite_set`, `admin_badge`).
  */
 import React, { useCallback, useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { adminRpc } from "./adminRpc";
 import { badgeDef, type BadgeId } from "@/lib/badges";
 import { BadgeIcon } from "@/components/badges/BadgeIcon";
 import { C, Box, Loading, Profile, ago, badge, btn, chip, input, row } from "./adminUi";
@@ -18,11 +18,11 @@ const STATE = { ok: ["Suma", C.green], wait: ["Falta la card", C.amber], no: ["N
 
 function People({ of, onChange }: { of: Inviter; onChange: () => void }) {
   const [list, setList] = useState<Person[] | null>(null), [err, setErr] = useState<string | null>(null), [busy, setBusy] = useState(false);
-  const load = useCallback(() => createClient().rpc("admin_invited", { p_inviter: of.id }).then(({ data, error }) => { if (error) setErr(error.message); else setList((data ?? []) as Person[]); }), [of.id]);
+  const load = useCallback(() => adminRpc("admin_invited", { p_inviter: of.id }).then(({ data, error }) => { if (error) setErr(error.message); else setList((data ?? []) as Person[]); }), [of.id]);
   useEffect(() => { void load(); }, [load]);
   const run = async (fn: string, args: Record<string, unknown>) => {
     setBusy(true); setErr(null);
-    const { error } = await createClient().rpc(fn, args);
+    const { error } = await adminRpc(fn, args);
     if (error) setErr(error.message); else { await load(); onChange(); }
     setBusy(false);
   };
@@ -53,7 +53,7 @@ function ByHand() {
   const [q, setQ] = useState(""), [who, setWho] = useState<{ handle: string; has: string[] } | null>(null), [msg, setMsg] = useState(""), [busy, setBusy] = useState(false);
   const call = async (handle: string, b?: BadgeId, on = true) => {
     setBusy(true); setMsg("");
-    const { data, error } = await createClient().rpc("admin_badge", { p_handle: handle, p_badge: b ?? null, p_on: on });
+    const { data, error } = await adminRpc("admin_badge", { p_handle: handle, p_badge: b ?? null, p_on: on });
     setBusy(false);
     if (error) setMsg(error.message); else if (!data) { setWho(null); setMsg("No existe esa cuenta."); } else setWho({ handle: handle.replace(/^@/, ""), has: data as string[] });
   };
@@ -76,7 +76,7 @@ function ByHand() {
 
 export default function AdminInvites() {
   const [list, setList] = useState<Inviter[] | null>(null), [err, setErr] = useState<string | null>(null), [open, setOpen] = useState<string | null>(null);
-  const load = useCallback(() => { createClient().rpc("admin_invites").then(({ data, error }) => { if (error) setErr(error.message); else setList((data ?? []) as Inviter[]); }); }, []);
+  const load = useCallback(() => { adminRpc("admin_invites").then(({ data, error }) => { if (error) setErr(error.message); else setList((data ?? []) as Inviter[]); }); }, []);
   useEffect(load, [load]);
   if (!list) return <Loading err={err} />;
   const Row = (i: Inviter) => (

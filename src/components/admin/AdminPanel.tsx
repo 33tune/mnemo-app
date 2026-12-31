@@ -7,7 +7,7 @@
  * database themselves.
  */
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { adminRpc } from "./adminRpc";
 import { C, FONT, STEP_LABEL, EVENT_LABEL, fmtN, fmtB, fmtD, ago, Box, Stat, grid, chip, btn, input, badge, cell, th, td, RevealImg, BanButton } from "./adminUi";
 import { Live, Feed, Relations, Space, UserDetail } from "./AdminInsights";
 import Retention from "./AdminRetention";
@@ -160,7 +160,7 @@ function Summary() {
   useEffect(() => {
     let alive = true;
     setErr(null);
-    createClient().rpc("admin_metrics", { p_days: days }).then(({ data, error }) => {
+    adminRpc("admin_metrics", { p_days: days }).then(({ data, error }) => {
       if (!alive) return;
       if (error) setErr(error.message); else setM(data as Metrics);
     });
@@ -170,7 +170,7 @@ function Summary() {
   const refreshNow = () => {
     if (busy) return;
     setBusy(true);
-    createClient().rpc("admin_cache_refresh_now").then(({ error }) => {
+    adminRpc("admin_cache_refresh_now").then(({ error }) => {
       setBusy(false);
       if (error) setErr(error.message); else setTick(t => t + 1);
     });
@@ -343,7 +343,7 @@ function Users() {
 
   const load = useCallback(async (query: string, offset = 0) => {
     setLoading(true);
-    const { data, error } = await createClient().rpc("admin_users_v2", { p_q: query, p_filter: filter, p_limit: 50, p_offset: offset });
+    const { data, error } = await adminRpc("admin_users_v2", { p_q: query, p_filter: filter, p_limit: 50, p_offset: offset });
     setLoading(false);
     if (error) { setMsg({ ok: false, text: error.message }); return; }
     const list = (data ?? []) as UserRow[];
@@ -359,7 +359,7 @@ function Users() {
 
   const act = async (fn: string, args: Record<string, unknown>, okText: string) => {
     setMsg(null);
-    const { error } = await createClient().rpc(fn, args);
+    const { error } = await adminRpc(fn, args);
     if (error) { setMsg({ ok: false, text: errText(error.message) }); return false; }
     setMsg({ ok: true, text: okText });
     await load(q.trim());
@@ -474,7 +474,7 @@ function Reports() {
   const [rows, setRows] = useState<Report[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
-    createClient().rpc("admin_reports", { p_limit: 200 }).then(({ data, error }) => { if (error) setErr(error.message); else setRows((data ?? []) as Report[]); });
+    adminRpc("admin_reports", { p_limit: 200 }).then(({ data, error }) => { if (error) setErr(error.message); else setRows((data ?? []) as Report[]); });
   }, []);
   if (err) return <Box><span style={{ color: C.red }}>{err}</span></Box>;
   if (!rows) return <Box><span style={{ color: C.dim }}>Cargando…</span></Box>;
@@ -511,15 +511,14 @@ function ModerationReports() {
   const [rows, setRows] = useState<ModRow[] | null>(null);
   const [stats, setStats] = useState<ModStats | null>(null);
   const load = useCallback(() => {
-    const sb = createClient();
-    sb.rpc("admin_moderation", { p_filter: filter, p_limit: 150 }).then(({ data }) => setRows((data ?? []) as ModRow[]));
-    sb.rpc("admin_moderation_stats").then(({ data }) => { if (data) setStats(data as ModStats); });
+    adminRpc("admin_moderation", { p_filter: filter, p_limit: 150 }).then(({ data }) => setRows((data ?? []) as ModRow[]));
+    adminRpc("admin_moderation_stats").then(({ data }) => { if (data) setStats(data as ModStats); });
   }, [filter]);
   useEffect(() => { load(); }, [load]);
   const base = (process.env.NEXT_PUBLIC_SUPABASE_URL || "") + "/storage/v1/object/public/canvas-assets/";
   const decide = (r: ModRow, d: "ok" | "delete") => {
     if (d === "delete" && !confirm("¿Borrar esta imagen?")) return;
-    createClient().rpc("admin_moderation_decide", { p_name: r.name, p_decision: d }).then(load);
+    adminRpc("admin_moderation_decide", { p_name: r.name, p_decision: d }).then(load);
   };
   const top = (s: ModRow["scores"]) => Object.entries(s ?? {}).filter(([, v]) => v >= 0.2).sort((a, b) => b[1] - a[1]).slice(0, 3)
     .map(([k, v]) => `${k} ${Math.round(v * 100)}%`).join(" · ");
@@ -563,7 +562,7 @@ function ModerationReports() {
 type PostReport = { id: string; comment_id: string | null; body: string; author_handle: string | null; wall_handle: string | null; reporter_handle: string | null; created_at: string; still_there: boolean };
 function PostReports() {
   const [rows, setRows] = useState<PostReport[] | null>(null);
-  const load = () => createClient().rpc("admin_post_reports").then(({ data }) => setRows((data ?? []) as PostReport[]));
+  const load = () => adminRpc("admin_post_reports").then(({ data }) => setRows((data ?? []) as PostReport[]));
   useEffect(() => { load(); }, []);
   if (!rows) return null;
   return (
@@ -579,7 +578,7 @@ function PostReports() {
           </div>
           <div style={{ marginTop: 8, whiteSpace: "pre-wrap", overflowWrap: "anywhere", lineHeight: 1.45, opacity: r.still_there ? 1 : 0.5 }}>{r.body}</div>
           {r.still_there && r.comment_id ? (
-            <button type="button" onClick={() => { if (confirm("¿Borrar este post?")) createClient().rpc("admin_delete_comment", { p_id: r.comment_id }).then(load); }}
+            <button type="button" onClick={() => { if (confirm("¿Borrar este post?")) adminRpc("admin_delete_comment", { p_id: r.comment_id }).then(load); }}
               style={{ ...btn(C.red), marginTop: 8 }}>Borrar post</button>
           ) : <div style={{ marginTop: 6, color: C.dim, fontSize: 12 }}>Ya no está.</div>}
         </Box>
@@ -592,7 +591,7 @@ function PostReports() {
 type ResourceReport = { owner: string; handle: string | null; rkey: string; src: string | null; reports: number; last: string; removed: boolean };
 function ResourceReports() {
   const [rows, setRows] = useState<ResourceReport[] | null>(null);
-  const load = () => createClient().rpc("admin_resource_reports", { p_limit: 100 }).then(({ data }) => setRows((data ?? []) as ResourceReport[]));
+  const load = () => adminRpc("admin_resource_reports", { p_limit: 100 }).then(({ data }) => setRows((data ?? []) as ResourceReport[]));
   useEffect(() => { load(); }, []);
   if (!rows) return null;
   return (
@@ -607,7 +606,7 @@ function ResourceReports() {
               <span>de {r.handle ? <a href={`/${r.handle}?muro=recursos`} target="_blank" rel="noreferrer" style={{ color: C.text }}>@{r.handle}</a> : "?"} · {fmtN(r.reports)} {r.reports === 1 ? "reporte" : "reportes"}</span>
               <span>último: {fmtD(r.last)}{r.removed ? " · quitado" : ""}</span>
             </div>
-            <button type="button" onClick={() => { if (r.removed || confirm("¿Quitar este recurso para todos? También se borran sus reposts.")) createClient().rpc("admin_remove_resource", { p_owner: r.owner, p_rkey: r.rkey, p_removed: !r.removed }).then(load); }}
+            <button type="button" onClick={() => { if (r.removed || confirm("¿Quitar este recurso para todos? También se borran sus reposts.")) adminRpc("admin_remove_resource", { p_owner: r.owner, p_rkey: r.rkey, p_removed: !r.removed }).then(load); }}
               style={btn(r.removed ? undefined : C.red)}>{r.removed ? "Devolver" : "Borrar"}</button>
             <BanButton userId={r.owner} handle={r.handle} onDone={load} />
           </div>
@@ -620,7 +619,7 @@ function ResourceReports() {
 /** Cuentas verificadas / sin verificar y actividad de los muros (2026-11-27). */
 function VerifySummary() {
   const [v, setV] = useState<VerifyStats | null>(null);
-  useEffect(() => { createClient().rpc("admin_verify_stats").then(({ data }) => { if (data) setV(data as VerifyStats); }); }, []);
+  useEffect(() => { adminRpc("admin_verify_stats").then(({ data }) => { if (data) setV(data as VerifyStats); }); }, []);
   if (!v) return null;
   const pct = v.users ? Math.round((100 * v.verified) / v.users) : 0;
   const methods = Object.entries(v.by_method).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${fmtN(n)} ${METHOD_LABEL[k] ?? k}`).join(" · ");
@@ -646,7 +645,7 @@ function Walls() {
   const [more, setMore] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const load = useCallback(async (before?: string) => {
-    const { data, error } = await createClient().rpc("admin_wall_v2", { p_q: q.trim(), p_filter: filter, p_limit: 60, p_before: before ?? null });
+    const { data, error } = await adminRpc("admin_wall_v2", { p_q: q.trim(), p_filter: filter, p_limit: 60, p_before: before ?? null });
     if (error) { setErr(error.message); return; }
     const list = (data ?? []) as WallRow[];
     setRows(r => (before ? [...(r ?? []), ...list] : list));
@@ -655,13 +654,13 @@ function Walls() {
   useEffect(() => { const t = setTimeout(() => { void load(); }, 250); return () => clearTimeout(t); }, [load]);
   const del = async (r: WallRow) => {
     if (!confirm(`¿Borrar este post de @${r.author_handle ?? "?"}?`)) return;
-    const { error } = await createClient().rpc("admin_delete_comment", { p_id: r.id });
+    const { error } = await adminRpc("admin_delete_comment", { p_id: r.id });
     if (error) { setErr(error.message); return; }
     setRows(list => list?.filter(x => x.id !== r.id && x.parent_id !== r.id) ?? list);
   };
   /** Hidden by its reports, and it is fine: everybody sees it again, and reports no longer hide it. */
   const keep = async (r: WallRow) => {
-    const { error } = await createClient().rpc("admin_keep_post", { p_id: r.id });
+    const { error } = await adminRpc("admin_keep_post", { p_id: r.id });
     if (error) { setErr(error.message); return; }
     setRows(list => list?.filter(x => x.id !== r.id) ?? list);
   };
@@ -738,7 +737,7 @@ function History() {
   const [rows, setRows] = useState<Action[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
-    createClient().rpc("admin_action_log", { p_limit: 300 }).then(({ data, error }) => { if (error) setErr(error.message); else setRows((data ?? []) as Action[]); });
+    adminRpc("admin_action_log", { p_limit: 300 }).then(({ data, error }) => { if (error) setErr(error.message); else setRows((data ?? []) as Action[]); });
   }, []);
   const text = useMemo(() => (a: Action) => {
     const who = a.target_handle ? `@${a.target_handle}` : "una cuenta";

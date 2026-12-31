@@ -3118,7 +3118,7 @@ export default function CanvasBoard({
 
       // Phase D: rail tools — V Seleccionar, A Agregar (the "+" menu), L Capas
       // (Phase E). Plain letters, so only here, after the canvas-focus guard.
-      if (!e.ctrlKey && !e.metaKey && !e.altKey && railKeyRef.current?.(e.key.toLowerCase())) { e.preventDefault(); return; }
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && railKeyRef.current?.((e.key ?? "").toLowerCase())) { e.preventDefault(); return; }
       // Liquid glass L6: "/" or ⌘K / Ctrl+K searches the open inspector's
       // settings (DS dock search); nothing open = the browser keeps the key.
       if (inspectorOpenRef.current && isSearchShortcut(e)) { e.preventDefault(); openSettingsSearch(); return; }
@@ -3126,7 +3126,7 @@ export default function CanvasBoard({
       if (isSearchShortcut(e) && deskFilesSearchRef.current) { e.preventDefault(); deskFilesSearchRef.current.focus(); return; }
       // Phase C: a held arrow nudge moves elements live and persists on
       // keyup — its history "before" is the state at the FIRST arrow.
-      if (e.key.startsWith("Arrow") && !gestureBaselineRef.current) {
+      if (e.key?.startsWith("Arrow") && !gestureBaselineRef.current) {
         historyRef.current?.close();
         gestureBaselineRef.current = { elements: elementsRef.current, room: { ...roomRef.current } };
       }
@@ -3207,7 +3207,7 @@ export default function CanvasBoard({
       gestureBaselineRef.current = null;
     }
     function upHandler(e: KeyboardEvent) {
-      if (e.key.startsWith("Arrow")) { flushNudgeRef.current?.(); endNudgeGesture(); }
+      if (e.key?.startsWith("Arrow")) { flushNudgeRef.current?.(); endNudgeGesture(); }
     }
     function blurHandler() { flushNudgeRef.current?.(); endNudgeGesture(); }
 

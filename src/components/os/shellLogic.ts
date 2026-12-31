@@ -82,11 +82,12 @@ export function deskDockItems(opts: { widgets: boolean; mac: boolean; badges?: b
  * atrapar, así que van con ⌥ (Alt). Se lee `code` y no `key`: en Mac ⌥N escribe «˜».
  */
 export type ShellShortcut = "editor" | "copyLink" | "compose" | "social" | "notices" | "closeAll";
-export type KeyLike = { key: string; code?: string; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean };
+export type KeyLike = { key?: string; code?: string; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean };
 export function matchShellShortcut(e: KeyLike, mac: boolean): ShellShortcut | null {
   const cmd = mac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
   const code = e.code ?? "";
-  const key = e.key.toLowerCase();
+  // El autocompletado del navegador y algunas extensiones mandan un keydown sin `key` (Sentry 1J, 2026-12-31).
+  const key = (e.key ?? "").toLowerCase();
   if (cmd && !e.altKey && !e.shiftKey && (code === "KeyE" || key === "e")) return "editor";
   if (cmd && !e.altKey && e.shiftKey && (code === "KeyC" || key === "c")) return "copyLink";
   if (e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey) {

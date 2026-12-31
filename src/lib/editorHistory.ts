@@ -330,10 +330,11 @@ export function undoShortcutOwner(
 
 /** Ctrl/⌘+Z = undo; Ctrl/⌘+Shift+Z or Ctrl+Y = redo. Falls back to the
  * physical key (`code`) on layouts whose letters aren't Latin (review C-7). */
-export function historyShortcut(e: { key: string; code?: string; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean }): "undo" | "redo" | null {
+export function historyShortcut(e: { key?: string; code?: string; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean }): "undo" | "redo" | null {
   if (!(e.ctrlKey || e.metaKey) || e.altKey) return null;
-  const latin = /^[a-z]$/i.test(e.key);
-  const k = latin ? e.key.toLowerCase() : e.code === "KeyZ" ? "z" : e.code === "KeyY" ? "y" : e.key.toLowerCase();
+  const key = e.key ?? ""; // autofill can fire a keydown without `key`
+  const latin = /^[a-z]$/i.test(key);
+  const k = latin ? key.toLowerCase() : e.code === "KeyZ" ? "z" : e.code === "KeyY" ? "y" : key.toLowerCase();
   if (k === "z") return e.shiftKey ? "redo" : "undo";
   if (k === "y" && e.ctrlKey && !e.shiftKey) return "redo";
   return null;

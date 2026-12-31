@@ -7,7 +7,7 @@
  */
 import React, { useEffect, useMemo, useState } from "react";
 import { crumbLabel } from "./AdminRetention";
-import { createClient } from "@/lib/supabase/client";
+import { adminRpc } from "./adminRpc";
 import {
   C, EVENT_LABEL, EDIT_LABEL, fmtN, fmtB, fmtD, fmtT, ago, pathLabel, deviceLabel, who,
   Box, Stat, Loading, Profile, grid, chip, input, th, td, row,
@@ -22,7 +22,7 @@ function useRpc<T = J>(fn: string, args: Record<string, unknown>, deps: unknown[
   useEffect(() => {
     let alive = true;
     setErr(null);
-    createClient().rpc(fn, args).then(({ data: d, error }) => {
+    adminRpc(fn, args).then(({ data: d, error }) => {
       if (!alive) return;
       if (error) setErr(error.message); else setData(d as T);
     });

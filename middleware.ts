@@ -58,5 +58,6 @@ export const config = {
   // "/", /login, /crear and /reset-password read the session on the server too (2026-12-23). A page cannot save the
   // refreshed cookie, so an expired session spent its refresh token there and the person was logged out (the installed
   // app opens "/"). Here the new cookie goes back in the response.
-  matcher: ["/", "/login", "/crear", "/reset-password", "/dashboard/:path*", "/setup"],
+  // /admin too (2026-12-31): it reads the session on the server and could not save the renewed cookie.
+  matcher: ["/", "/login", "/crear", "/reset-password", "/dashboard/:path*", "/setup", "/admin"],
 };

@@ -5,7 +5,7 @@
  * Feed and En vivo — from admin_community_stats().
  */
 import React, { useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { adminRpc } from "./adminRpc";
 import { C, Box, Stat, Loading, grid, fmtN, chip, ago } from "./adminUi";
 
 type Stats = {
@@ -20,7 +20,7 @@ type Stats = {
 export default function AdminCommunity() {
   const [s, setS] = useState<Stats | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const load = () => createClient().rpc("admin_community_stats").then(({ data, error }) => { if (error) setErr(error.message); else setS(data as Stats); });
+  const load = () => adminRpc("admin_community_stats").then(({ data, error }) => { if (error) setErr(error.message); else setS(data as Stats); });
   useEffect(() => { load(); }, []);
   if (!s) return <Loading err={err} />;
   const ev = (k: string) => s.events_7d?.[k] ?? 0;
@@ -105,12 +105,11 @@ function Pictures() {
   const [reach, setReach] = useState<Reach | null>(null);
   const [days, setDays] = useState(7);
   useEffect(() => {
-    const sb = createClient();
-    sb.rpc("admin_resource_reposts", { p_limit: 60 }).then(({ data }) => setReps((data ?? []) as Rep[]));
-    sb.rpc("admin_attach_posts", { p_limit: 40 }).then(({ data }) => setAtt((data ?? []) as Att[]));
-    sb.rpc("admin_feed_reach").then(({ data }) => setReach(data as Reach));
+    adminRpc("admin_resource_reposts", { p_limit: 60 }).then(({ data }) => setReps((data ?? []) as Rep[]));
+    adminRpc("admin_attach_posts", { p_limit: 40 }).then(({ data }) => setAtt((data ?? []) as Att[]));
+    adminRpc("admin_feed_reach").then(({ data }) => setReach(data as Reach));
   }, []);
-  useEffect(() => { createClient().rpc("admin_top_resources", { p_days: days, p_limit: 24 }).then(({ data }) => setTop((data ?? []) as Top[])); }, [days]);
+  useEffect(() => { adminRpc("admin_top_resources", { p_days: days, p_limit: 24 }).then(({ data }) => setTop((data ?? []) as Top[])); }, [days]);
   return (
     <>
       {reach && (

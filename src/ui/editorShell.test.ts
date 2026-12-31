@@ -84,7 +84,7 @@ test("Tu sala opens on demand (Etapa 3b: Sala › Fondo / Música in the Dock, V
 test("computer editor (was the rail): wide viewports only; V / A / L / 1–7 only with focus on the canvas; + menu over the Dock", () => {
   assert.ok(BOARD.includes('const railShown = editorShell && canInteract && inspLayout.mode === "dock";'), "no rail in the narrow layout");
   const guard = BOARD.indexOf("if (!canvasShortcutAllowed(e.target as GuardElement | null, document.activeElement as GuardElement | null)) return;");
-  const keys = BOARD.indexOf("railKeyRef.current?.(e.key.toLowerCase())");
+  const keys = BOARD.indexOf("railKeyRef.current?.((e.key ?? \"\").toLowerCase())");
   assert.ok(guard > 0 && keys > guard, "plain-letter tools run after the positive canvas guard");
   const DOCK = read("src/components/os/studio/DeskStudioDock.tsx");
   assert.ok(DOCK.includes('aria-label="Herramientas del editor"') && DOCK.includes("[EDITOR_UI_ATTR]"));

@@ -113,7 +113,7 @@ export default function FeedPanel({ mode, onClose, top = 14, bottom = 14, right 
   const half = useMemo(() => (writing || !viewer || demo ? "" : (readPostDraft()?.text ?? "").trim().replace(/\s+/g, " ").slice(0, 80)), [writing, viewer, demo]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() !== "n" || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.defaultPrevented || isTypingTarget(document.activeElement) || !bar.current?.offsetParent) return;
+      if (e.key?.toLowerCase() !== "n" || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.defaultPrevented || isTypingTarget(document.activeElement) || !bar.current?.offsetParent) return;
       e.preventDefault(); scrollRef.current?.scrollTo({ top: 0 }); openWriter();
     };
     // Before the window, which keeps its keys to itself.

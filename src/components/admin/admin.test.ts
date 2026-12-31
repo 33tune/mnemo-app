@@ -35,3 +35,8 @@ test("admin: every action still goes through the admin_* RPCs", () => {
   for (const r of ["admin_ban", "admin_unban", "admin_delete_user", "admin_rename", "admin_moderation_decide", "admin_delete_comment", "admin_remove_resource", "admin_action_log"])
     assert.ok(panel.includes(`"${r}"`) || ui.includes(`"${r}"`), r);
 });
+
+test("admin: the middleware renews the session there, and a database error is not a 404", () => {
+  assert.match(readFileSync("middleware.ts", "utf8"), /matcher: \[[^\]]*"\/admin"/);
+  assert.match(page, /if \(error\)/);
+});

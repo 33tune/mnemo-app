@@ -70,7 +70,7 @@ export function DeskSocial({ view, onView, unread, onNotices, top, bottom, right
   const [q, setQ] = useState("");
   const search = React.useRef<HTMLInputElement>(null);
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); search.current?.focus(); } };
+    const k = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key?.toLowerCase() === "k") { e.preventDefault(); search.current?.focus(); } };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, []);

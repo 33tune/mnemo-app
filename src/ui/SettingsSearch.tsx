@@ -27,7 +27,7 @@ export const SETTING_LABEL_SELECTOR =
 
 /** True for a `/` that should open the search (not typing in a field). */
 export function isSearchShortcut(e: KeyboardEvent | React.KeyboardEvent): boolean {
-  if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "k") return true;
+  if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key?.toLowerCase() === "k") return true;
   if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return false;
   const t = e.target as HTMLElement | null;
   return !(t && (t.isContentEditable || t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT"));

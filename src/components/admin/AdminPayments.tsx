@@ -5,7 +5,7 @@
  * tienen Premium o Pro ahora, con @ y correo (solo admins).
  */
 import React, { useEffect, useMemo, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { adminRpc } from "./adminRpc";
 import { C, Box, Stat, Loading, Profile, grid, th, td, chip, fmtD, fmtN } from "./adminUi";
 
 type Day = { day: string; paywall: number; pro_page: number; checkout: number; done: number; paid: number; usd: number; cancels: number };
@@ -33,7 +33,7 @@ export default function AdminPayments() {
   useEffect(() => {
     let alive = true;
     setD(null); setErr(null);
-    createClient().rpc("admin_payments", { p_days: days }).then(({ data, error }) => { if (!alive) return; if (error) setErr(error.message); else setD(data as Data); });
+    adminRpc("admin_payments", { p_days: days }).then(({ data, error }) => { if (!alive) return; if (error) setErr(error.message); else setD(data as Data); });
     return () => { alive = false; };
   }, [days]);
 

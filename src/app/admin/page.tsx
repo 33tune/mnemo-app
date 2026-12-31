@@ -13,7 +13,12 @@ export default async function AdminPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) notFound();
-  const { data: isAdmin } = await supabase.rpc("is_admin");
+  const { data: isAdmin, error } = await supabase.rpc("is_admin");
+  // The database didn't answer: that is not "not an admin". Say so instead of a 404 that looks like the page is gone.
+  if (error) {
+    console.error("[admin] is_admin failed", error.message);
+    return <p style={{ padding: 24, color: "#f2eef6", font: "500 14px system-ui" }}>No se pudo comprobar tu sesión. Recarga la página.</p>;
+  }
   if (isAdmin !== true) notFound();
   return <AdminPanel />;
 }

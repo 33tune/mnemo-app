@@ -106,3 +106,9 @@ test("los botones sueltos de tema (GfThemeButton) ya no están en los paneles", 
     assert.doesNotMatch(read(f), /<GfThemeButton/, f);
   }
 });
+
+test("atajos: un keydown sin `key` (autocompletado del navegador) no rompe", () => {
+  const bare = { metaKey: false, ctrlKey: false, shiftKey: false, altKey: false };
+  assert.equal(matchShellShortcut(bare, true), null);
+  assert.equal(matchShellShortcut(bare, false), null);
+});

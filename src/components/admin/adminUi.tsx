@@ -1,6 +1,7 @@
 "use client";
 /** Shared look and formatters of the admin panel (AdminPanel + AdminInsights). */
 import React from "react";
+import { adminRpc } from "./adminRpc";
 
 export const C = {
   // MyLand OS (Etapa 6): the prototype's admin palette.
@@ -124,8 +125,7 @@ export function BanButton({ userId, handle, onDone }: { userId: string; handle: 
       <button type="button" disabled={!why.trim() || busy} style={{ ...btn(C.amber), opacity: !why.trim() || busy ? 0.5 : 1 }}
         onClick={async () => {
           setBusy(true); setErr(null);
-          const { createClient } = await import("@/lib/supabase/client");
-          const { error } = await createClient().rpc("admin_ban", { p_user: userId, p_reason: why.trim() });
+          const { error } = await adminRpc("admin_ban", { p_user: userId, p_reason: why.trim() });
           setBusy(false);
           if (error) setErr(error.message); else { setOpen(false); onDone(); }
         }}>{busy ? "Baneando…" : "Banear"}</button>

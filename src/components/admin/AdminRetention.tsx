@@ -8,7 +8,7 @@
  * Explorar / muro. Nothing personal: counts only.
  */
 import React, { useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { adminRpc } from "./adminRpc";
 import { C, fmtN, Box, Stat, Loading, grid, th, td, btn } from "./adminUi";
 
 type J = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -69,7 +69,7 @@ export default function Retention() {
   const [tick, setTick] = useState(0);
   useEffect(() => {
     let alive = true; setErr(null);
-    createClient().rpc("admin_retention").then(({ data, error }) => { if (!alive) return; if (error) setErr(error.message); else setD(data as J); });
+    adminRpc("admin_retention").then(({ data, error }) => { if (!alive) return; if (error) setErr(error.message); else setD(data as J); });
     return () => { alive = false; };
   }, [tick]);
   if (!d) return <Loading err={err} />;
