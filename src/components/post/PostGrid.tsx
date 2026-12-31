@@ -79,9 +79,9 @@ export function PostGrid({ items, render, deps, seen, epoch = 0, more = false, o
   const [pass, setPass] = useState(0);
   const tuned = useRef({ from: fixed.current, width: 0, keys: new Set<string>(), ready: "" });
   const shown = useRef(new Map<string, { w: number; big: boolean }>());
-  const bands = useMemo(() => (width ? planBands(placed.map(i => ({ ...fixed.current.get(i.key)!, text: i.text })), width, all && !more).bands : []),
+  const bands = useMemo(() => (width ? planBands(placed.map(i => ({ ...fixed.current.get(i.key)!, text: i.text, pin: i.pin })), width, all && !more).bands : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [width, count, all, more, epoch, pass, placed.map(i => i.key).join()]);
+    [width, count, all, more, epoch, pass, placed.map(i => (i.pin ? `^${i.key}` : i.key)).join()]);
   useLayoutEffect(() => {
     const t = tuned.current, box = ref.current;
     if (!width || !box) return;

@@ -46,6 +46,8 @@ export interface GridItem {
   off?: number;
   /** Takes the whole width whatever its size (Fijado). */
   full?: boolean;
+  /** Pinned on its wall: always the first thing of all — across on a phone, the big place at the left on a computer. */
+  pin?: boolean;
 }
 export type TileSize = "s" | "l";
 /** One piece across the column, or two side by side (`split` = the first one's share). */
@@ -114,9 +116,10 @@ export function postRank(p: Parameters<typeof hotScore>[0], official = false, no
 
 /** A wall is one person's: being new or official says nothing there (every post would ask for the big place). All of them go in the
  * grid, and one grows only when it stands out among the wall's own. */
-export function wallRanks(posts: Parameters<typeof hotScore>[0][], now = Date.now()): Required<Pick<GridItem, "score" | "mid" | "star">>[] {
+export function wallRanks(posts: (Parameters<typeof hotScore>[0] & { pinned?: boolean; repost?: unknown })[], now = Date.now()): (Required<Pick<GridItem, "score" | "mid" | "star">> & Pick<GridItem, "pin">)[] {
   const scores = posts.map(p => hotScore(p, now)), usual = [...scores].sort((a, b) => a - b)[Math.floor(scores.length / 2)] ?? 0;
-  return scores.map(s => ({ score: s >= HOT_AT && s >= usual * 2 ? s : 0, mid: false, star: false }));
+  // A repost may be pinned too, but on its author's wall: here it is one more.
+  return scores.map((s, i) => ({ score: s >= HOT_AT && s >= usual * 2 ? s : 0, mid: false, star: false, ...(posts[i].pinned && !posts[i].repost ? { pin: true } : {}) }));
 }
 
 export const columnsFor = (width: number): number => (width < 230 ? 1 : width < 600 ? 2 : width < 820 ? 3 : width < 1240 ? 4 : 5);
@@ -315,7 +318,9 @@ function planBand(items: GridItem[], width: number, flush: boolean, turn: number
   const left = [...items];
   const need = needFor(n);
   const isHot = (x: GridItem) => !!x.star || (!x.thin && (x.score ?? 0) >= HOT_AT);
-    if (left[0].full || n === 1) {
+    // The pinned one goes first whatever the others have: a repost with more hearts used to take its place.
+    const pin = left[0].pin ? left[0] : null;
+    if (left[0].full || n === 1 || (pin && n === 2)) {
       const it = left.shift()!;
       return { band: solo(it.key), since: since + 1, wide };
     }
@@ -324,7 +329,7 @@ function planBand(items: GridItem[], width: number, flush: boolean, turn: number
     let capped = 0;
     const near = left.slice(0, need).filter(x => !x.full && (!x.cap || capped++ < (n > 2 ? 2 : 1)));
     // The hottest of the next few grows — it keeps its place in the order, near enough.
-    const hot = near.slice(0, n + 1).find(x => x.star) ?? (since >= everyFor(n) ? near.slice(0, n + 1).reduce<GridItem | null>((b, x) => (isHot(x) && (x.score ?? 0) > (b?.score ?? 0) ? x : b), null) : null);
+    const hot = pin ?? near.slice(0, n + 1).find(x => x.star) ?? (since >= everyFor(n) ? near.slice(0, n + 1).reduce<GridItem | null>((b, x) => (isHot(x) && (x.score ?? 0) > (b?.score ?? 0) ? x : b), null) : null);
     if (hot && n === 2) {
       return { band: { ...solo(hot.key), big: hot.key }, since: 0, wide: 0 };
     }
@@ -339,7 +344,7 @@ function planBand(items: GridItem[], width: number, flush: boolean, turn: number
       const bw = n === 3 ? 0.58 : side === 1 ? 0.6 : side === 2 ? 0.44 : 0.36;
       const parts = side === 1 ? [1] : side === 2 ? (turn % 2 ? [0.6, 0.4] : [0.4, 0.6]) : (turn % 2 ? [0.27, 0.41, 0.32] : [0.4, 0.27, 0.33]);
       const small = parts.map(x => x * (1 - bw));
-      const col = turn % (side + 1);
+      const col = pin ? 0 : turn % (side + 1);
       const widths = [...small.slice(0, col), bw, ...small.slice(col)];
       const tries: (ReturnType<typeof fill> & { widths: number[] })[] = [];
       for (let g = Math.min(rest.length, side * 2 - 1); g <= Math.min(rest.length, side * 3); g++) {
@@ -349,7 +354,7 @@ function planBand(items: GridItem[], width: number, flush: boolean, turn: number
       const best = closest([hot, ...rest], tries, width, hot.key);
       // Now and then it has a small one over it: the big ones are not always at the top.
       const c = best.cols[col];
-      if (turn % 3 === 1 && c.length > 1) [c[0], c[1]] = [c[1], c[0]];
+      if (!pin && turn % 3 === 1 && c.length > 1) [c[0], c[1]] = [c[1], c[0]];
       return { band: { key: hot.key, cols: best.widths.map((w, i) => column(w, best, i)), big: hot.key }, since: 0, wide };
     }
     // A long text on a phone goes alone, across: half a screen of narrow text is hard to read.

@@ -63,6 +63,20 @@ test("fijado: a todo el ancho y primero", () => {
   assert.deepEqual(bands[0].cols, [{ w: 1, rows: [{ keys: ["p0"] }] }]);
 });
 
+test("fijado en un muro: arriba de todo aunque los reposts de abajo tengan más corazones; el fijado de otro no cuenta", () => {
+  const now = Date.parse("2026-12-31T12:00:00Z");
+  const posts = Array.from({ length: 30 }, (_, i) => ({ likes: i ? 5 : 0, replies: 0, pinned: i === 0, createdAt: new Date(now - (i ? i : 400) * 3.6e6).toISOString(), ...(i % 2 ? { repost: { id: `r${i}` } } : {}) }));
+  for (const hot of [1, 2, 3]) for (const width of [220, 268, 368, 700, 1030, 1400]) for (const flush of [true, false]) {
+    const all = posts.map((p, i) => (i === hot ? { ...p, likes: 300, pinned: true, repost: { id: "x" } } : p));
+    const { bands } = planBands(wallRanks(all, now).map((r, i) => ({ key: `k${i}`, text: "un texto de prueba", ...r })), width, flush);
+    assert.equal(bands[0].cols[0].rows[0].keys[0], "k0", `${hot} ${width}`);
+    assert.equal(bands[0].cols[0].y ?? 0, 0);
+    if (width < 600) assert.equal(bands[0].cols.length, 1);
+    else assert.ok(bands[0].big === "k0" && bands[0].cols.length > 1);
+    if (flush) assert.equal(new Set(bands.flatMap(b => b.cols.flatMap(c => c.rows.flatMap(r => r.keys)))).size, 30);
+  }
+});
+
 test("en la compu, dos posts cortos entran lado a lado en una columna ancha; en el celular no", () => {
   const items = list(40, i => ({ text: i % 3 ? "hola gente" : "hoy no me da la cabeza para nada más", media: undefined }));
   const pairs = (w: number) => planBands(items, w, true).bands.flatMap(b => b.cols.flatMap(c => c.rows)).filter(r => r.keys.length === 2);
