@@ -123,6 +123,7 @@ import { useUnreadActivity } from "@/hooks/useWall";
 import WallPanel from "@/components/wall/WallPanel";
 import { resourcesOf } from "@/lib/resources";
 import { takeExploreReopen } from "@/lib/exploreMemory";
+import { startRoomPace } from "@/lib/roomPace";
 import { ComposeSheet } from "@/components/wall/AvatarDock";
 import { VisitorBar, VisitorCta, VisitorDock } from "@/components/os/Visitor";
 import { wallShown } from "@/lib/wall";
@@ -839,8 +840,12 @@ export default function CanvasBoard({
   const [exploreOpen, setExploreOpen] = useState(false);
   // Feed (2026-11-28): its own panel next to Explorar (only one open at a time).
   const [feedOpen, setFeedOpen] = useState(false);
-  const toggleExplore = useCallback(() => { setFeedOpen(false); setExploreOpen(o => !o); }, []);
-  const toggleFeed = useCallback(() => { setExploreOpen(false); setFeedOpen(o => !o); }, []);
+  // De visita (compu, con cuenta) abren Social, la misma ventana que en la sala propia (2026-12-31): `visitView` queda para un muro.
+  const [visitView, setVisitView] = useState<SocialView | null>(null);
+  const toggleExplore = useCallback(() => { showWall(null); setVisitView(null); setFeedOpen(false); setExploreOpen(o => !o); }, []);
+  const toggleFeed = useCallback(() => { showWall(null); setVisitView(null); setExploreOpen(false); setFeedOpen(o => !o); }, []);
+  // La sala a 30 dibujos por segundo, todo junto (roomPace.ts).
+  useEffect(() => startRoomPace(), []);
   // The notch / status bar (env(safe-area-inset-top)): the top bar grows by it.
   const [safeTop, setSafeTop] = useState(0);
   useEffect(() => {
@@ -1108,7 +1113,8 @@ export default function CanvasBoard({
   useEffect(() => { const k = editorSel.target?.kind; if (k && k !== "profile") crumb(`panel:${k}`); }, [editorSel.target?.kind]); // eslint-disable-line react-hooks/exhaustive-deps
   // Explorar recuerda dónde estabas (2026-11-28): a card opened from Explorar
   // opens with Explorar still there on a computer (phones show the profile).
-  useEffect(() => { if (!canEdit && !mobileFit && takeExploreReopen()) setExploreOpen(true); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Con cuenta no: Social a pantalla completa taparía la card que se vino a ver (Explorar se abre donde estaba igual).
+  useEffect(() => { if (!canEdit && !mobileFit && authResolved && !currentUserId && takeExploreReopen()) setExploreOpen(true); }, [authResolved]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (exploreOpen) { crumb("explore"); track("explore_open", { own: !!canEdit, phone: !!phoneEdit }); } }, [exploreOpen]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Muro v2: the editor's Tarjeta › Muro part is open — the card shows its back while you edit it. */
   const editingObject = canEdit && !phonePreview && editorSel.target?.kind === "profile" ? editorSel.target.objectId : null;
@@ -2186,8 +2192,8 @@ export default function CanvasBoard({
   };
   noticesRef.current = openNotices;
   // Muros en grande (2026-12-28): whoever asks for one («Ver en grande», «Ver su muro») gets Social open on it.
-  const [visitView, setVisitView] = useState<SocialView | null>(null);
   const openWallRef = useRef(() => {});
+  const visitSocial: SocialView | null = currentUserId && feedOpen ? "feed" : currentUserId && exploreOpen ? "explorar" : visitView;
   openWallRef.current = () => {
     if (!canEdit) { if (wallOpen) setWallClosing(true); setFeedOpen(false); setExploreOpen(false); setVisitView(v => v ?? "feed"); return; }
     setNoticesOn(false);
@@ -6256,18 +6262,16 @@ export default function CanvasBoard({
           Feed / Explorar here) or «Haz tu myLand gratis» (signed out). Replaces the Explorar · Feed pill and your avatar. */}
       {!canEdit && !shareOpen && !wallOpen && visProfiles.length > 0 && authResolved && (
         currentUserId
-          ? <VisitorDock phone={!!mobileFit} mac={isMacUi} feedOpen={feedOpen} exploreOpen={exploreOpen} onFeed={toggleFeed} onExplore={toggleExplore} />
+          ? <VisitorDock phone={!!mobileFit} mac={isMacUi} feedOpen={feedOpen || (!mobileFit && visitView === "feed")} exploreOpen={exploreOpen} onFeed={toggleFeed} onExplore={toggleExplore} />
           : !(mobileFit && exploreOpen) && <VisitorCta path={`/${(userHandle || "").replace(/^@/, "")}`} explore={<ExploreButton inline compact iconOnly open={exploreOpen} onToggle={toggleExplore} />} />
       )}
       {!canEdit && exploreOpen && (mobileFit
         ? <ExplorePanel mode="screen" bottom={currentUserId ? PHONE_DOCK_H : 0} onClose={() => setExploreOpen(false)} />
-        : <ExplorePanel mode="dock" bottom={currentUserId ? DESK_DOCK_H + 18 : 14} onClose={() => setExploreOpen(false)} />)}
-      {!canEdit && feedOpen && (mobileFit
-        ? <FeedPanel mode="screen" bottom={PHONE_DOCK_H} onClose={() => setFeedOpen(false)} />
-        : <FeedPanel mode="dock" bottom={DESK_DOCK_H + 18} onClose={() => setFeedOpen(false)} />)}
-      {!canEdit && !mobileFit && visitView && (
-        <DeskSocial view={visitView} onView={setVisitView} unread={0} onNotices={() => {}} top={14} bottom={DESK_DOCK_H + 18} viewportW={viewportW} me={socialMe} solo={!currentUserId} visiting={wallOwnerId || undefined}
-          onClose={() => { setVisitView(null); showWall(null); }} />
+        : !currentUserId && <ExplorePanel mode="dock" bottom={14} onClose={() => setExploreOpen(false)} />)}
+      {!canEdit && feedOpen && mobileFit && <FeedPanel mode="screen" bottom={PHONE_DOCK_H} onClose={() => setFeedOpen(false)} />}
+      {!canEdit && !mobileFit && visitSocial && (
+        <DeskSocial view={visitSocial} dock={!!currentUserId} onView={v => { setVisitView(null); setFeedOpen(v === "feed"); setExploreOpen(v === "explorar"); }} unread={0} onNotices={() => {}} top={14} bottom={DESK_DOCK_H + 18} viewportW={viewportW} me={socialMe} solo={!currentUserId} visiting={wallOwnerId || undefined}
+          onClose={() => { setVisitView(null); setFeedOpen(false); setExploreOpen(false); showWall(null); }} />
       )}
       {wallOpen && visProfiles[0] && !shareOpen && !!wallOwnerId && (
         <WallPanel

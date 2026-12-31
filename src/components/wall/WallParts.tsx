@@ -523,7 +523,7 @@ export function WallBody({ w, ink, accent, wallBg, ownerHandle, newTab, loginHre
         {w.viewer === null ? (
           // MyLand OS (Etapa 7): una píldora translúcida, como el campo de escribir.
           <a href={loginHref} style={{ display: "flex", alignItems: "center", gap: 8, height: 42, padding: "0 16px", borderRadius: 999,
-            background: "rgba(28,26,32,.42)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.14)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)",
+            background: "rgba(28,26,32,.62)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.14)",
             color: "#F5F5F7", font: `600 14px ${UI_FONT}`, textDecoration: "none" }}>
             <span style={{ flex: 1 }}>Entra para escribir en su muro</span><span aria-hidden style={{ opacity: .6 }}>›</span>
           </a>

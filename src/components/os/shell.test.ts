@@ -86,7 +86,7 @@ test("reubicación: lo que salió del «Más» del celular, de las píldoras y d
   // Social: Feed y Explorar, con la campana (las salas de chat se borraron el 2026-12-15).
   for (const t of ["FeedPanel", "ExplorePanel", "onNotices"]) assert.ok(social.includes(t), `Social: falta ${t}`);
   // Compu: barra de menú y Dock; los paneles de Feed / Explorar / Pro / Widgets siguen montándose; tema e idioma en Ver.
-  for (const t of ["<MenuBar", "<DeskDock", "<ProPanel mode=\"dock\"", "<WidgetsPanel mode=\"dock\"", "<FeedPanel mode=\"dock\"",
+  for (const t of ["<MenuBar", "<DeskDock", "<ProPanel mode=\"dock\"", "<WidgetsPanel mode=\"dock\"", "<DeskSocial view={exploreOpen",
     "<ExplorePanel mode=\"dock\"", "Modo oscuro", "English", "<BugReport", "<ComposeSheet", "onHome: goDeskHome", "<BetaBanner top={MENU_BAR_H + 10}"]) {
     assert.ok(board.includes(t), `CanvasBoard: falta ${t}`);
   }

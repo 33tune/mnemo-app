@@ -167,7 +167,7 @@ export function DeskSocial({ view, onView, unread, onNotices, top, bottom, right
         {seen.feed && pane("feed", (
           <div className="ml-dsocial__feed">
             <div className="ml-dsocial__main">
-              <FeedPanel mode="pane" embedded newTab landing={landing} demo={feedDemo} room={me?.room} />
+              <FeedPanel mode="pane" embedded newTab={!visiting} landing={landing} demo={feedDemo} room={me?.room} />
             </div>
           </div>
         ))}

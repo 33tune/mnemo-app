@@ -1,5 +1,6 @@
 "use client";
 import { roomAsleep } from "@/lib/roomSleep";
+import { slotOf } from "@/lib/roomPace";
 import { useRef, useCallback, useEffect, useLayoutEffect } from "react";
 import type { CardEffects } from "@/types";
 import { lightEffectsOn, lightIdleOn, lightGyroOn, LIGHT_REST, idleLight } from "@/lib/cardFoil";
@@ -57,11 +58,18 @@ export function useCardInteractions(
     if (isAnimating.current) return;
     isAnimating.current = true;
 
-    const LERP = 0.1;
+    let slot = -1;
 
-    function animate() {
+    function animate(now: number) {
       const el = cardRef.current;
       if (!el) { isAnimating.current = false; return; }
+      // Nobody holding it: the light's slow drift goes at the room's 30 a second (roomPace.ts), not at the screen's 120.
+      // In somebody's hand it follows every frame. One turn = two of the 60 fps steps it always took.
+      const drift = !heldRef.current && targetTilt.current.x === 0 && targetTilt.current.y === 0
+        && Math.abs(currentTilt.current.x) < 0.01 && Math.abs(currentTilt.current.y) < 0.01;
+      if (drift && slotOf(now) === slot) { rafRef.current = requestAnimationFrame(animate); return; }
+      slot = slotOf(now);
+      const LERP = drift ? 0.19 : 0.1, LIGHT = drift ? 0.26 : 0.14;
 
       const cx = currentTilt.current.x;
       const cy = currentTilt.current.y;
@@ -72,8 +80,8 @@ export function useCardInteractions(
       currentTilt.current.y = cy + (ty - cy) * LERP;
 
       const cl = currentLight.current, tl = targetLight.current;
-      cl.x += (tl.x - cl.x) * LERP * 1.4;
-      cl.y += (tl.y - cl.y) * LERP * 1.4;
+      cl.x += (tl.x - cl.x) * LIGHT;
+      cl.y += (tl.y - cl.y) * LIGHT;
       const cp = currentPtr.current, tp = targetPtr.current;
       cp.x += (tp.x - cp.x) * LERP;
       cp.y += (tp.y - cp.y) * LERP;
@@ -95,7 +103,7 @@ export function useCardInteractions(
       setTilt(el, atRest
         ? "none"
         : `perspective(1000px) rotateX(${currentTilt.current.x.toFixed(3)}deg) rotateY(${currentTilt.current.y.toFixed(3)}deg)`);
-      watchFrameRate(el);
+      if (!drift) watchFrameRate(el);
       if (!settled) {
         rafRef.current = requestAnimationFrame(animate);
       } else {
@@ -140,8 +148,8 @@ export function useCardInteractions(
     const t0 = performance.now();
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
-      if (heldRef.current || document.hidden || roomAsleep() || !onScreen.current || now - last < 33) return; // the target moves at ~30 fps; the easing loop smooths it
-      last = now;
+      if (heldRef.current || document.hidden || roomAsleep() || !onScreen.current || slotOf(now) === last) return; // ~30 fps, on the room's shared beat (roomPace.ts)
+      last = slotOf(now);
       const t = (now - t0) / 1000;
       if (exportActive()) return; // the capture drives it (below)
       targetLight.current = idleLight(t);

@@ -9,7 +9,7 @@
  * Drawn on ONE small canvas per text (v3 used up to 30 animated spans per
  * text: on a phone that was hundreds of composited layers and it lagged, and
  * Safari drew the clipped stars badly). All the glitter canvases share one
- * clock at ~24 fps, stop while off screen or in a hidden tab, and the sprites
+ * clock at 30 fps, the room's beat (roomPace.ts), stop while off screen or in a hidden tab, and the sprites
  * (glow + star / dot per color) are drawn once and stamped. The canvas also
  * comes out right in the story snapshot (it is just a picture).
  */
@@ -19,11 +19,11 @@ import { glitterSparkles, type GlitterSpark } from "@/lib/cardFoil";
 import { exportActive, onExportFrame } from "@/lib/export/exportClock";
 import { cardLight } from "@/lib/lightLayers";
 import { roomAsleep } from "@/lib/roomSleep";
+import { slotOf } from "@/lib/roomPace";
 
 type Box = { x: number; y: number; w: number; h: number };
 /** Room around the text box so the sparkles on its edge are not cut. */
 const BLEED = 10;
-const FPS = 24;
 
 // ── One shared clock for every glitter canvas ─────────────────────────────
 type Painter = (t: number) => void;
@@ -32,8 +32,8 @@ let raf = 0, last = 0;
 function loop(now: number) {
   raf = painters.size ? requestAnimationFrame(loop) : 0;
   // A story capture paints each frame itself (onExportFrame below).
-  if (document.hidden || roomAsleep() || exportActive() || now - last < 1000 / FPS) return;
-  last = now;
+  if (document.hidden || roomAsleep() || exportActive() || slotOf(now) === last) return;
+  last = slotOf(now);
   const t = now / 1000;
   painters.forEach(p => p(t));
 }

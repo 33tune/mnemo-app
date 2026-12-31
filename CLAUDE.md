@@ -694,6 +694,9 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   todo en cada cuadro y seguía ~3 s. Ahora son dos variables CSS (`--plx` / `--ply`, sin herencia) puestas en cada elemento que se mueve.
 - **La sala descansa** (`roomSleep.ts`): escondida y en pausa detrás de Social a pantalla completa (`data-room-covered`), quieta si la ventana no tiene el foco (`data-room-rest`). `needRoom()` = despierta para sacarle una foto.
   Un bucle nuevo de la sala (rAF o interval) pregunta `roomAsleep()`; una capa nueva de la sala fuera del lienzo lleva `data-room-view`.
+- **El paso de la sala** (`roomPace.ts`): sus animaciones CSS sin fin van a 30 dibujos por segundo y alineadas (antes, a los 120 de la pantalla). Un bucle nuevo de JS usa `slotOf()`. Lo caro es cada dibujo: vidrios (`backdrop-filter`)
+  y mezclas se rehacen con cualquier cosa que se mueva. Nada de `backdrop-filter` en algo casi opaco ni en un widget de la sala.
+- **De visita en la compu, con cuenta**, Feed y Explorar abren Social (`visitSocial` en CanvasBoard), como en la sala propia. El panel viejo de Explorar queda solo para quien no entró. Al llegar a una card desde Explorar, Social ya no se reabre solo.
 - `/admin` en `middleware.ts` (renueva la sesión) y `adminRpc` (reintenta con un 401). Landing: el lienzo 3D se apaga al bajar.
 
 ## Pendientes conocidos (no arrancar sin OK)

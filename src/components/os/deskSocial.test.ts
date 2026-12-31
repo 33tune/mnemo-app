@@ -33,9 +33,10 @@ test("compu: el Dock y los menús siguen llevando a cada vista", () => {
   for (const id of ["feed", "explorar", "favoritos"]) assert.match(board, new RegExp(`case "${id}": [^\\n]*toggleDeskPanel\\(`));
   assert.match(board, /case "social": [^\n]*closeDeskPanels\(\)[^\n]*toggleDeskPanel\(/);
   assert.match(board, /onView=\{v => \{ setNoticesOn\(false\); setSocialView\(v\); toggleDeskPanel\(v, true\); \}\}/);
-  // Visitors on a computer keep their own Explorar / Feed panels (Etapa 4b-5 changes the other profile).
+  // On somebody's profile: the phone keeps its screens; a computer opens this same Social (2026-12-31).
   assert.match(board, /!canEdit && exploreOpen && \(mobileFit\s/);
-  assert.match(board, /!canEdit && feedOpen && \(mobileFit\s/);
+  assert.match(board, /!canEdit && feedOpen && mobileFit && <FeedPanel mode="screen"/);
+  assert.match(board, /!canEdit && !mobileFit && visitSocial && \(\s*<DeskSocial view=\{visitSocial\}/);
 });
 
 test("Feed en piezas: escritor, actualizar, tirar para actualizar, fijados, «posts nuevos», abrir un post; sin Descubrir", () => {

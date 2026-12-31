@@ -749,7 +749,8 @@ function AeroFrame({ r, title, onClose, children, solo }: FrameProps) {
   const v = aeroVars(r);
   return (
     <div className="os-app os-app--av" style={{ left: 6, right: 6, top: 6, bottom: 62, borderRadius: 8, padding: solo ? "0 4px 4px" : "0 6px 6px", background: v.glass, fontFamily: v.font, color: v.paneInk,
-      backdropFilter: "blur(14px) saturate(140%)", WebkitBackdropFilter: "blur(14px) saturate(140%)",
+      // En la sala, sin desenfoque: el vidrio es casi opaco (no se nota) y se recalculaba con cada cosa que se movía.
+      ...(solo ? null : { backdropFilter: "blur(14px) saturate(140%)", WebkitBackdropFilter: "blur(14px) saturate(140%)" }),
       boxShadow: "0 0 0 1px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.55),0 14px 34px rgba(0,20,40,.5)" }}>
       <div style={{ height: solo ? 26 : 40, flex: "none", display: "flex", alignItems: "center", paddingLeft: 6 }}>
         <span style={{ flex: 1, fontSize: solo ? 13 : 15, color: v.tInk, textShadow: `0 0 8px ${v.tGlow},0 0 2px ${v.tGlow}` }}>{title}</span>
