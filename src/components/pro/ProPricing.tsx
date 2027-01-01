@@ -71,7 +71,7 @@ function txt(lang: Lang) {
     heroSub: es ? "Usar myLand es gratis, siempre. Esto es para que tu card se destaque." : "Using myLand is free, always. This is to make your card stand out.",
     plans: es ? "Planes" : "Plans", badges: es ? "Insignias" : "Badges",
     giftNav: es ? "Regalar" : "Gift",
-    promo: es ? `Navidad: Premium a ${usd(p.premium)}` : `Christmas: Premium at ${usd(p.premium)}`,
+    promo: es ? `Una semana más: Premium a ${usd(p.premium)}` : `One more week: Premium at ${usd(p.premium)}`,
     promoEnds: (l: string) => (es ? `Vuelve a ${p.was} en ${l}` : `Back to ${p.was} in ${l}`),
     founderSub: es ? "Tu nombre en dorado, con corona" : "Your name in gold, with a crown",
     safeTitle: es ? "14 días para arrepentirte" : "14 days to change your mind",

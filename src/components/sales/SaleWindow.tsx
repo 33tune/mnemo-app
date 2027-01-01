@@ -25,7 +25,7 @@ import { decoKeptForMe, myKeepLimits, myPremiumNow, myProNow, LIMITS } from "@/l
 import { PREMIUM_DESIGNS, PREMIUM_PUBLISH } from "@/lib/premiumCore";
 import { buyPremium, premiumOpen, useProTrial } from "@/lib/premiumBuy";
 import { CREEM_ON, premiumUsd, premiumWasUsd } from "@/lib/payProvider";
-import { CREEM_TRIAL_DAYS, CREEM_USD, usdLabel } from "@/lib/creemCore";
+import { CREEM_TRIAL_DAYS, CREEM_USD, PROMO_DAY, usdLabel } from "@/lib/creemCore";
 import { PRICE_USD, PRO_TRIAL_DAYS } from "@/lib/paddle";
 import { creemCheckout, creemStatus } from "@/lib/creemBuy";
 import { rememberDismiss, type CloseHow } from "@/lib/paywallMemory";
@@ -97,7 +97,7 @@ export function HandPrice({ amount, per, note, was }: { amount: string; per: str
         <span className="sh-price__per">{per}</span>
         {note && <span className="sh-note">{note}</span>}
       </span>
-      {was && <p className="sh-price__promo"><b>{es ? `${off}% de descuento` : `${off}% off`}</b> {es ? "hasta el 31 de diciembre" : "until December 31"}</p>}
+      {was && <p className="sh-price__promo"><b>{es ? `${off}% de descuento` : `${off}% off`}</b> {es ? `hasta el ${PROMO_DAY.es}` : `until ${PROMO_DAY.en}`}</p>}
     </div>
   );
 }

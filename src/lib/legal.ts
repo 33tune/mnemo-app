@@ -6,5 +6,5 @@ export const LEGAL = {
   site: "myland.lol",
   email: "hola@myland.lol",
   country: "Argentina",
-  updated: CREEM_LIVE ? { es: "26 de diciembre de 2026", en: "December 26, 2026" } : { es: "30 de noviembre de 2026", en: "November 30, 2026" },
+  updated: CREEM_LIVE ? { es: "1 de enero de 2027", en: "January 1, 2027" } : { es: "30 de noviembre de 2026", en: "November 30, 2026" },
 };

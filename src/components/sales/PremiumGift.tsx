@@ -28,10 +28,10 @@ const giftLink = (code: string) => `${window.location.origin}/regalo/${code}`;
 function txt(lang: Lang) {
   const es = lang === "es", p = price(lang);
   return {
-    saleTitle: es ? `Descuento de Navidad: *Premium a ${usdLabel(premiumUsd(), lang)}*` : `Christmas sale: *Premium for ${p}*`,
+    saleTitle: es ? `Una semana más: *Premium a ${usdLabel(premiumUsd(), lang)}*` : `One more week: *Premium for ${p}*`,
     saleSub: es ? "Para ti o para regalar. Pagas una vez y es para siempre." : "For you or as a gift. Pay once, keep it forever.",
     myPerks: es ? ["Insignia al lado de tu @", "Efectos para tu card", "Stickers, imágenes y posts con estilo"] : ["Badge next to your @", "Effects for your card", "Stickers, images and styled posts"],
-    adTitle: es ? "Esta Navidad, *regala Premium*" : "This Christmas, *gift Premium*",
+    adTitle: es ? "Una semana más: *regala Premium* con descuento" : "One more week: *gift Premium* for less",
     adSub: es ? "Para un amigo, tu crush o alguien que recién llega. Le queda para siempre." : "For a friend, your crush or someone who just joined. It's theirs forever.",
     perks: es ? ["Insignia al lado de su @", "Efectos para su card", "Stickers, imágenes y posts con estilo"] : ["Badge next to their @", "Effects for their card", "Stickers, images and styled posts"],
     pick: es ? "Elegir a quién" : "Choose who", later: es ? "Ahora no" : "Not now", forMe: es ? "Lo quiero para mí" : "I want it for me", giveIt: es ? "Regalárselo a alguien" : "Gift it to someone",
@@ -57,7 +57,7 @@ function txt(lang: Lang) {
     paidLink: es ? "Mándale este link a quien quieras. Funciona una sola vez." : "Send this link to anyone. It works once.",
     slow: es ? "El pago salió bien, pero el regalo puede tardar unos minutos. Lo vas a ver en «Tus regalos», en la página de planes." : "Your payment went through, but the gift can take a few minutes. You'll see it in «Your gifts» on the plans page.",
     copy: es ? "Copiar link" : "Copy link", copied: es ? "Copiado" : "Copied", ok: es ? "Listo" : "Done",
-    secTitle: es ? "Regala *Premium* por Navidad" : "Gift *Premium* for Christmas", secTitleAll: es ? "Regala *Premium*" : "Gift *Premium*",
+    secTitle: es ? "Regala *Premium* con descuento" : "Gift *Premium* for less", secTitleAll: es ? "Regala *Premium*" : "Gift *Premium*",
     secSub: es ? "Para otra persona, de por vida. Es un pago único: no se te suscribe a nada." : "For someone else, for life. It's one payment: you're not subscribed to anything.",
     give: es ? "Regalar ·" : "Gift it ·",
     mine: es ? "Tus regalos" : "Your gifts", used: es ? "abierto" : "opened", open: es ? "sin abrir" : "not opened", back: es ? "cancelado" : "canceled", byLink: es ? "Link" : "Link",

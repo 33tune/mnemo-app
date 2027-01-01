@@ -28,10 +28,13 @@ export const CREEM_USD = { premium: 4.99, pro: 3.49, founder: 10 } as const;
  * supabase/functions/creem-webhook/core.ts (un test los compara). Vacío = la Store lo muestra como «Muy pronto» y nadie puede pagarlo.
  */
 export const FOUNDER_PRODUCT = "prod_6VEnpQXiU11cvtohDnbCG5";
-/** Navidad 2026: Premium (solo, con los 30 días de Pro, o de regalo) a 2,99 hasta el 31 de diciembre inclusive (medianoche en
+/** Navidad 2026: Premium (solo, con los 30 días de Pro, o de regalo) a 2,99 desde el 24/12; seguía hasta el 31 de diciembre y el
+ * 2027-01-01 se extendió una semana (pedido del usuario): hasta el 8 de enero inclusive (medianoche en
  * la costa oeste de EE. UU.). Al terminar, lo que se muestra vuelve solo a 4,99; en Creem los dos precios se cambian a mano. */
 export const XMAS_USD = 2.99;
-export const XMAS_END = Date.UTC(2027, 0, 1, 8);
+export const XMAS_END = Date.UTC(2027, 0, 9, 8);
+/** El último día de la promo, como se escribe en los paywalls (un test lo compara con XMAS_END). */
+export const PROMO_DAY = { es: "8 de enero", en: "January 8" } as const;
 export const isXmas = (now = Date.now()) => now < XMAS_END;
 export const creemPremiumUsd = (now = Date.now()) => (isXmas(now) ? XMAS_USD : CREEM_USD.premium);
 export const CREEM_TRIAL_DAYS = 30;

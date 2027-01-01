@@ -1,10 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { XMAS_END, isXmas } from "./creemCore";
+import { PROMO_DAY, XMAS_END, isXmas } from "./creemCore";
 import { cleanGiftHandle, cleanGiftMsg, giftCheckoutBody, giftProductOk } from "./premiumGift";
 
 test("the promo ends on its date", () => {
   assert.ok(isXmas(XMAS_END - 1)); assert.ok(!isXmas(XMAS_END));
+  // Lo que dicen los paywalls es el último día de verdad, en la costa oeste de EE. UU.
+  const last = (l: string) => new Date(XMAS_END - 1).toLocaleDateString(l, { day: "numeric", month: "long", timeZone: "America/Los_Angeles" });
+  assert.equal(last("es"), PROMO_DAY.es); assert.equal(last("en-US"), PROMO_DAY.en);
 });
 test("only a one-time product at the price shown opens a checkout", () => {
   const p = { billing_type: "onetime", price: 299, currency: "USD" }, in_ = XMAS_END - 1;

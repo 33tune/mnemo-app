@@ -411,7 +411,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
 - Falta (acordado): tema Escritorio con íconos coloreables y estéticas de un toque.
 
 ## Navidad: Premium a 2,99 y regalar Premium (2026-12-24)
-- **Promo hasta el 31/12** (`XMAS_USD`, `XMAS_END` en `creemCore.ts`): Premium se muestra a 2,99 con el 4,99 tachado (`premiumUsd()` /
+- **Promo hasta el 8/1/2027** (era hasta el 31/12; el usuario la extendió una semana el 1/1; `XMAS_USD`, `XMAS_END` y `PROMO_DAY`, la fecha que dicen los paywalls, en `creemCore.ts`): Premium se muestra a 2,99 con el 4,99 tachado (`premiumUsd()` /
   `premiumWasUsd()` en `payProvider.ts`) en paywalls, `/pro` y la landing; después vuelve solo a 4,99. En Creem son los productos de siempre y se
   cambian A MANO: MyLand Premium (pago único) y el Trial period de Premium + Pro. El checkout nunca abre el bundle si cobra más de lo que se
   muestra (`premiumCentsOk`: 499 o 299); si no coincide, vende Premium solo. La base da Premium desde 2,99 (`_creem_initial_ok`).
@@ -420,7 +420,8 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   tabla `premium_gifts`. En la sala propia, durante la promo, su anuncio (descuento para quien no es Premium, regalar para quien ya lo es) sale CADA vez que entra (pedido del usuario) y reemplaza a los demás; la sección de `/pro` queda.
   Banco: `/dev/ventas?xmas=ad|form|paid|got|done&phone=1` y `?page=pro&gift=1`.
 - Migración `20261224150000_premium_gifts.sql` y `creem-webhook` nuevos: aplicados el 2026-12-24. `creem_apply` no se tocó: los regalos van a `creem_gift_apply`.
-- **Al terminar (1/1/2027)**: el usuario vuelve a poner 4,99 en Creem en los dos productos (Premium y el Trial period de Premium + Pro).
+- **Al terminar (9/1/2027, 08:00 UTC)**: la app vuelve sola a 4,99; el usuario vuelve a poner 4,99 en Creem en los dos productos (Premium y el Trial period de Premium + Pro). Siguen en 2,99 desde el 24/12.
+- Medido: de quienes abren el pago de Premium, paga el 5% a 4,99 (17 al 24/12, 11 de 206) y el 23% a 2,99 (24/12 al 1/1, 38 de 168). Parte puede ser Navidad: repetir la cuenta al terminar.
 - Los regalos viejos (`gift_codes`, `GiftDialog`) son solo de Paddle y siguen apagados con Creem.
 
 ## Intereses (2026-12-22, ex «Vitrina»; en inglés «Interests»)
