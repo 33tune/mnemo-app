@@ -5,7 +5,7 @@
  */
 import React, { useEffect, useRef } from "react";
 
-export const DISCORD_URL = "https://discord.gg/jDknjJWbv";
+export const DISCORD_URL = "https://discord.gg/XdN53EFHXz";
 export const DISCORD_NEWS_KEY = "mnemo_news_2026_12_03_discord";
 export function discordNewsDue(): boolean { try { return !localStorage.getItem(DISCORD_NEWS_KEY); } catch { return false; } }
 const markSeen = () => { try { localStorage.setItem(DISCORD_NEWS_KEY, "1"); } catch { /* blocked */ } };

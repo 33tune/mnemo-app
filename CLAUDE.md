@@ -167,7 +167,7 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   No reintroducir sin pedido explícito.
 
 ## Comunidad en Discord (2026-12-03)
-- `DiscordNews.tsx`: invitación al servidor de Discord (https://discord.gg/jDknjJWbv) con botón "Unirme" y el logo; una
+- `DiscordNews.tsx`: invitación al servidor de Discord (https://discord.gg/XdN53EFHXz) con botón "Unirme" y el logo; una
   vez por navegador (clave `mnemo_news_2026_12_03_discord`) para todos los que entran (su sala o un perfil, con o sin
   cuenta). Esa visita no sale ningún otro anuncio. Post fijado de @nico = "Hola, métanse a discord".
 
