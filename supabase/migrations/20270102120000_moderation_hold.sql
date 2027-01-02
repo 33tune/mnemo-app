@@ -1,4 +1,4 @@
--- Revisar antes de borrar (2027-01-02, pedido del usuario). SIN APLICAR.
+-- Revisar antes de borrar (2027-01-02, pedido del usuario). Aplicada el 2027-01-02 (`moderation_hold`).
 -- Antes: el moderador borraba el archivo en el momento y el admin veía solo una fila con el motivo. Ahora nada se borra sin que el admin lo vea:
 --   · lo que el moderador marca sale del público en el momento (pasa de `canvas-assets` a `moderation-hold`, un bucket privado que solo abre
 --     un admin) y queda 'held' hasta que decide en Admin › Imágenes;

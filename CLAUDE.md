@@ -697,14 +697,14 @@ manda este archivo. Verificá siempre el código real (`git log`, grep) antes de
   Un bucle nuevo de la sala (rAF o interval) pregunta `roomAsleep()`; una capa nueva de la sala fuera del lienzo lleva `data-room-view`.
 - `/admin` en `middleware.ts` (renueva la sesión) y `adminRpc` (reintenta con un 401). Landing: el lienzo 3D se apaga al bajar.
 
-## Revisar antes de borrar (2027-01-02, pedido del usuario; rama `claude/epic-hamilton-k6q5ib`, **SIN APLICAR**)
+## Revisar antes de borrar (2027-01-02, pedido del usuario; en `main`, migración y funciones aplicadas)
 - Nada que marque el moderador se borra sin que el admin lo vea: pasa en el momento de `canvas-assets` a `moderation-hold` (bucket privado, lo abre solo un admin con dirección firmada) y queda `held`. Avisos y baneos
   automáticos siguen igual. «Devolver» lo pone en su lugar y, si causó un baneo automático, lo saca; «Borrar» = 30 días más y recién ahí se va. Sin decidir no se borra nunca, salvo que la cuenta ya no exista.
 - **Admin › Imágenes** (`AdminImages.tsx`, lógica en `imageReview.ts`; salió de Reportes): Por revisar · Baneos · Borradas · Pasaron el filtro, y «Ver todo lo que subió» de cada persona (también desde Usuarios). Visor con teclas A / B / ← →,
   «Deshacer» y «Las demás están bien». Banco: `/dev/admin?img=1`.
 - Las fotos de posts rechazadas quedan en `moderation-hold/post/`: se ven y se marcan «Visto»; el post no vuelve (la persona ya recuperó su texto).
 - Quién mueve los archivos: la edge function `moderate-images`, con lo que dice `moderation_files()`; después `moderation_files_done()` mira dónde quedó cada uno. Nunca borrar del bucket desde la función.
-- Publicar en este orden: migración `20270102120000_moderation_hold.sql`, enseguida `moderate-images` y `post-image` (sin `verify_jwt`), y después el código. Pruebas: `supabase/tests/moderation_hold/run.sh`.
+- Migración `20270102120000_moderation_hold.sql`; `moderate-images` y `post-image` van sin `verify_jwt`. Consumo medido: ~30 imágenes marcadas por semana, nada que pese. Pruebas: `supabase/tests/moderation_hold/run.sh`.
 
 ## Pendientes conocidos (no arrancar sin OK)
 - QA en un iPhone real de varias cosas (giroscopio, vidrio, compartir).
