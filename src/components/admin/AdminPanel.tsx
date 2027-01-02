@@ -14,6 +14,7 @@ import Retention from "./AdminRetention";
 import AdminCommunity from "./AdminCommunity";
 import AdminInvites from "./AdminInvites";
 import AdminPayments from "./AdminPayments";
+import AdminImages, { type Person } from "./AdminImages";
 import SideScroll from "@/components/ui/SideScroll";
 
 type Metrics = {
@@ -40,7 +41,8 @@ const METHOD_LABEL: Record<string, string> = { existing: "cuentas previas", otp:
 type Report = { id: number; created_at: string; handle: string | null; email: string | null; message: string; page: string | null; user_agent: string | null };
 type Action = { id: number; at: string; action: string; target_handle: string | null; detail: Record<string, unknown> | null };
 
-const ACTION_LABEL: Record<string, string> = { ban: "Baneó", unban: "Desbaneó", delete: "Eliminó", rename: "Renombró", delete_note: "Borró la nota de", verify: "Verificó a", unverify: "Quitó la verificación de" };
+const ACTION_LABEL: Record<string, string> = { ban: "Baneó", unban: "Desbaneó", delete: "Eliminó", rename: "Renombró", delete_note: "Borró la nota de", verify: "Verificó a", unverify: "Quitó la verificación de",
+  moderation_ok: "Dejó una imagen de", moderation_delete: "Borró una imagen de", auto_ban: "El moderador baneó a" };
 
 const ERR: Record<string, string> = {
   handle_taken: "Ese nombre ya lo tiene otra cuenta.", invalid_handle: "Nombre inválido: 3 a 20, minúsculas, números, _ o -.",
@@ -49,8 +51,8 @@ const ERR: Record<string, string> = {
 };
 const errText = (m: string) => Object.entries(ERR).find(([k]) => m.includes(k))?.[1] ?? m;
 
-type Tab = "resumen" | "pagos" | "invitados" | "retencion" | "comunidad" | "vivo" | "actividad" | "usuarios" | "muros" | "relaciones" | "espacio" | "reportes" | "historial";
-const TABS: [Tab, string][] = [["resumen", "Resumen"], ["pagos", "Pagos"], ["invitados", "Invitados"], ["retencion", "Retención"], ["comunidad", "Comunidad"], ["vivo", "En vivo"], ["actividad", "Actividad"], ["usuarios", "Usuarios"], ["muros", "Muros"],
+type Tab = "resumen" | "imagenes" | "pagos" | "invitados" | "retencion" | "comunidad" | "vivo" | "actividad" | "usuarios" | "muros" | "relaciones" | "espacio" | "reportes" | "historial";
+const TABS: [Tab, string][] = [["resumen", "Resumen"], ["imagenes", "Imágenes"], ["pagos", "Pagos"], ["invitados", "Invitados"], ["retencion", "Retención"], ["comunidad", "Comunidad"], ["vivo", "En vivo"], ["actividad", "Actividad"], ["usuarios", "Usuarios"], ["muros", "Muros"],
   ["relaciones", "Favoritos y visitas"], ["espacio", "Espacio"], ["reportes", "Reportes"], ["historial", "Historial"]];
 
 /** The section in the URL (#usuarios), so a reload keeps it. */
@@ -75,6 +77,7 @@ export default function AdminPanel() {
     return () => { mq.removeEventListener("change", on); window.removeEventListener("hashchange", onHash); };
   }, []);
   const setTab = (t: Tab) => {
+    setImgPerson(null);
     setTabState(t);
     try { history.replaceState(null, "", `#${t}`); } catch { /* ignore */ }
     document.getElementById("ml-admin-main")?.scrollTo({ top: 0 });
@@ -84,6 +87,11 @@ export default function AdminPanel() {
     b.style.background = C.bg;
     return () => { b.style.background = prev; };
   }, []);
+  // How many pictures wait for a decision, next to «Imágenes» (2027-01-02).
+  const [todo, setTodo] = useState(0);
+  const [imgPerson, setImgPerson] = useState<Person | null>(null);
+  useEffect(() => { adminRpc("admin_images_counts").then(({ data }) => setTodo((data as { todo?: number } | null)?.todo ?? 0)); }, []);
+  const badgeOf = (t: Tab) => (t === "imagenes" && todo > 0 ? todo : null);
   const title = TABS.find(([t]) => t === tab)?.[1] ?? "";
   const brand = (
     <a href="/dashboard" title="Volver a myLand" style={{ display: "flex", alignItems: "center", gap: 8, color: C.text, textDecoration: "none" }}>
@@ -105,7 +113,7 @@ export default function AdminPanel() {
             <button key={t} type="button" onClick={() => setTab(t)} aria-current={tab === t ? "page" : undefined} className="ml-admin-side"
               style={{ height: 38, padding: "0 10px", borderRadius: 10, border: "none", cursor: "pointer", display: "flex", alignItems: "center", textAlign: "left",
                 font: `${tab === t ? 650 : 550} 13.5px ${FONT}`, color: tab === t ? C.text : C.dim, background: tab === t ? "rgba(255,255,255,.1)" : "transparent" }}>
-              {label}
+              {label}{badgeOf(t) && <span style={{ marginLeft: "auto", padding: "2px 8px", borderRadius: 9, background: C.amber, color: C.bg, font: `750 11.5px ${FONT}` }}>{fmtN(badgeOf(t)!)}</span>}
             </button>
           ))}
         </nav>
@@ -123,7 +131,7 @@ export default function AdminPanel() {
                   <button key={t} type="button" onClick={() => setTab(t)} aria-current={tab === t ? "page" : undefined}
                     style={{ flex: "none", height: 40, padding: "0 14px", borderRadius: 20, border: "none", cursor: "pointer", whiteSpace: "nowrap",
                       font: `${tab === t ? 650 : 550} 13.5px ${FONT}`, color: tab === t ? C.bg : C.text, background: tab === t ? C.text : "rgba(255,255,255,.07)" }}>
-                    {label}
+                    {label}{badgeOf(t) ? ` · ${fmtN(badgeOf(t)!)}` : ""}
                   </button>
                 ))}
               </SideScroll>
@@ -132,6 +140,7 @@ export default function AdminPanel() {
           <h1 style={{ margin: 0, font: `750 24px ${FONT}`, letterSpacing: "-.02em" }}>{title}</h1>
           <div>
             {tab === "resumen" && <Summary />}
+            {tab === "imagenes" && <AdminImages key={imgPerson?.id ?? ""} start={imgPerson} onCount={setTodo} />}
             {tab === "pagos" && <AdminPayments />}
             {tab === "invitados" && <AdminInvites />}
             {tab === "retencion" && <Retention />}
@@ -140,7 +149,7 @@ export default function AdminPanel() {
             {tab === "actividad" && <Feed />}
             {tab === "relaciones" && <Relations />}
             {tab === "espacio" && <Space />}
-            {tab === "usuarios" && <Users />}
+            {tab === "usuarios" && <Users onImages={p => { setTab("imagenes"); setImgPerson(p); }} />}
             {tab === "muros" && <Walls />}
             {tab === "reportes" && <Reports />}
             {tab === "historial" && <History />}
@@ -332,7 +341,7 @@ function DailyChart({ rows }: { rows: Metrics["daily"] }) {
   );
 }
 
-function Users() {
+function Users({ onImages }: { onImages: (p: Person) => void }) {
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<"all" | "verified" | "unverified">("all");
   const [rows, setRows] = useState<UserRow[]>([]);
@@ -381,7 +390,7 @@ function Users() {
       {msg && <div role="status" style={{ padding: "10px 14px", borderRadius: 12, background: msg.ok ? "rgba(74,222,128,.12)" : "rgba(255,91,107,.12)", color: msg.ok ? C.green : C.red }}>{msg.text}</div>}
       <div style={{ display: "grid", gap: 8 }}>
         {rows.map(u => (
-          <UserCard key={u.user_id} u={u} open={open === u.user_id} onToggle={() => setOpen(o => (o === u.user_id ? null : u.user_id))} act={act} />
+          <UserCard key={u.user_id} u={u} open={open === u.user_id} onToggle={() => setOpen(o => (o === u.user_id ? null : u.user_id))} act={act} onImages={() => onImages({ id: u.user_id, handle: u.handle })} />
         ))}
       </div>
       {rows.length < total && <button onClick={() => load(q.trim(), rows.length)} style={btn()}>Ver más</button>}
@@ -389,8 +398,8 @@ function Users() {
   );
 }
 
-function UserCard({ u, open, onToggle, act }: {
-  u: UserRow; open: boolean; onToggle: () => void;
+function UserCard({ u, open, onToggle, act, onImages }: {
+  u: UserRow; open: boolean; onToggle: () => void; onImages: () => void;
   act: (fn: string, args: Record<string, unknown>, okText: string) => Promise<boolean>;
 }) {
   const [mode, setMode] = useState<"" | "rename" | "ban" | "delete">("");
@@ -422,6 +431,7 @@ function UserCard({ u, open, onToggle, act }: {
           <UserDetail userId={u.user_id} />
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             {u.handle && !u.banned && <a href={`/${u.handle}`} target="_blank" rel="noreferrer" style={{ ...btn(), textDecoration: "none" }}>Ver perfil</a>}
+            <button style={btn()} onClick={onImages}>Ver sus imágenes</button>
             {u.handle && <button style={btn()} onClick={() => { setMode("rename"); setVal(u.handle ?? ""); }}>Cambiar nombre</button>}
             {u.verified === false && <button style={btn(C.green)} onClick={() => act("admin_set_verified", { p_user: u.user_id, p_on: true }, `${name} verificada.`)}>Verificar</button>}
             {u.verified === true && <button style={btn()} onClick={() => { if (confirm(`¿Quitarle la verificación a ${name}? Deja de aparecer en Explorar y no puede escribir en muros ajenos.`)) act("admin_set_verified", { p_user: u.user_id, p_on: false }, `${name} ya no está verificada.`); }}>Quitar verificación</button>}
@@ -480,7 +490,6 @@ function Reports() {
   if (!rows) return <Box><span style={{ color: C.dim }}>Cargando…</span></Box>;
   return (
     <div style={{ display: "grid", gap: 8 }}>
-      <ModerationReports />
       <PostReports />
       <ResourceReports />
       <h3 style={{ margin: "10px 0 0", fontSize: 14 }}>Errores reportados</h3>
@@ -496,65 +505,6 @@ function Reports() {
         </Box>
       ))}
     </div>
-  );
-}
-
-/** Moderador de imágenes (2026-11-29): what it blurred (the admin decides), deleted and banned. */
-type ModRow = { name: string; owner_id: string | null; handle: string | null; status: string; verdict: string | null; action: string | null;
-  scores: Record<string, number> | null; backfill: boolean; uploaded_at: string | null; checked_at: string; banned: boolean };
-type ModStats = { checked: number; pending: number; blur: number; deleted: number; bans: number; errors: number };
-const VERDICT_LABEL: Record<string, string> = { doubt: "Dudosa", nude: "Desnudo", gore: "Violencia explícita", extreme: "Extremo", ok: "Bien" };
-const ACTION_LABEL_MOD: Record<string, string> = { blur: "borrosa", delete: "borrada", delete_warn: "borrada + aviso", ban: "borrada + cuenta baneada",
-  admin_ok: "aprobada por vos", admin_delete: "borrada por vos" };
-function ModerationReports() {
-  const [filter, setFilter] = useState<"blur" | "deleted" | "ban">("blur");
-  const [rows, setRows] = useState<ModRow[] | null>(null);
-  const [stats, setStats] = useState<ModStats | null>(null);
-  const load = useCallback(() => {
-    adminRpc("admin_moderation", { p_filter: filter, p_limit: 150 }).then(({ data }) => setRows((data ?? []) as ModRow[]));
-    adminRpc("admin_moderation_stats").then(({ data }) => { if (data) setStats(data as ModStats); });
-  }, [filter]);
-  useEffect(() => { load(); }, [load]);
-  const base = (process.env.NEXT_PUBLIC_SUPABASE_URL || "") + "/storage/v1/object/public/canvas-assets/";
-  const decide = (r: ModRow, d: "ok" | "delete") => {
-    if (d === "delete" && !confirm("¿Borrar esta imagen?")) return;
-    adminRpc("admin_moderation_decide", { p_name: r.name, p_decision: d }).then(load);
-  };
-  const top = (s: ModRow["scores"]) => Object.entries(s ?? {}).filter(([, v]) => v >= 0.2).sort((a, b) => b[1] - a[1]).slice(0, 3)
-    .map(([k, v]) => `${k} ${Math.round(v * 100)}%`).join(" · ");
-  return (
-    <>
-      <h3 style={{ margin: 0, fontSize: 14 }}>Moderador de imágenes</h3>
-      {stats && <div style={{ color: C.dim, fontSize: 12.5 }}>
-        {fmtN(stats.checked)} revisadas · {fmtN(stats.pending)} por revisar · {fmtN(stats.blur)} borrosas · {fmtN(stats.deleted)} borradas · {fmtN(stats.bans)} baneos{stats.errors ? ` · ${fmtN(stats.errors)} con error` : ""}
-      </div>}
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-        {([["blur", "Para revisar (borrosas)"], ["deleted", "Borradas"], ["ban", "Baneos"]] as const).map(([k, l]) => (
-          <button key={k} onClick={() => setFilter(k)} style={chip(filter === k)}>{l}</button>
-        ))}
-      </div>
-      {rows && rows.length === 0 && <Box><span style={{ color: C.dim }}>Nada por acá.</span></Box>}
-      {rows?.map(r => (
-        <Box key={r.name}>
-          <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-            {r.status === "blur" ? <RevealImg src={base + r.name} href={base + r.name} size={120} /> : <div style={{ width: 120, height: 60, display: "grid", placeItems: "center", borderRadius: 8, background: "rgba(127,127,127,.15)", color: C.dim, fontSize: 12 }}>archivo borrado</div>}
-            <div style={{ flex: 1, minWidth: 200, color: C.dim, fontSize: 12.5, display: "grid", gap: 4 }}>
-              <span>{r.handle ? <a href={`/${r.handle}`} target="_blank" rel="noreferrer" style={{ color: C.text }}>@{r.handle}</a> : "?"}
-                {r.banned && <span style={badge(C.red)}>BANEADA</span>}{r.backfill && <span style={badge(C.dim)}>SUBIDA ANTES DEL MODERADOR</span>}</span>
-              <span>{VERDICT_LABEL[r.verdict ?? ""] ?? r.verdict} · {ACTION_LABEL_MOD[r.action ?? ""] ?? r.action} · {fmtD(r.checked_at)}</span>
-              {top(r.scores) && <span>{top(r.scores)}</span>}
-            </div>
-            {r.status === "blur" && (
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                <button type="button" onClick={() => decide(r, "ok")} style={btn()} title="Está bien: queda nítida">Dejar</button>
-                <button type="button" onClick={() => decide(r, "delete")} style={btn(C.red)}>Borrar</button>
-                {r.owner_id && !r.banned && <BanButton userId={r.owner_id} handle={r.handle} onDone={load} />}
-              </div>
-            )}
-          </div>
-        </Box>
-      ))}
-    </>
   );
 }
 

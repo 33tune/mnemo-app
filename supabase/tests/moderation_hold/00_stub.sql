@@ -1,0 +1,30 @@
+-- Lo que toca 20270102120000_moderation_hold.sql de Supabase (storage, cron, net, vault). Solo local.
+create schema if not exists storage; create schema if not exists cron; create schema if not exists net; create schema if not exists vault;
+create table storage.buckets (id text primary key, name text, public boolean);
+create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner_id text, version text, metadata jsonb,
+  created_at timestamptz default now(), updated_at timestamptz default now());
+create unique index on storage.objects (bucket_id, name collate "C");
+alter table storage.objects enable row level security;
+grant usage on schema storage, public to anon, authenticated; grant select on storage.objects to anon, authenticated;
+create table auth.sessions (user_id uuid); alter table auth.users add column banned_until timestamptz;
+create table cron.job (jobid bigint, jobname text);
+create function cron.schedule(a text, b text, c text) returns bigint language sql as $$ select 1::bigint $$;
+create function cron.unschedule(a bigint) returns boolean language sql as $$ select true $$;
+create table net.calls (body jsonb);
+create function net.http_post(url text, headers jsonb, body jsonb, timeout_milliseconds int default 0) returns bigint language sql as $$ insert into net.calls values (body); select 1::bigint $$;
+create table vault.decrypted_secrets (name text, decrypted_secret text); create view vault.secrets as select name from vault.decrypted_secrets; insert into vault.decrypted_secrets values ('moderation_secret', 'clave'), ('resend_api_key', 'k');
+create function vault.create_secret(a text, b text, c text default null) returns uuid language sql as $$ select gen_random_uuid() $$;
+create table public.profiles (user_id uuid unique, handle text);
+create table public.admins (user_id uuid primary key);
+create function public.is_admin() returns boolean language sql stable security definer as $$ select exists (select 1 from public.admins where user_id = auth.uid()) $$;
+create table public.banned_users (user_id uuid primary key references auth.users(id) on delete cascade, reason text, banned_at timestamptz not null default now());
+create table public.admin_actions (id bigint generated always as identity, at timestamptz default now(), admin_id uuid, action text, target_user uuid, target_handle text, detail jsonb);
+create function public.admin_guard() returns void language plpgsql as $$ begin if not public.is_admin() then raise exception 'not_admin'; end if; end $$;
+create function public.admin_log(p_action text, p_user uuid, p_detail jsonb default null) returns void language sql as $$ insert into public.admin_actions (admin_id, action, target_user, detail) values (auth.uid(), p_action, p_user, p_detail) $$;
+create function public.admin_handle(p uuid) returns text language sql stable as $$ select handle from public.profiles where user_id = p $$;
+create function public.admin_unban(p_user uuid) returns void language plpgsql as $$ begin perform public.admin_guard(); delete from public.banned_users where user_id = p_user; update auth.users set banned_until = null where id = p_user; perform public.admin_log('unban', p_user, null); end $$;
+create function public.is_thumb_variant(n text) returns boolean language sql immutable as $$ select n ~ '\.v1[as][0-9]+\.webp$' $$;
+create table public.explore_cards (user_id uuid);
+create table public.comments (id uuid primary key default gen_random_uuid(), review text);
+create function public._post_images_loose() returns table (id uuid, ext text) language sql as $$ select null::uuid, null::text where false $$;
+create function public.post_images_tick() returns void language sql as $$ select $$;

@@ -1,7 +1,7 @@
 // Moderador de imágenes (2026-11-29): from OpenAI's category scores (0–1) to the user's rules.
 // Pure, shared by the edge function and its test (src/lib/moderationVerdict.test.ts).
-//   extreme → delete + ban at once · nude → delete (2.ª warning, 3.ª ban) · gore → delete + warning once, then ban
-//   doubt → blurred everywhere + Admin › Reportes · ok → nothing.
+//   extreme → hide + ban at once · nude → hide (2.ª warning, 3.ª ban) · gore → hide + warning once, then ban
+//   doubt → blurred everywhere · ok → nothing. The admin decides in Admin › Imágenes before anything is deleted.
 export type Verdict = "ok" | "doubt" | "nude" | "gore" | "extreme";
 export type Scores = Partial<Record<string, number>>;
 
@@ -26,5 +26,5 @@ export function verdictOf(s: Scores): Verdict {
   return "ok";
 }
 
-/** What the moderator does with the FILE after recording (the database decides strikes and bans). */
-export const removesFile = (action: string) => action === "delete" || action === "delete_warn" || action === "ban";
+/** Actions that take the FILE out of the public bucket (the database decides strikes and bans). */
+export const hidesFile = (action: string) => action === "delete" || action === "delete_warn" || action === "ban";

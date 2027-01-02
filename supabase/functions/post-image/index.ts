@@ -51,6 +51,17 @@ const remove = async (id: string, ext: string) => {
   return done.every(Boolean);
 };
 
+/** A refused picture is kept aside, in a private bucket, until the admin sees it (Admin › Imágenes, 20270102120000_moderation_hold.sql). */
+async function keep(id: string, ext: string) {
+  try {
+    const r = await fetch(await presign(store, { method: "GET", key: nameOf(id, ext, "big"), expires: 60 }), { signal: AbortSignal.timeout(10_000) });
+    if (!r.ok) throw new Error(`r2 ${r.status}`);
+    const { error } = await sb.storage.from("moderation-hold").upload(`post/${id}.${ext}`, await r.arrayBuffer(), { contentType: TYPES[ext], upsert: true });
+    if (error) throw error;
+    await sb.rpc("post_image_kept", { p_id: id });
+  } catch (e) { console.error("keep", String(e)); }
+}
+
 /** Is it the picture it says it is? Only its first bytes are read. */
 async function sound(id: string, ext: string, copy: CopyName): Promise<boolean | null> {
   const r = await fetch(await presign(store, { method: "GET", key: nameOf(id, ext, copy), expires: 60 }), { headers: { Range: "bytes=0-65535" } });
@@ -101,7 +112,7 @@ async function check(user: string, id: string, patience = 25_000) {
     const order: Verdict[] = ["ok", "doubt", "nude", "gore", "extreme"];
     const said = scores.map(s => verdictOf(s!)), worst = said.reduce((a, b) => (order.indexOf(b) > order.indexOf(a) ? b : a));
     const why = scores[said.indexOf(worst)];
-    if (worst !== "ok") { await done("no", worst, why); await remove(id, row.ext); return no("rejected"); }
+    if (worst !== "ok") { await done("no", worst, why); await keep(id, row.ext); await remove(id, row.ext); return no("rejected"); }
     const src = `${SITE}/${nameOf(id, row.ext, "big")}`;
     const { error: e } = await done("ok", worst, why, src);
     return e ? no("busy") : answer({ key: `pi:${id}`, src });

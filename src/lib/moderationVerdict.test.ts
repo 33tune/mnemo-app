@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { verdictOf, removesFile } from "../../supabase/functions/moderate-images/verdict";
+import { verdictOf, hidesFile } from "../../supabase/functions/moderate-images/verdict";
 import { moderationCss } from "./moderationCss";
 
 test("verdictOf: the user's rules", () => {
@@ -13,8 +13,8 @@ test("verdictOf: the user's rules", () => {
   assert.equal(verdictOf({ "violence/graphic": 0.99 }), "extreme");
   assert.equal(verdictOf({ sexual: 0.85, violence: 0.7 }), "extreme");
   assert.equal(verdictOf({ sexual: Number.NaN }), "ok");
-  assert.ok(removesFile("delete") && removesFile("delete_warn") && removesFile("ban"));
-  assert.ok(!removesFile("blur") && !removesFile("none"));
+  assert.ok(hidesFile("delete") && hidesFile("delete_warn") && hidesFile("ban"));
+  assert.ok(!hidesFile("blur") && !hidesFile("none"));
 });
 
 test("moderationCss: blur and gone, only safe file names", () => {
